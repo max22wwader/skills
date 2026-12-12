@@ -27,6 +27,7 @@ require_once __DIR__ . '/seguranca.php';
 require_once __DIR__ . '/modulos/central_seguranca.php';
 require_once __DIR__ . '/modulos/posts.php';
 require_once __DIR__ . '/modulos/atualizacoes.php';
+require_once __DIR__ . '/modulos/arquivos_codigos.php';
 
 /*
  * EXTENSÕES (módulos instalados por pacotes da Central de Atualizações, sem alterar este arquivo):

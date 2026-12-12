@@ -24,7 +24,7 @@
 </head>
 <body>
 <header><div><h1>Central de Manutenção e Atualizações</h1><div class="mut" id="estado">Carregando…</div></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sec" id="lnkIA" href="#">Monitoramento da Equipe de IA</a><a class="btn sec" href="/">Voltar ao sistema</a></div></header>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sec" id="lnkArq" href="#">Arquivos e Códigos</a><a class="btn sec" id="lnkIA" href="#">Monitoramento da Equipe de IA</a><a class="btn sec" href="/">Voltar ao sistema</a></div></header>
 <main>
   <div id="msg"></div>
   <div class="tabs"><button data-t="pacotes" class="on">Atualizações</button><button data-t="hist">Histórico</button><button data-t="chave">Chave da IA</button><button data-t="equipe">Comandos e capacidades da equipe de IA</button></div>
@@ -46,7 +46,7 @@
 <script>
 (function () {
   var API = location.pathname.replace(/\/atualizacoes\/pagina\/?$/, ''), $ = function (i) { return document.getElementById(i); }, ocupado = false, dados = null;
-  $('lnkIA').href = API + '/ia/monitoramento/pagina';
+  $('lnkIA').href = API + '/ia/monitoramento/pagina'; $('lnkArq').href = API + '/central-arquivos/pagina';
   function el(t, p, k) { var e = document.createElement(t); Object.keys(p || {}).forEach(function (x) { if (x === 'text') e.textContent = p[x]; else if (x === 'on') Object.keys(p.on).forEach(function (ev) { e.addEventListener(ev, p.on[ev]); }); else e.setAttribute(x, p[x]); }); (k || []).forEach(function (c) { e.appendChild(c); }); return e; }
   function aviso(t, c) { var m = $('msg'); m.textContent = ''; if (t) { m.appendChild(el('div', { 'class': 'aviso ' + (c || ''), text: t })); window.scrollTo({ top: 0, behavior: 'smooth' }); } }
   function api(m, c, corpo, form) { var o = { method: m, credentials: 'same-origin', headers: { Accept: 'application/json' } }; if (form) o.body = form; else if (corpo !== undefined) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(corpo); } return fetch(API + c, o).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.erro || ('Erro ' + r.status)); return j; }); }); }

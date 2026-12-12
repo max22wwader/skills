@@ -13,3 +13,8 @@ Não registrar credenciais ou informações secretas.
 
 ## 2026-12-12 — Painel restaurado + ajustes
 Painel de gestão restaurado (reverte a remoção). Home sem o quadro fictício "Brigadeiro gourmet", layout centralizado. Site com noindex (meta + X-Robots-Tag), sitemap/llms.txt/mcp.php removidos, robots.txt sem Sitemap. Nova conta admin maxsisinho@souzagourmet.com (hash bcrypt; senha entregue fora do repositório); conta antiga desativada e dados preservados.
+
+## 2026-12-12 (3) — Atualização completa
+- **Entrada direta no acesso**: `/` redireciona para `/login` (sem página institucional; chunk `Home-*.js` removido). Tela única com abas **Acesso da equipe** / **Acesso do cliente** (mesma autenticação e permissões de antes).
+- **Marca**: nome oficial apenas **SOUZA GOURMET** (login, sidebar, título da aba). Texto "gestão para confeitarias artesanais" removido.
+- **Central de Arquivos e Códigos** (`/api/central-arquivos/pagina`, só administrador; menu "Arquivos e códigos"): envio de arquivos e códigos, categorias, busca/filtros, recentes, versões (substituir, restaurar, baixar), exclusão com senha, auditoria. Armazenamento protegido e nunca executado; "Preparar publicação" gera pacote na Central de Atualizações (análise, aprovação, backup, reversão). Migração 011. Doc: `docs/CENTRAL-ARQUIVOS.md`.
