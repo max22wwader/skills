@@ -11,7 +11,6 @@ const MCP_PROTOCOLO = '2025-06-18';
 const MCP_LIMITE_BYTES = 65536;
 
 $paginas = [
-    ['nome' => 'Entrar (equipe)', 'caminho' => '/login', 'finalidade' => 'Acesso de administradores e funcionários.'],
     ['nome' => 'Entrar como cliente', 'caminho' => '/cliente', 'finalidade' => 'Acesso de clientes.'],
     ['nome' => 'Criar conta de cliente', 'caminho' => '/cadastro', 'finalidade' => 'Cadastro público; a conta criada é sempre de cliente.'],
     ['nome' => 'Política de privacidade', 'caminho' => '/privacidade', 'finalidade' => 'Tratamento de dados pessoais.'],
@@ -80,7 +79,7 @@ function mcp_processar(array $msg, array $paginas, array $ferramentas, string $v
             } elseif ($nome === 'obter_informacoes_site') {
                 $texto = json_encode([
                     'nome' => 'Souza Gourmet',
-                    'descricao' => 'Sistema de gestão para confeitarias artesanais e delivery. Áreas internas exigem login.',
+                    'descricao' => 'Confeitaria artesanal. Área do cliente: encomendas e acompanhamento de pedidos.',
                     'site' => 'https://souzagourmet.com',
                     'uso' => ['busca' => 'permitida', 'treinamento_ia' => 'não permitido'],
                 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

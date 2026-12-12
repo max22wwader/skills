@@ -10,3 +10,6 @@ Não registrar credenciais ou informações secretas.
 - **Gerador Inteligente de Posts** (`/api/posts/pagina`, só administrador): comando em linguagem natural → rascunhos com legenda, hashtags, textos de arte e sugestões (IA Anthropic); artes em PHP GD (feed 4:5, quadrado, stories 9:16, carrossel) com fotos e preços reais do catálogo; referências por link (acesso externo protegido contra SSRF) ou imagem (re-codificada); rascunho → edição → aprovação, versões, duplicação, exclusão, auditoria. Nada é publicado em redes sociais. Migração 009.
 - **Central de Manutenção e Atualizações** (`/api/atualizacoes/pagina`): envio de pacote .zip → análise (caminhos, tipos, sintaxe PHP, funções perigosas, credenciais, migrações) → aprovação → aplicação com senha, backup completo prévio, gravação atômica, verificação e reversão automática → histórico e reversão manual. Aba "Comandos e capacidades da equipe de IA". Migração 010.
 - Links nos painéis Marketing e Central de IA (bundles compilados corrigidos: `Marketing-*.js`, `Ia-*.js`).
+
+## 2026-12-12 — Remoção da área de gestão
+Aplicação reduzida à área do cliente. Ver `REMOCAO-GESTAO.md`.

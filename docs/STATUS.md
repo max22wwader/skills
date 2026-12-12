@@ -1,5 +1,4 @@
 # STATUS — Souza Gourmet (2026-12-12)
-- Produção: souzagourmet.com (Hostinger compartilhada, PHP 8.3, MariaDB). Cron hPanel ativo a cada minuto: `/usr/bin/php /home/u972804799/domains/souzagourmet.com/public_html/app/ia/trabalhador.php --duracao=50`.
-- Equipe de IA: trabalhador em modo Cron + Monitoramento (`/api/ia/monitoramento/pagina`). **Chave Anthropic ainda não configurada**: o administrador cria `app/chave-ia.php` (modelo em `app/chave-ia.exemplo.php`) e usa "Testar conexão".
-- Novo: Gerador Inteligente de Posts (`/api/posts/pagina`) e Central de Manutenção e Atualizações (`/api/atualizacoes/pagina`). Ver `GERADOR-POSTS.md`, `CENTRAL-ATUALIZACOES.md`.
-- Limites conhecidos: sem código-fonte React (só bundle compilado; links adicionados por correção direta); agentes testes/manutenção limitados por `disable_functions` da hospedagem; backup manual da Hostinger indisponível no plano (usa-se o backup do próprio sistema + snapshots agendados); tabela de administradores de plataforma inexistente neste pacote.
+- Aplicação: **somente área do cliente** (ver `REMOCAO-GESTAO.md`). Produção: souzagourmet.com (Hostinger compartilhada, PHP 8.3, MariaDB).
+- Dados preservados integralmente no banco. Backup pré-remoção: `dist/Souza-Gourmet-BACKUP-ANTES-REMOCAO-GESTAO.zip`.
+- Limite: sem código-fonte React (somente bundle compilado, ajustado diretamente).

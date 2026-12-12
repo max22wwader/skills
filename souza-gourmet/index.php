@@ -32,8 +32,7 @@ $html = preg_replace('/<head>/i', '<head><base href="' . htmlspecialchars($pasta
 // Só valores fixos e o host validado entram no HTML (nada vindo da URL é inserido sem filtro).
 $rota = '/' . trim((string)preg_replace('#^' . preg_quote(rtrim($pasta, '/'), '#') . '#', '', (string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH)), '/');
 $publicas = [
-  '/' => ['Souza Gourmet — gestão para confeitarias artesanais', 'Souza Gourmet: pedidos, estoque, fichas técnicas, financeiro e loja online para confeitarias artesanais delivery.'],
-  '/login' => ['Entrar — Souza Gourmet', 'Acesse o painel da sua confeitaria no Souza Gourmet.'],
+  '/' => ['Souza Gourmet — confeitaria artesanal', 'Souza Gourmet: confeitaria artesanal. Acesse sua área de cliente para fazer encomendas e acompanhar seus pedidos.'],
   '/cliente' => ['Área do cliente — Souza Gourmet', 'Acompanhe seus pedidos e faça encomendas na confeitaria.'],
   '/cadastro' => ['Criar conta — Souza Gourmet', 'Crie sua conta de cliente para fazer encomendas na confeitaria.'],
   '/privacidade' => ['Privacidade — Souza Gourmet', 'Como o Souza Gourmet trata e protege os seus dados pessoais.'],
