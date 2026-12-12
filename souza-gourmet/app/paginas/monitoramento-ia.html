@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Monitoramento da Equipe de IA — Souza Gourmet</title>
+<style>
+  :root { --bg:#faf6f1; --card:#fff; --tx:#2b2220; --mut:#7a6d66; --bd:#eadfd5; --ok:#2a9d8f; --warn:#d99a1f; --bad:#c0392b; --info:#2e86de; --brand:#7c5cfc; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--tx); }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:18px 24px; background:var(--card); border-bottom:1px solid var(--bd); }
+  h1 { font-size:20px; margin:0; } h2 { font-size:15px; margin:0 0 10px; }
+  main { max-width:1180px; margin:0 auto; padding:20px 16px 48px; display:grid; gap:16px; }
+  .grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); }
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:12px; padding:14px 16px; }
+  .k { color:var(--mut); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  .v { font-size:24px; font-weight:650; margin-top:2px; } .s { color:var(--mut); font-size:13px; margin-top:2px; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:99px; font-size:13px; font-weight:600; color:#fff; }
+  .ativo{background:var(--ok)} .parado{background:var(--bad)} .iniciando{background:var(--info)} .erro{background:var(--bad)} .cinza{background:#9a8f89}
+  table { width:100%; border-collapse:collapse; font-size:13.5px; } th,td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--bd); vertical-align:top; }
+  th { color:var(--mut); font-weight:600; font-size:12px; } .wrap { overflow-x:auto; }
+  button,a.btn { font:inherit; background:var(--brand); color:#fff; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; text-decoration:none; }
+  button.sec,a.sec { background:#fff; color:var(--tx); border:1px solid var(--bd); } button:disabled { opacity:.6; cursor:wait; }
+  .aviso { padding:10px 14px; border-radius:10px; background:#fff4e0; border:1px solid #f0d49b; } .aviso.bad { background:#fdecea; border-color:#f1b5ae; } .aviso.ok { background:#e8f6f4; border-color:#a8d9d3; }
+  .vazio { color:var(--mut); padding:6px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Monitoramento da Equipe de IA</h1><div class="s" id="atualizado">Carregando…</div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sec" id="btnAtualizar">Atualizar agora</button><button id="btnTestar" hidden>Testar conexão com a Anthropic</button><a class="btn sec" href="/">Voltar ao sistema</a></div>
+</header>
+<main>
+  <div id="avisos"></div>
+  <section class="grid" id="resumo"></section>
+  <section class="card"><h2>Tarefas</h2><div class="grid" id="tarefas"></div></section>
+  <section class="card"><h2>Agentes disponíveis</h2><div class="wrap"><table><thead><tr><th>Agente</th><th>Situação</th><th>Na fila</th><th>Última atividade (UTC)</th></tr></thead><tbody id="agentes"></tbody></table></div></section>
+  <section class="card"><h2>Tarefas aguardando</h2><div class="wrap"><table><thead><tr><th>Agente</th><th>Tarefa</th><th>Prior.</th><th>Tentativas</th><th>Próxima tentativa (UTC)</th><th>Criada (UTC)</th></tr></thead><tbody id="pendentes"></tbody></table></div></section>
+  <section class="card"><h2>Tarefas com erro (recentes)</h2><div class="wrap"><table><thead><tr><th>Agente</th><th>Tarefa</th><th>Motivo</th><th>Tent.</th><th>Quando (UTC)</th></tr></thead><tbody id="erros"></tbody></table></div></section>
+  <section class="card"><h2>Últimas execuções do Cron</h2><div class="wrap"><table><thead><tr><th>Início (UTC)</th><th>Modo</th><th>Situação</th><th>Ciclos</th><th>Tarefas</th><th>Erros</th><th>Recuperadas</th><th>Fim</th></tr></thead><tbody id="execs"></tbody></table></div></section>
+  <section class="card"><h2>Últimos registros de atividade</h2><div class="wrap"><table><thead><tr><th>Quando (UTC)</th><th>Agente</th><th>Ação</th><th>Detalhes</th></tr></thead><tbody id="ativ"></tbody></table></div></section>
+</main>
+<script>
+(function () {
+  'use strict';
+  var API = location.pathname.replace(/\/pagina\/?$/, '');
+  var $ = function (id) { return document.getElementById(id); };
+  var ESTADOS = { ativo: 'Serviço funcionando', parado: 'Serviço parado', iniciando: 'Serviço iniciando', erro: 'Serviço com erro' };
+  var AG = { gerente: 'Gerente Geral', testes: 'Testes e Qualidade', atendimento: 'Atendimento', financeira: 'Financeira', manutencao: 'Manutenção', auditora: 'Auditora' };
+  var EX = { em_andamento: 'Em andamento', concluida: 'Concluída', erro: 'Com erro', interrompida: 'Interrompida' };
+  function el(tag, props, kids) {
+    var e = document.createElement(tag);
+    if (props) for (var k in props) { if (k === 'text') e.textContent = props[k]; else if (k === 'cls') e.className = props[k]; else e.setAttribute(k, props[k]); }
+    (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+  function iso(s) { return String(s).replace(' ', 'T').replace(/Z$/, '') + 'Z'; }
+  function t(s) { return s == null || s === '' ? '—' : (/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d/.test(String(s)) ? String(s).replace('T', ' ').replace(/Z$/, '') : String(s)); }
+  function rel(utc, agora) {
+    if (!utc) return 'nunca';
+    var d = (Date.parse(iso(agora || '')) - Date.parse(iso(utc))) / 1000;
+    if (isNaN(d)) return utc;
+    if (d < -1) { d = -d; return 'em ' + dur(d); }
+    return 'há ' + dur(d);
+  }
+  function dur(s) { s = Math.round(s); if (s < 60) return s + ' s'; if (s < 3600) return Math.round(s / 60) + ' min'; if (s < 86400) return Math.round(s / 3600) + ' h'; return Math.round(s / 86400) + ' d'; }
+  function card(k, v, s, cls) { return el('div', { cls: 'card' }, [el('div', { cls: 'k', text: k }), el('div', { cls: 'v' }, [cls ? el('span', { cls: 'pill ' + cls, text: v }) : document.createTextNode(v)]), el('div', { cls: 's', text: s || '' })]); }
+  function linhas(tb, rows, cols, vazio) {
+    tb.textContent = '';
+    if (!rows.length) { var tr = el('tr'); var td = el('td', { colspan: cols, cls: 'vazio', text: vazio }); tr.appendChild(td); tb.appendChild(tr); return; }
+    rows.forEach(function (r) { var tr = el('tr'); r.forEach(function (c) { tr.appendChild(el('td', { text: t(c) })); }); tb.appendChild(tr); });
+  }
+  function desenhar(d) {
+    var s = d.servico, u = d.ultima_execucao, tf = d.tarefas;
+    $('atualizado').textContent = 'Atualizado ' + new Date().toLocaleTimeString('pt-BR') + ' — atualização automática a cada 10 s';
+    var av = $('avisos'); av.textContent = '';
+    if (!d.ia.configurada) av.appendChild(el('div', { cls: 'aviso', text: d.ia.mensagem }));
+    if (s.estado === 'parado' || s.estado === 'erro') av.appendChild(el('div', { cls: 'aviso bad', text: 'O trabalhador da equipe de IA não está enviando sinal. Confirme no hPanel (Avançado → Cron Jobs) se o Cron está ativo e rodando a cada minuto. As tarefas ficam na fila até ele voltar.' }));
+    if (d.proxima_atrasada && s.estado !== 'parado' && s.estado !== 'erro') av.appendChild(el('div', { cls: 'aviso', text: 'A próxima execução do Cron está atrasada.' }));
+    if (d.erros_servico && d.erros_servico.length) av.appendChild(el('div', { cls: 'aviso bad', text: 'Último erro do serviço: ' + d.erros_servico[0].mensagem + ' (' + d.erros_servico[0].ocorrencias + 'x, ' + t(d.erros_servico[0].ultimo_em) + ' UTC)' }));
+    var r = $('resumo'); r.textContent = '';
+    r.appendChild(card('Serviço', ESTADOS[s.estado] || s.estado, s.modo ? 'Modo ' + s.modo + ' (Cron a cada ' + dur(s.intervalo_cron_s) + ')' : 'Nenhuma execução registrada', s.estado));
+    r.appendChild(card('Último sinal', rel(s.ultimo_sinal, d.agora), t(s.ultimo_sinal) + ' UTC'));
+    r.appendChild(card('Última execução', u ? rel(u.inicio, d.agora) : 'nunca', u ? (EX[u.status] || u.status) + ' · ' + u.ciclos + ' ciclos · ' + u.tarefas + ' tarefas' + (u.motivo_fim ? ' · fim: ' + u.motivo_fim : '') : ''));
+    r.appendChild(card('Próxima execução prevista', d.proxima_execucao ? rel(d.proxima_execucao, d.agora) : '—', d.proxima_execucao ? d.proxima_execucao + ' UTC' + (d.proxima_atrasada ? ' (atrasada)' : '') : 'Aparece após a primeira execução do Cron'));
+    r.appendChild(card('Integração Anthropic', d.ia.configurada ? 'Chave presente' : 'Não configurada', d.ia.configurada ? 'Modelo: ' + d.ia.modelo_padrao : 'Sem IA: só verificações automáticas', d.ia.configurada ? 'ativo' : 'cinza'));
+    var g = $('tarefas'); g.textContent = '';
+    g.appendChild(card('Aguardando', String(tf.aguardando), tf.nova_tentativa_agendada ? tf.nova_tentativa_agendada + ' com nova tentativa agendada' : 'na fila'));
+    g.appendChild(card('Em execução', String(tf.em_execucao), tf.em_revisao + ' em revisão/aprovação'));
+    g.appendChild(card('Concluídas', String(tf.concluidas_24h), 'últimas 24 h · ' + tf.concluidas_30d + ' em 30 dias'));
+    g.appendChild(card('Com erro', String(tf.com_erro_24h), 'últimas 24 h · ' + tf.com_erro_30d + ' em 30 dias'));
+    linhas($('agentes'), d.agentes.map(function (a) { return [a.nome, !a.ativo ? 'Suspensa' : (a.limitado ? 'Limitada (só leitura)' : 'Disponível'), a.na_fila, a.ultima_atividade]; }), 4, 'Sem agentes.');
+    linhas($('pendentes'), d.pendentes.map(function (p) { return [AG[p.agente] || p.agente, p.titulo, p.prioridade, p.tentativas, p.proxima_tentativa_em, p.criado_em]; }), 6, 'Nenhuma tarefa aguardando.');
+    linhas($('erros'), d.com_erro.map(function (p) { return [AG[p.agente] || p.agente, p.titulo, p.resumo, p.tentativas, p.concluido_em]; }), 5, 'Nenhuma tarefa com erro.');
+    linhas($('execs'), d.execucoes.map(function (x) { return [x.iniciado_em, x.modo, EX[x.status] || x.status, x.ciclos, x.tarefas, x.tarefas_com_erro, x.recuperadas, x.finalizado_em ? t(x.finalizado_em) + ' (' + t(x.motivo_fim) + ')' : '—']; }), 8, 'Nenhuma execução registrada ainda.');
+    linhas($('ativ'), d.atividades.map(function (a) { return [a.criado_em, AG[a.agente] || a.agente, a.acao, a.detalhes]; }), 4, 'Nenhuma atividade registrada.');
+    $('btnTestar').hidden = !d.ia.pode_testar;
+  }
+  function carregar() {
+    return fetch(API, { credentials: 'same-origin', headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (r) {
+      if (r.status === 401) { location.href = '/login'; throw new Error('sessão'); }
+      return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro || ('HTTP ' + r.status)); return j; });
+    }).then(desenhar).catch(function (e) { if (e.message !== 'sessão') { $('atualizado').textContent = 'Falha ao atualizar: ' + e.message; } });
+  }
+  $('btnAtualizar').addEventListener('click', carregar);
+  $('btnTestar').addEventListener('click', function () {
+    var b = $('btnTestar'); b.disabled = true;
+    fetch(location.pathname.replace(/\/monitoramento\/pagina\/?$/, '/testar-conexao'), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: '{}' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { var av = $('avisos'); av.insertBefore(el('div', { cls: 'aviso ' + (j.ok ? 'ok' : 'bad'), text: 'Teste de conexão: ' + (j.mensagem || j.erro || '—') + (j.ms ? ' (' + j.ms + ' ms)' : '') }), av.firstChild); })
+      .catch(function (e) { $('avisos').insertBefore(el('div', { cls: 'aviso bad', text: 'Teste de conexão falhou: ' + e.message }), $('avisos').firstChild); })
+      .then(function () { b.disabled = false; });
+  });
+  carregar(); setInterval(carregar, 10000);
+})();
+</script>
+</body>
+</html>

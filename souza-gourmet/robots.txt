@@ -1,0 +1,5 @@
+# Site privado: sem indexação (noindex em todas as páginas). Rastreio permitido apenas para o Google ler o noindex.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /app/

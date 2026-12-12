@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Central de Arquivos e Códigos — SOUZA GOURMET</title>
+<style>
+  :root { --bg:#faf6f1; --card:#fff; --tx:#2b2220; --mut:#7a6d66; --bd:#eadfd5; --ok:#2a9d8f; --warn:#d99a1f; --bad:#c0392b; --brand2:#a85f6d; }
+  * { box-sizing:border-box; } [hidden]{display:none!important}
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--tx); }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:16px 22px; background:var(--card); border-bottom:1px solid var(--bd); }
+  h1 { font-size:20px; margin:0; } h2 { font-size:16px; margin:0 0 10px; } main { max-width:1100px; margin:0 auto; padding:16px 14px 60px; }
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:12px; padding:14px 16px; margin-bottom:14px; }
+  .tabs { display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; } .tabs button { background:#fff; color:var(--tx); border:1px solid var(--bd); } .tabs button.on { background:var(--brand2); color:#fff; border-color:var(--brand2); }
+  button,a.btn { font:inherit; background:var(--brand2); color:#fff; border:0; border-radius:8px; padding:7px 13px; cursor:pointer; text-decoration:none; display:inline-block; }
+  button.sec,a.sec { background:#fff; color:var(--tx); border:1px solid var(--bd); } button.bad { background:var(--bad); } button:disabled { opacity:.55; cursor:wait; }
+  .chip { display:inline-block; padding:2px 10px; border-radius:99px; font-size:12px; font-weight:600; color:#fff; background:#9a8f89; } .ok{background:var(--ok)} .bad2{background:var(--bad)} .warn{background:var(--warn)}
+  .aviso { padding:9px 12px; border-radius:10px; background:#fff4e0; border:1px solid #f0d49b; margin:8px 0; font-size:14px; } .aviso.bad { background:#fdecea; border-color:#f1b5ae; } .aviso.ok { background:#e8f6f4; border-color:#a8d9d3; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; } th,td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--bd); vertical-align:top; } th { color:var(--mut); font-size:12px; } .wrap { overflow-x:auto; }
+  .mut { color:var(--mut); font-size:13px; } input[type=password],input[type=file] { font:inherit; padding:7px 9px; border:1px solid var(--bd); border-radius:8px; background:#fff; max-width:100%; }
+  .barra { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center; } .pk { border:1px solid var(--bd); border-radius:10px; padding:10px 12px; margin-bottom:10px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; } .rec { border:1px solid var(--bd); border-radius:10px; padding:10px; background:#fff; cursor:pointer; } .rec:hover { border-color:var(--brand2); }
+  input[type=text],input[type=search],select,textarea { font:inherit; padding:7px 9px; border:1px solid var(--bd); border-radius:8px; background:#fff; max-width:100%; }
+  .fmt { display:inline-block; font-size:11px; font-weight:700; text-transform:uppercase; background:#efe6dc; color:#6a5a50; border-radius:6px; padding:1px 7px; }
+  dialog { border:1px solid var(--bd); border-radius:14px; padding:18px; max-width:min(560px,94vw); width:100%; } dialog::backdrop { background:rgba(40,25,20,.45); }
+  .campo { display:block; margin:8px 0; } .campo span { display:block; font-size:12px; color:var(--mut); margin-bottom:3px; } .campo input,.campo select,.campo textarea { width:100%; }
+  @media (max-width:640px) { header { padding:12px 14px; } .esc { display:none; } }
+</style>
+</head>
+<body>
+<header><div><h1>Central de Arquivos e Códigos</h1><div class="mut">SOUZA GOURMET · armazenamento com histórico de versões. Nada enviado aqui é executado.</div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sec" id="lnkAtu" href="#">Central de Atualizações</a><a class="btn sec" href="/">Voltar ao sistema</a></div></header>
+<main>
+  <div id="msg"></div>
+  <div class="card"><div class="barra" style="margin:0">
+    <button id="bArq">Enviar arquivo</button><button id="bCod">Enviar código</button>
+    <input type="search" id="q" placeholder="Pesquisar por nome, formato ou descrição" style="flex:1;min-width:200px">
+    <select id="fTipo"><option value="">Todos os tipos</option><option value="arquivo">Arquivos</option><option value="codigo">Códigos</option></select>
+    <select id="fCat"><option value="">Todas as categorias</option></select></div></div>
+  <div class="card"><h2>Recentes</h2><div class="grid" id="rec"></div></div>
+  <div class="card"><h2>Armazenados</h2><div class="wrap"><table><thead><tr><th>Nome</th><th>Formato</th><th>Categoria</th><th>Versão</th><th class="esc">Tamanho</th><th>Atualizado</th><th class="esc">Por</th></tr></thead><tbody id="lista"></tbody></table></div><div class="mut" id="vazio"></div></div>
+</main>
+<dialog id="dEnv"><form method="dialog" id="fEnv"><h2 id="dTit">Enviar arquivo</h2>
+  <label class="campo"><span>Arquivo</span><input type="file" id="eArq" required></label>
+  <label class="campo"><span>Nome no sistema (opcional; se já existir, vira nova versão)</span><input type="text" id="eNome" maxlength="120"></label>
+  <label class="campo"><span>Categoria</span><select id="eCat"></select></label>
+  <label class="campo"><span>Descrição</span><input type="text" id="eDesc" maxlength="300"></label>
+  <label class="campo"><span>Destino no site (opcional, ex.: assets/logo.png)</span><input type="text" id="eDest" maxlength="200"></label>
+  <label class="campo"><span>Registro da alteração</span><input type="text" id="eNota" maxlength="300"></label>
+  <div class="barra"><button type="submit" id="eOk">Enviar</button><button type="button" class="sec" id="eCancel">Cancelar</button></div></form></dialog>
+<dialog id="dDet"><div id="det"></div><div class="barra"><button class="sec" id="dFechar">Fechar</button></div></dialog>
+<script>
+(function () {
+  var API = location.pathname.replace(/\/central-arquivos\/pagina\/?$/, ''), $ = function (i) { return document.getElementById(i); }, ocupado = false, tipoEnvio = 'arquivo', atual = null;
+  var CATS = { imagem: 'Imagens', icone: 'Ícones', logotipo: 'Logotipos', interface: 'Arquivos de interface', configuracao: 'Configuração', documento: 'Documentos', codigo: 'Código-fonte' };
+  $('lnkAtu').href = API + '/atualizacoes/pagina';
+  function el(t, p, k) { var e = document.createElement(t); Object.keys(p || {}).forEach(function (x) { if (x === 'text') e.textContent = p[x]; else if (x === 'on') Object.keys(p.on).forEach(function (ev) { e.addEventListener(ev, p.on[ev]); }); else e.setAttribute(x, p[x]); }); (k || []).forEach(function (c) { e.appendChild(c); }); return e; }
+  function aviso(t, c) { var m = $('msg'); m.textContent = ''; if (t) { m.appendChild(el('div', { 'class': 'aviso ' + (c || ''), text: t })); window.scrollTo({ top: 0, behavior: 'smooth' }); } }
+  function api(m, c, corpo, form) { var o = { method: m, credentials: 'same-origin', headers: { Accept: 'application/json' } }; if (form) o.body = form; else if (corpo !== undefined) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(corpo); } return fetch(API + c, o).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.erro || ('Erro ' + r.status)); return j; }); }); }
+  function tam(n) { n = +n || 0; return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n > 1024 ? Math.round(n / 1024) + ' KB' : n + ' B'; }
+  function dt(s) { if (!s) return ''; var d = new Date(String(s).replace(' ', 'T') + (/Z|\+/.test(s) ? '' : 'Z')); return isNaN(d) ? s : d.toLocaleString('pt-BR'); }
+  Object.keys(CATS).forEach(function (k) { $('fCat').appendChild(el('option', { value: k, text: CATS[k] })); });
+  function listar() {
+    var q = '?q=' + encodeURIComponent($('q').value) + '&tipo=' + $('fTipo').value + '&categoria=' + $('fCat').value;
+    api('GET', '/central-arquivos' + q).then(function (l) {
+      var R = $('rec'), T = $('lista'); R.textContent = ''; T.textContent = '';
+      l.slice(0, 6).forEach(function (i) { R.appendChild(el('div', { 'class': 'rec', on: { click: function () { abrir(i.id); } } }, [el('div', { text: i.nome, style: 'font-weight:600;word-break:break-all' }), el('div', { 'class': 'mut', text: (CATS[i.categoria] || i.categoria) + ' · v' + i.versao_atual + ' · ' + dt(i.updated_at) })])); });
+      if (!l.length) R.appendChild(el('div', { 'class': 'mut', text: 'Nenhum arquivo ainda. Use "Enviar arquivo" ou "Enviar código".' }));
+      l.forEach(function (i) { T.appendChild(el('tr', { style: 'cursor:pointer', on: { click: function () { abrir(i.id); } } }, [el('td', { text: i.nome, style: 'word-break:break-all' }), el('td', {}, [el('span', { 'class': 'fmt', text: i.formato })]), el('td', { text: CATS[i.categoria] || i.categoria }), el('td', { text: 'v' + i.versao_atual + (i.total_versoes > 1 ? ' (' + i.total_versoes + ')' : '') }), el('td', { 'class': 'esc', text: tam(i.tamanho) }), el('td', { text: dt(i.updated_at) }), el('td', { 'class': 'esc', text: i.enviado_por_nome || '' })])); });
+      $('vazio').textContent = l.length ? '' : 'Nada encontrado com estes filtros.';
+    }).catch(function (e) { aviso(e.message, 'bad'); });
+  }
+  var tm; ['q'].forEach(function (i) { $(i).addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(listar, 250); }); }); ['fTipo', 'fCat'].forEach(function (i) { $(i).addEventListener('change', listar); });
+  function abrirEnvio(tipo) {
+    tipoEnvio = tipo; $('dTit').textContent = tipo === 'codigo' ? 'Enviar código' : 'Enviar arquivo'; $('fEnv').reset();
+    var s = $('eCat'); s.textContent = ''; Object.keys(CATS).filter(function (k) { return (k === 'codigo') === (tipo === 'codigo'); }).forEach(function (k) { s.appendChild(el('option', { value: k, text: CATS[k] })); });
+    $('eArq').accept = tipo === 'codigo' ? '.php,.html,.js,.css,.json,.sql,.md,.txt,.xml,.yml,.yaml' : '.png,.jpg,.jpeg,.webp,.gif,.ico,.svg,.pdf,.json,.txt,.css,.woff,.woff2,.ttf,.otf,.md,.csv,.xml';
+    $('dEnv').showModal();
+  }
+  $('bArq').addEventListener('click', function () { abrirEnvio('arquivo'); }); $('bCod').addEventListener('click', function () { abrirEnvio('codigo'); }); $('eCancel').addEventListener('click', function () { $('dEnv').close(); });
+  $('fEnv').addEventListener('submit', function (ev) {
+    ev.preventDefault(); if (ocupado) return; ocupado = true; $('eOk').disabled = true;
+    var f = new FormData(); f.append('arquivo', $('eArq').files[0]); f.append('tipo', tipoEnvio); f.append('categoria', $('eCat').value); f.append('nome', $('eNome').value); f.append('descricao', $('eDesc').value); f.append('destino', $('eDest').value); f.append('nota', $('eNota').value);
+    api('POST', '/central-arquivos', undefined, f).then(function (r) { $('dEnv').close(); aviso(r.substituiu ? 'Arquivo existente substituído: nova versão v' + r.versao + '.' : 'Arquivo enviado e guardado.', 'ok'); listar(); }).catch(function (e) { aviso(e.message, 'bad'); $('dEnv').close(); }).then(function () { ocupado = false; $('eOk').disabled = false; });
+  });
+  function senha(t) { return window.prompt(t); }
+  function abrir(id) {
+    api('GET', '/central-arquivos/' + id).then(function (it) {
+      atual = it; var D = $('det'); D.textContent = '';
+      D.appendChild(el('h2', { text: it.nome })); D.appendChild(el('div', { 'class': 'mut', text: (it.tipo === 'codigo' ? 'Código' : 'Arquivo') + ' · ' + (CATS[it.categoria] || it.categoria) + ' · formato ' + it.formato + ' · versão atual v' + it.versao_atual }));
+      var d = el('input', { type: 'text', value: it.descricao || '', placeholder: 'Descrição', style: 'width:100%;margin-top:8px' }), t = el('input', { type: 'text', value: it.destino || '', placeholder: 'Destino no site (ex.: assets/logo.png)', style: 'width:100%;margin-top:6px' });
+      D.appendChild(d); D.appendChild(t);
+      D.appendChild(el('div', { 'class': 'barra' }, [
+        el('button', { 'class': 'sec', text: 'Salvar dados', on: { click: function () { api('PUT', '/central-arquivos/' + id, { descricao: d.value, destino: t.value }).then(function () { aviso('Dados salvos.', 'ok'); listar(); abrir(id); }).catch(function (e) { aviso(e.message, 'bad'); }); } } }),
+        el('button', { text: 'Preparar publicação', on: { click: function () { var s = senha('Confirme com a sua senha. Isso cria um pacote na Central de Atualizações (nada vai ao ar ainda).'); if (!s) return; api('POST', '/central-arquivos/' + id + '/preparar', { senha: s }).then(function (r) { aviso(r.status === 'reprovado' ? 'Pacote reprovado pela análise: ' + r.bloqueios.join('; ') : 'Pacote criado. Revise e aprove na Central de Atualizações.', r.status === 'reprovado' ? 'bad' : 'ok'); $('dDet').close(); listar(); }).catch(function (e) { aviso(e.message, 'bad'); }); } } }),
+        el('button', { 'class': 'bad', text: 'Excluir', on: { click: function () { if (!confirm('Excluir este item e todas as versões?')) return; var s = senha('Confirme com a sua senha.'); if (!s) return; fetch(API + '/central-arquivos/' + id, { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ senha: s }) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro || 'Erro'); }); }).then(function () { $('dDet').close(); aviso('Item excluído.', 'ok'); listar(); }).catch(function (e) { aviso(e.message, 'bad'); }); } } })]));
+      var arq = el('input', { type: 'file' }), nota = el('input', { type: 'text', placeholder: 'Registro da alteração', style: 'flex:1;min-width:160px' });
+      D.appendChild(el('div', { 'class': 'barra' }, [arq, nota, el('button', { 'class': 'sec', text: 'Substituir (nova versão)', on: { click: function () { if (!arq.files[0]) return aviso('Escolha o arquivo de substituição.', 'bad'); var f = new FormData(); f.append('arquivo', arq.files[0]); f.append('nota', nota.value); api('POST', '/central-arquivos/' + id + '/versao', undefined, f).then(function () { aviso('Nova versão guardada.', 'ok'); listar(); abrir(id); }).catch(function (e) { aviso(e.message, 'bad'); }); } } })]));
+      if (it.preparado_versao) D.appendChild(el('div', { 'class': 'mut', text: 'Última preparação: v' + it.preparado_versao + ' (acompanhe na Central de Atualizações).' }));
+      D.appendChild(el('h2', { text: 'Histórico de versões', style: 'margin-top:14px' }));
+      var tb = el('tbody'); it.versoes.forEach(function (v) {
+        var al = ''; try { var a = JSON.parse(v.analise || 'null'); if (a && a.alertas && a.alertas.length) al = ' · ' + a.alertas.length + ' alerta(s) PHP'; } catch (e) {}
+        tb.appendChild(el('tr', {}, [el('td', { text: 'v' + v.versao }), el('td', { text: dt(v.enviado_em) + ' · ' + (v.enviado_por_nome || '') }), el('td', { text: (v.nota || '') + al + ' · ' + tam(v.tamanho) }), el('td', {}, [
+          el('a', { 'class': 'btn sec', href: API + '/central-arquivos/' + id + '/baixar?versao=' + v.versao, text: 'Baixar' }), document.createTextNode(' '),
+          v.versao === it.versao_atual ? document.createTextNode('') : el('button', { 'class': 'sec', text: 'Restaurar', on: { click: function () { api('POST', '/central-arquivos/' + id + '/restaurar', { versao: v.versao }).then(function () { aviso('Versão restaurada como nova versão.', 'ok'); listar(); abrir(id); }).catch(function (e) { aviso(e.message, 'bad'); }); } } })])]));
+      });
+      D.appendChild(el('div', { 'class': 'wrap' }, [el('table', {}, [el('tbody', {}, [])])])); D.lastChild.firstChild.replaceWith(el('table', {}, [tb]));
+      if (!$('dDet').open) $('dDet').showModal();
+    }).catch(function (e) { aviso(e.message, 'bad'); });
+  }
+  $('dFechar').addEventListener('click', function () { $('dDet').close(); });
+  listar();
+})();
+</script>
+</body>
+</html>
