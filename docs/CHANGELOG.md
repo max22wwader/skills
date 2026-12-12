@@ -11,5 +11,5 @@ Não registrar credenciais ou informações secretas.
 - **Central de Manutenção e Atualizações** (`/api/atualizacoes/pagina`): envio de pacote .zip → análise (caminhos, tipos, sintaxe PHP, funções perigosas, credenciais, migrações) → aprovação → aplicação com senha, backup completo prévio, gravação atômica, verificação e reversão automática → histórico e reversão manual. Aba "Comandos e capacidades da equipe de IA". Migração 010.
 - Links nos painéis Marketing e Central de IA (bundles compilados corrigidos: `Marketing-*.js`, `Ia-*.js`).
 
-## 2026-12-12 — Remoção da área de gestão
-Aplicação reduzida à área do cliente. Ver `REMOCAO-GESTAO.md`.
+## 2026-12-12 — Painel restaurado + ajustes
+Painel de gestão restaurado (reverte a remoção). Home sem o quadro fictício "Brigadeiro gourmet", layout centralizado. Site com noindex (meta + X-Robots-Tag), sitemap/llms.txt/mcp.php removidos, robots.txt sem Sitemap. Nova conta admin maxsisinho@souzagourmet.com (hash bcrypt; senha entregue fora do repositório); conta antiga desativada e dados preservados.

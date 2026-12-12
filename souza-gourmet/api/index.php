@@ -21,6 +21,7 @@ function responderJson(int $status, mixed $corpo): void {
 ob_start(); // permite encerrar a resposta antes das automações (backup semanal pode demorar)
 header_remove('X-Powered-By');
 header('X-Content-Type-Options: nosniff');
+header('X-Robots-Tag: noindex, nofollow');
 header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: same-origin');
 header('Cache-Control: no-store');
@@ -69,7 +70,7 @@ try {
     autenticar();
     $agendar = true;
     // Clientes só acessam a própria área (o restante do sistema é da equipe)
-    if (Ctx::$papel === 'cliente' && !preg_match('#^/(cliente|conta|loja)(/|$)#', $caminho)) erro(403, 'Acesso não permitido.');
+    if (Ctx::$papel === 'cliente' && !preg_match('#^/(cliente|conta|loja)(/|$)#', $caminho)) erro(403, 'Área restrita à equipe da confeitaria.');
     // Permissão configurável: funcionário sem "ver financeiro" não acessa as telas financeiras
     if (Ctx::$papel === 'operador' && preg_match('#^/(financeiro|despesas|entradas|orcamento|dashboard|relatorios)(/|$)#', $caminho) && !permitido('ver_financeiro')) {
       erro(403, 'Seu perfil não tem permissão para ver o financeiro.');
@@ -99,12 +100,19 @@ try {
   Db::desfazer();
   error_log('[api] ' . $e->getMessage());
   $h = traduzirErroBanco($e);
+  // Erros de banco inesperados ficam registrados para a IA de Manutenção
+  if ($h->status >= 500) iaRegistrarErro('backend', $e->getMessage(), $e->getFile() . ':' . $e->getLine(), "$metodo $caminho", 'erro', Ctx::$cid);
   responderJson($h->status, ['erro' => $h->getMessage()]);
 } catch (Throwable $e) {
   Db::desfazer();
   error_log('[api] ' . $e);
+  // Registrado para a IA de Manutenção (mensagem, arquivo:linha e as primeiras linhas da pilha; sem dados enviados pelo usuário)
+  iaRegistrarErro('backend', get_class($e) . ': ' . $e->getMessage(), $e->getFile() . ':' . $e->getLine() . "\n" . implode("\n", array_slice(explode("\n", $e->getTraceAsString()), 0, 8)), "$metodo $caminho", 'erro', Ctx::$cid);
   responderJson(500, ['erro' => 'Erro interno. Tente novamente; se persistir, contate o suporte.']);
 }
+// Requisições lentas (> 2 s) viram métrica para o monitoramento
+$__ms = (microtime(true) - $__inicio) * 1000;
+if ($__ms > 2000) { try { Db::exec('INSERT INTO ia_metricas (tipo, valor, detalhe) VALUES (\'requisicao_lenta\', :v, :d)', ['v' => round($__ms), 'd' => mb_substr("$metodo $caminho", 0, 255)]); } catch (Throwable) {} }
 
 // Automações periódicas (relatórios automáticos e contas atrasadas): no máximo 1x por hora, após a resposta
 if ($agendar) {

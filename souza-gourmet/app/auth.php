@@ -32,8 +32,6 @@ function autenticar(): void {
   if (($_SESSION['expira'] ?? 0) < time()) { $_SESSION = []; erro(401, 'Sessão expirada. Faça login novamente.'); }
   $u = Db::um('SELECT id, nome, email, papel, ativo, confeitaria_id, cliente_id, telefone, mfa_ativo FROM usuarios WHERE id = :id', ['id' => $uid]);
   if (!$u || !$u['ativo'] || $u['confeitaria_id'] !== ($_SESSION['cid'] ?? null)) { $_SESSION = []; erro(401, 'Usuário inativo ou removido.'); }
-  // A aplicação mantém somente a área do cliente: sessões antigas de gestão deixam de valer
-  if ($u['papel'] !== 'cliente') { $_SESSION = []; erro(401, 'Faça login para continuar.'); }
   Ctx::definir($u['confeitaria_id'], $u['id'], $u['papel']);
   Ctx::$sessaoId = conferirSessaoRegistrada($u);
   if ($u['papel'] === 'admin') restringirAdministrador($u);
@@ -112,7 +110,7 @@ Rotas::publica('GET', '/saude', fn() => ['ok' => true]);
 /** Versão do programa em execução (a mesma em todas as instâncias) e extensões carregadas. */
 Rotas::publica('GET', '/versao', function () {
   $v = json_decode((string)@file_get_contents(RAIZ_APP . '/versao.json'), true) ?: [];
-  return ['versao' => $v['versao'] ?? null, 'extensoes' => []];
+  return ['versao' => $v['versao'] ?? null, 'extensoes' => array_map(fn($e) => ['nome' => $e['nome'], 'versao' => $e['versao']], extensoesCarregadas())];
 });
 
 /**
@@ -139,13 +137,37 @@ function confeitariaDoCadastro(?string $slug): ?array {
 }
 Rotas::publica('GET', '/auth/cadastro', function () {
   $c = confeitariaDoCadastro(Req::q('loja'));
-  return ['cadastro_administrador' => false, 'loja' => $c ? ['slug' => $c['slug'], 'nome' => $c['nome']] : null];
+  return ['cadastro_administrador' => cadastroAdministradorLiberado(), 'loja' => $c ? ['slug' => $c['slug'], 'nome' => $c['nome']] : null];
 });
 /** Cadastro público: SEMPRE cria conta de CLIENTE. Qualquer campo de perfil enviado é ignorado. */
 Rotas::publica('POST', '/auth/cadastro-cliente', function () {
   $c = confeitariaDoCadastro(is_string(Req::$corpo['loja'] ?? null) ? Req::$corpo['loja'] : null);
   if (!$c) erro(404, 'Abra o link da loja enviado pela confeitaria para criar sua conta.');
   return criarContaCliente($c['id'], Req::$corpo);
+});
+
+Rotas::publica('POST', '/auth/registrar', function () {
+  if (!cadastroAdministradorLiberado()) erro(403, 'O cadastro público cria apenas contas de cliente. Contas de funcionário são criadas pelo administrador.');
+  $c = Req::$corpo;
+  $d = validar([
+    'nome' => T(120, 2, 'informe seu nome'),
+    'email' => ['email'],
+    'confeitaria' => T(120, 2, 'informe o nome da confeitaria') + ['padrao' => 'Souza Gourmet'],
+  ], $c);
+  $d['senha'] = validarSenha($c['senha'] ?? null);
+  if (($c['aceite_termos'] ?? null) !== true) erro(400, 'Dados inválidos. aceite_termos: é necessário aceitar a política de privacidade');
+  limitar('reg:' . ip());
+  if (Db::valor('SELECT 1 FROM usuarios WHERE email = :e', ['e' => $d['email']])) erro(409, 'Já existe uma conta com este e-mail.');
+  $cid = uuid();
+  Db::exec('INSERT INTO confeitarias (id, nome, slug) VALUES (:id, :n, :s)', ['id' => $cid, 'n' => $d['confeitaria'], 's' => gerarSlug($d['confeitaria']) . '-' . substr($cid, 0, 6)]);
+  $uid = uuid();
+  Db::exec("INSERT INTO usuarios (id, confeitaria_id, nome, email, senha_hash, papel, preferencias) VALUES (:id, :c, :n, :e, :h, 'admin', '{}')",
+    ['id' => $uid, 'c' => $cid, 'n' => $d['nome'], 'e' => $d['email'], 'h' => password_hash($d['senha'], PASSWORD_BCRYPT, ['cost' => 12])]);
+  Ctx::definir($cid, $uid, 'admin');
+  semearConfeitaria();
+  emitirSessao(['id' => $uid, 'confeitaria_id' => $cid]);
+  criado();
+  return ['usuario' => ['id' => $uid, 'nome' => $d['nome'], 'email' => $d['email'], 'papel' => 'admin']];
 });
 
 Rotas::publica('POST', '/auth/login', function () {
@@ -157,7 +179,7 @@ Rotas::publica('POST', '/auth/login', function () {
   static $ficticio = null;
   $ok = $u ? password_verify($d['senha'], $u['senha_hash'])
            : password_verify($d['senha'], $ficticio ??= password_hash('senha-ficticia-1', PASSWORD_BCRYPT, ['cost' => 12]));
-  if (!$u || !$ok || !empty($u['removido_em']) || $u['papel'] !== 'cliente') {
+  if (!$u || !$ok || !empty($u['removido_em'])) {
     eventoAuth('login', 'falha', $u['id'] ?? null, $u['confeitaria_id'] ?? null, $d['email'], 'credenciais incorretas');
     avaliarSuspeitaFalhas();
     erro(401, 'E-mail ou senha incorretos.');
@@ -285,6 +307,72 @@ Rotas::get('/conta/meus-dados', fn() => [
   'usuario' => Db::um('SELECT id, nome, email, papel, preferencias, created_at, ultimo_acesso FROM usuarios WHERE id = @uid'),
   'progresso_escola' => Db::todos('SELECT aula_id, concluida, anotacoes, concluida_em FROM progresso_aulas WHERE usuario_id = @uid'),
 ]);
+
+// ------------------------------------------------------------------ usuários (somente administrador)
+Rotas::get('/usuarios', function () {
+  exigirPapel('admin');
+  // Contas de clientes da loja são geridas em Equipe e clientes
+  return Db::todos("SELECT id, nome, email, papel, ativo, ultimo_acesso, created_at FROM usuarios WHERE confeitaria_id = @cid AND papel <> 'cliente' AND removido_em IS NULL ORDER BY nome");
+});
+
+/** Perfis que o administrador pode atribuir pela interface. 'admin' nunca: só pelo procedimento do sistema (app/administrador.php). */
+const PAPEIS = ['operador', 'visualizador'];
+Rotas::post('/usuarios', function () {
+  exigirPapel('admin');
+  $c = Req::$corpo;
+  $d = validar(['nome' => T(120, 2), 'email' => ['email'], 'papel' => ['enum', 'valores' => PAPEIS]], $c);
+  $senha = validarSenha($c['senha'] ?? null);
+  if (Db::valor('SELECT 1 FROM usuarios WHERE email = :e', ['e' => $d['email']])) erro(409, 'Já existe um usuário com este e-mail.');
+  $id = uuid();
+  Db::exec("INSERT INTO usuarios (id, confeitaria_id, nome, email, senha_hash, papel, preferencias) VALUES (:id, @cid, :n, :e, :h, :p, '{}')",
+    ['id' => $id, 'n' => $d['nome'], 'e' => $d['email'], 'h' => password_hash($senha, PASSWORD_BCRYPT, ['cost' => 12]), 'p' => $d['papel']]);
+  criado();
+  return ['id' => $id];
+});
+
+Rotas::put('/usuarios/{id}', function ($p) {
+  exigirPapel('admin');
+  $papelAtual = Db::valor('SELECT papel FROM usuarios WHERE id = :id AND confeitaria_id = @cid AND removido_em IS NULL', ['id' => $p['id']]);
+  if ($papelAtual === null) erro(404, 'Usuário não encontrado.');
+  // Administradores (inclusive o próprio) não são alterados pela interface: só nome.
+  if ($papelAtual === 'admin') {
+    $d = validar(['nome' => T(120, 2)], Req::$corpo);
+    if ((Req::$corpo['papel'] ?? 'admin') !== 'admin' || (Req::$corpo['ativo'] ?? true) !== true) erro(403, 'Perfil e situação de administradores só podem ser alterados pelo procedimento do sistema.');
+    Db::exec('UPDATE usuarios SET nome = :n WHERE id = :id AND confeitaria_id = @cid', ['id' => $p['id'], 'n' => $d['nome']]);
+    return ['ok' => true];
+  }
+  if ((Req::$corpo['papel'] ?? null) === 'admin') erro(403, 'Ninguém pode ser promovido a administrador pela interface.');
+  $d = validar(['nome' => T(120, 2), 'papel' => ['enum', 'valores' => PAPEIS], 'ativo' => ['bool']], Req::$corpo);
+  if ($papelAtual === 'cliente') erro(400, 'Para transformar um cliente em funcionário use Equipe e clientes → Converter (o histórico é mantido).');
+  if ($papelAtual !== $d['papel']) auditar('alterar_perfil', 'usuarios', $p['id'], null, ['de' => $papelAtual, 'para' => $d['papel']]);
+  Db::exec('UPDATE usuarios SET nome = :n, papel = :p, ativo = :a WHERE id = :id AND confeitaria_id = @cid', ['id' => $p['id'], 'n' => $d['nome'], 'p' => $d['papel'], 'a' => $d['ativo']]);
+  if (!$d['ativo'] || $papelAtual !== $d['papel']) revogarSessoes($p['id'], $d['ativo'] ? 'perfil_alterado' : 'conta_desativada', null, Ctx::$uid);
+  return ['ok' => true];
+});
+
+Rotas::del('/usuarios/{id}', function ($p) {
+  exigirPapel('admin');
+  removerUsuarioEquipe($p['id']);
+  return ['ok' => true];
+});
+
+/**
+ * Remove a conta de um funcionário (somente administrador). A conta perde o acesso na hora: a sessão é conferida
+ * no banco a cada requisição (autenticar), e e-mail/senha são invalidados. Ponto, vendas e auditoria ficam no histórico.
+ */
+function removerUsuarioEquipe(string $id): void {
+  exigirPapel('admin');
+  if ($id === Ctx::$uid) erro(400, 'Você não pode remover a própria conta.');
+  $u = Db::um('SELECT id, nome, papel, removido_em FROM usuarios WHERE id = :id AND confeitaria_id = @cid', ['id' => $id]);
+  if (!$u || $u['removido_em']) erro(404, 'Usuário não encontrado.');
+  if ($u['papel'] === 'admin') erro(403, 'Administradores só podem ser removidos pelo procedimento do sistema.');
+  if ($u['papel'] === 'cliente') erro(400, 'Esta conta é de cliente. Use “Remover cliente”.');
+  Db::exec("UPDATE usuarios SET ativo = 0, removido_em = UTC_TIMESTAMP(), email = :e, senha_hash = :h WHERE id = :id AND confeitaria_id = @cid",
+    ['id' => $id, 'e' => 'removido-' . $id . '@removido.invalid', 'h' => password_hash(bin2hex(random_bytes(16)), PASSWORD_BCRYPT)]);
+  Db::exec('DELETE FROM tokens_recuperacao WHERE usuario_id = :u', ['u' => $id]);
+  revogarSessoes($id, 'conta_removida', null, Ctx::$uid);
+  auditar('remover_funcionario', 'usuarios', $id, null, ['nome' => $u['nome'], 'papel' => $u['papel']]);
+}
 
 /** Administrador principal: o primeiro administrador ativo da primeira confeitaria cadastrada (responde pela instalação: backups). */
 function administradorPrincipal(): bool {
