@@ -15,3 +15,8 @@
 
 ## Última atualização
 - 2026-12-12 — diagnóstico (Fase 1). Nenhuma alteração em produção.
+
+## Cron do hPanel (2026-12-12)
+- Cron ativo (a cada minuto): `/usr/bin/php /home/u972804799/domains/souzagourmet.com/public_html/app/ia/trabalhador.php --duracao=50`
+- Validado em produção: execução real às 14:31 (tarefas processadas, encerra em ~50 s), 14:32 iniciou nova execução sem sobreposição.
+- Pendente: chave Anthropic (`app/chave-ia.php`, criada pelo usuário); Central de Manutenção; ZIP final.
