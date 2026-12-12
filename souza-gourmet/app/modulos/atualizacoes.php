@@ -348,3 +348,20 @@ Rotas::get('/atualizacoes/capacidades/equipe', function () {
   foreach ($cat as $k => [$desc, $ex, $lim]) $o[] = ['agente' => $k, 'descricao' => $desc, 'exemplos' => $ex, 'limites' => $lim, 'ativo' => isset($ag[$k]) ? (bool)$ag[$k]['ativo'] : ($k === 'marketing'), 'modo' => $ag[$k]['modo'] ?? null];
   return ['agentes' => $o, 'regras' => ['Nenhum agente recebe ferramenta que pague, apague dados ou altere permissões.', 'A IA nunca acessa a chave da Anthropic: a chamada é feita pelo servidor.', 'Alterações de código só entram pela Central de Atualizações, com análise, aprovação, backup e reversão.']];
 });
+
+// ---- Chave da IA (Anthropic): gravada em app/chave-ia.php (fora do alcance do navegador); nunca é exibida nem registrada.
+Rotas::get('/atualizacoes/chave-ia/estado', function () { atuAdmin(); return ['configurada' => IA::configurada(), 'arquivo' => is_file(RAIZ_APP . '/chave-ia.php')]; });
+Rotas::post('/atualizacoes/chave-ia', function () {
+  atuAdmin();
+  $hash = (string)Db::valor('SELECT senha_hash FROM usuarios WHERE id = :u', ['u' => Ctx::$uid]);
+  if (!password_verify((string)(Req::$corpo['senha'] ?? ''), $hash)) { auditar('chave_ia_negada', 'sistema', null, 'senha incorreta'); erro(403, 'Senha incorreta.'); }
+  $arq = RAIZ_APP . '/chave-ia.php';
+  if (!empty(Req::$corpo['remover'])) { if (is_file($arq)) @unlink($arq); auditar('chave_ia_removida', 'sistema', null, null); return ['ok' => true, 'configurada' => false]; }
+  $k = trim((string)(Req::$corpo['chave'] ?? ''));
+  if (!preg_match('/^sk-ant-[A-Za-z0-9_\-]{20,300}$/', $k)) erro(400, 'Chave inválida. Ela começa com "sk-ant-" e não tem espaços.');
+  $conteudo = "<?php\n// Gerado pela Central de Atualizações. Não compartilhe.\nreturn " . var_export(['IA_ANTHROPIC_CHAVE' => $k], true) . ";\n";
+  if (@file_put_contents($arq, $conteudo, LOCK_EX) === false) erro(500, 'Não foi possível gravar o arquivo da chave.');
+  @chmod($arq, 0640);
+  auditar('chave_ia_salva', 'sistema', null, 'valor não registrado');
+  return ['ok' => true, 'configurada' => true];
+});

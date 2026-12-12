@@ -27,13 +27,19 @@
 <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sec" id="lnkIA" href="#">Monitoramento da Equipe de IA</a><a class="btn sec" href="/">Voltar ao sistema</a></div></header>
 <main>
   <div id="msg"></div>
-  <div class="tabs"><button data-t="pacotes" class="on">Atualizações</button><button data-t="hist">Histórico</button><button data-t="equipe">Comandos e capacidades da equipe de IA</button></div>
+  <div class="tabs"><button data-t="pacotes" class="on">Atualizações</button><button data-t="hist">Histórico</button><button data-t="chave">Chave da IA</button><button data-t="equipe">Comandos e capacidades da equipe de IA</button></div>
   <section id="t-pacotes">
     <div class="card"><h2>Enviar pacote de atualização (.zip)</h2>
       <input type="file" id="arq" accept=".zip,application/zip"> <button id="btnEnviar">Enviar e analisar</button>
       <div class="mut" style="margin-top:8px">O envio apenas guarda e analisa o pacote. Nada é executado nem aplicado sem a sua aprovação. A análise confere caminhos, tipos de arquivo, sintaxe PHP, chamadas perigosas, credenciais e migrações. Máximo 30 MB.</div></div>
     <div id="lista"></div>
   </section>
+  <section id="t-chave" hidden><div class="card"><h2>Chave da IA (Anthropic)</h2>
+    <div class="mut" id="chEstado">Verificando…</div>
+    <div style="margin-top:10px"><input type="password" id="chChave" placeholder="sk-ant-..." autocomplete="off" style="min-width:320px"></div>
+    <div style="margin-top:8px"><input type="password" id="chSenha" placeholder="Sua senha de administrador" autocomplete="current-password" style="min-width:320px"></div>
+    <div style="margin-top:10px"><button id="chSalvar">Salvar chave</button> <button class="sec" id="chRemover">Remover chave</button></div>
+    <div class="mut" style="margin-top:8px">A chave é gravada em um arquivo protegido do servidor e nunca é exibida de volta. Depois de salvar, use "Testar conexão" no Monitoramento da Equipe de IA.</div></div></section>
   <section id="t-hist" hidden><div class="card"><h2>Histórico de operações</h2><div class="wrap"><table><thead><tr><th>Quando (UTC)</th><th>Operação</th><th>Pacote</th><th>Resultado</th><th>Detalhes</th></tr></thead><tbody id="hist"></tbody></table></div></div></section>
   <section id="t-equipe" hidden><div class="card"><h2>Equipe de IA — capacidades e limites</h2><div id="equipe"></div><h2 style="margin-top:14px">Regras de segurança</h2><ul id="regras"></ul><div class="mut">Para enviar comandos à equipe, use a Central de IA (chat do gerente) no sistema.</div></div></section>
 </main>
@@ -45,7 +51,7 @@
   function aviso(t, c) { var m = $('msg'); m.textContent = ''; if (t) { m.appendChild(el('div', { 'class': 'aviso ' + (c || ''), text: t })); window.scrollTo({ top: 0, behavior: 'smooth' }); } }
   function api(m, c, corpo, form) { var o = { method: m, credentials: 'same-origin', headers: { Accept: 'application/json' } }; if (form) o.body = form; else if (corpo !== undefined) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(corpo); } return fetch(API + c, o).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.erro || ('Erro ' + r.status)); return j; }); }); }
   function ocupar(b, t, fn) { if (ocupado) return; ocupado = true; var x = b.textContent; b.disabled = true; b.textContent = t; aviso(''); Promise.resolve().then(fn).catch(function (e) { aviso(e.message, 'bad'); }).then(function () { ocupado = false; b.disabled = false; b.textContent = x; }); }
-  document.querySelectorAll('.tabs button').forEach(function (b) { b.addEventListener('click', function () { document.querySelectorAll('.tabs button').forEach(function (x) { x.classList.toggle('on', x === b); }); ['pacotes', 'hist', 'equipe'].forEach(function (n) { $('t-' + n).hidden = n !== b.dataset.t; }); if (b.dataset.t === 'equipe') equipe(); }); });
+  document.querySelectorAll('.tabs button').forEach(function (b) { b.addEventListener('click', function () { document.querySelectorAll('.tabs button').forEach(function (x) { x.classList.toggle('on', x === b); }); ['pacotes', 'hist', 'chave', 'equipe'].forEach(function (n) { $('t-' + n).hidden = n !== b.dataset.t; }); if (b.dataset.t === 'equipe') equipe(); }); });
   var COR = { analisado: 'warn', aprovado: 'ok', aplicado: 'ok', reprovado: 'bad2', falhou: 'bad2', revertido: '', aplicando: 'warn' }, RISCO = { baixo: 'ok', medio: 'warn', alto: 'bad2' };
   function carregar() {
     return api('GET', '/atualizacoes').then(function (d) {
@@ -105,6 +111,10 @@
   }
   carregar();
 })();
+  function chaveEstado() { api('GET', '/atualizacoes/chave-ia/estado').then(function (r) { $('chEstado').textContent = r.configurada ? 'Chave configurada (valor oculto).' : 'Chave NÃO configurada: a IA fica sem análises até você salvar a chave.'; }).catch(function (e) { $('chEstado').textContent = e.message; }); }
+  $('chSalvar').addEventListener('click', function () { api('POST', '/atualizacoes/chave-ia', { chave: $('chChave').value, senha: $('chSenha').value }).then(function () { $('chChave').value = ''; $('chSenha').value = ''; aviso('Chave salva com segurança.', 'ok'); chaveEstado(); }).catch(function (e) { aviso(e.message, 'bad'); }); });
+  $('chRemover').addEventListener('click', function () { if (!confirm('Remover a chave da IA?')) return; api('POST', '/atualizacoes/chave-ia', { remover: true, senha: $('chSenha').value }).then(function () { $('chSenha').value = ''; aviso('Chave removida.', 'ok'); chaveEstado(); }).catch(function (e) { aviso(e.message, 'bad'); }); });
+  chaveEstado();
 </script>
 </body>
 </html>
