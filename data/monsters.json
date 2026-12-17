@@ -548,6 +548,12 @@
           "chance": 0.18,
           "min": 1,
           "max": 1
+        },
+        {
+          "item_id": "ITEM_PELE_VERMELHA_ESPESSA",
+          "chance": 0.6,
+          "min": 1,
+          "max": 2
         }
       ],
       "respawn_seconds": 5400
@@ -606,6 +612,12 @@
           "chance": 0.35,
           "min": 1,
           "max": 1
+        },
+        {
+          "item_id": "ITEM_ESSENCIA_DE_FOGO_FATUO",
+          "chance": 0.45,
+          "min": 1,
+          "max": 2
         }
       ],
       "respawn_seconds": 9000,
@@ -870,6 +882,57 @@
       "respawn_seconds": 86400,
       "respawn_conditions": {
         "world_event": true
+      }
+    },
+    {
+      "id": "BOSS_005",
+      "name": "Vhaelor, o Rei Partido",
+      "level": 98,
+      "rarity": "chefe_final",
+      "regions": [
+        "REGION_CORACAO_DE_NYXALIA"
+      ],
+      "stats": {
+        "hp": 120000,
+        "attack": 480,
+        "defense": 250,
+        "magic": 520,
+        "speed": 26
+      },
+      "elements": {
+        "primary": [
+          "ELEM_EARTH",
+          "ELEM_FIRE",
+          "ELEM_DARK"
+        ],
+        "weak_to": [
+          "ELEM_WATER",
+          "ELEM_LIGHT",
+          "ELEM_ICE"
+        ],
+        "resistant_to": [
+          "ELEM_DARK",
+          "ELEM_FIRE"
+        ],
+        "immune_to": []
+      },
+      "taming": {
+        "can_tame": false,
+        "can_mount": false,
+        "mount_type": null,
+        "note": "Chefe final em 3 fases"
+      },
+      "drops": [
+        {
+          "item_id": "ITEM_FRAGMENTO_DA_TRAMA_PARTIDA",
+          "chance": 1.0,
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "respawn_seconds": 0,
+      "respawn_conditions": {
+        "story_boss": true
       }
     }
   ]

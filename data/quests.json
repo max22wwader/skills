@@ -15,7 +15,7 @@
         "REGION_ENCOSTA_DAS_CINZAS"
       ],
       "giver": null,
-      "summary": "Kael Varren acorda sem memória à beira de uma fenda dimensional, com Faca Enferrujada, Bolsa Rasgada, Fome 45% e Sede 35%.",
+      "summary": "Kael Varnen acorda sem memória à beira de uma fenda dimensional, com Faca Enferrujada, Bolsa Rasgada, Fome 45% e Sede 35%.",
       "objectives": [
         "Coletar frutas de cinza",
         "Beber água de um riacho",
@@ -470,10 +470,12 @@
       ],
       "boss": {
         "name": "Vhaelor, o Rei Partido",
-        "boss_id": null,
-        "note": "Ficha numérica não consta no PDF."
+        "boss_id": "BOSS_005"
       },
-      "faction_id": "FACTION_VHAELOR_CLAN"
+      "faction_id": "FACTION_VHAELOR_CLAN",
+      "monsters": [
+        "BOSS_005"
+      ]
     },
     {
       "id": "QUEST_015",
@@ -606,7 +608,7 @@
             "Ilusão",
             "ELEM_FIRE"
           ],
-          "note": "valor não definido no PDF"
+          "value": 0.12
         }
       }
     }

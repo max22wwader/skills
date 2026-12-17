@@ -36,7 +36,7 @@
       "type": "material",
       "rarity": "comum",
       "quality": "normal",
-      "description": "Carne fresca.",
+      "description": "Carne fresca de caça. Usada também no Ensopado de Caça.",
       "stackable": true,
       "value_copper": 8
     },
@@ -667,14 +667,6 @@
       "description": "Material de crafting."
     },
     {
-      "id": "ITEM_CARNE_DE_CACA",
-      "name": "Carne de Caça",
-      "type": "material",
-      "rarity": "comum",
-      "quality": "normal",
-      "description": "Material de crafting."
-    },
-    {
       "id": "ITEM_ESSENCIA_DE_FOGO_FATUO",
       "name": "Essência de Fogo Fátuo",
       "type": "material",
@@ -715,7 +707,7 @@
       "type": "potion",
       "rarity": "comum",
       "quality": "normal",
-      "description": "Material de crafting.",
+      "description": "Restaura 120 de HP imediatamente.",
       "effect": {
         "restore_hp": 120
       },
@@ -727,7 +719,7 @@
       "type": "potion",
       "rarity": "incomum",
       "quality": "normal",
-      "description": "Material de crafting.",
+      "description": "Concede visão clara no escuro por 15 minutos.",
       "effect": {
         "night_vision_seconds": 900
       },
@@ -739,7 +731,7 @@
       "type": "potion",
       "rarity": "raro",
       "quality": "normal",
-      "description": "Material de crafting.",
+      "description": "Cura envenenamento e a doença Névoa Vermelha.",
       "effect": {
         "cure": "nevoa_vermelha"
       },
@@ -751,7 +743,7 @@
       "type": "food",
       "rarity": "comum",
       "quality": "normal",
-      "description": "Material de crafting.",
+      "description": "Restaura 55% de fome e regenera 5 HP/s por 10 minutos.",
       "effect": {
         "hunger_restore_percent": 0.55,
         "hp_regen_per_sec": 5

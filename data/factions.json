@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "_note": "Fonte: Bíblia Narrativa + Enciclopédia Cap. 14. Níveis mínimos de reputação só definidos quando o material informa (min_reputation null = não definido). relations.faction_id '*' = todas as outras.",
+  "_note": "Fonte: Bíblia Narrativa + Enciclopédia Cap. 14. Níveis mínimos de reputação de benefícios (exceto taxa 2% = honrado) definidos na revisão final. relations.faction_id '*' = todas as outras.",
   "reputation_scale": [
     "inimigo_publico",
     "desconhecido",
@@ -64,6 +64,11 @@
       "id": "DEITY_NYXALIA",
       "name": "Nyxalia",
       "domain": "Tecelã / Oceano"
+    },
+    {
+      "id": "DEITY_VHAELOR",
+      "name": "Vhaelor",
+      "domain": "Caos, ambição e a Trama partida"
     }
   ],
   "factions": [
@@ -78,15 +83,15 @@
       "benefits": [
         {
           "text": "Acesso a leilões",
-          "min_reputation": null
+          "min_reputation": "visitante"
         },
         {
           "text": "Contratos de transporte",
-          "min_reputation": null
+          "min_reputation": "conhecido"
         },
         {
           "text": "Crédito",
-          "min_reputation": null
+          "min_reputation": "respeitado"
         },
         {
           "text": "Taxa de mercado reduzida de 5% para 2%",
@@ -118,11 +123,11 @@
       "benefits": [
         {
           "text": "Reparo e reforja de itens Únicos e Míticos",
-          "min_reputation": null
+          "min_reputation": "conhecido"
         },
         {
           "text": "Reduz a maldição da Lâmina do Crepúsculo Partido",
-          "min_reputation": null,
+          "min_reputation": "respeitado",
           "recipe_id": "RECIPE_003"
         }
       ],
@@ -143,15 +148,15 @@
       "benefits": [
         {
           "text": "Missões de eliminação",
-          "min_reputation": null
+          "min_reputation": "visitante"
         },
         {
           "text": "Espionagem",
-          "min_reputation": null
+          "min_reputation": "conhecido"
         },
         {
           "text": "Apoio em emboscadas",
-          "min_reputation": null
+          "min_reputation": "respeitado"
         }
       ],
       "costs": [
@@ -180,11 +185,11 @@
       "benefits": [
         {
           "text": "Bênçãos de Solara",
-          "min_reputation": null
+          "min_reputation": "respeitado"
         },
         {
           "text": "Acesso a masmorras protegidas",
-          "min_reputation": null
+          "min_reputation": "conhecido"
         }
       ],
       "costs": [
@@ -210,15 +215,15 @@
       "benefits": [
         {
           "text": "Registros de magia",
-          "min_reputation": null
+          "min_reputation": "respeitado"
         },
         {
           "text": "Mapas de ruínas",
-          "min_reputation": null
+          "min_reputation": "visitante"
         },
         {
           "text": "Receitas (base do Ato 2)",
-          "min_reputation": null
+          "min_reputation": "conhecido"
         }
       ],
       "costs": [
@@ -243,11 +248,11 @@
       "benefits": [
         {
           "text": "Contrabando de relíquias",
-          "min_reputation": null
+          "min_reputation": "conhecido"
         },
         {
           "text": "Informações restritas",
-          "min_reputation": null
+          "min_reputation": "visitante"
         }
       ],
       "costs": [
@@ -272,7 +277,7 @@
       "benefits": [
         {
           "text": "Bênçãos de purificação",
-          "min_reputation": null
+          "min_reputation": "conhecido"
         }
       ],
       "costs": [
@@ -297,7 +302,7 @@
       "benefits": [
         {
           "text": "Poder e maldições em troca de lealdade absoluta",
-          "min_reputation": null
+          "min_reputation": "conhecido"
         }
       ],
       "costs": [

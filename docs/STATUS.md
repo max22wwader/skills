@@ -9,7 +9,7 @@ Atualizar somente após mudanças relevantes.
 - Registrar problemas confirmados.
 
 ## Pendências
-- Revisão final de consistência do banco (Lotes 1-3).
+- Importação do banco na engine (Unity/Godot/Node.js).
 - Definir: valores numéricos das reações, respawn e min/max de drops, preços de materiais, relações de Físico/Espírito/Arcano/Sangue.
 
 ## Última atualização

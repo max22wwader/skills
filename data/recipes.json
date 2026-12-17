@@ -158,7 +158,7 @@
       },
       "ingredients": [
         {
-          "item_id": "ITEM_CARNE_DE_CACA",
+          "item_id": "ITEM_RAW_MEAT",
           "qty": 2
         },
         {
