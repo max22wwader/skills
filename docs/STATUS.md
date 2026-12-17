@@ -11,7 +11,7 @@ Atualizar somente após mudanças relevantes.
 - Registrar problemas confirmados.
 
 ## Pendências
-- Combate: efeito de cura (SPELL_008 base_power 45) ainda não implementado.
+- Combate: cura implementada (SPELL_008). Pendente: aplicar efeitos de itens/equipamentos no combate.
 - Importação do banco na engine (Unity/Godot).
 - Definir: preços de materiais, relações de Físico/Espírito/Arcano/Sangue.
 

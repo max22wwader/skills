@@ -125,6 +125,23 @@ function physicalAttack(data, attacker, target, { element = 'ELEM_PHYSICAL', now
   return { ...r, elementMultiplier: mult, reaction, effects };
 }
 
+// Cura: (magic + base_power) * maestria, sobre conjurador e aliados, limitada ao HP máximo.
+// Se a magia também purifica maldições (cleanse), remove status marcados como curse.
+function castHeal(data, caster, spell, g, allies, now) {
+  const amount = Math.round((caster.stats.magic + spell.base_power) * g.damage_multiplier);
+  const healed = [];
+  for (const a of [caster, ...allies]) {
+    const max = a.stats.hp;
+    const before = a.hp;
+    a.hp = Math.min(max, a.hp + amount);
+    if ((spell.effects || []).some((e) => e.type === 'cleanse' && e.target === 'curse')) {
+      for (const [k, s] of Object.entries(a.statuses || {})) if (s.curse) delete a.statuses[k];
+    }
+    healed.push({ target: a, amount: a.hp - before });
+  }
+  return { ok: true, cost: spellCost(data, spell, (caster.mastery && caster.mastery[spell.school]) || 1), damage: 0, healed, effects: [], reaction: null, cooldownUntil: caster.cooldowns[spell.id] };
+}
+
 // Conjura uma magia. caster: { stats:{magic,hp}, hp, mana, mastery:{ELEM_X:grau}, cooldowns:{} }
 function castSpell(data, caster, spell, target, now = 0, { allies = [], nearby = [] } = {}) {
   const level = (caster.mastery && caster.mastery[spell.school]) || 1;
@@ -142,6 +159,7 @@ function castSpell(data, caster, spell, target, now = 0, { allies = [], nearby =
   caster.cooldowns[spell.id] = now + spellCooldown(data, spell, level);
 
   const g = masteryGrade(data, level);
+  if ((spell.effects || []).some((e) => e.type === 'heal_allies')) return castHeal(data, caster, spell, g, allies, now);
   const mult = elementMultiplier(spell.school, target, data.raw.elements.multiplier_scale);
   const dealsDamage = spell.base_power !== undefined
     ? spell.base_power > 0 && !(spell.effects || []).some((e) => e.type === 'heal_allies')
