@@ -11,7 +11,7 @@ Atualizar somente após mudanças relevantes.
 - Registrar problemas confirmados.
 
 ## Pendências
-- Combate: cura implementada (SPELL_008). Pendente: aplicar efeitos de itens/equipamentos no combate.
+- Combate: equipamentos/relíquias aplicados. Pendente: +25% vs dimensionais (Lâmina), alcance +40% (Arco), sangramento (Katana) e dano de Purificação em aliados — faltam tags/modelos no banco.
 - Importação do banco na engine (Unity/Godot).
 - Definir: preços de materiais, relações de Físico/Espírito/Arcano/Sangue.
 
