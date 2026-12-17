@@ -1,4 +1,5 @@
 'use strict';
+const St = require('./statuses');
 // Protótipo de combate: lógica pura (sem I/O), alimentada pelo banco em data/.
 // Constantes marcadas como PROVISÓRIAS não constam no Compêndio Mestre v1.0.
 
@@ -95,17 +96,28 @@ function computeDamage(data, { base, masteryMult = 1, elemMult = 1, reactionMult
   return { damage: Math.max(c.minDamage, Math.round(raw - defense * c.defenseFactor)), isCrit };
 }
 
+// Congelamento Profundo: +50% no 1º golpe contundente/Terra contra alvo congelado.
+function takeShatter(target, now) {
+  const f = St.getStatus(target, 'frozen', now);
+  if (f && f.shatterAvailable) { f.shatterAvailable = false; return 1 + f.shatterBonus; }
+  return 1;
+}
+
 // Ataque físico/de arma: base = attack do atacante; element padrão = físico.
-function physicalAttack(data, attacker, target, { element = 'ELEM_PHYSICAL', now = 0, rng } = {}) {
+function physicalAttack(data, attacker, target, { element = 'ELEM_PHYSICAL', now = 0, rng, damageType, allies = [], nearby = [], ranged = false } = {}) {
+  if (ranged && !St.canHitAtRange(attacker, now)) return { damage: 0, isCrit: false, missed: true, reason: 'cegado', reaction: null, effects: [] };
+  if (ranged && !St.canHitAtRange(target, now)) return { damage: 0, isCrit: false, missed: true, reason: 'alvo_cego', reaction: null, effects: [] };
   const mult = elementMultiplier(element, target, data.raw.elements.multiplier_scale);
   const reaction = element === 'ELEM_PHYSICAL' ? null : applyElement(data, target, element, now);
-  const r = computeDamage(data, { base: attacker.stats.attack, elemMult: mult, reactionMult: reaction ? reaction.damage_multiplier : 1, defense: target.stats.defense, rng: rng || attacker.rng });
+  const shatter = damageType === 'blunt' || element === 'ELEM_EARTH' ? takeShatter(target, now) : 1;
+  const r = computeDamage(data, { base: attacker.stats.attack, elemMult: mult, reactionMult: (reaction ? reaction.damage_multiplier : 1) * shatter, defense: target.stats.defense, rng: rng || attacker.rng });
   target.hp -= r.damage;
-  return { ...r, elementMultiplier: mult, reaction };
+  const effects = St.applyReactionEffects(reaction, { caster: attacker, target, now, damage: r.damage, allies, nearby });
+  return { ...r, elementMultiplier: mult, reaction, effects };
 }
 
 // Conjura uma magia. caster: { stats:{magic,hp}, hp, mana, mastery:{ELEM_X:grau}, cooldowns:{} }
-function castSpell(data, caster, spell, target, now = 0) {
+function castSpell(data, caster, spell, target, now = 0, { allies = [], nearby = [] } = {}) {
   const level = (caster.mastery && caster.mastery[spell.school]) || 1;
   if (level < spell.grade) return { ok: false, reason: 'dominio_insuficiente' };
   if ((caster.cooldowns || {})[spell.id] > now) return { ok: false, reason: 'em_recarga' };
@@ -126,10 +138,13 @@ function castSpell(data, caster, spell, target, now = 0) {
   const reaction = applyElement(data, target, spell.school, now);
   let damage = 0, isCrit = false;
   if (dealsDamage) {
-    ({ damage, isCrit } = computeDamage(data, { base: caster.stats.magic, masteryMult: g.damage_multiplier, elemMult: mult, reactionMult: reaction ? reaction.damage_multiplier : 1, defense: target.stats.defense, rng: caster.rng }));
+    const shatter = spell.school === 'ELEM_EARTH' ? takeShatter(target, now) : 1;
+    const defense = target.stats.defense * St.magicDefenseMultiplier(target, now);
+    ({ damage, isCrit } = computeDamage(data, { base: caster.stats.magic, masteryMult: g.damage_multiplier, elemMult: mult, reactionMult: (reaction ? reaction.damage_multiplier : 1) * shatter, defense, rng: caster.rng }));
     target.hp -= damage;
   }
-  return { ok: true, cost, damage, isCrit, elementMultiplier: mult, reaction, cooldownUntil: caster.cooldowns[spell.id] };
+  const effects = St.applyReactionEffects(reaction, { caster, target, now, damage, allies, nearby });
+  return { ok: true, cost, damage, isCrit, elementMultiplier: mult, reaction, effects, cooldownUntil: caster.cooldowns[spell.id] };
 }
 
 // Cria a instância de combate de um monstro a partir do banco.
@@ -139,4 +154,4 @@ function spawnMonster(data, monsterId) {
   return { ...m, hp: m.stats.hp, auras: {}, state: { carapaceBroken: false } };
 }
 
-module.exports = { cfg, computeDamage, physicalAttack, elementMultiplier, matrixMultiplier, spellCost, spellCooldown, findReaction, applyElement, castSpell, spawnMonster };
+module.exports = { statuses: St, cfg, computeDamage, physicalAttack, elementMultiplier, matrixMultiplier, spellCost, spellCooldown, findReaction, applyElement, castSpell, spawnMonster };
