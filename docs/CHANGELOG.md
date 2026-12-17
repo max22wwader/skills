@@ -12,3 +12,4 @@ Não registrar credenciais ou informações secretas.
 - src/combat.js: protótipo de combate (multiplicador elemental, graus de maestria, custo/recarga, reações em janela de 5s) + tests/combat.test.js. Constantes de dano e reação marcadas como provisórias.
 - elements.json v1.2: valores definitivos das 8 reações, janela de 5s e parâmetros de combate (crítico 10%/1.5x, defesa x0.5). combat.js: fórmula oficial, crítico com rng injetável, ataque físico e zonas fracas do Colosso de Ysmara.
 - src/statuses.js: efeitos de status das 8 reações (congelar/estilhaço, lentidão, cegueira, regeneração, purificação, corrupção, choque em área, empurrão) integrados ao combat.js; tests/statuses.test.js.
+- data: `tags` em 4 monstros (undead/demon/spirit) e `base_power` nas 12 magias; Purificação Divina +25% vs undead/demon (`bonus_vs_tags`); combat.js soma base_power ao magic; validador checa base_power e tags.

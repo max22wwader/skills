@@ -11,7 +11,7 @@ Atualizar somente após mudanças relevantes.
 - Registrar problemas confirmados.
 
 ## Pendências
-- Combate: dano extra da Purificação Divina contra mortos-vivos/demônios (sem tags no banco); poder do feitiço na base de dano mágico.
+- Combate: efeito de cura (SPELL_008 base_power 45) ainda não implementado.
 - Importação do banco na engine (Unity/Godot).
 - Definir: preços de materiais, relações de Físico/Espírito/Arcano/Sangue.
 

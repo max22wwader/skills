@@ -96,6 +96,15 @@ function computeDamage(data, { base, masteryMult = 1, elemMult = 1, reactionMult
   return { damage: Math.max(c.minDamage, Math.round(raw - defense * c.defenseFactor)), isCrit };
 }
 
+// Multiplicador da reação, com bônus por família do alvo (Purificação Divina vs undead/demon).
+function reactionMultiplier(reaction, target) {
+  if (!reaction) return 1;
+  let m = reaction.damage_multiplier;
+  const b = reaction.bonus_vs_tags;
+  if (b && (target.tags || []).some((t) => b.tags.includes(t))) m *= b.damage_multiplier;
+  return m;
+}
+
 // Congelamento Profundo: +50% no 1º golpe contundente/Terra contra alvo congelado.
 function takeShatter(target, now) {
   const f = St.getStatus(target, 'frozen', now);
@@ -110,7 +119,7 @@ function physicalAttack(data, attacker, target, { element = 'ELEM_PHYSICAL', now
   const mult = elementMultiplier(element, target, data.raw.elements.multiplier_scale);
   const reaction = element === 'ELEM_PHYSICAL' ? null : applyElement(data, target, element, now);
   const shatter = damageType === 'blunt' || element === 'ELEM_EARTH' ? takeShatter(target, now) : 1;
-  const r = computeDamage(data, { base: attacker.stats.attack, elemMult: mult, reactionMult: (reaction ? reaction.damage_multiplier : 1) * shatter, defense: target.stats.defense, rng: rng || attacker.rng });
+  const r = computeDamage(data, { base: attacker.stats.attack, elemMult: mult, reactionMult: reactionMultiplier(reaction, target) * shatter, defense: target.stats.defense, rng: rng || attacker.rng });
   target.hp -= r.damage;
   const effects = St.applyReactionEffects(reaction, { caster: attacker, target, now, damage: r.damage, allies, nearby });
   return { ...r, elementMultiplier: mult, reaction, effects };
@@ -134,13 +143,15 @@ function castSpell(data, caster, spell, target, now = 0, { allies = [], nearby =
 
   const g = masteryGrade(data, level);
   const mult = elementMultiplier(spell.school, target, data.raw.elements.multiplier_scale);
-  const dealsDamage = (spell.effects || []).some((e) => e.type.startsWith('damage') || e.type === 'dot' || e.type === 'chain');
+  const dealsDamage = spell.base_power !== undefined
+    ? spell.base_power > 0 && !(spell.effects || []).some((e) => e.type === 'heal_allies')
+    : (spell.effects || []).some((e) => e.type.startsWith('damage') || e.type === 'dot' || e.type === 'chain');
   const reaction = applyElement(data, target, spell.school, now);
   let damage = 0, isCrit = false;
   if (dealsDamage) {
     const shatter = spell.school === 'ELEM_EARTH' ? takeShatter(target, now) : 1;
     const defense = target.stats.defense * St.magicDefenseMultiplier(target, now);
-    ({ damage, isCrit } = computeDamage(data, { base: caster.stats.magic, masteryMult: g.damage_multiplier, elemMult: mult, reactionMult: (reaction ? reaction.damage_multiplier : 1) * shatter, defense, rng: caster.rng }));
+    ({ damage, isCrit } = computeDamage(data, { base: caster.stats.magic + (spell.base_power || 0), masteryMult: g.damage_multiplier, elemMult: mult, reactionMult: reactionMultiplier(reaction, target) * shatter, defense, rng: caster.rng }));
     target.hp -= damage;
   }
   const effects = St.applyReactionEffects(reaction, { caster, target, now, damage, allies, nearby });
@@ -154,4 +165,4 @@ function spawnMonster(data, monsterId) {
   return { ...m, hp: m.stats.hp, auras: {}, state: { carapaceBroken: false } };
 }
 
-module.exports = { statuses: St, cfg, computeDamage, physicalAttack, elementMultiplier, matrixMultiplier, spellCost, spellCooldown, findReaction, applyElement, castSpell, spawnMonster };
+module.exports = { reactionMultiplier, statuses: St, cfg, computeDamage, physicalAttack, elementMultiplier, matrixMultiplier, spellCost, spellCooldown, findReaction, applyElement, castSpell, spawnMonster };

@@ -56,6 +56,8 @@ function buildMaps(raw, errors) {
   return maps;
 }
 
+const TAGS = ['undead', 'demon', 'spirit'];
+
 function validateRefs(raw, maps, errors) {
   const has = (list, id) => maps[list] && maps[list].has(id);
   const check = (where, list, id) => {
@@ -108,7 +110,10 @@ function validateRefs(raw, maps, errors) {
   }
 
   // spells
-  for (const s of (raw.spells || {}).spells || []) check(`spells.${s.id}`, 'elements', s.school);
+  for (const s of (raw.spells || {}).spells || []) {
+    check(`spells.${s.id}`, 'elements', s.school);
+    if (typeof s.base_power !== 'number' || s.base_power < 0) errors.push(`spells.${s.id}: base_power inválido`);
+  }
 
   // monsters
   for (const m of (raw.monsters || {}).monsters || []) {
@@ -120,6 +125,7 @@ function validateRefs(raw, maps, errors) {
       if (d.min > d.max) errors.push(`${w}.drops ${d.item_id}: min > max`);
     }
     for (const rg of m.regions || []) check(`${w}.regions`, 'regions', rg);
+    for (const t of m.tags || []) if (!TAGS.includes(t)) errors.push(`${w}: tag desconhecida "${t}"`);
     if (typeof m.respawn_seconds !== 'number') errors.push(`${w}: respawn_seconds ausente`);
   }
 

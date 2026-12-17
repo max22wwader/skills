@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "_note": "Fonte: Compêndio Mestre v1.0, seção 8. 'grade' = grau do feitiço exemplo (1 Básico .. 6 Arquimestre). Custo final = cost*(1-mana_cost_reduction do grau de domínio do jogador); Sangue custa % de HP.",
+  "_note": "Fonte: Compêndio Mestre v1.0, seção 8. 'grade' = grau do feitiço exemplo (1 Básico .. 6 Arquimestre). Custo final = cost*(1-mana_cost_reduction do grau de domínio do jogador); Sangue custa % de HP. base_power soma-se ao atributo magic na base do dano; magias com base_power 0 (barreira, invocação, utilidade, buff) não causam dano; SPELL_008 (cura) não causa dano.",
   "mastery_grades": [
     {
       "grade": 1,
@@ -78,7 +78,8 @@
           "status": "burn",
           "duration": 5
         }
-      ]
+      ],
+      "base_power": 35
     },
     {
       "id": "SPELL_002",
@@ -97,7 +98,8 @@
           "type": "status",
           "status": "wet"
         }
-      ]
+      ],
+      "base_power": 30
     },
     {
       "id": "SPELL_003",
@@ -115,7 +117,8 @@
           "duration": 2.5,
           "requires_status": "wet"
         }
-      ]
+      ],
+      "base_power": 40
     },
     {
       "id": "SPELL_004",
@@ -132,7 +135,8 @@
           "max_targets": 3,
           "bonus_vs_status": "wet"
         }
-      ]
+      ],
+      "base_power": 55
     },
     {
       "id": "SPELL_005",
@@ -149,7 +153,8 @@
           "destructible": true,
           "grounds": "ELEM_ELECTRIC"
         }
-      ]
+      ],
+      "base_power": 0
     },
     {
       "id": "SPELL_006",
@@ -170,7 +175,8 @@
         {
           "type": "haste"
         }
-      ]
+      ],
+      "base_power": 28
     },
     {
       "id": "SPELL_007",
@@ -190,7 +196,8 @@
           "type": "dot",
           "damage_type": "thorn_poison"
         }
-      ]
+      ],
+      "base_power": 38
     },
     {
       "id": "SPELL_008",
@@ -209,7 +216,8 @@
           "type": "cleanse",
           "target": "curse"
         }
-      ]
+      ],
+      "base_power": 45
     },
     {
       "id": "SPELL_009",
@@ -234,7 +242,8 @@
           "status": "silence",
           "duration": 3
         }
-      ]
+      ],
+      "base_power": 65
     },
     {
       "id": "SPELL_010",
@@ -251,7 +260,8 @@
           "source": "defeated_creature",
           "duration": 45
         }
-      ]
+      ],
+      "base_power": 0
     },
     {
       "id": "SPELL_011",
@@ -266,7 +276,8 @@
         {
           "type": "teleport_or_range_boost"
         }
-      ]
+      ],
+      "base_power": 0
     },
     {
       "id": "SPELL_012",
@@ -284,7 +295,8 @@
           "value": 0.4,
           "duration": 10
         }
-      ]
+      ],
+      "base_power": 0
     }
   ]
 }
