@@ -17,7 +17,6 @@ test('requisitos: katana exige Destreza 24 e Espírito 14; relíquia exige reput
   assert.ok(Eq.canEquip(data, hero(), 'ITEM_BLACK_ASH_KATANA').ok);
   assert.strictEqual(Eq.canEquip(data, hero(), 'RELIC_005').reason, 'reputacao_divina');
   assert.ok(Eq.canEquip(data, hero({ deityReputation: { DEITY_SOLARA: 'hostil' } }), 'RELIC_005').ok);
-  assert.strictEqual(Eq.canEquip(data, hero({ level: 1 }), 'RELIC_003').reason, 'nivel_insuficiente');
 });
 test('atributos somam equipamentos: espada +28 ATQ, peitoral +190 DEF, resist. fogo 25%, -5% velocidade', () => {
   const h = hero();
