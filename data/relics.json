@@ -1,66 +1,140 @@
 {
-  "schema_version": "1.0",
-  "_rule": "Cada relíquia existe em apenas 1 cópia por servidor (unique_per_server). Se o portador morrer ou abandonar, ela retorna ao mundo.",
+  "schema_version": "1.1",
+  "_rule": "1 cópia por servidor (unique_per_server).",
   "relics": [
     {
       "id": "RELIC_001",
-      "name": "Fio do Primeiro Tecelão",
+      "name": "Lâmina do Crepúsculo Partido",
       "type": "weapon",
       "slot": "main_hand",
-      "element": "ELEM_LIGHT",
+      "elements": [
+        "ELEM_LIGHT",
+        "ELEM_DARK"
+      ],
       "unique_per_server": true,
-      "requirements": { "level": 40, "attributes": { "intelligence": 60, "perception": 40 } },
-      "stats": { "attack": 90, "magic": 120 },
-      "voice": "Cada fio que cortas, eu já havia tecido. Escolhe com cuidado o que desfazes.",
-      "curse": { "name": "Dívida do Fio", "effect": "drain_max_hp_percent", "value": 0.10, "description": "Cada morte reduz em 10% a vida máxima até o próximo santuário." }
+      "stats": {
+        "attack": 420
+      },
+      "requirements": {
+        "attributes": {
+          "wisdom": 15,
+          "strength": 25
+        }
+      },
+      "curse": {
+        "effect": "drain_max_vitality_per_hour",
+        "value": 1,
+        "description": "Drena 1 de Vitalidade máxima por hora de uso."
+      },
+      "voice": "Você carrega um pedaço de sol e um pedaço de noite. Eu sei o que isso custa. Me empunhe, e eu pago sua força com a sua vida, um dia de cada vez."
     },
     {
       "id": "RELIC_002",
-      "name": "Coroa de Cinza Viva",
+      "name": "Grilhão do Leviatã Adormecido",
       "type": "armor",
-      "slot": "head",
-      "element": "ELEM_ASH",
+      "slot": "shield",
+      "elements": [
+        "ELEM_WATER"
+      ],
       "unique_per_server": true,
-      "requirements": { "level": 35, "attributes": { "resistance": 50, "intelligence": 45 } },
-      "stats": { "defense": 40, "resistance": 60 },
-      "voice": "Reis caem, cinzas ficam. Veste-me e lembra-te do que restou.",
-      "curse": { "name": "Peso do Trono", "effect": "reduce_speed_percent", "value": 0.15, "description": "Reduz velocidade de movimento em 15%." }
+      "stats": {
+        "defense": 310
+      },
+      "requirements": {
+        "attributes": {
+          "strength": 40,
+          "resistance": 35
+        }
+      },
+      "curse": {
+        "effect": "speed_penalty_and_stamina_cost",
+        "speed_percent": -0.18,
+        "swim_dodge_stamina_multiplier": 2.0,
+        "description": "-18% velocidade; dobra o custo de stamina ao nadar/esquivar."
+      },
+      "voice": "Fique firme como o fundo do abismo. Quem corre da tempestade não merece segurar a maré."
     },
     {
       "id": "RELIC_003",
-      "name": "Lâmina da Última Brasa",
-      "type": "weapon",
-      "slot": "main_hand",
-      "element": "ELEM_FIRE",
+      "name": "Coroa das Mil Vozes",
+      "type": "armor",
+      "slot": "head",
+      "elements": [
+        "ELEM_ARCANE"
+      ],
       "unique_per_server": true,
-      "requirements": { "level": 45, "attributes": { "attack": 80, "stamina": 70 } },
-      "stats": { "attack": 150 },
-      "voice": "Tenho fome. Alimenta-me com o que amas e queimarei o que temes.",
-      "curse": { "name": "Fome da Brasa", "effect": "consume_hp_per_attack", "value": 5, "description": "Cada golpe consome 5 de vida do portador." }
+      "stats": {
+        "intelligence": 35,
+        "wisdom": 35,
+        "mana_cost_reduction": 0.2
+      },
+      "requirements": {
+        "attributes": {
+          "intelligence": 45,
+          "spirit": 30
+        }
+      },
+      "curse": {
+        "effect": "block_random_spell_on_death",
+        "duration_seconds": 3600,
+        "spells_blocked": 1,
+        "description": "Ao morrer, bloqueia 1 magia aleatória por 1 hora."
+      },
+      "voice": "Todos os segredos de Aethelgard cabem na sua cabeça. Só não prometa que ainda haverá espaço para lembrar do seu próprio nome."
     },
     {
       "id": "RELIC_004",
-      "name": "Véu do Sem-Nome",
-      "type": "armor",
-      "slot": "back",
-      "element": "ELEM_DARK",
+      "name": "Arco de Penas do Quetzal",
+      "type": "weapon",
+      "slot": "main_hand",
+      "elements": [
+        "ELEM_AIR"
+      ],
       "unique_per_server": true,
-      "requirements": { "level": 38, "attributes": { "speed": 60, "perception": 55 } },
-      "stats": { "defense": 15, "speed": 25 },
-      "voice": "Quem não tem nome não deixa rastro. Esquece quem foste e ninguém te achará.",
-      "curse": { "name": "Esquecimento", "effect": "hide_nameplate_and_remove_faction_rep", "value": 1, "description": "Oculta o nome do portador e anula reputação de facção enquanto equipado." }
+      "stats": {
+        "attack": 340
+      },
+      "requirements": {
+        "attributes": {
+          "dexterity": 40,
+          "agility": 30
+        }
+      },
+      "curse": {
+        "effect": "damage_penalty_outside_open_sky",
+        "damage_percent": -0.5,
+        "requires_hydration_above": 0.5,
+        "description": "-50% de dano fora de céu aberto/submerso; exige hidratação acima de 50%."
+      },
+      "voice": "Mire acima das nuvens. A terra prende os pés, mas o vento cobra o fôlego de quem o comanda."
     },
     {
       "id": "RELIC_005",
-      "name": "Sino da Trama Partida",
+      "name": "Anel do Rei Partido",
       "type": "accessory",
-      "slot": "trinket",
-      "element": "ELEM_AIR",
+      "slot": "ring",
+      "elements": [
+        "ELEM_DARK"
+      ],
       "unique_per_server": true,
-      "requirements": { "level": 42, "attributes": { "intelligence": 70, "resistance": 50 } },
-      "stats": { "magic": 70, "mana_cost_reduction": 0.20 },
-      "voice": "Ouço o lugar onde o mundo se rasgou. Toca-me e ele responderá.",
-      "curse": { "name": "Eco Perpétuo", "effect": "aggro_radius_increase_percent", "value": 0.50, "description": "Aumenta em 50% o raio em que monstros detectam o portador." }
+      "stats": {
+        "spirit": 40
+      },
+      "requirements": {
+        "attributes": {
+          "spirit": 35
+        },
+        "reputation": {
+          "faction_id": "FACTION_SOLARA",
+          "state": "hostile"
+        }
+      },
+      "curse": {
+        "effect": "block_light_blessings_and_potion_heal_penalty",
+        "potion_heal_percent": -0.15,
+        "description": "Bloqueia bênçãos de Luz e -15% de cura de poções comuns."
+      },
+      "voice": "Eles te chamam de amaldiçoado porque ainda têm medo de perder o controle. Me coloque no dedo e pare de pedir permissão aos deuses."
     }
   ]
 }

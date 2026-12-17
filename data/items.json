@@ -1,32 +1,185 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
+  "quality_levels": [
+    "ruim",
+    "simples",
+    "normal",
+    "boa",
+    "excelente",
+    "perfeita"
+  ],
+  "_note": "quality é independente de rarity; raridade e qualidade dos itens oficiais são provisórias até a Enciclopédia confirmar.",
   "currencies": [
-    { "id": "ITEM_COIN_COPPER", "name": "Moeda de Cobre", "type": "currency", "value_in_copper": 1 },
-    { "id": "ITEM_COIN_SILVER", "name": "Moeda de Prata", "type": "currency", "value_in_copper": 100 },
-    { "id": "ITEM_COIN_GOLD",   "name": "Moeda de Ouro",  "type": "currency", "value_in_copper": 10000 }
+    {
+      "id": "ITEM_COIN_COPPER",
+      "name": "Moeda de Cobre",
+      "type": "currency",
+      "value_in_copper": 1
+    },
+    {
+      "id": "ITEM_COIN_SILVER",
+      "name": "Moeda de Prata",
+      "type": "currency",
+      "value_in_copper": 100
+    },
+    {
+      "id": "ITEM_COIN_GOLD",
+      "name": "Moeda de Ouro",
+      "type": "currency",
+      "value_in_copper": 10000
+    }
   ],
   "items": [
-    { "id": "ITEM_RAW_MEAT",        "name": "Carne Crua",            "type": "material",   "rarity": "comum",   "stackable": true,  "max_stack": 99, "value_copper": 8,    "description": "Carne fresca. Isca para feras." },
-    { "id": "ITEM_SCORCHED_LEATHER","name": "Couro Chamuscado",      "type": "material",   "rarity": "comum",   "stackable": true,  "max_stack": 99, "value_copper": 25,   "description": "Couro curtido pelas cinzas da encosta." },
-    { "id": "ITEM_ASH_EYE",         "name": "Olho de Cinza",         "type": "material",   "rarity": "incomum", "stackable": true,  "max_stack": 50, "value_copper": 180,  "description": "Olho vítreo que ainda parece ver." },
-    { "id": "ITEM_WOLF_FANG",       "name": "Presa de Lobo",         "type": "material",   "rarity": "comum",   "stackable": true,  "max_stack": 99, "value_copper": 30,   "description": "Presa afiada, boa para ferramentas." },
-    { "id": "ITEM_IRON_ORE",        "name": "Minério de Ferro",      "type": "material",   "rarity": "comum",   "stackable": true,  "max_stack": 99, "value_copper": 20,   "description": "Minério bruto para a forja." },
-    { "id": "ITEM_IRON_INGOT",      "name": "Barra de Ferro",        "type": "material",   "rarity": "comum",   "stackable": true,  "max_stack": 99, "value_copper": 60,   "description": "Ferro fundido em barra." },
-    { "id": "ITEM_ASH_CRYSTAL",     "name": "Cristal de Cinza",      "type": "material",   "rarity": "raro",    "stackable": true,  "max_stack": 20, "value_copper": 1200, "description": "Fragmento cristalizado da Trama queimada." },
-    { "id": "ITEM_HEALING_HERB",    "name": "Erva Curativa",         "type": "material",   "rarity": "comum",   "stackable": true,  "max_stack": 99, "value_copper": 12,   "description": "Folhas amargas de poder restaurador." },
-    { "id": "ITEM_FIRE_MOSS",       "name": "Musgo Ígneo",           "type": "material",   "rarity": "incomum", "stackable": true,  "max_stack": 50, "value_copper": 70,   "description": "Musgo que aquece ao toque." },
-    { "id": "ITEM_EMPTY_VIAL",      "name": "Frasco Vazio",          "type": "material",   "rarity": "comum",   "stackable": true,  "max_stack": 99, "value_copper": 5,    "description": "Vidro limpo para poções." },
-    { "id": "ITEM_POTION_HEALTH_S", "name": "Poção de Vida Menor",   "type": "potion",     "rarity": "comum",   "stackable": true,  "max_stack": 20, "value_copper": 90,   "effect": { "restore_hp": 80 },  "description": "Restaura um pouco de vida." },
-    { "id": "ITEM_POTION_MANA_S",   "name": "Poção de Mana Menor",   "type": "potion",     "rarity": "comum",   "stackable": true,  "max_stack": 20, "value_copper": 110,  "effect": { "restore_mana": 60 }, "description": "Restaura um pouco de mana." },
-    { "id": "ITEM_POTION_FIRE_RES", "name": "Poção de Resistência ao Fogo", "type": "potion", "rarity": "incomum", "stackable": true, "max_stack": 10, "value_copper": 420, "effect": { "resist_element": "ELEM_FIRE", "multiplier": 0.5, "duration_seconds": 120 }, "description": "Reduz dano de fogo pela metade." },
-    { "id": "ITEM_FOOD_STEW",       "name": "Ensopado de Cinzas",    "type": "food",       "rarity": "comum",   "stackable": true,  "max_stack": 20, "value_copper": 45,   "effect": { "regen_hp_per_sec": 2, "duration_seconds": 90 }, "description": "Prato quente do Vale Dourado." },
-    { "id": "ITEM_FOOD_ROAST",      "name": "Assado de Lobo",        "type": "food",       "rarity": "comum",   "stackable": true,  "max_stack": 20, "value_copper": 60,   "effect": { "stat_bonus": { "attack": 3 }, "duration_seconds": 300 }, "description": "Carne assada que dá vigor." },
-    { "id": "ITEM_WEAPON_IRON_SWORD","name": "Espada de Ferro",      "type": "weapon",     "rarity": "comum",   "slot": "main_hand", "weapon_class": "sword", "element": "ELEM_PHYSICAL", "stats": { "attack": 18 }, "requirements": { "level": 1 },  "value_copper": 400,  "description": "Lâmina simples e confiável." },
-    { "id": "ITEM_WEAPON_ASH_BOW",  "name": "Arco de Cinza",         "type": "weapon",     "rarity": "incomum", "slot": "main_hand", "weapon_class": "bow",   "element": "ELEM_ASH",      "stats": { "attack": 24 }, "requirements": { "level": 5 },  "value_copper": 1500, "description": "Arco leve com corda de tendão chamuscado." },
-    { "id": "ITEM_WEAPON_EMBER_STAFF","name": "Cajado de Brasa",     "type": "weapon",     "rarity": "incomum", "slot": "main_hand", "weapon_class": "staff", "element": "ELEM_FIRE",     "stats": { "magic": 28 },  "requirements": { "level": 6 },  "value_copper": 1800, "description": "Madeira negra com brasa viva no topo." },
-    { "id": "ITEM_ARMOR_LEATHER_VEST","name": "Colete de Couro Chamuscado", "type": "armor", "rarity": "comum", "slot": "chest", "armor_class": "light",  "stats": { "defense": 8 },  "requirements": { "level": 1 }, "value_copper": 350,  "description": "Proteção leve contra garras." },
-    { "id": "ITEM_ARMOR_IRON_HELM", "name": "Elmo de Ferro",         "type": "armor",      "rarity": "comum",   "slot": "head",  "armor_class": "heavy",  "stats": { "defense": 6 },  "requirements": { "level": 3 }, "value_copper": 520,  "description": "Elmo pesado de ferro batido." },
-    { "id": "ITEM_ARMOR_IRON_PLATE","name": "Peitoral de Ferro",     "type": "armor",      "rarity": "incomum", "slot": "chest", "armor_class": "heavy",  "stats": { "defense": 18 }, "requirements": { "level": 6 }, "value_copper": 1600, "description": "Peitoral robusto de ferro." },
-    { "id": "ITEM_ARMOR_ASH_CLOAK", "name": "Manto de Cinza",        "type": "armor",      "rarity": "raro",    "slot": "back",  "armor_class": "cloth",  "stats": { "defense": 4, "resistance": 10 }, "requirements": { "level": 8 }, "value_copper": 3200, "description": "Manto que desfaz-se em cinza e se refaz." }
+    {
+      "id": "ITEM_RAW_MEAT",
+      "name": "Carne Crua",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Carne fresca.",
+      "stackable": true,
+      "value_copper": 8
+    },
+    {
+      "id": "ITEM_SCORCHED_LEATHER",
+      "name": "Couro Chamuscado",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Couro curtido pelas cinzas.",
+      "stackable": true,
+      "value_copper": 25
+    },
+    {
+      "id": "ITEM_ASH_EYE",
+      "name": "Olho de Cinza",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Olho vítreo que ainda parece ver.",
+      "stackable": true,
+      "value_copper": 180
+    },
+    {
+      "id": "ITEM_WOLF_FANG",
+      "name": "Presa de Lobo",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Presa afiada.",
+      "stackable": true,
+      "value_copper": 30
+    },
+    {
+      "id": "ITEM_RUSTY_KNIFE",
+      "name": "Faca Enferrujada",
+      "type": "weapon",
+      "rarity": "comum",
+      "quality": "ruim",
+      "description": "Faca inicial, gasta pelo tempo.",
+      "slot": "main_hand",
+      "weapon_class": "dagger",
+      "stats": {
+        "attack": 6
+      }
+    },
+    {
+      "id": "ITEM_IRON_SWORD",
+      "name": "Espada de Ferro Batido",
+      "type": "weapon",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Lâmina simples e confiável.",
+      "slot": "main_hand",
+      "weapon_class": "sword",
+      "stats": {
+        "attack": 28
+      }
+    },
+    {
+      "id": "ITEM_SACRED_WOOD_BOW",
+      "name": "Arco de Madeira Sagrada",
+      "type": "weapon",
+      "rarity": "incomum",
+      "quality": "boa",
+      "description": "Arco de madeira consagrada.",
+      "slot": "main_hand",
+      "weapon_class": "bow",
+      "stats": {
+        "attack": 48
+      }
+    },
+    {
+      "id": "ITEM_INCA_OBSIDIAN_SPEAR",
+      "name": "Lança de Obsidiana Inca",
+      "type": "weapon",
+      "rarity": "raro",
+      "quality": "excelente",
+      "description": "Lança de ponta vulcânica.",
+      "slot": "main_hand",
+      "weapon_class": "spear",
+      "culture": "Inca",
+      "stats": {
+        "attack": 95
+      }
+    },
+    {
+      "id": "ITEM_BLACK_ASH_KATANA",
+      "name": "Katana da Cinza Negra",
+      "type": "weapon",
+      "rarity": "épico",
+      "quality": "excelente",
+      "description": "Lâmina forjada em cinza negra.",
+      "slot": "main_hand",
+      "weapon_class": "katana",
+      "culture": "Japonesa",
+      "stats": {
+        "attack": 165
+      }
+    },
+    {
+      "id": "ITEM_DWARF_MITHRIL_BREASTPLATE",
+      "name": "Peitoral de Mithril Anão",
+      "type": "armor",
+      "rarity": "épico",
+      "quality": "excelente",
+      "description": "Peitoral de mithril trabalhado por anões.",
+      "slot": "chest",
+      "armor_class": "heavy",
+      "culture": "Anã",
+      "stats": {
+        "defense": 190
+      }
+    },
+    {
+      "id": "ITEM_BOITATA_CLOAK",
+      "name": "Manto do Boitatá",
+      "type": "armor",
+      "rarity": "raro",
+      "quality": "boa",
+      "description": "Manto que arde sem queimar.",
+      "slot": "back",
+      "culture": "Brasileira",
+      "stats": {
+        "defense": 65
+      },
+      "resistances": {
+        "ELEM_FIRE": 0.6
+      }
+    },
+    {
+      "id": "ITEM_QUETZAL_WIND_BOOTS",
+      "name": "Botas de Vento de Quetzal",
+      "type": "armor",
+      "rarity": "raro",
+      "quality": "boa",
+      "description": "Botas leves como pluma.",
+      "slot": "feet",
+      "culture": "Asteca",
+      "stats": {
+        "defense": 50,
+        "speed_percent": 0.18
+      }
+    }
   ]
 }

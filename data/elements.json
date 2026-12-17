@@ -1,37 +1,207 @@
 {
-  "schema_version": "1.0",
-  "multiplier_scale": { "weak": 1.5, "neutral": 1.0, "resist": 0.5, "immune": 0.0 },
+  "schema_version": "1.1",
+  "multiplier_scale": {
+    "weak": 1.5,
+    "neutral": 1.0,
+    "resist": 0.5,
+    "immune": 0.0
+  },
   "elements": [
-    { "id": "ELEM_PHYSICAL",  "name": "Físico",     "description": "Dano bruto de lâminas, garras e impacto." },
-    { "id": "ELEM_FIRE",      "name": "Fogo",       "description": "Chamas e brasas da Trama queimada." },
-    { "id": "ELEM_WATER",     "name": "Água",       "description": "Marés, chuva e correntes." },
-    { "id": "ELEM_EARTH",     "name": "Terra",      "description": "Pedra, raiz e cinza endurecida." },
-    { "id": "ELEM_AIR",       "name": "Ar",         "description": "Vento, tempestade e raio." },
-    { "id": "ELEM_ICE",       "name": "Gelo",       "description": "Geada dos picos do norte." },
-    { "id": "ELEM_LIGHT",     "name": "Luz",        "description": "Fagulhas da Trama original." },
-    { "id": "ELEM_DARK",      "name": "Trevas",     "description": "Sombra e vazio onde a Trama se rompeu." },
-    { "id": "ELEM_POISON",    "name": "Veneno",     "description": "Toxinas, mofo e podridão." },
-    { "id": "ELEM_ASH",       "name": "Cinza",      "description": "Elemento nativo de Aethelgard: resto da Trama consumida." }
+    {
+      "id": "ELEM_PHYSICAL",
+      "name": "Físico"
+    },
+    {
+      "id": "ELEM_FIRE",
+      "name": "Fogo"
+    },
+    {
+      "id": "ELEM_WATER",
+      "name": "Água"
+    },
+    {
+      "id": "ELEM_ICE",
+      "name": "Gelo"
+    },
+    {
+      "id": "ELEM_ELECTRIC",
+      "name": "Eletricidade"
+    },
+    {
+      "id": "ELEM_EARTH",
+      "name": "Terra"
+    },
+    {
+      "id": "ELEM_AIR",
+      "name": "Ar"
+    },
+    {
+      "id": "ELEM_NATURE",
+      "name": "Natureza"
+    },
+    {
+      "id": "ELEM_LIGHT",
+      "name": "Luz"
+    },
+    {
+      "id": "ELEM_DARK",
+      "name": "Trevas"
+    },
+    {
+      "id": "ELEM_SPIRIT",
+      "name": "Espírito"
+    },
+    {
+      "id": "ELEM_ARCANE",
+      "name": "Arcano"
+    },
+    {
+      "id": "ELEM_BLOOD",
+      "name": "Sangue"
+    }
   ],
   "matrix": {
-    "_comment": "Chave = elemento atacante; valor = multiplicador contra o elemento defensor. Omitido = 1.0",
-    "ELEM_PHYSICAL": { "ELEM_ASH": 1.0, "ELEM_DARK": 0.5 },
-    "ELEM_FIRE":     { "ELEM_ICE": 1.5, "ELEM_POISON": 1.5, "ELEM_EARTH": 0.5, "ELEM_WATER": 0.5, "ELEM_FIRE": 0.0, "ELEM_ASH": 0.5 },
-    "ELEM_WATER":    { "ELEM_FIRE": 1.5, "ELEM_EARTH": 1.5, "ELEM_ASH": 1.5, "ELEM_AIR": 0.5, "ELEM_WATER": 0.5, "ELEM_ICE": 0.5 },
-    "ELEM_EARTH":    { "ELEM_AIR": 1.5, "ELEM_FIRE": 1.5, "ELEM_WATER": 0.5, "ELEM_POISON": 0.5, "ELEM_EARTH": 0.5 },
-    "ELEM_AIR":      { "ELEM_WATER": 1.5, "ELEM_POISON": 1.5, "ELEM_EARTH": 0.5, "ELEM_ICE": 0.5, "ELEM_AIR": 0.0 },
-    "ELEM_ICE":      { "ELEM_AIR": 1.5, "ELEM_EARTH": 1.5, "ELEM_FIRE": 0.5, "ELEM_ICE": 0.0, "ELEM_WATER": 0.5 },
-    "ELEM_LIGHT":    { "ELEM_DARK": 1.5, "ELEM_ASH": 1.5, "ELEM_POISON": 1.5, "ELEM_LIGHT": 0.0 },
-    "ELEM_DARK":     { "ELEM_LIGHT": 1.5, "ELEM_PHYSICAL": 1.0, "ELEM_DARK": 0.0, "ELEM_ASH": 0.5 },
-    "ELEM_POISON":   { "ELEM_WATER": 1.5, "ELEM_EARTH": 1.5, "ELEM_FIRE": 0.5, "ELEM_LIGHT": 0.5, "ELEM_POISON": 0.0 },
-    "ELEM_ASH":      { "ELEM_LIGHT": 0.5, "ELEM_FIRE": 1.5, "ELEM_AIR": 1.5, "ELEM_WATER": 0.5, "ELEM_ASH": 0.0 }
+    "ELEM_FIRE": {
+      "ELEM_NATURE": 1.5,
+      "ELEM_ICE": 1.5,
+      "ELEM_AIR": 1.5,
+      "ELEM_WATER": 0.5,
+      "ELEM_EARTH": 0.5,
+      "ELEM_FIRE": 0.5
+    },
+    "ELEM_WATER": {
+      "ELEM_FIRE": 1.5,
+      "ELEM_EARTH": 1.5,
+      "ELEM_ICE": 0.5,
+      "ELEM_ELECTRIC": 0.5,
+      "ELEM_WATER": 0.5
+    },
+    "ELEM_EARTH": {
+      "ELEM_FIRE": 1.5,
+      "ELEM_ELECTRIC": 1.5,
+      "ELEM_WATER": 0.5,
+      "ELEM_NATURE": 0.5,
+      "ELEM_EARTH": 0.5
+    },
+    "ELEM_AIR": {
+      "ELEM_EARTH": 1.5,
+      "ELEM_WATER": 1.5,
+      "ELEM_FIRE": 0.5,
+      "ELEM_ICE": 0.5
+    },
+    "ELEM_ICE": {
+      "ELEM_WATER": 1.5,
+      "ELEM_NATURE": 1.5,
+      "ELEM_AIR": 1.5,
+      "ELEM_FIRE": 0.5,
+      "ELEM_EARTH": 0.5
+    },
+    "ELEM_ELECTRIC": {
+      "ELEM_WATER": 1.5,
+      "ELEM_AIR": 1.5,
+      "ELEM_EARTH": 0.5,
+      "ELEM_NATURE": 0.5
+    },
+    "ELEM_NATURE": {
+      "ELEM_EARTH": 1.5,
+      "ELEM_WATER": 1.5,
+      "ELEM_FIRE": 0.5,
+      "ELEM_ICE": 0.5
+    },
+    "ELEM_LIGHT": {
+      "ELEM_DARK": 1.5,
+      "ELEM_SPIRIT": 1.5,
+      "ELEM_LIGHT": 0.5
+    },
+    "ELEM_DARK": {
+      "ELEM_LIGHT": 1.5,
+      "ELEM_SPIRIT": 1.5,
+      "ELEM_DARK": 0.5,
+      "ELEM_NATURE": 0.5
+    }
   },
+  "matrix_note": "Chave = atacante; valor = multiplicador vs defensor. Omitido = 1.0. Físico, Espírito, Arcano e Sangue sem relações definidas (1.0).",
   "reactions": [
-    { "id": "REACT_001", "name": "Vapor Cinzento",  "elements": ["ELEM_FIRE", "ELEM_WATER"],  "effect": "area_blind",     "damage_multiplier": 1.25, "duration_seconds": 4,  "description": "Fogo encontra água e levanta névoa que cega." },
-    { "id": "REACT_002", "name": "Tempestade de Cinzas", "elements": ["ELEM_AIR", "ELEM_ASH"], "effect": "area_dot",      "damage_multiplier": 1.30, "duration_seconds": 6,  "description": "Vento espalha cinza em chuva abrasiva." },
-    { "id": "REACT_003", "name": "Estilhaço",       "elements": ["ELEM_ICE", "ELEM_PHYSICAL"], "effect": "bonus_burst",    "damage_multiplier": 1.50, "duration_seconds": 0,  "description": "Alvo congelado quebra sob impacto." },
-    { "id": "REACT_004", "name": "Pavio Tóxico",    "elements": ["ELEM_FIRE", "ELEM_POISON"],  "effect": "explosion",      "damage_multiplier": 1.60, "duration_seconds": 0,  "description": "Veneno inflamado explode em nuvem de chamas." },
-    { "id": "REACT_005", "name": "Eclipse",         "elements": ["ELEM_LIGHT", "ELEM_DARK"],   "effect": "silence",        "damage_multiplier": 1.20, "duration_seconds": 5,  "description": "Luz e trevas se anulam e silenciam o alvo." },
-    { "id": "REACT_006", "name": "Lama Viva",       "elements": ["ELEM_WATER", "ELEM_EARTH"],  "effect": "slow",           "damage_multiplier": 1.10, "duration_seconds": 6,  "description": "Chão encharcado prende os pés." }
-  ]
+    {
+      "id": "REACT_001",
+      "name": "Descarga em Área",
+      "elements": [
+        "ELEM_WATER",
+        "ELEM_ELECTRIC"
+      ],
+      "effect": "area_shock",
+      "description": "Eletricidade se espalha pela água e atinge todos em área."
+    },
+    {
+      "id": "REACT_002",
+      "name": "Congelamento Profundo",
+      "elements": [
+        "ELEM_WATER",
+        "ELEM_ICE"
+      ],
+      "effect": "freeze",
+      "description": "Água congela o alvo por completo."
+    },
+    {
+      "id": "REACT_003",
+      "name": "Tempestade de Chamas",
+      "elements": [
+        "ELEM_FIRE",
+        "ELEM_AIR"
+      ],
+      "effect": "area_fire",
+      "description": "Vento alimenta o fogo e o espalha em área."
+    },
+    {
+      "id": "REACT_004",
+      "name": "Lama Pesada",
+      "elements": [
+        "ELEM_EARTH",
+        "ELEM_WATER"
+      ],
+      "effect": "slow",
+      "description": "Terra e água formam lama que prende o alvo."
+    },
+    {
+      "id": "REACT_005",
+      "name": "Vapor Cegante",
+      "elements": [
+        "ELEM_FIRE",
+        "ELEM_ICE"
+      ],
+      "effect": "blind",
+      "description": "Choque térmico gera vapor que cega."
+    },
+    {
+      "id": "REACT_006",
+      "name": "Crescimento Selvagem",
+      "elements": [
+        "ELEM_NATURE",
+        "ELEM_WATER"
+      ],
+      "effect": "overgrowth",
+      "description": "Água faz a vegetação crescer e prender os alvos."
+    },
+    {
+      "id": "REACT_007",
+      "name": "Purificação Divina",
+      "elements": [
+        "ELEM_LIGHT",
+        "ELEM_SPIRIT"
+      ],
+      "effect": "purify",
+      "description": "Luz e espírito removem efeitos negativos e ferem o profano."
+    },
+    {
+      "id": "REACT_008",
+      "name": "Corrupção Espiritual",
+      "elements": [
+        "ELEM_DARK",
+        "ELEM_SPIRIT"
+      ],
+      "effect": "corrupt",
+      "description": "Trevas contaminam o espírito do alvo."
+    }
+  ],
+  "reactions_note": "Valores numéricos das reações ainda não definidos na lore; adicionar ao receber."
 }
