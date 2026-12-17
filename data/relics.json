@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0",
+  "_rule": "Cada relíquia existe em apenas 1 cópia por servidor (unique_per_server). Se o portador morrer ou abandonar, ela retorna ao mundo.",
+  "relics": [
+    {
+      "id": "RELIC_001",
+      "name": "Fio do Primeiro Tecelão",
+      "type": "weapon",
+      "slot": "main_hand",
+      "element": "ELEM_LIGHT",
+      "unique_per_server": true,
+      "requirements": { "level": 40, "attributes": { "intelligence": 60, "perception": 40 } },
+      "stats": { "attack": 90, "magic": 120 },
+      "voice": "Cada fio que cortas, eu já havia tecido. Escolhe com cuidado o que desfazes.",
+      "curse": { "name": "Dívida do Fio", "effect": "drain_max_hp_percent", "value": 0.10, "description": "Cada morte reduz em 10% a vida máxima até o próximo santuário." }
+    },
+    {
+      "id": "RELIC_002",
+      "name": "Coroa de Cinza Viva",
+      "type": "armor",
+      "slot": "head",
+      "element": "ELEM_ASH",
+      "unique_per_server": true,
+      "requirements": { "level": 35, "attributes": { "resistance": 50, "intelligence": 45 } },
+      "stats": { "defense": 40, "resistance": 60 },
+      "voice": "Reis caem, cinzas ficam. Veste-me e lembra-te do que restou.",
+      "curse": { "name": "Peso do Trono", "effect": "reduce_speed_percent", "value": 0.15, "description": "Reduz velocidade de movimento em 15%." }
+    },
+    {
+      "id": "RELIC_003",
+      "name": "Lâmina da Última Brasa",
+      "type": "weapon",
+      "slot": "main_hand",
+      "element": "ELEM_FIRE",
+      "unique_per_server": true,
+      "requirements": { "level": 45, "attributes": { "attack": 80, "stamina": 70 } },
+      "stats": { "attack": 150 },
+      "voice": "Tenho fome. Alimenta-me com o que amas e queimarei o que temes.",
+      "curse": { "name": "Fome da Brasa", "effect": "consume_hp_per_attack", "value": 5, "description": "Cada golpe consome 5 de vida do portador." }
+    },
+    {
+      "id": "RELIC_004",
+      "name": "Véu do Sem-Nome",
+      "type": "armor",
+      "slot": "back",
+      "element": "ELEM_DARK",
+      "unique_per_server": true,
+      "requirements": { "level": 38, "attributes": { "speed": 60, "perception": 55 } },
+      "stats": { "defense": 15, "speed": 25 },
+      "voice": "Quem não tem nome não deixa rastro. Esquece quem foste e ninguém te achará.",
+      "curse": { "name": "Esquecimento", "effect": "hide_nameplate_and_remove_faction_rep", "value": 1, "description": "Oculta o nome do portador e anula reputação de facção enquanto equipado." }
+    },
+    {
+      "id": "RELIC_005",
+      "name": "Sino da Trama Partida",
+      "type": "accessory",
+      "slot": "trinket",
+      "element": "ELEM_AIR",
+      "unique_per_server": true,
+      "requirements": { "level": 42, "attributes": { "intelligence": 70, "resistance": 50 } },
+      "stats": { "magic": 70, "mana_cost_reduction": 0.20 },
+      "voice": "Ouço o lugar onde o mundo se rasgou. Toca-me e ele responderá.",
+      "curse": { "name": "Eco Perpétuo", "effect": "aggro_radius_increase_percent", "value": 0.50, "description": "Aumenta em 50% o raio em que monstros detectam o portador." }
+    }
+  ]
+}
