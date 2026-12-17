@@ -115,3 +115,17 @@ test('Purificação Divina: +25% contra undead/demon (Oni é demon), sem bônus 
   assert.strictEqual(wolf.damage, 213); // Lobo fraco a Luz: 100*1.5*1.45 - 5 = 212.5 (sem bônus de tag)
   assert.deepStrictEqual(data.maps.monsters.get('MOB_002').tags, ['undead']);
 });
+
+test('cura (Pulso de Aurora): (magic+base_power)*maestria, limitada ao HP máximo, em conjurador e aliados; remove maldição', () => {
+  const ally = { stats: { hp: 1000 }, hp: 100, statuses: { hex: { until: 99, curse: true }, slow: { until: 99, debuff: true } } };
+  const c = mkCaster({ mastery: { ELEM_LIGHT: 3 }, hp: 950 });
+  const foe = C.spawnMonster(data, 'MOB_001');
+  const r = C.castSpell(data, c, spell('SPELL_008'), foe, 0, { allies: [ally] });
+  assert.ok(r.ok && r.damage === 0);
+  assert.strictEqual(ally.hp, 100 + Math.round((100 + 45) * 1.30)); // 289
+  assert.strictEqual(c.hp, 1000); // limitado ao máximo
+  assert.deepStrictEqual(Object.keys(ally.statuses), ['slow']);
+  assert.strictEqual(foe.hp, foe.stats.hp); // inimigo intocado
+  assert.deepStrictEqual(foe.auras, {});    // sem aura no inimigo
+  assert.strictEqual(c.mana, 500 - 32);     // 40 mana -20% (grau 3)
+});
