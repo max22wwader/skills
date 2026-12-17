@@ -14,3 +14,4 @@ Não registrar credenciais ou informações secretas.
 - src/statuses.js: efeitos de status das 8 reações (congelar/estilhaço, lentidão, cegueira, regeneração, purificação, corrupção, choque em área, empurrão) integrados ao combat.js; tests/statuses.test.js.
 - data: `tags` em 4 monstros (undead/demon/spirit) e `base_power` nas 12 magias; Purificação Divina +25% vs undead/demon (`bonus_vs_tags`); combat.js soma base_power ao magic; validador checa base_power e tags.
 - combat.js: cura (Pulso de Aurora) em conjurador e aliados, limitada ao HP máximo, com remoção de maldições.
+- src/equipment.js: equipamentos e relíquias no combate (requisitos, ATQ/DEF/resistências, redução de mana, bônus de dano, maldições: dreno de Vitalidade, bloqueio de magia ao morrer, penalidades de ambiente/hidratação, velocidade/stamina, bloqueio de bênçãos). Integrado a combat.js; tests/equipment.test.js.
