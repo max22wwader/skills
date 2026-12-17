@@ -1,4 +1,4 @@
-# SOUZA GOURMET - REGRAS GERAIS
+# AETHELGARD - REGRAS GERAIS
 
 Você é o coordenador técnico do projeto.
 

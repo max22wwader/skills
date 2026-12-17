@@ -1,0 +1,193 @@
+'use strict';
+// Carrega os 8 arquivos de data/ e valida IDs únicos e referências cruzadas.
+const fs = require('fs');
+const path = require('path');
+
+const FILES = {
+  elements: { file: 'elements.json', lists: ['elements'] },
+  items: { file: 'items.json', lists: ['currencies', 'items'] },
+  relics: { file: 'relics.json', lists: ['relics'] },
+  spells: { file: 'spells.json', lists: ['spells'] },
+  monsters: { file: 'monsters.json', lists: ['monsters'] },
+  recipes: { file: 'recipes.json', lists: ['recipes', 'services'] },
+  factions: { file: 'factions.json', lists: ['factions', 'regions', 'deities'] },
+  quests: { file: 'quests.json', lists: ['quests', 'endings'] },
+};
+
+function loadRaw(dataDir) {
+  const raw = {};
+  const errors = [];
+  for (const [key, { file }] of Object.entries(FILES)) {
+    const p = path.join(dataDir, file);
+    try {
+      raw[key] = JSON.parse(fs.readFileSync(p, 'utf8'));
+    } catch (e) {
+      errors.push(`${file}: ${e.message}`);
+    }
+  }
+  return { raw, errors };
+}
+
+function buildMaps(raw, errors) {
+  const maps = {};
+  for (const [key, { file, lists }] of Object.entries(FILES)) {
+    if (!raw[key]) continue;
+    for (const list of lists) {
+      const map = new Map();
+      for (const rec of raw[key][list] || []) {
+        if (!rec.id) { errors.push(`${file}/${list}: registro sem id`); continue; }
+        if (map.has(rec.id)) errors.push(`${file}/${list}: ID duplicado ${rec.id}`);
+        map.set(rec.id, rec);
+      }
+      maps[list] = map;
+    }
+  }
+  // IDs de itens e relíquias não podem colidir entre si
+  if (maps.items && maps.relics) {
+    for (const id of maps.relics.keys()) if (maps.items.has(id)) errors.push(`ID repetido em items e relics: ${id}`);
+  }
+  if (raw.elements) {
+    const grades = new Set();
+    for (const g of (raw.spells || {}).mastery_grades || []) {
+      if (grades.has(g.grade)) errors.push(`spells.json: grau duplicado ${g.grade}`);
+      grades.add(g.grade);
+    }
+  }
+  return maps;
+}
+
+function validateRefs(raw, maps, errors) {
+  const has = (list, id) => maps[list] && maps[list].has(id);
+  const check = (where, list, id) => {
+    if (id == null) return;
+    if (!has(list, id)) errors.push(`${where}: ${list} inexistente "${id}"`);
+  };
+  const checkElems = (where, ids) => (ids || []).forEach((e) => check(where, 'elements', e));
+  const itemOrRelic = (where, id) => {
+    if (!has('items', id) && !has('relics', id)) errors.push(`${where}: item/relíquia inexistente "${id}"`);
+  };
+  const scale = (raw.factions || {}).reputation_scale || [];
+  const checkRep = (where, r) => {
+    if (r != null && !scale.includes(r)) errors.push(`${where}: nível de reputação inválido "${r}"`);
+  };
+  const npcIds = new Set();
+  for (const f of (raw.factions || {}).factions || []) if (f.leader && f.leader.id) npcIds.add(f.leader.id);
+  const checkActor = (where, id) => {
+    if (!id) return;
+    if (id.startsWith('MOB_') || id.startsWith('BOSS_')) check(where, 'monsters', id);
+    else if (id.startsWith('DEITY_')) check(where, 'deities', id);
+    else if (id.startsWith('NPC_')) { if (!npcIds.has(id)) errors.push(`${where}: NPC inexistente "${id}"`); }
+  };
+
+  // elements
+  const ELEM = (raw.elements || {});
+  for (const [atk, row] of Object.entries(ELEM.matrix || {})) {
+    if (atk.startsWith('_')) continue;
+    check(`elements.matrix.${atk}`, 'elements', atk);
+    for (const def of Object.keys(row)) check(`elements.matrix.${atk}`, 'elements', def);
+  }
+  for (const r of ELEM.reactions || []) checkElems(`elements.reactions.${r.id}`, r.elements);
+
+  // items
+  for (const it of (raw.items || {}).items || []) {
+    if (it.element) check(`items.${it.id}`, 'elements', it.element);
+    Object.keys(it.resistances || {}).forEach((e) => check(`items.${it.id}.resistances`, 'elements', e));
+    Object.keys(((it.special || {}).ignore_defense_percent) || {}).forEach((e) => check(`items.${it.id}.special`, 'elements', e));
+  }
+
+  // relics
+  for (const r of (raw.relics || {}).relics || []) {
+    const w = `relics.${r.id}`;
+    checkElems(w, r.elements);
+    Object.keys(((r.special || {}).resistances) || {}).forEach((e) => check(w, 'elements', e));
+    checkElems(w, (r.special || {}).alternates_elements);
+    checkElems(w, (r.special || {}).projectile_elements);
+    Object.keys(((r.special || {}).damage_bonus) || {}).forEach((e) => check(w, 'elements', e));
+    const rep = (r.requirements || {}).reputation;
+    if (rep) { check(w, 'factions', rep.faction_id); check(w, 'deities', rep.deity_id); }
+  }
+
+  // spells
+  for (const s of (raw.spells || {}).spells || []) check(`spells.${s.id}`, 'elements', s.school);
+
+  // monsters
+  for (const m of (raw.monsters || {}).monsters || []) {
+    const w = `monsters.${m.id}`;
+    for (const k of ['primary', 'weak_to', 'resistant_to', 'immune_to']) checkElems(`${w}.${k}`, (m.elements || {})[k]);
+    for (const d of m.drops || []) {
+      itemOrRelic(`${w}.drops`, d.item_id);
+      if (!(d.chance > 0 && d.chance <= 1)) errors.push(`${w}.drops ${d.item_id}: chance fora de (0,1]`);
+      if (d.min > d.max) errors.push(`${w}.drops ${d.item_id}: min > max`);
+    }
+    for (const rg of m.regions || []) check(`${w}.regions`, 'regions', rg);
+    if (typeof m.respawn_seconds !== 'number') errors.push(`${w}: respawn_seconds ausente`);
+  }
+
+  // recipes
+  for (const r of (raw.recipes || {}).recipes || []) {
+    const w = `recipes.${r.id}`;
+    for (const g of r.ingredients || []) itemOrRelic(`${w}.ingredients`, g.item_id);
+    if (r.output.item_id) itemOrRelic(`${w}.output`, r.output.item_id);
+    if (r.output.relic_id) check(`${w}.output`, 'relics', r.output.relic_id);
+    if (r.faction_id) check(w, 'factions', r.faction_id);
+  }
+
+  // factions
+  for (const f of (raw.factions || {}).factions || []) {
+    const w = `factions.${f.id}`;
+    if (f.deity_id) check(w, 'deities', f.deity_id);
+    for (const rel of f.relations || []) if (rel.faction_id !== '*') check(`${w}.relations`, 'factions', rel.faction_id);
+    for (const b of f.benefits || []) {
+      checkRep(`${w}.benefits`, b.min_reputation);
+      if (b.recipe_id) check(`${w}.benefits`, 'recipes', b.recipe_id);
+    }
+    checkElems(`${w}.forbids_schools`, f.forbids_schools);
+  }
+
+  // quests
+  const checkRepList = (w, list) => (list || []).forEach((x) => check(w, 'factions', x.faction_id));
+  for (const q of (raw.quests || {}).quests || []) {
+    const w = `quests.${q.id}`;
+    (q.regions || []).forEach((r) => check(w, 'regions', r));
+    (q.monsters || []).forEach((m) => check(w, 'monsters', m));
+    check(w, 'factions', q.faction_id);
+    check(w, 'recipes', q.recipe_id);
+    check(w, 'relics', q.relic_id);
+    checkActor(`${w}.giver`, q.giver);
+    for (const g of q.requires_items || []) itemOrRelic(w, g.item_id);
+    for (const g of (q.rewards && q.rewards.items) || []) itemOrRelic(w, g.item_id);
+    if (q.boss && q.boss.boss_id) check(w, 'monsters', q.boss.boss_id);
+    (q.start_items || []).forEach((i) => itemOrRelic(w, i));
+    checkRepList(`${w}.reputation_effects`, q.reputation_effects);
+    const seen = new Set();
+    for (const c of q.choices || []) {
+      if (seen.has(c.id)) errors.push(`${w}: choice duplicada ${c.id}`);
+      seen.add(c.id);
+      const e = c.effects || {};
+      checkRepList(`${w}.choices.${c.id}`, e.reputation);
+      (e.deity_reputation || []).forEach((d) => check(`${w}.choices.${c.id}`, 'deities', d.deity_id));
+      if (e.deity_id) check(`${w}.choices.${c.id}`, 'deities', e.deity_id);
+      Object.keys(e.monster_state || {}).forEach((m) => check(`${w}.choices.${c.id}`, 'monsters', m));
+    }
+  }
+  for (const e of (raw.quests || {}).endings || []) check(`quests.${e.id}`, 'relics', e.relic_id);
+}
+
+function loadData(dataDir = path.join(__dirname, '..', 'data')) {
+  const { raw, errors } = loadRaw(dataDir);
+  const maps = buildMaps(raw, errors);
+  if (errors.length === 0) validateRefs(raw, maps, errors);
+  const counts = {
+    elementos: (maps.elements || new Map()).size,
+    itens: ((maps.items || new Map()).size) + ((maps.currencies || new Map()).size),
+    reliquias: (maps.relics || new Map()).size,
+    magias: (maps.spells || new Map()).size,
+    monstros: (maps.monsters || new Map()).size,
+    receitas: (maps.recipes || new Map()).size,
+    faccoes: (maps.factions || new Map()).size,
+    missoes: (maps.quests || new Map()).size,
+  };
+  return { raw, maps, errors, counts };
+}
+
+module.exports = { loadData, FILES };

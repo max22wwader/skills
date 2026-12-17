@@ -4,12 +4,14 @@ Atualizar somente após mudanças relevantes.
 
 ## Funcionalidades
 - Banco JSON completo em `data/` (8 arquivos), validado.
+- Carregador/validador Node.js: `npm run validate-data` (exit 1 se houver referência quebrada).
 
 ## Problemas
 - Registrar problemas confirmados.
 
 ## Pendências
-- Importação do banco na engine (Unity/Godot/Node.js).
+- Protótipo de combate (src/combat.js): aguardando aprovação.
+- Importação do banco na engine (Unity/Godot).
 - Definir: valores numéricos das reações, preços de materiais, relações de Físico/Espírito/Arcano/Sangue.
 
 ## Última atualização

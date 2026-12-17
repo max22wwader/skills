@@ -1,0 +1,11 @@
+{
+  "name": "aethelgard-data",
+  "version": "0.1.0",
+  "description": "Banco de dados JSON de Aethelgard: As Cinzas da Trama (carregador e validador).",
+  "private": true,
+  "main": "src/dataLoader.js",
+  "scripts": {
+    "validate-data": "node scripts/validate-data.js",
+    "test": "node --test tests/dataLoader.test.js"
+  }
+}
