@@ -10,3 +10,4 @@ Não registrar credenciais ou informações secretas.
 - data/: revisão final de consistência (BOSS_005 Vhaelor, DEITY_VHAELOR, reputação mínima dos benefícios, carne unificada, drops de Oni/Boitatá, descrições de poções, QUEST_019 -12% mana).
 - src/dataLoader.js, scripts/validate-data.js, tests/ e package.json: carregador (Map por ID) e validador de IDs/referências cruzadas (`npm run validate-data`, `npm test`). CLAUDE.md renomeado para Aethelgard.
 - src/combat.js: protótipo de combate (multiplicador elemental, graus de maestria, custo/recarga, reações em janela de 5s) + tests/combat.test.js. Constantes de dano e reação marcadas como provisórias.
+- elements.json v1.2: valores definitivos das 8 reações, janela de 5s e parâmetros de combate (crítico 10%/1.5x, defesa x0.5). combat.js: fórmula oficial, crítico com rng injetável, ataque físico e zonas fracas do Colosso de Ysmara.
