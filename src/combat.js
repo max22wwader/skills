@@ -1,0 +1,142 @@
+'use strict';
+// Protótipo de combate: lógica pura (sem I/O), alimentada pelo banco em data/.
+// Constantes marcadas como PROVISÓRIAS não constam no Compêndio Mestre v1.0.
+
+// Valores definitivos vêm de data/elements.json (reactions, combat, reaction_window_seconds).
+// Fórmula: bruto = base * maestria * elemento * reação * (crit ? 1.5 : 1)
+//          final = elemento == 0 ? 0 : max(1, round(bruto - defesa * 0.5))
+const DEFAULTS = { reactionWindowSeconds: 5, critChance: 0.10, critMultiplier: 1.5, defenseFactor: 0.5, minDamage: 1 };
+function cfg(data) {
+  const e = data.raw.elements, c = e.combat || {};
+  return {
+    reactionWindowSeconds: e.reaction_window_seconds || DEFAULTS.reactionWindowSeconds,
+    critChance: c.crit_chance ?? DEFAULTS.critChance,
+    critMultiplier: c.crit_multiplier ?? DEFAULTS.critMultiplier,
+    defenseFactor: c.defense_factor ?? DEFAULTS.defenseFactor,
+    minDamage: c.min_damage ?? DEFAULTS.minDamage,
+  };
+}
+
+// Multiplicador de um elemento atacante contra um alvo (monstro).
+// Usa as listas do alvo (immune_to > weak/resist); se não citado, 1.0.
+function elementMultiplier(attackElement, target, scale = { weak: 1.5, neutral: 1.0, resist: 0.5, immune: 0.0 }) {
+  const zones = target.weak_zones;
+  if (zones && zones.exposed_nature && zones.exposed_nature[attackElement] !== undefined) {
+    // Ex.: Colosso de Ysmara. Carapaça de Terra: média até quebrar; depois, Natureza exposta (1.5x).
+    const exposed = zones.exposed_nature[attackElement];
+    const shell = (zones.earth_carapace || {})[attackElement] ?? scale.neutral;
+    return target.state && target.state.carapaceBroken ? exposed : (exposed + shell) / 2;
+  }
+  const e = target.elements || {};
+  if ((e.immune_to || []).includes(attackElement)) return scale.immune;
+  const weak = (e.weak_to || []).includes(attackElement);
+  const resist = (e.resistant_to || []).includes(attackElement);
+  if (weak && resist) return scale.neutral;
+  if (weak) return scale.weak;
+  if (resist) return scale.resist;
+  return scale.neutral;
+}
+
+// Multiplicador puro elemento vs elemento (tabela de elements.json).
+function matrixMultiplier(elementsData, attackElement, defendElement) {
+  const row = (elementsData.matrix || {})[attackElement] || {};
+  return row[defendElement] !== undefined ? row[defendElement] : elementsData.multiplier_scale.neutral;
+}
+
+function masteryGrade(data, grade) {
+  const g = data.raw.spells.mastery_grades.find((x) => x.grade === grade);
+  if (!g) throw new Error(`Grau de maestria inválido: ${grade}`);
+  return g;
+}
+
+// Custo final conforme o grau de domínio do conjurador na escola da magia.
+function spellCost(data, spell, masteryLevel = 1) {
+  const g = masteryGrade(data, masteryLevel);
+  if (spell.cost_type === 'hp_percent') return { type: 'hp_percent', amount: spell.cost };
+  return { type: 'mana', amount: Math.ceil(spell.cost * (1 - g.mana_cost_reduction)) };
+}
+
+function spellCooldown(data, spell, masteryLevel = 1) {
+  return spell.cooldown_seconds * (1 - masteryGrade(data, masteryLevel).cooldown_reduction);
+}
+
+// Detecta reação entre o elemento recebido e auras ativas no alvo (janela de 5s).
+function findReaction(data, target, element, now) {
+  const window = cfg(data).reactionWindowSeconds;
+  const auras = target.auras || {};
+  for (const reaction of data.raw.elements.reactions) {
+    const [a, b] = reaction.elements;
+    const other = element === a ? b : element === b ? a : null;
+    if (other && auras[other] !== undefined && now - auras[other] <= window) {
+      return { reaction, consumed: other };
+    }
+  }
+  return null;
+}
+
+// Aplica o elemento ao alvo: dispara reação (consumindo a aura) ou registra a aura.
+function applyElement(data, target, element, now) {
+  target.auras = target.auras || {};
+  const hit = findReaction(data, target, element, now);
+  if (hit) {
+    delete target.auras[hit.consumed];
+    return hit.reaction;
+  }
+  target.auras[element] = now;
+  return null;
+}
+
+// Fórmula oficial. rng() em [0,1) é injetável para testes determinísticos.
+function computeDamage(data, { base, masteryMult = 1, elemMult = 1, reactionMult = 1, defense = 0, rng = Math.random, forceCrit }) {
+  const c = cfg(data);
+  if (elemMult === 0) return { damage: 0, isCrit: false };
+  const isCrit = forceCrit !== undefined ? forceCrit : (rng || Math.random)() < c.critChance;
+  const raw = base * masteryMult * elemMult * reactionMult * (isCrit ? c.critMultiplier : 1);
+  return { damage: Math.max(c.minDamage, Math.round(raw - defense * c.defenseFactor)), isCrit };
+}
+
+// Ataque físico/de arma: base = attack do atacante; element padrão = físico.
+function physicalAttack(data, attacker, target, { element = 'ELEM_PHYSICAL', now = 0, rng } = {}) {
+  const mult = elementMultiplier(element, target, data.raw.elements.multiplier_scale);
+  const reaction = element === 'ELEM_PHYSICAL' ? null : applyElement(data, target, element, now);
+  const r = computeDamage(data, { base: attacker.stats.attack, elemMult: mult, reactionMult: reaction ? reaction.damage_multiplier : 1, defense: target.stats.defense, rng: rng || attacker.rng });
+  target.hp -= r.damage;
+  return { ...r, elementMultiplier: mult, reaction };
+}
+
+// Conjura uma magia. caster: { stats:{magic,hp}, hp, mana, mastery:{ELEM_X:grau}, cooldowns:{} }
+function castSpell(data, caster, spell, target, now = 0) {
+  const level = (caster.mastery && caster.mastery[spell.school]) || 1;
+  if (level < spell.grade) return { ok: false, reason: 'dominio_insuficiente' };
+  if ((caster.cooldowns || {})[spell.id] > now) return { ok: false, reason: 'em_recarga' };
+  const cost = spellCost(data, spell, level);
+  if (cost.type === 'mana') {
+    if (caster.mana < cost.amount) return { ok: false, reason: 'mana_insuficiente' };
+  } else if (caster.hp <= Math.ceil(caster.stats.hp * cost.amount)) {
+    return { ok: false, reason: 'hp_insuficiente' };
+  }
+  if (cost.type === 'mana') caster.mana -= cost.amount;
+  else caster.hp -= Math.ceil(caster.stats.hp * cost.amount);
+  caster.cooldowns = caster.cooldowns || {};
+  caster.cooldowns[spell.id] = now + spellCooldown(data, spell, level);
+
+  const g = masteryGrade(data, level);
+  const mult = elementMultiplier(spell.school, target, data.raw.elements.multiplier_scale);
+  const dealsDamage = (spell.effects || []).some((e) => e.type.startsWith('damage') || e.type === 'dot' || e.type === 'chain');
+  const reaction = applyElement(data, target, spell.school, now);
+  let damage = 0, isCrit = false;
+  if (dealsDamage) {
+    ({ damage, isCrit } = computeDamage(data, { base: caster.stats.magic, masteryMult: g.damage_multiplier, elemMult: mult, reactionMult: reaction ? reaction.damage_multiplier : 1, defense: target.stats.defense, rng: caster.rng }));
+    target.hp -= damage;
+  }
+  return { ok: true, cost, damage, isCrit, elementMultiplier: mult, reaction, cooldownUntil: caster.cooldowns[spell.id] };
+}
+
+// Cria a instância de combate de um monstro a partir do banco.
+function spawnMonster(data, monsterId) {
+  const m = data.maps.monsters.get(monsterId);
+  if (!m) throw new Error(`Monstro inexistente: ${monsterId}`);
+  return { ...m, hp: m.stats.hp, auras: {}, state: { carapaceBroken: false } };
+}
+
+module.exports = { cfg, computeDamage, physicalAttack, elementMultiplier, matrixMultiplier, spellCost, spellCooldown, findReaction, applyElement, castSpell, spawnMonster };
