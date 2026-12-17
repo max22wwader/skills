@@ -1,6 +1,5 @@
 'use strict';
 const St = require('./statuses');
-const Eq = require('./equipment');
 // Protótipo de combate: lógica pura (sem I/O), alimentada pelo banco em data/.
 // Constantes marcadas como PROVISÓRIAS não constam no Compêndio Mestre v1.0.
 
@@ -21,13 +20,7 @@ function cfg(data) {
 
 // Multiplicador de um elemento atacante contra um alvo (monstro).
 // Usa as listas do alvo (immune_to > weak/resist); se não citado, 1.0.
-function elementMultiplier(attackElement, target, scale = { weak: 1.5, neutral: 1.0, resist: 0.5, immune: 0.0 }, data) {
-  const m = baseElementMultiplier(attackElement, target, scale);
-  const res = data && target.equipment ? Eq.combatStats(data, target).resistances : target.resistances || {};
-  return m * (1 - Math.min(1, res[attackElement] || 0)); // resistência de equipamento (ex.: Manto do Boitatá)
-}
-
-function baseElementMultiplier(attackElement, target, scale) {
+function elementMultiplier(attackElement, target, scale = { weak: 1.5, neutral: 1.0, resist: 0.5, immune: 0.0 }) {
   const zones = target.weak_zones;
   if (zones && zones.exposed_nature && zones.exposed_nature[attackElement] !== undefined) {
     // Ex.: Colosso de Ysmara. Carapaça de Terra: média até quebrar; depois, Natureza exposta (1.5x).
@@ -120,40 +113,16 @@ function takeShatter(target, now) {
 }
 
 // Ataque físico/de arma: base = attack do atacante; element padrão = físico.
-function physicalAttack(data, attacker, target, { element: elementArg, now = 0, rng, damageType, allies = [], nearby = [], ranged = false, environment = 'open' } = {}) {
-  const elementGiven = elementArg !== undefined;
-  let element = elementArg || 'ELEM_PHYSICAL';
+function physicalAttack(data, attacker, target, { element = 'ELEM_PHYSICAL', now = 0, rng, damageType, allies = [], nearby = [], ranged = false } = {}) {
   if (ranged && !St.canHitAtRange(attacker, now)) return { damage: 0, isCrit: false, missed: true, reason: 'cegado', reaction: null, effects: [] };
   if (ranged && !St.canHitAtRange(target, now)) return { damage: 0, isCrit: false, missed: true, reason: 'alvo_cego', reaction: null, effects: [] };
-  const prof = attacker.equipment ? Eq.attackProfile(data, attacker, target, { environment, element: elementGiven ? element : undefined }) : { element, damageMult: 1, ignoreDefensePercent: 0 };
-  if (prof.blocked) return { damage: 0, isCrit: false, blocked: prof.blocked, reaction: null, effects: [] };
-  element = prof.element;
-  const att = attacker.equipment ? Eq.combatStats(data, attacker) : attacker.stats;
-  const tdef = (target.equipment ? Eq.combatStats(data, target).defense : target.stats.defense) * (1 - prof.ignoreDefensePercent);
-  const mult = elementMultiplier(element, target, data.raw.elements.multiplier_scale, data);
+  const mult = elementMultiplier(element, target, data.raw.elements.multiplier_scale);
   const reaction = element === 'ELEM_PHYSICAL' ? null : applyElement(data, target, element, now);
   const shatter = damageType === 'blunt' || element === 'ELEM_EARTH' ? takeShatter(target, now) : 1;
-  const r = computeDamage(data, { base: att.attack, elemMult: mult, reactionMult: reactionMultiplier(reaction, target) * shatter * prof.damageMult * (attacker.equipment ? Eq.damageBonusFor(data, attacker, element) : 1), defense: tdef, rng: rng || attacker.rng });
+  const r = computeDamage(data, { base: attacker.stats.attack, elemMult: mult, reactionMult: reactionMultiplier(reaction, target) * shatter, defense: target.stats.defense, rng: rng || attacker.rng });
   target.hp -= r.damage;
   const effects = St.applyReactionEffects(reaction, { caster: attacker, target, now, damage: r.damage, allies, nearby });
   return { ...r, elementMultiplier: mult, reaction, effects };
-}
-
-// Cura: (magic + base_power) * maestria, sobre conjurador e aliados, limitada ao HP máximo.
-// Se a magia também purifica maldições (cleanse), remove status marcados como curse.
-function castHeal(data, caster, spell, g, allies, cost, cs) {
-  const amount = Math.round((cs.magic + spell.base_power) * g.damage_multiplier);
-  const healed = [];
-  for (const a of [caster, ...allies]) {
-    const max = a.stats.hp;
-    const before = a.hp;
-    a.hp = Math.min(max, a.hp + amount);
-    if ((spell.effects || []).some((e) => e.type === 'cleanse' && e.target === 'curse')) {
-      for (const [k, s] of Object.entries(a.statuses || {})) if (s.curse) delete a.statuses[k];
-    }
-    healed.push({ target: a, amount: a.hp - before });
-  }
-  return { ok: true, cost, damage: 0, healed, effects: [], reaction: null, cooldownUntil: caster.cooldowns[spell.id] };
 }
 
 // Conjura uma magia. caster: { stats:{magic,hp}, hp, mana, mastery:{ELEM_X:grau}, cooldowns:{} }
@@ -161,11 +130,7 @@ function castSpell(data, caster, spell, target, now = 0, { allies = [], nearby =
   const level = (caster.mastery && caster.mastery[spell.school]) || 1;
   if (level < spell.grade) return { ok: false, reason: 'dominio_insuficiente' };
   if ((caster.cooldowns || {})[spell.id] > now) return { ok: false, reason: 'em_recarga' };
-  if ((caster.blockedSpells || {})[spell.id] > now) return { ok: false, reason: 'magia_bloqueada' };
-  const cs = caster.equipment ? Eq.combatStats(data, caster) : caster.stats;
-  if (caster.equipment && cs.blessingsBlocked && spell.school === 'ELEM_LIGHT' && (spell.effects || []).some((e) => e.type === 'heal_allies' || e.type === 'cleanse')) return { ok: false, reason: 'bencao_bloqueada' };
   const cost = spellCost(data, spell, level);
-  if (cost.type === 'mana' && cs.manaCostReduction) cost.amount = Math.ceil(Math.round(cost.amount * (1 - cs.manaCostReduction) * 1e6) / 1e6);
   if (cost.type === 'mana') {
     if (caster.mana < cost.amount) return { ok: false, reason: 'mana_insuficiente' };
   } else if (caster.hp <= Math.ceil(caster.stats.hp * cost.amount)) {
@@ -177,8 +142,7 @@ function castSpell(data, caster, spell, target, now = 0, { allies = [], nearby =
   caster.cooldowns[spell.id] = now + spellCooldown(data, spell, level);
 
   const g = masteryGrade(data, level);
-  if ((spell.effects || []).some((e) => e.type === 'heal_allies')) return castHeal(data, caster, spell, g, allies, cost, cs);
-  const mult = elementMultiplier(spell.school, target, data.raw.elements.multiplier_scale, data);
+  const mult = elementMultiplier(spell.school, target, data.raw.elements.multiplier_scale);
   const dealsDamage = spell.base_power !== undefined
     ? spell.base_power > 0 && !(spell.effects || []).some((e) => e.type === 'heal_allies')
     : (spell.effects || []).some((e) => e.type.startsWith('damage') || e.type === 'dot' || e.type === 'chain');
@@ -186,8 +150,8 @@ function castSpell(data, caster, spell, target, now = 0, { allies = [], nearby =
   let damage = 0, isCrit = false;
   if (dealsDamage) {
     const shatter = spell.school === 'ELEM_EARTH' ? takeShatter(target, now) : 1;
-    const defense = (target.equipment ? Eq.combatStats(data, target).defense : target.stats.defense) * St.magicDefenseMultiplier(target, now);
-    ({ damage, isCrit } = computeDamage(data, { base: cs.magic + (spell.base_power || 0), masteryMult: g.damage_multiplier, elemMult: mult, reactionMult: reactionMultiplier(reaction, target) * shatter * (caster.equipment ? Eq.damageBonusFor(data, caster, spell.school) : 1), defense, rng: caster.rng }));
+    const defense = target.stats.defense * St.magicDefenseMultiplier(target, now);
+    ({ damage, isCrit } = computeDamage(data, { base: caster.stats.magic + (spell.base_power || 0), masteryMult: g.damage_multiplier, elemMult: mult, reactionMult: reactionMultiplier(reaction, target) * shatter, defense, rng: caster.rng }));
     target.hp -= damage;
   }
   const effects = St.applyReactionEffects(reaction, { caster, target, now, damage, allies, nearby });
@@ -201,4 +165,4 @@ function spawnMonster(data, monsterId) {
   return { ...m, hp: m.stats.hp, auras: {}, state: { carapaceBroken: false } };
 }
 
-module.exports = { equipment: Eq, reactionMultiplier, statuses: St, cfg, computeDamage, physicalAttack, elementMultiplier, matrixMultiplier, spellCost, spellCooldown, findReaction, applyElement, castSpell, spawnMonster };
+module.exports = { reactionMultiplier, statuses: St, cfg, computeDamage, physicalAttack, elementMultiplier, matrixMultiplier, spellCost, spellCooldown, findReaction, applyElement, castSpell, spawnMonster };

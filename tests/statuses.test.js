@@ -51,9 +51,7 @@ test('Purificação Divina: remove debuffs do conjurador e aliados', () => {
   St.addStatus(c, 'slowed', { until: 99, debuff: true, slowPercent: 0.4 });
   const ally = { stats: { hp: 100 }, hp: 100 };
   St.addStatus(ally, 'blinded', { until: 99, debuff: true });
-  const t = wolf();
-  C.physicalAttack(data, c, t, { element: 'ELEM_LIGHT', now: 0, rng: () => 0.99 }); // aura de Luz (a cura não marca inimigos)
-  const r = C.castSpell(data, c, spell('SPELL_010'), t, 3, { allies: [ally] });
+  const { r } = react('SPELL_008', 'SPELL_010', null, wolf(), c, { allies: [ally] });
   assert.strictEqual(r.reaction.name, 'Purificação Divina');
   assert.strictEqual(r.effects[0].removed, 2);
   assert.ok(!St.getStatus(c, 'slowed', 4) && !St.getStatus(ally, 'blinded', 4));
