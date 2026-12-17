@@ -3,17 +3,17 @@
 Atualizar somente após mudanças relevantes.
 
 ## Funcionalidades
-- Banco JSON completo em `data/` (8 arquivos), validado.
-- Protótipo de combate em `src/combat.js` + efeitos de status em `src/statuses.js` (testado, `npm test`).
-- Carregador/validador Node.js: `npm run validate-data` (exit 1 se houver referência quebrada).
+- Banco JSON completo em `data/` (8 arquivos), validado (`npm run validate-data`).
+- Combate: elementos, maestria, reações e status, cura, equipamentos e relíquias com maldições, sangramento, alcance (`src/combat.js`, `statuses.js`, `equipment.js`).
+- Inventário, receitas, reforja do Dorn e consumíveis (`src/crafting.js`).
+- Testes (`npm test`, 60) e CI no GitHub Actions.
 
 ## Problemas
-- Registrar problemas confirmados.
+- Nenhum confirmado.
 
 ## Pendências
-- Combate: equipamentos/relíquias aplicados. Pendente: +25% vs dimensionais (Lâmina), alcance +40% (Arco), sangramento (Katana) e dano de Purificação em aliados — faltam tags/modelos no banco.
-- Importação do banco na engine (Unity/Godot).
-- Definir: preços de materiais, relações de Físico/Espírito/Arcano/Sangue.
+- Importação do banco na engine (Unity/Godot): exige definir a engine.
+- Valores provisórios a confirmar com a lore: alcance por classe de arma, preços de materiais por raridade, parâmetros do sangramento (5s, 10% do golpe/s), tag `dimensional` (BOSS_004/BOSS_005), raridade/qualidade dos itens oficiais.
 
 ## Última atualização
-- 2026-12-17: Lotes 1 a 3 do banco JSON (PR #3).
+- 2026-12-17: pendências do combate resolvidas e suíte de integração.

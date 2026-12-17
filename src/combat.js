@@ -120,11 +120,12 @@ function takeShatter(target, now) {
 }
 
 // Ataque físico/de arma: base = attack do atacante; element padrão = físico.
-function physicalAttack(data, attacker, target, { element: elementArg, now = 0, rng, damageType, allies = [], nearby = [], ranged = false, environment = 'open' } = {}) {
+function physicalAttack(data, attacker, target, { element: elementArg, now = 0, rng, damageType, allies = [], nearby = [], ranged = false, environment = 'open', distance } = {}) {
   const elementGiven = elementArg !== undefined;
   let element = elementArg || 'ELEM_PHYSICAL';
   if (ranged && !St.canHitAtRange(attacker, now)) return { damage: 0, isCrit: false, missed: true, reason: 'cegado', reaction: null, effects: [] };
   if (ranged && !St.canHitAtRange(target, now)) return { damage: 0, isCrit: false, missed: true, reason: 'alvo_cego', reaction: null, effects: [] };
+  if (distance !== undefined && attacker.equipment && distance > Eq.attackRange(data, attacker)) return { damage: 0, isCrit: false, outOfRange: true, reaction: null, effects: [] };
   const prof = attacker.equipment ? Eq.attackProfile(data, attacker, target, { environment, element: elementGiven ? element : undefined }) : { element, damageMult: 1, ignoreDefensePercent: 0 };
   if (prof.blocked) return { damage: 0, isCrit: false, blocked: prof.blocked, reaction: null, effects: [] };
   element = prof.element;
@@ -136,7 +137,13 @@ function physicalAttack(data, attacker, target, { element: elementArg, now = 0, 
   const r = computeDamage(data, { base: att.attack, elemMult: mult, reactionMult: reactionMultiplier(reaction, target) * shatter * prof.damageMult * (attacker.equipment ? Eq.damageBonusFor(data, attacker, element) : 1), defense: tdef, rng: rng || attacker.rng });
   target.hp -= r.damage;
   const effects = St.applyReactionEffects(reaction, { caster: attacker, target, now, damage: r.damage, allies, nearby });
-  return { ...r, elementMultiplier: mult, reaction, effects };
+  let bleeding = false;
+  if (prof.bleedChance > 0 && r.damage > 0 && (rng || attacker.rng || Math.random)() < prof.bleedChance) {
+    const b = data.raw.elements.combat.bleed;
+    St.addStatus(target, 'bleeding', { until: now + b.duration_seconds, debuff: true, dotPerSec: Math.max(1, Math.round(r.damage * b.dps_percent_of_hit)) });
+    bleeding = true;
+  }
+  return { ...r, elementMultiplier: mult, reaction, effects, bleeding };
 }
 
 // Cura: (magic + base_power) * maestria, sobre conjurador e aliados, limitada ao HP máximo.

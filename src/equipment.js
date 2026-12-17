@@ -86,12 +86,21 @@ function attackProfile(data, char, target, { environment = 'open', element } = {
   for (const [e, v] of Object.entries(sp.ignore_defense_percent || {})) {
     if (((target.elements || {}).primary || []).includes(e)) ignoreDefensePercent = Math.max(ignoreDefensePercent, v);
   }
+  if (sp.damage_bonus_vs_dimensional && ((target && target.tags) || []).includes('dimensional')) damageMult *= 1 + sp.damage_bonus_vs_dimensional;
   const c = curseOf(w);
   if (c && c.effect === 'damage_penalty_in_caves_or_underwater') {
     if ((char.hydration ?? 1) <= c.requires_hydration_above) return { blocked: 'hidratacao_insuficiente', element: el };
     if (environment === 'cave' || environment === 'underwater') damageMult *= 1 + c.damage_percent;
   }
-  return { element: el, damageMult, ignoreDefensePercent };
+  return { element: el, damageMult, ignoreDefensePercent, bleedChance: sp.bleed_bonus || 0 };
+}
+
+// Alcance (m) = alcance da classe da arma * (1 + bônus de alcance da arma, ex.: Arco de Penas +40%).
+function attackRange(data, char) {
+  const w = weapon(data, char);
+  const cls = w && w.weapon_class;
+  const base = ((data.raw.items.weapon_classes || {})[cls] || { range_m: 1.0 }).range_m;
+  return base * (1 + (((w && w.special) || {}).range_bonus || 0));
 }
 
 // Bônus de dano por elemento (ex.: Anel do Rei Partido: +30% Trevas/Sangue).
@@ -126,4 +135,4 @@ function onDeath(data, char, now, rng = Math.random) {
   return null;
 }
 
-module.exports = { itemOf, canEquip, equip, combatStats, attackProfile, damageBonusFor, tickCurses, onDeath };
+module.exports = { attackRange, itemOf, canEquip, equip, combatStats, attackProfile, damageBonusFor, tickCurses, onDeath };

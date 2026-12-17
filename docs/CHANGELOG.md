@@ -15,3 +15,6 @@ Não registrar credenciais ou informações secretas.
 - data: `tags` em 4 monstros (undead/demon/spirit) e `base_power` nas 12 magias; Purificação Divina +25% vs undead/demon (`bonus_vs_tags`); combat.js soma base_power ao magic; validador checa base_power e tags.
 - combat.js: cura (Pulso de Aurora) em conjurador e aliados, limitada ao HP máximo, com remoção de maldições.
 - src/equipment.js: equipamentos e relíquias no combate (requisitos, ATQ/DEF/resistências, redução de mana, bônus de dano, maldições: dreno de Vitalidade, bloqueio de magia ao morrer, penalidades de ambiente/hidratação, velocidade/stamina, bloqueio de bênçãos). Integrado a combat.js; tests/equipment.test.js.
+- Reaplicado o PR #9 (revertido em #10): cura, equipamentos e relíquias.
+- Pendências resolvidas: tag `dimensional` (Lâmina +25%), alcance por classe de arma (Arco +40%), sangramento da Katana, reforja do Dorn (`src/crafting.js`: inventário, receitas, taxa, reputação, consumíveis), preços de materiais por raridade, elementos neutros por design.
+- Testes: tests/pendencies.test.js e tests/integration.test.js (varredura de todas as magias x monstros, reações, relíquias, equipamentos, receitas, consumíveis); CI em .github/workflows/ci.yml (validate-data + npm test).

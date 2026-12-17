@@ -34,6 +34,8 @@ function tick(entity, now, dt = 1) {
   for (const [k, s] of Object.entries(entity.statuses || {})) {
     if (s.until <= now) { delete entity.statuses[k]; continue; }
     if (s.regenPercentPerSec) entity.hp = Math.min(max, entity.hp + Math.round(max * s.regenPercentPerSec * dt));
+    if (s.regenFlatPerSec) entity.hp = Math.min(max, entity.hp + Math.round(s.regenFlatPerSec * dt));
+    if (s.dotPerSec) entity.hp -= Math.round(s.dotPerSec * dt); // sangramento
   }
 }
 
