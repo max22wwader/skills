@@ -126,7 +126,10 @@
           "start": 22,
           "end": 4
         }
-      }
+      },
+      "tags": [
+        "undead"
+      ]
     },
     {
       "id": "MOB_003",
@@ -492,7 +495,11 @@
           "max": 1
         }
       ],
-      "respawn_seconds": 1200
+      "respawn_seconds": 1200,
+      "tags": [
+        "spirit",
+        "undead"
+      ]
     },
     {
       "id": "MOB_009",
@@ -556,7 +563,10 @@
           "max": 2
         }
       ],
-      "respawn_seconds": 5400
+      "respawn_seconds": 5400,
+      "tags": [
+        "demon"
+      ]
     },
     {
       "id": "MOB_010",
@@ -882,7 +892,11 @@
       "respawn_seconds": 86400,
       "respawn_conditions": {
         "world_event": true
-      }
+      },
+      "tags": [
+        "spirit",
+        "undead"
+      ]
     },
     {
       "id": "BOSS_005",
