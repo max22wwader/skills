@@ -1,0 +1,207 @@
+{
+  "schema_version": "1.1",
+  "multiplier_scale": {
+    "weak": 1.5,
+    "neutral": 1.0,
+    "resist": 0.5,
+    "immune": 0.0
+  },
+  "elements": [
+    {
+      "id": "ELEM_PHYSICAL",
+      "name": "Físico"
+    },
+    {
+      "id": "ELEM_FIRE",
+      "name": "Fogo"
+    },
+    {
+      "id": "ELEM_WATER",
+      "name": "Água"
+    },
+    {
+      "id": "ELEM_ICE",
+      "name": "Gelo"
+    },
+    {
+      "id": "ELEM_ELECTRIC",
+      "name": "Eletricidade"
+    },
+    {
+      "id": "ELEM_EARTH",
+      "name": "Terra"
+    },
+    {
+      "id": "ELEM_AIR",
+      "name": "Ar"
+    },
+    {
+      "id": "ELEM_NATURE",
+      "name": "Natureza"
+    },
+    {
+      "id": "ELEM_LIGHT",
+      "name": "Luz"
+    },
+    {
+      "id": "ELEM_DARK",
+      "name": "Trevas"
+    },
+    {
+      "id": "ELEM_SPIRIT",
+      "name": "Espírito"
+    },
+    {
+      "id": "ELEM_ARCANE",
+      "name": "Arcano"
+    },
+    {
+      "id": "ELEM_BLOOD",
+      "name": "Sangue"
+    }
+  ],
+  "matrix": {
+    "ELEM_FIRE": {
+      "ELEM_NATURE": 1.5,
+      "ELEM_ICE": 1.5,
+      "ELEM_AIR": 1.5,
+      "ELEM_WATER": 0.5,
+      "ELEM_EARTH": 0.5,
+      "ELEM_FIRE": 0.5
+    },
+    "ELEM_WATER": {
+      "ELEM_FIRE": 1.5,
+      "ELEM_EARTH": 1.5,
+      "ELEM_ICE": 0.5,
+      "ELEM_ELECTRIC": 0.5,
+      "ELEM_WATER": 0.5
+    },
+    "ELEM_EARTH": {
+      "ELEM_FIRE": 1.5,
+      "ELEM_ELECTRIC": 1.5,
+      "ELEM_WATER": 0.5,
+      "ELEM_NATURE": 0.5,
+      "ELEM_EARTH": 0.5
+    },
+    "ELEM_AIR": {
+      "ELEM_EARTH": 1.5,
+      "ELEM_WATER": 1.5,
+      "ELEM_FIRE": 0.5,
+      "ELEM_ICE": 0.5
+    },
+    "ELEM_ICE": {
+      "ELEM_WATER": 1.5,
+      "ELEM_NATURE": 1.5,
+      "ELEM_AIR": 1.5,
+      "ELEM_FIRE": 0.5,
+      "ELEM_EARTH": 0.5
+    },
+    "ELEM_ELECTRIC": {
+      "ELEM_WATER": 1.5,
+      "ELEM_AIR": 1.5,
+      "ELEM_EARTH": 0.5,
+      "ELEM_NATURE": 0.5
+    },
+    "ELEM_NATURE": {
+      "ELEM_EARTH": 1.5,
+      "ELEM_WATER": 1.5,
+      "ELEM_FIRE": 0.5,
+      "ELEM_ICE": 0.5
+    },
+    "ELEM_LIGHT": {
+      "ELEM_DARK": 1.5,
+      "ELEM_SPIRIT": 1.5,
+      "ELEM_LIGHT": 0.5
+    },
+    "ELEM_DARK": {
+      "ELEM_LIGHT": 1.5,
+      "ELEM_SPIRIT": 1.5,
+      "ELEM_DARK": 0.5,
+      "ELEM_NATURE": 0.5
+    }
+  },
+  "matrix_note": "Chave = atacante; valor = multiplicador vs defensor. Omitido = 1.0. Físico, Espírito, Arcano e Sangue sem relações definidas (1.0).",
+  "reactions": [
+    {
+      "id": "REACT_001",
+      "name": "Descarga em Área",
+      "elements": [
+        "ELEM_WATER",
+        "ELEM_ELECTRIC"
+      ],
+      "effect": "area_shock",
+      "description": "Eletricidade se espalha pela água e atinge todos em área."
+    },
+    {
+      "id": "REACT_002",
+      "name": "Congelamento Profundo",
+      "elements": [
+        "ELEM_WATER",
+        "ELEM_ICE"
+      ],
+      "effect": "freeze",
+      "description": "Água congela o alvo por completo."
+    },
+    {
+      "id": "REACT_003",
+      "name": "Tempestade de Chamas",
+      "elements": [
+        "ELEM_FIRE",
+        "ELEM_AIR"
+      ],
+      "effect": "area_fire",
+      "description": "Vento alimenta o fogo e o espalha em área."
+    },
+    {
+      "id": "REACT_004",
+      "name": "Lama Pesada",
+      "elements": [
+        "ELEM_EARTH",
+        "ELEM_WATER"
+      ],
+      "effect": "slow",
+      "description": "Terra e água formam lama que prende o alvo."
+    },
+    {
+      "id": "REACT_005",
+      "name": "Vapor Cegante",
+      "elements": [
+        "ELEM_FIRE",
+        "ELEM_ICE"
+      ],
+      "effect": "blind",
+      "description": "Choque térmico gera vapor que cega."
+    },
+    {
+      "id": "REACT_006",
+      "name": "Crescimento Selvagem",
+      "elements": [
+        "ELEM_NATURE",
+        "ELEM_WATER"
+      ],
+      "effect": "overgrowth",
+      "description": "Água faz a vegetação crescer e prender os alvos."
+    },
+    {
+      "id": "REACT_007",
+      "name": "Purificação Divina",
+      "elements": [
+        "ELEM_LIGHT",
+        "ELEM_SPIRIT"
+      ],
+      "effect": "purify",
+      "description": "Luz e espírito removem efeitos negativos e ferem o profano."
+    },
+    {
+      "id": "REACT_008",
+      "name": "Corrupção Espiritual",
+      "elements": [
+        "ELEM_DARK",
+        "ELEM_SPIRIT"
+      ],
+      "effect": "corrupt",
+      "description": "Trevas contaminam o espírito do alvo."
+    }
+  ],
+  "reactions_note": "Valores numéricos das reações ainda não definidos na lore; adicionar ao receber."
+}

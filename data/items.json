@@ -1,0 +1,754 @@
+{
+  "schema_version": "1.1",
+  "quality_levels": [
+    "ruim",
+    "simples",
+    "normal",
+    "boa",
+    "excelente",
+    "perfeita"
+  ],
+  "_note": "quality é independente de rarity. Raridade/preço de materiais e nomes de ingredientes de receitas são provisórios onde o PDF não define.",
+  "currencies": [
+    {
+      "id": "ITEM_COIN_COPPER",
+      "name": "Moeda de Cobre",
+      "type": "currency",
+      "value_in_copper": 1
+    },
+    {
+      "id": "ITEM_COIN_SILVER",
+      "name": "Moeda de Prata",
+      "type": "currency",
+      "value_in_copper": 100
+    },
+    {
+      "id": "ITEM_COIN_GOLD",
+      "name": "Moeda de Ouro",
+      "type": "currency",
+      "value_in_copper": 10000
+    }
+  ],
+  "items": [
+    {
+      "id": "ITEM_RAW_MEAT",
+      "name": "Carne Crua",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Carne fresca de caça. Usada também no Ensopado de Caça.",
+      "stackable": true,
+      "value_copper": 8
+    },
+    {
+      "id": "ITEM_SCORCHED_LEATHER",
+      "name": "Couro Chamuscado",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Couro curtido pelas cinzas.",
+      "stackable": true,
+      "value_copper": 25
+    },
+    {
+      "id": "ITEM_ASH_EYE",
+      "name": "Olho de Cinza",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Olho vítreo que ainda parece ver.",
+      "stackable": true,
+      "value_copper": 180
+    },
+    {
+      "id": "ITEM_WOLF_FANG",
+      "name": "Presa de Lobo",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Presa afiada.",
+      "stackable": true,
+      "value_copper": 30
+    },
+    {
+      "id": "ITEM_RUSTY_KNIFE",
+      "name": "Faca Enferrujada",
+      "type": "weapon",
+      "rarity": "comum",
+      "quality": "ruim",
+      "description": "Faca inicial, gasta pelo tempo.",
+      "slot": "main_hand",
+      "weapon_class": "dagger",
+      "stats": {
+        "attack": 6
+      },
+      "durability": 25,
+      "value_copper": 5
+    },
+    {
+      "id": "ITEM_IRON_SWORD",
+      "name": "Espada de Ferro Batido",
+      "type": "weapon",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Lâmina simples e confiável.",
+      "slot": "main_hand",
+      "weapon_class": "sword",
+      "stats": {
+        "attack": 28
+      },
+      "value_copper": 45,
+      "requirements": {
+        "attributes": {
+          "strength": 5
+        }
+      }
+    },
+    {
+      "id": "ITEM_SACRED_WOOD_BOW",
+      "name": "Arco de Madeira Sagrada",
+      "type": "weapon",
+      "rarity": "incomum",
+      "quality": "boa",
+      "description": "Arco de madeira consagrada.",
+      "slot": "main_hand",
+      "weapon_class": "bow",
+      "stats": {
+        "attack": 48
+      },
+      "value_copper": 180,
+      "requirements": {
+        "attributes": {
+          "dexterity": 10
+        }
+      },
+      "special": {
+        "damage_bonus_vs_corrupted": 0.1
+      }
+    },
+    {
+      "id": "ITEM_INCA_OBSIDIAN_SPEAR",
+      "name": "Lança de Obsidiana Inca",
+      "type": "weapon",
+      "rarity": "raro",
+      "quality": "excelente",
+      "description": "Lança de ponta vulcânica.",
+      "slot": "main_hand",
+      "weapon_class": "spear",
+      "culture": "Inca",
+      "stats": {
+        "attack": 95
+      },
+      "value_copper": 850,
+      "requirements": {
+        "attributes": {
+          "strength": 16,
+          "agility": 12
+        }
+      },
+      "special": {
+        "ignore_defense_percent": {
+          "ELEM_FIRE": 0.15
+        }
+      }
+    },
+    {
+      "id": "ITEM_BLACK_ASH_KATANA",
+      "name": "Katana da Cinza Negra",
+      "type": "weapon",
+      "rarity": "épico",
+      "quality": "excelente",
+      "description": "Lâmina forjada em cinza negra.",
+      "slot": "main_hand",
+      "weapon_class": "sword",
+      "culture": "Japonesa",
+      "stats": {
+        "attack": 165
+      },
+      "value_copper": 14000,
+      "requirements": {
+        "attributes": {
+          "dexterity": 24,
+          "spirit": 14
+        }
+      },
+      "special": {
+        "bleed_bonus": 0.2
+      }
+    },
+    {
+      "id": "ITEM_DWARF_MITHRIL_BREASTPLATE",
+      "name": "Peitoral de Mithril Anão",
+      "type": "armor",
+      "rarity": "lendário",
+      "quality": "excelente",
+      "description": "Peitoral de mithril trabalhado por anões.",
+      "slot": "chest",
+      "armor_class": "heavy",
+      "culture": "Anã",
+      "stats": {
+        "defense": 190
+      },
+      "value_copper": 65000,
+      "requirements": {
+        "attributes": {
+          "strength": 28,
+          "vitality": 20
+        }
+      },
+      "resistances": {
+        "ELEM_FIRE": 0.25
+      },
+      "special": {
+        "speed_percent": -0.05
+      }
+    },
+    {
+      "id": "ITEM_BOITATA_CLOAK",
+      "name": "Manto do Boitatá",
+      "type": "armor",
+      "rarity": "épico",
+      "quality": "boa",
+      "description": "Manto que arde sem queimar.",
+      "slot": "back",
+      "culture": "Brasileira",
+      "stats": {
+        "defense": 65
+      },
+      "resistances": {
+        "ELEM_FIRE": 0.6
+      },
+      "value_copper": 22000,
+      "requirements": {
+        "attributes": {
+          "intelligence": 18
+        }
+      },
+      "special": {
+        "emits_light": true
+      }
+    },
+    {
+      "id": "ITEM_QUETZAL_WIND_BOOTS",
+      "name": "Botas de Vento de Quetzal",
+      "type": "armor",
+      "rarity": "lendário",
+      "quality": "boa",
+      "description": "Botas leves como pluma.",
+      "slot": "feet",
+      "culture": "Asteca",
+      "stats": {
+        "defense": 50,
+        "speed_percent": 0.18
+      },
+      "value_copper": 50000,
+      "requirements": {
+        "attributes": {
+          "agility": 26
+        }
+      },
+      "special": {
+        "fall_damage_percent": -0.5
+      }
+    },
+    {
+      "id": "ITEM_FERRADURA_EM_BRASA",
+      "name": "Ferradura em Brasa",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_002"
+    },
+    {
+      "id": "ITEM_ESSENCIA_DE_FOGO_MALDITO",
+      "name": "Essência de Fogo Maldito",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_002"
+    },
+    {
+      "id": "ITEM_CRINA",
+      "name": "Crina",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_002"
+    },
+    {
+      "id": "ITEM_MADEIRA_CORACAO_VIVA",
+      "name": "Madeira-Coração Viva",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_003"
+    },
+    {
+      "id": "ITEM_OLHO_ESMERALDA",
+      "name": "Olho Esmeralda",
+      "type": "material",
+      "rarity": "raro",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_003"
+    },
+    {
+      "id": "ITEM_GARRAS_DE_RAIZ",
+      "name": "Garras de Raiz",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_003"
+    },
+    {
+      "id": "ITEM_ESCAMA_COM_GLIFOS",
+      "name": "Escama com Glifos",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_004"
+    },
+    {
+      "id": "ITEM_CHIFRE_DE_CALCARIO",
+      "name": "Chifre de Calcário",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_004"
+    },
+    {
+      "id": "ITEM_PEDRA_DE_RUNAS",
+      "name": "Pedra de Runas",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_004"
+    },
+    {
+      "id": "ITEM_CAUDA_ETEREA",
+      "name": "Cauda Etérea",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_005"
+    },
+    {
+      "id": "ITEM_OLHO_DE_RAPOSA_DOURADO",
+      "name": "Olho de Raposa Dourado",
+      "type": "material",
+      "rarity": "raro",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_005"
+    },
+    {
+      "id": "ITEM_CRISTAL_DE_KITSUNE",
+      "name": "Cristal de Kitsune",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_005"
+    },
+    {
+      "id": "ITEM_PENA_ARCO_IRIS",
+      "name": "Pena Arco-Íris",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_006"
+    },
+    {
+      "id": "ITEM_ESCAMA_DE_VENTO",
+      "name": "Escama de Vento",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_006"
+    },
+    {
+      "id": "ITEM_CHIFRE_CELESTIAL",
+      "name": "Chifre Celestial",
+      "type": "material",
+      "rarity": "raro",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_006"
+    },
+    {
+      "id": "ITEM_PRESA_DE_SABRE",
+      "name": "Presa de Sabre",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_007"
+    },
+    {
+      "id": "ITEM_PELE_ESPESSA_DE_GELO",
+      "name": "Pele Espessa de Gelo",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_007"
+    },
+    {
+      "id": "ITEM_GARRA_AFIADA",
+      "name": "Garra Afiada",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_007"
+    },
+    {
+      "id": "ITEM_BANDAGEM_AMALDICOADA",
+      "name": "Bandagem Amaldiçoada",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_008"
+    },
+    {
+      "id": "ITEM_PRESA_DE_CHACAL",
+      "name": "Presa de Chacal",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_008"
+    },
+    {
+      "id": "ITEM_OLHO_DE_ANUBIS",
+      "name": "Olho de Anúbis",
+      "type": "material",
+      "rarity": "raro",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_008"
+    },
+    {
+      "id": "ITEM_CHIFRE_DE_ONI_PARTIDO",
+      "name": "Chifre de Oni Partido",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_009"
+    },
+    {
+      "id": "ITEM_FERRO_VULCANICO",
+      "name": "Ferro Vulcânico",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_009"
+    },
+    {
+      "id": "ITEM_CORACAO_DE_FURIA",
+      "name": "Coração de Fúria",
+      "type": "material",
+      "rarity": "raro",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_009"
+    },
+    {
+      "id": "ITEM_OLHO_DE_FOGO_DO_BOITATA",
+      "name": "Olho de Fogo do Boitatá",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_010"
+    },
+    {
+      "id": "ITEM_ESCAMA_INCANDESCENTE",
+      "name": "Escama Incandescente",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_010"
+    },
+    {
+      "id": "ITEM_GAS_DO_PANTANO",
+      "name": "Gás do Pântano",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "MOB_010"
+    },
+    {
+      "id": "ITEM_CORACAO_DE_MITHRIL_FUNDIDO",
+      "name": "Coração de Mithril Fundido",
+      "type": "material",
+      "rarity": "épico",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "BOSS_001"
+    },
+    {
+      "id": "ITEM_OLHO_DO_LEVIATA",
+      "name": "Olho do Leviatã",
+      "type": "material",
+      "rarity": "raro",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "BOSS_001"
+    },
+    {
+      "id": "ITEM_ESCAMA_BLINDADA",
+      "name": "Escama Blindada",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "BOSS_001"
+    },
+    {
+      "id": "ITEM_TINTA_ABISSAL",
+      "name": "Tinta Abissal",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "BOSS_002"
+    },
+    {
+      "id": "ITEM_OLHO_DO_KRAKEN",
+      "name": "Olho do Kraken",
+      "type": "material",
+      "rarity": "raro",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "BOSS_002"
+    },
+    {
+      "id": "ITEM_PEROLA_DAS_PROFUNDEZAS",
+      "name": "Pérola das Profundezas",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "BOSS_002"
+    },
+    {
+      "id": "ITEM_CORACAO_DE_ESMERALDA_VIVA",
+      "name": "Coração de Esmeralda Viva",
+      "type": "material",
+      "rarity": "épico",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "BOSS_003"
+    },
+    {
+      "id": "ITEM_RAIZ_ANCESTRAL",
+      "name": "Raiz Ancestral",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "BOSS_003"
+    },
+    {
+      "id": "ITEM_JADE_MAIA",
+      "name": "Jade Maia",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "BOSS_003"
+    },
+    {
+      "id": "ITEM_FRAGMENTO_DA_TRAMA_PARTIDA",
+      "name": "Fragmento da Trama Partida",
+      "type": "material",
+      "rarity": "épico",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "BOSS_004"
+    },
+    {
+      "id": "ITEM_ESSENCIA_DA_AURORA",
+      "name": "Essência da Aurora",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "BOSS_004"
+    },
+    {
+      "id": "ITEM_OLHO_DO_ESPECTRO",
+      "name": "Olho do Espectro",
+      "type": "material",
+      "rarity": "raro",
+      "quality": "normal",
+      "description": "Material de criatura.",
+      "source": "BOSS_004"
+    },
+    {
+      "id": "ITEM_MINERIO_DE_FERRO",
+      "name": "Minério de Ferro",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_MADEIRA_TEMPERADA",
+      "name": "Madeira Temperada",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_PEDRA",
+      "name": "Pedra",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_ERVA_SOLAR",
+      "name": "Erva Solar",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_AGUA_PURIFICADA",
+      "name": "Água Purificada",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_COGUMELO_LUMINOSO",
+      "name": "Cogumelo Luminoso",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_ERVA_DO_PANTANO",
+      "name": "Erva do Pântano",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_FRUTA_DE_CINZA",
+      "name": "Fruta de Cinza",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_ESSENCIA_DE_FOGO_FATUO",
+      "name": "Essência de Fogo Fátuo",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_BARRA_DE_MITHRIL",
+      "name": "Barra de Mithril",
+      "type": "material",
+      "rarity": "raro",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_PELE_VERMELHA_ESPESSA",
+      "name": "Pele Vermelha Espessa",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de crafting.",
+      "source": "Oni (ver PDF seção 10)"
+    },
+    {
+      "id": "ITEM_FACA_DE_CACA_SIMPLES",
+      "name": "Faca de Caça Simples",
+      "type": "weapon",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Faca entregue por Mira Alvenor.",
+      "slot": "main_hand",
+      "weapon_class": "dagger"
+    },
+    {
+      "id": "ITEM_POCAO_DE_VIDA_SIMPLES",
+      "name": "Poção de Vida Simples",
+      "type": "potion",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Restaura 120 de HP imediatamente.",
+      "effect": {
+        "restore_hp": 120
+      },
+      "value_copper": 15
+    },
+    {
+      "id": "ITEM_ELIXIR_DE_VISAO_NOTURNA",
+      "name": "Elixir de Visão Noturna",
+      "type": "potion",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Concede visão clara no escuro por 15 minutos.",
+      "effect": {
+        "night_vision_seconds": 900
+      },
+      "value_copper": 65
+    },
+    {
+      "id": "ITEM_ANTIDOTO_DA_NEVOA_VERMELHA",
+      "name": "Antídoto da Névoa Vermelha",
+      "type": "potion",
+      "rarity": "raro",
+      "quality": "normal",
+      "description": "Cura envenenamento e a doença Névoa Vermelha.",
+      "effect": {
+        "cure": "nevoa_vermelha"
+      },
+      "value_copper": 250
+    },
+    {
+      "id": "ITEM_ENSOPADO_DE_CACA",
+      "name": "Ensopado de Caça",
+      "type": "food",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Restaura 55% de fome e regenera 5 HP/s por 10 minutos.",
+      "effect": {
+        "hunger_restore_percent": 0.55,
+        "hp_regen_per_sec": 5
+      },
+      "value_copper": 12
+    }
+  ]
+}

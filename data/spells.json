@@ -1,0 +1,290 @@
+{
+  "schema_version": "1.0",
+  "_note": "Fonte: Compêndio Mestre v1.0, seção 8. 'grade' = grau do feitiço exemplo (1 Básico .. 6 Arquimestre). Custo final = cost*(1-mana_cost_reduction do grau de domínio do jogador); Sangue custa % de HP.",
+  "mastery_grades": [
+    {
+      "grade": 1,
+      "name": "Básico (Iniciante)",
+      "mana_cost_reduction": 0,
+      "damage_multiplier": 1.0,
+      "cooldown_reduction": 0,
+      "typical_requirement": "Pergaminho comum"
+    },
+    {
+      "grade": 2,
+      "name": "Aprendiz",
+      "mana_cost_reduction": 0.1,
+      "damage_multiplier": 1.15,
+      "cooldown_reduction": 0.05,
+      "typical_requirement": "Prática / mestre local"
+    },
+    {
+      "grade": 3,
+      "name": "Intermediário",
+      "mana_cost_reduction": 0.2,
+      "damage_multiplier": 1.3,
+      "cooldown_reduction": 0.1,
+      "typical_requirement": "Sabedoria/Int. 15+"
+    },
+    {
+      "grade": 4,
+      "name": "Avançado",
+      "mana_cost_reduction": 0.3,
+      "damage_multiplier": 1.5,
+      "cooldown_reduction": 0.15,
+      "typical_requirement": "Livro raro / guilda"
+    },
+    {
+      "grade": 5,
+      "name": "Mestre (Sábio)",
+      "mana_cost_reduction": 0.4,
+      "damage_multiplier": 1.75,
+      "cooldown_reduction": 0.2,
+      "typical_requirement": "Sabedoria/Int. 30+"
+    },
+    {
+      "grade": 6,
+      "name": "Arquimestre (Demoníaco)",
+      "mana_cost_reduction": 0.5,
+      "damage_multiplier": 2.1,
+      "cooldown_reduction": 0.25,
+      "typical_requirement": "Ruínas / facção"
+    },
+    {
+      "grade": 7,
+      "name": "Lendário (Nível Deus)",
+      "mana_cost_reduction": 0.65,
+      "damage_multiplier": 2.6,
+      "cooldown_reduction": 0.35,
+      "typical_requirement": "Relíquia / Bênção Divina"
+    }
+  ],
+  "spells": [
+    {
+      "id": "SPELL_001",
+      "name": "Lança Solar",
+      "school": "ELEM_FIRE",
+      "grade": 1,
+      "cost": 25,
+      "cost_type": "mana",
+      "cooldown_seconds": 4,
+      "description": "Dano de Fogo e Queimadura (5s).",
+      "effects": [
+        {
+          "type": "damage"
+        },
+        {
+          "type": "status",
+          "status": "burn",
+          "duration": 5
+        }
+      ]
+    },
+    {
+      "id": "SPELL_002",
+      "name": "Maré Cortante",
+      "school": "ELEM_WATER",
+      "grade": 1,
+      "cost": 22,
+      "cost_type": "mana",
+      "cooldown_seconds": 4,
+      "description": "Dano em linha; aplica estado Molhado.",
+      "effects": [
+        {
+          "type": "damage_line"
+        },
+        {
+          "type": "status",
+          "status": "wet"
+        }
+      ]
+    },
+    {
+      "id": "SPELL_003",
+      "name": "Prisão de Geada",
+      "school": "ELEM_ICE",
+      "grade": 2,
+      "cost": 35,
+      "cost_type": "mana",
+      "cooldown_seconds": 10,
+      "description": "Congela por 2,5s se o alvo estiver Molhado.",
+      "effects": [
+        {
+          "type": "status",
+          "status": "freeze",
+          "duration": 2.5,
+          "requires_status": "wet"
+        }
+      ]
+    },
+    {
+      "id": "SPELL_004",
+      "name": "Relâmpago em Cadeia",
+      "school": "ELEM_ELECTRIC",
+      "grade": 3,
+      "cost": 45,
+      "cost_type": "mana",
+      "cooldown_seconds": 8,
+      "description": "Salta entre até 3 inimigos (extra em molhados).",
+      "effects": [
+        {
+          "type": "chain",
+          "max_targets": 3,
+          "bonus_vs_status": "wet"
+        }
+      ]
+    },
+    {
+      "id": "SPELL_005",
+      "name": "Muralha de Obsidiana",
+      "school": "ELEM_EARTH",
+      "grade": 2,
+      "cost": 30,
+      "cost_type": "mana",
+      "cooldown_seconds": 12,
+      "description": "Barreira destrutível; aterra raios inimigos.",
+      "effects": [
+        {
+          "type": "barrier",
+          "destructible": true,
+          "grounds": "ELEM_ELECTRIC"
+        }
+      ]
+    },
+    {
+      "id": "SPELL_006",
+      "name": "Corte de Vácuo",
+      "school": "ELEM_AIR",
+      "grade": 1,
+      "cost": 20,
+      "cost_type": "mana",
+      "cooldown_seconds": 3,
+      "description": "Dano rápido, empurrão e aceleração.",
+      "effects": [
+        {
+          "type": "damage"
+        },
+        {
+          "type": "knockback"
+        },
+        {
+          "type": "haste"
+        }
+      ]
+    },
+    {
+      "id": "SPELL_007",
+      "name": "Raízes Prisioneiras",
+      "school": "ELEM_NATURE",
+      "grade": 2,
+      "cost": 32,
+      "cost_type": "mana",
+      "cooldown_seconds": 9,
+      "description": "Imobiliza e causa dano de espinhos/veneno.",
+      "effects": [
+        {
+          "type": "status",
+          "status": "root"
+        },
+        {
+          "type": "dot",
+          "damage_type": "thorn_poison"
+        }
+      ]
+    },
+    {
+      "id": "SPELL_008",
+      "name": "Pulso de Aurora",
+      "school": "ELEM_LIGHT",
+      "grade": 3,
+      "cost": 40,
+      "cost_type": "mana",
+      "cooldown_seconds": 14,
+      "description": "Cura aliados e purifica maldições.",
+      "effects": [
+        {
+          "type": "heal_allies"
+        },
+        {
+          "type": "cleanse",
+          "target": "curse"
+        }
+      ]
+    },
+    {
+      "id": "SPELL_009",
+      "name": "Vórtice do Crepúsculo",
+      "school": "ELEM_DARK",
+      "grade": 4,
+      "cost": 55,
+      "cost_type": "mana",
+      "cooldown_seconds": 16,
+      "description": "Puxa inimigos, aplica Cegueira e Silêncio (3s).",
+      "effects": [
+        {
+          "type": "pull"
+        },
+        {
+          "type": "status",
+          "status": "blind",
+          "duration": 3
+        },
+        {
+          "type": "status",
+          "status": "silence",
+          "duration": 3
+        }
+      ]
+    },
+    {
+      "id": "SPELL_010",
+      "name": "Convocar Sombra",
+      "school": "ELEM_SPIRIT",
+      "grade": 4,
+      "cost": 70,
+      "cost_type": "mana",
+      "cooldown_seconds": 25,
+      "description": "Invoca criatura derrotada por 45s.",
+      "effects": [
+        {
+          "type": "summon",
+          "source": "defeated_creature",
+          "duration": 45
+        }
+      ]
+    },
+    {
+      "id": "SPELL_011",
+      "name": "Fenda Dimensional",
+      "school": "ELEM_ARCANE",
+      "grade": 5,
+      "cost": 90,
+      "cost_type": "mana",
+      "cooldown_seconds": 30,
+      "description": "Teletransporte curto ou ampliação de alcance.",
+      "effects": [
+        {
+          "type": "teleport_or_range_boost"
+        }
+      ]
+    },
+    {
+      "id": "SPELL_012",
+      "name": "Pacto Carmesim",
+      "school": "ELEM_BLOOD",
+      "grade": 6,
+      "cost": 0.15,
+      "cost_type": "hp_percent",
+      "cooldown_seconds": 20,
+      "description": "Converte vitalidade em +40% Dano Mágico (10s).",
+      "effects": [
+        {
+          "type": "buff",
+          "stat": "magic_damage_percent",
+          "value": 0.4,
+          "duration": 10
+        }
+      ]
+    }
+  ]
+}

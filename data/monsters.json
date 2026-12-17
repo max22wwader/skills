@@ -1,0 +1,939 @@
+{
+  "schema_version": "1.0",
+  "_note": "Fonte: Compêndio Mestre v1.0 seção 7 + definições oficiais de respawn/região/drops. min/max: 1-1 para raros/chefes; 1-2 (1-3 Carne Crua) para materiais comuns (chance >= 50%).",
+  "monsters": [
+    {
+      "id": "MOB_001",
+      "name": "Lobo-de-Cinza",
+      "level": 3,
+      "rarity": "comum",
+      "regions": [
+        "REGION_ENCOSTA_DAS_CINZAS",
+        "REGION_VALE_DOURADO"
+      ],
+      "stats": {
+        "hp": 180,
+        "attack": 22,
+        "defense": 10,
+        "magic": 0,
+        "speed": 14
+      },
+      "elements": {
+        "primary": [
+          "ELEM_PHYSICAL"
+        ],
+        "weak_to": [
+          "ELEM_FIRE",
+          "ELEM_LIGHT"
+        ],
+        "resistant_to": [
+          "ELEM_EARTH"
+        ],
+        "immune_to": []
+      },
+      "taming": {
+        "can_tame": true,
+        "can_mount": false,
+        "mount_type": null,
+        "note": "Pet/Alerta; não é montaria"
+      },
+      "drops": [
+        {
+          "item_id": "ITEM_SCORCHED_LEATHER",
+          "chance": 0.65,
+          "min": 1,
+          "max": 2
+        },
+        {
+          "item_id": "ITEM_WOLF_FANG",
+          "chance": 0.4,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_ASH_EYE",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_RAW_MEAT",
+          "chance": 0.8,
+          "min": 1,
+          "max": 3
+        }
+      ],
+      "respawn_seconds": 600
+    },
+    {
+      "id": "MOB_002",
+      "name": "Mula-sem-Cabeça",
+      "level": 16,
+      "rarity": "incomum",
+      "regions": [
+        "REGION_VALE_DOURADO"
+      ],
+      "stats": {
+        "hp": 720,
+        "attack": 64,
+        "defense": 32,
+        "magic": 78,
+        "speed": 24
+      },
+      "elements": {
+        "primary": [
+          "ELEM_FIRE",
+          "ELEM_DARK"
+        ],
+        "weak_to": [
+          "ELEM_WATER",
+          "ELEM_LIGHT"
+        ],
+        "resistant_to": [],
+        "immune_to": [
+          "ELEM_FIRE"
+        ]
+      },
+      "taming": {
+        "can_tame": true,
+        "can_mount": true,
+        "mount_type": "ground",
+        "note": "Domável com ritual"
+      },
+      "drops": [
+        {
+          "item_id": "ITEM_FERRADURA_EM_BRASA",
+          "chance": 0.35,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_ESSENCIA_DE_FOGO_MALDITO",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_CRINA",
+          "chance": 0.5,
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "respawn_seconds": 1500,
+      "respawn_conditions": {
+        "active_hours": {
+          "start": 22,
+          "end": 4
+        }
+      }
+    },
+    {
+      "id": "MOB_003",
+      "name": "Curupira",
+      "level": 28,
+      "rarity": "raro",
+      "regions": [
+        "REGION_PANTANO_DAS_VOZES_ESQUECIDAS"
+      ],
+      "stats": {
+        "hp": 1650,
+        "attack": 92,
+        "defense": 58,
+        "magic": 135,
+        "speed": 26
+      },
+      "elements": {
+        "primary": [
+          "ELEM_NATURE"
+        ],
+        "weak_to": [],
+        "resistant_to": [],
+        "immune_to": [
+          "ELEM_NATURE"
+        ]
+      },
+      "taming": {
+        "can_tame": false,
+        "can_mount": false,
+        "mount_type": null,
+        "note": "Aliado via Ysmara"
+      },
+      "drops": [
+        {
+          "item_id": "ITEM_MADEIRA_CORACAO_VIVA",
+          "chance": 0.4,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_OLHO_ESMERALDA",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_GARRAS_DE_RAIZ",
+          "chance": 0.55,
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "element_tags": [
+        "illusion"
+      ],
+      "weak_to_damage_types": [
+        "cold_metal"
+      ],
+      "respawn_seconds": 3600,
+      "respawn_conditions": {
+        "spawn_condition": "undeforested_sanctuary"
+      }
+    },
+    {
+      "id": "MOB_004",
+      "name": "Lagarto-de-Pedra",
+      "level": 19,
+      "rarity": "incomum",
+      "regions": [
+        "REGION_SAVANA_DE_YSMARA"
+      ],
+      "stats": {
+        "hp": 980,
+        "attack": 48,
+        "defense": 85,
+        "magic": 40,
+        "speed": 10
+      },
+      "elements": {
+        "primary": [
+          "ELEM_EARTH",
+          "ELEM_ARCANE"
+        ],
+        "weak_to": [
+          "ELEM_WATER",
+          "ELEM_ICE"
+        ],
+        "resistant_to": [
+          "ELEM_ELECTRIC"
+        ],
+        "immune_to": []
+      },
+      "taming": {
+        "can_tame": true,
+        "can_mount": true,
+        "mount_type": "cargo",
+        "note": "Domável Arq. 5+; carga +120kg"
+      },
+      "drops": [
+        {
+          "item_id": "ITEM_ESCAMA_COM_GLIFOS",
+          "chance": 0.35,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_CHIFRE_DE_CALCARIO",
+          "chance": 0.45,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_PEDRA_DE_RUNAS",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "resistant_to_damage_types": [
+        "slashing"
+      ],
+      "respawn_seconds": 1080
+    },
+    {
+      "id": "MOB_005",
+      "name": "Kitsune Sombria",
+      "level": 36,
+      "rarity": "elite",
+      "regions": [
+        "REGION_PANTANO_DAS_VOZES_ESQUECIDAS"
+      ],
+      "stats": {
+        "hp": 2900,
+        "attack": 118,
+        "defense": 64,
+        "magic": 195,
+        "speed": 28
+      },
+      "elements": {
+        "primary": [
+          "ELEM_FIRE",
+          "ELEM_DARK"
+        ],
+        "weak_to": [
+          "ELEM_LIGHT",
+          "ELEM_WATER"
+        ],
+        "resistant_to": [
+          "ELEM_FIRE",
+          "ELEM_SPIRIT"
+        ],
+        "immune_to": []
+      },
+      "taming": {
+        "can_tame": true,
+        "can_mount": false,
+        "mount_type": null,
+        "note": "Contrato (familiar); não é montaria"
+      },
+      "drops": [
+        {
+          "item_id": "ITEM_CAUDA_ETEREA",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_OLHO_DE_RAPOSA_DOURADO",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_CRISTAL_DE_KITSUNE",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "element_tags": [
+        "spirit_fire"
+      ],
+      "respawn_seconds": 7200,
+      "respawn_conditions": {
+        "max_per_regional_instance": 1
+      }
+    },
+    {
+      "id": "MOB_006",
+      "name": "Quetzalcoatl Jovem",
+      "level": 44,
+      "rarity": "raro",
+      "regions": [
+        "REGION_SAVANA_DE_YSMARA"
+      ],
+      "stats": {
+        "hp": 4100,
+        "attack": 145,
+        "defense": 90,
+        "magic": 210,
+        "speed": 32
+      },
+      "elements": {
+        "primary": [
+          "ELEM_AIR",
+          "ELEM_ELECTRIC",
+          "ELEM_LIGHT"
+        ],
+        "weak_to": [
+          "ELEM_ICE",
+          "ELEM_EARTH"
+        ],
+        "resistant_to": [],
+        "immune_to": [
+          "ELEM_AIR"
+        ]
+      },
+      "taming": {
+        "can_tame": true,
+        "can_mount": true,
+        "mount_type": "flying",
+        "note": "Domínio 30+"
+      },
+      "drops": [
+        {
+          "item_id": "ITEM_PENA_ARCO_IRIS",
+          "chance": 0.45,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_ESCAMA_DE_VENTO",
+          "chance": 0.5,
+          "min": 1,
+          "max": 2
+        },
+        {
+          "item_id": "ITEM_CHIFRE_CELESTIAL",
+          "chance": 0.16,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "respawn_seconds": 10800
+    },
+    {
+      "id": "MOB_007",
+      "name": "Smilodon-de-Ferro",
+      "level": 24,
+      "rarity": "incomum",
+      "regions": [
+        "REGION_FERROPROFUNDO"
+      ],
+      "stats": {
+        "hp": 1050,
+        "attack": 88,
+        "defense": 42,
+        "magic": 10,
+        "speed": 27
+      },
+      "elements": {
+        "primary": [
+          "ELEM_ICE"
+        ],
+        "weak_to": [
+          "ELEM_FIRE",
+          "ELEM_ELECTRIC"
+        ],
+        "resistant_to": [
+          "ELEM_ICE"
+        ],
+        "immune_to": []
+      },
+      "taming": {
+        "can_tame": true,
+        "can_mount": true,
+        "mount_type": "combat",
+        "note": "Domável (furtividade)"
+      },
+      "drops": [
+        {
+          "item_id": "ITEM_PRESA_DE_SABRE",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_PELE_ESPESSA_DE_GELO",
+          "chance": 0.6,
+          "min": 1,
+          "max": 2
+        },
+        {
+          "item_id": "ITEM_GARRA_AFIADA",
+          "chance": 0.55,
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "element_tags": [
+        "slashing"
+      ],
+      "resistant_to_damage_types": [
+        "piercing"
+      ],
+      "respawn_seconds": 1200
+    },
+    {
+      "id": "MOB_008",
+      "name": "Chacal de Anúbis",
+      "level": 27,
+      "rarity": "incomum",
+      "regions": [
+        "REGION_DESERTO_DE_MALAKOR"
+      ],
+      "stats": {
+        "hp": 1120,
+        "attack": 76,
+        "defense": 50,
+        "magic": 65,
+        "speed": 25
+      },
+      "elements": {
+        "primary": [
+          "ELEM_EARTH",
+          "ELEM_DARK",
+          "ELEM_SPIRIT"
+        ],
+        "weak_to": [
+          "ELEM_LIGHT",
+          "ELEM_WATER",
+          "ELEM_NATURE"
+        ],
+        "resistant_to": [
+          "ELEM_FIRE",
+          "ELEM_ELECTRIC"
+        ],
+        "immune_to": []
+      },
+      "taming": {
+        "can_tame": true,
+        "can_mount": true,
+        "mount_type": "desert",
+        "note": "Domável (oferenda)"
+      },
+      "drops": [
+        {
+          "item_id": "ITEM_BANDAGEM_AMALDICOADA",
+          "chance": 0.55,
+          "min": 1,
+          "max": 2
+        },
+        {
+          "item_id": "ITEM_PRESA_DE_CHACAL",
+          "chance": 0.4,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_OLHO_DE_ANUBIS",
+          "chance": 0.16,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "respawn_seconds": 1200
+    },
+    {
+      "id": "MOB_009",
+      "name": "Oni da Encosta",
+      "level": 38,
+      "rarity": "elite",
+      "regions": [
+        "REGION_ENCOSTA_DAS_CINZAS"
+      ],
+      "stats": {
+        "hp": 3600,
+        "attack": 168,
+        "defense": 96,
+        "magic": 80,
+        "speed": 16
+      },
+      "elements": {
+        "primary": [
+          "ELEM_EARTH",
+          "ELEM_FIRE"
+        ],
+        "weak_to": [
+          "ELEM_WATER",
+          "ELEM_NATURE"
+        ],
+        "resistant_to": [
+          "ELEM_FIRE",
+          "ELEM_ELECTRIC"
+        ],
+        "immune_to": []
+      },
+      "taming": {
+        "can_tame": false,
+        "can_mount": false,
+        "mount_type": null,
+        "note": "Invocação demoníaca"
+      },
+      "drops": [
+        {
+          "item_id": "ITEM_CHIFRE_DE_ONI_PARTIDO",
+          "chance": 0.35,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_FERRO_VULCANICO",
+          "chance": 0.5,
+          "min": 1,
+          "max": 2
+        },
+        {
+          "item_id": "ITEM_CORACAO_DE_FURIA",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_PELE_VERMELHA_ESPESSA",
+          "chance": 0.6,
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "respawn_seconds": 5400
+    },
+    {
+      "id": "MOB_010",
+      "name": "Boitatá",
+      "level": 42,
+      "rarity": "raro_alfa",
+      "regions": [
+        "REGION_PANTANO_DAS_VOZES_ESQUECIDAS"
+      ],
+      "stats": {
+        "hp": 4400,
+        "attack": 155,
+        "defense": 82,
+        "magic": 205,
+        "speed": 29
+      },
+      "elements": {
+        "primary": [
+          "ELEM_FIRE",
+          "ELEM_SPIRIT"
+        ],
+        "weak_to": [
+          "ELEM_WATER",
+          "ELEM_EARTH",
+          "ELEM_LIGHT"
+        ],
+        "resistant_to": [],
+        "immune_to": [
+          "ELEM_FIRE"
+        ]
+      },
+      "taming": {
+        "can_tame": false,
+        "can_mount": false,
+        "mount_type": null,
+        "note": null
+      },
+      "drops": [
+        {
+          "item_id": "ITEM_OLHO_DE_FOGO_DO_BOITATA",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_ESCAMA_INCANDESCENTE",
+          "chance": 0.55,
+          "min": 1,
+          "max": 2
+        },
+        {
+          "item_id": "ITEM_GAS_DO_PANTANO",
+          "chance": 0.35,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_ESSENCIA_DE_FOGO_FATUO",
+          "chance": 0.45,
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "respawn_seconds": 9000,
+      "respawn_conditions": {
+        "spawn_condition": "night_or_storm"
+      }
+    },
+    {
+      "id": "BOSS_001",
+      "name": "Leviatã de Ferroprofundo",
+      "level": 75,
+      "rarity": "chefe_mundial",
+      "regions": [
+        "REGION_FERROPROFUNDO"
+      ],
+      "stats": {
+        "hp": 85000,
+        "attack": 380,
+        "defense": 220,
+        "magic": 410,
+        "speed": 18
+      },
+      "elements": {
+        "primary": [
+          "ELEM_FIRE"
+        ],
+        "weak_to": [
+          "ELEM_ELECTRIC"
+        ],
+        "resistant_to": [
+          "ELEM_FIRE"
+        ],
+        "immune_to": []
+      },
+      "taming": {
+        "can_tame": false,
+        "can_mount": false,
+        "mount_type": null,
+        "note": null
+      },
+      "drops": [
+        {
+          "item_id": "ITEM_CORACAO_DE_MITHRIL_FUNDIDO",
+          "chance": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_OLHO_DO_LEVIATA",
+          "chance": 0.12,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_ESCAMA_BLINDADA",
+          "chance": 0.8,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "element_tags": [
+        "steam",
+        "metal"
+      ],
+      "resistant_to_damage_types": [
+        "slashing"
+      ],
+      "weak_conditions": {
+        "ELEM_ELECTRIC": "em_agua"
+      },
+      "respawn_seconds": 86400,
+      "respawn_conditions": {
+        "world_event": true
+      }
+    },
+    {
+      "id": "BOSS_002",
+      "name": "Kraken Jovem",
+      "level": 52,
+      "rarity": "elite_chefe",
+      "regions": [
+        "REGION_CORACAO_DE_NYXALIA"
+      ],
+      "stats": {
+        "hp": 12500,
+        "attack": 215,
+        "defense": 135,
+        "magic": 160,
+        "speed": 20
+      },
+      "elements": {
+        "primary": [
+          "ELEM_WATER"
+        ],
+        "weak_to": [
+          "ELEM_ELECTRIC",
+          "ELEM_ICE",
+          "ELEM_NATURE"
+        ],
+        "resistant_to": [
+          "ELEM_FIRE",
+          "ELEM_EARTH"
+        ],
+        "immune_to": []
+      },
+      "taming": {
+        "can_tame": false,
+        "can_mount": false,
+        "mount_type": null,
+        "note": null
+      },
+      "drops": [
+        {
+          "item_id": "ITEM_TINTA_ABISSAL",
+          "chance": 0.7,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_OLHO_DO_KRAKEN",
+          "chance": 0.14,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_PEROLA_DAS_PROFUNDEZAS",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "respawn_seconds": 14400
+    },
+    {
+      "id": "BOSS_003",
+      "name": "Colosso de Ysmara",
+      "level": 80,
+      "rarity": "chefe_mundial",
+      "regions": [
+        "REGION_SAVANA_DE_YSMARA"
+      ],
+      "stats": {
+        "hp": 96000,
+        "attack": 410,
+        "defense": 260,
+        "magic": 320,
+        "speed": 12
+      },
+      "elements": {
+        "primary": [
+          "ELEM_EARTH",
+          "ELEM_NATURE"
+        ],
+        "weak_to": [
+          "ELEM_FIRE",
+          "ELEM_ICE"
+        ],
+        "resistant_to": [
+          "ELEM_WATER",
+          "ELEM_ELECTRIC"
+        ],
+        "immune_to": []
+      },
+      "taming": {
+        "can_tame": false,
+        "can_mount": false,
+        "mount_type": null,
+        "note": null
+      },
+      "drops": [
+        {
+          "item_id": "ITEM_CORACAO_DE_ESMERALDA_VIVA",
+          "chance": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_RAIZ_ANCESTRAL",
+          "chance": 0.85,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_JADE_MAIA",
+          "chance": 0.6,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "respawn_seconds": 86400,
+      "respawn_conditions": {
+        "world_event": true
+      },
+      "weak_zones": {
+        "exposed_nature": {
+          "ELEM_FIRE": 1.5
+        },
+        "earth_carapace": {
+          "ELEM_FIRE": 0.5
+        },
+        "rule": "Fogo médio 1.0x até a carapaça de Terra quebrar; após quebrar, 1.5x pleno."
+      }
+    },
+    {
+      "id": "BOSS_004",
+      "name": "Espectro da Aurora",
+      "level": 85,
+      "rarity": "chefe_mundial",
+      "regions": [
+        "REGION_AURORA_PARTIDA"
+      ],
+      "stats": {
+        "hp": 88000,
+        "attack": 390,
+        "defense": 195,
+        "magic": 490,
+        "speed": 38
+      },
+      "elements": {
+        "primary": [
+          "ELEM_AIR",
+          "ELEM_DARK",
+          "ELEM_SPIRIT"
+        ],
+        "weak_to": [
+          "ELEM_FIRE",
+          "ELEM_ICE",
+          "ELEM_LIGHT"
+        ],
+        "resistant_to": [
+          "ELEM_EARTH",
+          "ELEM_DARK"
+        ],
+        "immune_to": []
+      },
+      "taming": {
+        "can_tame": false,
+        "can_mount": false,
+        "mount_type": null,
+        "note": null
+      },
+      "drops": [
+        {
+          "item_id": "ITEM_FRAGMENTO_DA_TRAMA_PARTIDA",
+          "chance": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_ESSENCIA_DA_AURORA",
+          "chance": 0.45,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_OLHO_DO_ESPECTRO",
+          "chance": 0.12,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "respawn_seconds": 86400,
+      "respawn_conditions": {
+        "world_event": true
+      }
+    },
+    {
+      "id": "BOSS_005",
+      "name": "Vhaelor, o Rei Partido",
+      "level": 98,
+      "rarity": "chefe_final",
+      "regions": [
+        "REGION_CORACAO_DE_NYXALIA"
+      ],
+      "stats": {
+        "hp": 120000,
+        "attack": 480,
+        "defense": 250,
+        "magic": 520,
+        "speed": 26
+      },
+      "elements": {
+        "primary": [
+          "ELEM_EARTH",
+          "ELEM_FIRE",
+          "ELEM_DARK"
+        ],
+        "weak_to": [
+          "ELEM_WATER",
+          "ELEM_LIGHT",
+          "ELEM_ICE"
+        ],
+        "resistant_to": [
+          "ELEM_DARK",
+          "ELEM_FIRE"
+        ],
+        "immune_to": []
+      },
+      "taming": {
+        "can_tame": false,
+        "can_mount": false,
+        "mount_type": null,
+        "note": "Chefe final em 3 fases"
+      },
+      "drops": [
+        {
+          "item_id": "ITEM_FRAGMENTO_DA_TRAMA_PARTIDA",
+          "chance": 1.0,
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "respawn_seconds": 0,
+      "respawn_conditions": {
+        "story_boss": true
+      }
+    }
+  ]
+}
