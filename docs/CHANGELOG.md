@@ -18,3 +18,4 @@ Não registrar credenciais ou informações secretas.
 - Reaplicado o PR #9 (revertido em #10): cura, equipamentos e relíquias.
 - Pendências resolvidas: tag `dimensional` (Lâmina +25%), alcance por classe de arma (Arco +40%), sangramento da Katana, reforja do Dorn (`src/crafting.js`: inventário, receitas, taxa, reputação, consumíveis), preços de materiais por raridade, elementos neutros por design.
 - Testes: tests/pendencies.test.js e tests/integration.test.js (varredura de todas as magias x monstros, reações, relíquias, equipamentos, receitas, consumíveis); CI em .github/workflows/ci.yml (validate-data + npm test).
+- Importação na engine: escolhida Godot 4. `npm run export-bundle` gera dist/aethelgard-db.json (indexado por ID); godot/AethelgardDB.gd (autoload) e docs/GODOT.md. Exportador testado; GDScript não executado no Godot.
