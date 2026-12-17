@@ -3,17 +3,18 @@
 Atualizar somente após mudanças relevantes.
 
 ## Funcionalidades
-- Banco JSON completo em `data/` (8 arquivos), validado.
-- Protótipo de combate em `src/combat.js` + efeitos de status em `src/statuses.js` (testado, `npm test`).
-- Carregador/validador Node.js: `npm run validate-data` (exit 1 se houver referência quebrada).
+- Banco JSON completo em `data/` (8 arquivos), validado (`npm run validate-data`).
+- Combate: elementos, maestria, reações e status, cura, equipamentos e relíquias com maldições, sangramento, alcance (`src/combat.js`, `statuses.js`, `equipment.js`).
+- Inventário, receitas, reforja do Dorn e consumíveis (`src/crafting.js`).
+- Exportador para engines: `npm run export-bundle` (Godot 4, `docs/GODOT.md`).
+- Testes (`npm test`, 61) e CI no GitHub Actions.
 
 ## Problemas
-- Registrar problemas confirmados.
+- Nenhum confirmado.
 
 ## Pendências
-- Combate: efeito de cura (SPELL_008 base_power 45) ainda não implementado.
-- Importação do banco na engine (Unity/Godot).
-- Definir: preços de materiais, relações de Físico/Espírito/Arcano/Sangue.
+- Godot: testar `godot/AethelgardDB.gd` dentro de um projeto Godot 4 (só o exportador foi testado).
+- Valores provisórios a confirmar com a lore: alcance por classe de arma, preços de materiais por raridade, parâmetros do sangramento (5s, 10% do golpe/s), tag `dimensional` (BOSS_004/BOSS_005), raridade/qualidade dos itens oficiais.
 
 ## Última atualização
-- 2026-12-17: Lotes 1 a 3 do banco JSON (PR #3).
+- 2026-12-17: pendências do combate resolvidas e suíte de integração.

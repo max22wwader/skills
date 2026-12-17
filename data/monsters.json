@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "_note": "Fonte: Compêndio Mestre v1.0 seção 7 + definições oficiais de respawn/região/drops. min/max: 1-1 para raros/chefes; 1-2 (1-3 Carne Crua) para materiais comuns (chance >= 50%).",
+  "_note": "Fonte: Compêndio Mestre v1.0 seção 7 + definições oficiais de respawn/região/drops. min/max: 1-1 para raros/chefes; 1-2 (1-3 Carne Crua) para materiais comuns (chance >= 50%). Tag 'dimensional' atribuída a BOSS_004 e BOSS_005 (premissa: criaturas ligadas à Aurora Partida/Trama partida); ajustar se a lore indicar outros.",
   "monsters": [
     {
       "id": "MOB_001",
@@ -895,7 +895,8 @@
       },
       "tags": [
         "spirit",
-        "undead"
+        "undead",
+        "dimensional"
       ]
     },
     {
@@ -947,7 +948,10 @@
       "respawn_seconds": 0,
       "respawn_conditions": {
         "story_boss": true
-      }
+      },
+      "tags": [
+        "dimensional"
+      ]
     }
   ]
 }

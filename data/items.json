@@ -8,7 +8,7 @@
     "excelente",
     "perfeita"
   ],
-  "_note": "quality é independente de rarity. Raridade/preço de materiais e nomes de ingredientes de receitas são provisórios onde o PDF não define.",
+  "_note": "quality é independente de rarity. Raridade/preço de materiais e nomes de ingredientes de receitas são provisórios onde o PDF não define. weapon_classes.range_m e value_copper de materiais (por raridade: comum 20, incomum 90, raro 400, épico 2500 C) são provisórios (value_provisional).",
   "currencies": [
     {
       "id": "ITEM_COIN_COPPER",
@@ -258,7 +258,9 @@
       "rarity": "incomum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_002"
+      "source": "MOB_002",
+      "value_copper": 90,
+      "value_provisional": true
     },
     {
       "id": "ITEM_ESSENCIA_DE_FOGO_MALDITO",
@@ -267,7 +269,9 @@
       "rarity": "incomum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_002"
+      "source": "MOB_002",
+      "value_copper": 90,
+      "value_provisional": true
     },
     {
       "id": "ITEM_CRINA",
@@ -276,7 +280,9 @@
       "rarity": "comum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_002"
+      "source": "MOB_002",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_MADEIRA_CORACAO_VIVA",
@@ -285,7 +291,9 @@
       "rarity": "incomum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_003"
+      "source": "MOB_003",
+      "value_copper": 90,
+      "value_provisional": true
     },
     {
       "id": "ITEM_OLHO_ESMERALDA",
@@ -294,7 +302,9 @@
       "rarity": "raro",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_003"
+      "source": "MOB_003",
+      "value_copper": 400,
+      "value_provisional": true
     },
     {
       "id": "ITEM_GARRAS_DE_RAIZ",
@@ -303,7 +313,9 @@
       "rarity": "comum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_003"
+      "source": "MOB_003",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_ESCAMA_COM_GLIFOS",
@@ -312,7 +324,9 @@
       "rarity": "incomum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_004"
+      "source": "MOB_004",
+      "value_copper": 90,
+      "value_provisional": true
     },
     {
       "id": "ITEM_CHIFRE_DE_CALCARIO",
@@ -321,7 +335,9 @@
       "rarity": "incomum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_004"
+      "source": "MOB_004",
+      "value_copper": 90,
+      "value_provisional": true
     },
     {
       "id": "ITEM_PEDRA_DE_RUNAS",
@@ -330,7 +346,9 @@
       "rarity": "incomum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_004"
+      "source": "MOB_004",
+      "value_copper": 90,
+      "value_provisional": true
     },
     {
       "id": "ITEM_CAUDA_ETEREA",
@@ -339,7 +357,9 @@
       "rarity": "incomum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_005"
+      "source": "MOB_005",
+      "value_copper": 90,
+      "value_provisional": true
     },
     {
       "id": "ITEM_OLHO_DE_RAPOSA_DOURADO",
@@ -348,7 +368,9 @@
       "rarity": "raro",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_005"
+      "source": "MOB_005",
+      "value_copper": 400,
+      "value_provisional": true
     },
     {
       "id": "ITEM_CRISTAL_DE_KITSUNE",
@@ -357,7 +379,9 @@
       "rarity": "incomum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_005"
+      "source": "MOB_005",
+      "value_copper": 90,
+      "value_provisional": true
     },
     {
       "id": "ITEM_PENA_ARCO_IRIS",
@@ -366,7 +390,9 @@
       "rarity": "incomum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_006"
+      "source": "MOB_006",
+      "value_copper": 90,
+      "value_provisional": true
     },
     {
       "id": "ITEM_ESCAMA_DE_VENTO",
@@ -375,7 +401,9 @@
       "rarity": "comum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_006"
+      "source": "MOB_006",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_CHIFRE_CELESTIAL",
@@ -384,7 +412,9 @@
       "rarity": "raro",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_006"
+      "source": "MOB_006",
+      "value_copper": 400,
+      "value_provisional": true
     },
     {
       "id": "ITEM_PRESA_DE_SABRE",
@@ -393,7 +423,9 @@
       "rarity": "incomum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_007"
+      "source": "MOB_007",
+      "value_copper": 90,
+      "value_provisional": true
     },
     {
       "id": "ITEM_PELE_ESPESSA_DE_GELO",
@@ -402,7 +434,9 @@
       "rarity": "comum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_007"
+      "source": "MOB_007",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_GARRA_AFIADA",
@@ -411,7 +445,9 @@
       "rarity": "comum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_007"
+      "source": "MOB_007",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_BANDAGEM_AMALDICOADA",
@@ -420,7 +456,9 @@
       "rarity": "comum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_008"
+      "source": "MOB_008",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_PRESA_DE_CHACAL",
@@ -429,7 +467,9 @@
       "rarity": "incomum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_008"
+      "source": "MOB_008",
+      "value_copper": 90,
+      "value_provisional": true
     },
     {
       "id": "ITEM_OLHO_DE_ANUBIS",
@@ -438,7 +478,9 @@
       "rarity": "raro",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_008"
+      "source": "MOB_008",
+      "value_copper": 400,
+      "value_provisional": true
     },
     {
       "id": "ITEM_CHIFRE_DE_ONI_PARTIDO",
@@ -447,7 +489,9 @@
       "rarity": "incomum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_009"
+      "source": "MOB_009",
+      "value_copper": 90,
+      "value_provisional": true
     },
     {
       "id": "ITEM_FERRO_VULCANICO",
@@ -456,7 +500,9 @@
       "rarity": "comum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_009"
+      "source": "MOB_009",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_CORACAO_DE_FURIA",
@@ -465,7 +511,9 @@
       "rarity": "raro",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_009"
+      "source": "MOB_009",
+      "value_copper": 400,
+      "value_provisional": true
     },
     {
       "id": "ITEM_OLHO_DE_FOGO_DO_BOITATA",
@@ -474,7 +522,9 @@
       "rarity": "incomum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_010"
+      "source": "MOB_010",
+      "value_copper": 90,
+      "value_provisional": true
     },
     {
       "id": "ITEM_ESCAMA_INCANDESCENTE",
@@ -483,7 +533,9 @@
       "rarity": "comum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_010"
+      "source": "MOB_010",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_GAS_DO_PANTANO",
@@ -492,7 +544,9 @@
       "rarity": "incomum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "MOB_010"
+      "source": "MOB_010",
+      "value_copper": 90,
+      "value_provisional": true
     },
     {
       "id": "ITEM_CORACAO_DE_MITHRIL_FUNDIDO",
@@ -501,7 +555,9 @@
       "rarity": "épico",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "BOSS_001"
+      "source": "BOSS_001",
+      "value_copper": 2500,
+      "value_provisional": true
     },
     {
       "id": "ITEM_OLHO_DO_LEVIATA",
@@ -510,7 +566,9 @@
       "rarity": "raro",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "BOSS_001"
+      "source": "BOSS_001",
+      "value_copper": 400,
+      "value_provisional": true
     },
     {
       "id": "ITEM_ESCAMA_BLINDADA",
@@ -519,7 +577,9 @@
       "rarity": "comum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "BOSS_001"
+      "source": "BOSS_001",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_TINTA_ABISSAL",
@@ -528,7 +588,9 @@
       "rarity": "comum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "BOSS_002"
+      "source": "BOSS_002",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_OLHO_DO_KRAKEN",
@@ -537,7 +599,9 @@
       "rarity": "raro",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "BOSS_002"
+      "source": "BOSS_002",
+      "value_copper": 400,
+      "value_provisional": true
     },
     {
       "id": "ITEM_PEROLA_DAS_PROFUNDEZAS",
@@ -546,7 +610,9 @@
       "rarity": "incomum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "BOSS_002"
+      "source": "BOSS_002",
+      "value_copper": 90,
+      "value_provisional": true
     },
     {
       "id": "ITEM_CORACAO_DE_ESMERALDA_VIVA",
@@ -555,7 +621,9 @@
       "rarity": "épico",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "BOSS_003"
+      "source": "BOSS_003",
+      "value_copper": 2500,
+      "value_provisional": true
     },
     {
       "id": "ITEM_RAIZ_ANCESTRAL",
@@ -564,7 +632,9 @@
       "rarity": "comum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "BOSS_003"
+      "source": "BOSS_003",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_JADE_MAIA",
@@ -573,7 +643,9 @@
       "rarity": "comum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "BOSS_003"
+      "source": "BOSS_003",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_FRAGMENTO_DA_TRAMA_PARTIDA",
@@ -582,7 +654,9 @@
       "rarity": "épico",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "BOSS_004"
+      "source": "BOSS_004",
+      "value_copper": 2500,
+      "value_provisional": true
     },
     {
       "id": "ITEM_ESSENCIA_DA_AURORA",
@@ -591,7 +665,9 @@
       "rarity": "incomum",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "BOSS_004"
+      "source": "BOSS_004",
+      "value_copper": 90,
+      "value_provisional": true
     },
     {
       "id": "ITEM_OLHO_DO_ESPECTRO",
@@ -600,7 +676,9 @@
       "rarity": "raro",
       "quality": "normal",
       "description": "Material de criatura.",
-      "source": "BOSS_004"
+      "source": "BOSS_004",
+      "value_copper": 400,
+      "value_provisional": true
     },
     {
       "id": "ITEM_MINERIO_DE_FERRO",
@@ -608,7 +686,9 @@
       "type": "material",
       "rarity": "comum",
       "quality": "normal",
-      "description": "Material de crafting."
+      "description": "Material de crafting.",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_MADEIRA_TEMPERADA",
@@ -616,7 +696,9 @@
       "type": "material",
       "rarity": "comum",
       "quality": "normal",
-      "description": "Material de crafting."
+      "description": "Material de crafting.",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_PEDRA",
@@ -624,7 +706,9 @@
       "type": "material",
       "rarity": "comum",
       "quality": "normal",
-      "description": "Material de crafting."
+      "description": "Material de crafting.",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_ERVA_SOLAR",
@@ -632,7 +716,9 @@
       "type": "material",
       "rarity": "comum",
       "quality": "normal",
-      "description": "Material de crafting."
+      "description": "Material de crafting.",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_AGUA_PURIFICADA",
@@ -640,7 +726,9 @@
       "type": "material",
       "rarity": "comum",
       "quality": "normal",
-      "description": "Material de crafting."
+      "description": "Material de crafting.",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_COGUMELO_LUMINOSO",
@@ -648,7 +736,9 @@
       "type": "material",
       "rarity": "comum",
       "quality": "normal",
-      "description": "Material de crafting."
+      "description": "Material de crafting.",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_ERVA_DO_PANTANO",
@@ -656,7 +746,9 @@
       "type": "material",
       "rarity": "comum",
       "quality": "normal",
-      "description": "Material de crafting."
+      "description": "Material de crafting.",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_FRUTA_DE_CINZA",
@@ -664,7 +756,9 @@
       "type": "material",
       "rarity": "comum",
       "quality": "normal",
-      "description": "Material de crafting."
+      "description": "Material de crafting.",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_ESSENCIA_DE_FOGO_FATUO",
@@ -672,7 +766,9 @@
       "type": "material",
       "rarity": "comum",
       "quality": "normal",
-      "description": "Material de crafting."
+      "description": "Material de crafting.",
+      "value_copper": 20,
+      "value_provisional": true
     },
     {
       "id": "ITEM_BARRA_DE_MITHRIL",
@@ -680,7 +776,9 @@
       "type": "material",
       "rarity": "raro",
       "quality": "normal",
-      "description": "Material de crafting."
+      "description": "Material de crafting.",
+      "value_copper": 400,
+      "value_provisional": true
     },
     {
       "id": "ITEM_PELE_VERMELHA_ESPESSA",
@@ -689,7 +787,9 @@
       "rarity": "incomum",
       "quality": "normal",
       "description": "Material de crafting.",
-      "source": "Oni (ver PDF seção 10)"
+      "source": "Oni (ver PDF seção 10)",
+      "value_copper": 90,
+      "value_provisional": true
     },
     {
       "id": "ITEM_FACA_DE_CACA_SIMPLES",
@@ -750,5 +850,25 @@
       },
       "value_copper": 12
     }
-  ]
+  ],
+  "weapon_classes": {
+    "dagger": {
+      "range_m": 1.5
+    },
+    "sword": {
+      "range_m": 2.0
+    },
+    "longsword": {
+      "range_m": 2.2
+    },
+    "spear": {
+      "range_m": 3.5
+    },
+    "bow": {
+      "range_m": 25
+    },
+    "longbow": {
+      "range_m": 25
+    }
+  }
 }

@@ -56,7 +56,7 @@ function buildMaps(raw, errors) {
   return maps;
 }
 
-const TAGS = ['undead', 'demon', 'spirit'];
+const TAGS = ['undead', 'demon', 'spirit', 'dimensional'];
 
 function validateRefs(raw, maps, errors) {
   const has = (list, id) => maps[list] && maps[list].has(id);
@@ -91,7 +91,10 @@ function validateRefs(raw, maps, errors) {
   for (const r of ELEM.reactions || []) checkElems(`elements.reactions.${r.id}`, r.elements);
 
   // items
+  const wclasses = (raw.items || {}).weapon_classes || {};
   for (const it of (raw.items || {}).items || []) {
+    if (it.type === 'weapon' && !wclasses[it.weapon_class]) errors.push(`items.${it.id}: weapon_class sem alcance em weapon_classes`);
+    if (it.type === 'material' && typeof it.value_copper !== 'number') errors.push(`items.${it.id}: material sem value_copper`);
     if (it.element) check(`items.${it.id}`, 'elements', it.element);
     Object.keys(it.resistances || {}).forEach((e) => check(`items.${it.id}.resistances`, 'elements', e));
     Object.keys(((it.special || {}).ignore_defense_percent) || {}).forEach((e) => check(`items.${it.id}.special`, 'elements', e));
@@ -100,6 +103,7 @@ function validateRefs(raw, maps, errors) {
   // relics
   for (const r of (raw.relics || {}).relics || []) {
     const w = `relics.${r.id}`;
+    if (r.type === 'weapon' && !(((raw.items || {}).weapon_classes || {})[r.weapon_class])) errors.push(`${w}: weapon_class sem alcance em weapon_classes`);
     checkElems(w, r.elements);
     Object.keys(((r.special || {}).resistances) || {}).forEach((e) => check(w, 'elements', e));
     checkElems(w, (r.special || {}).alternates_elements);
