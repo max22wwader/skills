@@ -18,3 +18,8 @@ Atualizar somente após mudanças relevantes.
 
 ## Última atualização
 - 2026-12-17: pendências do combate resolvidas e suíte de integração.
+
+## Defold (port Lua)
+- `defold/`: projeto + módulos Lua; 192 cenários gerados do motor JS conferem em Lua 5.4 e LuaJIT.
+- Pendente: abrir `defold/` no editor do Defold e rodar (`main/main.script`) — o editor não foi executado aqui.
+- `godot/` mantido (pode ser removido se o Defold for definitivo).

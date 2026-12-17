@@ -12,7 +12,8 @@ function canEquip(data, char, id) {
   if (!it) return { ok: false, reason: 'item_inexistente' };
   const req = it.requirements || {};
   if (req.level && (char.level || 1) < req.level) return { ok: false, reason: 'nivel_insuficiente' };
-  for (const [a, v] of Object.entries(req.attributes || {})) {
+  // Ordem alfabética: o motivo reportado é determinístico (o port Lua não preserva a ordem do JSON).
+  for (const [a, v] of Object.entries(req.attributes || {}).sort(([x], [y]) => (x < y ? -1 : 1))) {
     if (((char.attributes || {})[a] || 0) < v) return { ok: false, reason: `atributo_insuficiente:${a}` };
   }
   const rep = req.reputation;

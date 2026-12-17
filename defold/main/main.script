@@ -1,0 +1,24 @@
+-- Demo: carrega o banco e roda um combate de teste no console do Defold.
+local Db = require("aethelgard.db")
+local Combat = require("aethelgard.combat")
+
+function init(self)
+  local data = Db.loadDefold("/custom/aethelgard-db.json")
+  local n = 0
+  for _ in pairs(data.maps.monsters) do n = n + 1 end
+  print("Aethelgard: banco carregado, monstros = " .. n)
+
+  local hero = {
+    stats = { hp = 1000, mana = 500, attack = 50, defense = 20, magic = 80, speed = 10 },
+    hp = 1000, mana = 500, cooldowns = {}, mastery = {},
+  }
+  for id in pairs(data.maps.elements) do hero.mastery[id] = 3 end
+  local wolf = Combat.spawnMonster(data, "MOB_001")
+  for i, id in ipairs(data.spellIds) do
+    local spell = data.maps.spells[id]
+    if spell.grade <= 3 then
+      local r = Combat.castSpell(data, hero, spell, wolf, i * 10)
+      print(string.format("%s -> ok=%s dano=%s reação=%s hp_alvo=%d", id, tostring(r.ok), tostring(r.damage), r.reaction and r.reaction.id or "-", wolf.hp))
+    end
+  end
+end
