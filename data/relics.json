@@ -24,9 +24,19 @@
       "curse": {
         "effect": "drain_max_vitality_per_hour",
         "value": 1,
-        "description": "Drena 1 de Vitalidade máxima por hora de uso."
+        "description": "Drena 1 de Vitalidade máxima por hora de uso.",
+        "note": "Reforja de Dorn reduz o dreno pela metade."
       },
-      "voice": "Você carrega um pedaço de sol e um pedaço de noite. Eu sei o que isso custa. Me empunhe, e eu pago sua força com a sua vida, um dia de cada vez."
+      "voice": "Você carrega um pedaço de sol e um pedaço de noite. Eu sei o que isso custa. Me empunhe, e eu pago sua força com a sua vida, um dia de cada vez.",
+      "weapon_class": "longsword",
+      "tier": "mítico",
+      "special": {
+        "alternates_elements": [
+          "ELEM_LIGHT",
+          "ELEM_DARK"
+        ],
+        "damage_bonus_vs_dimensional": 0.25
+      }
     },
     {
       "id": "RELIC_002",
@@ -52,7 +62,14 @@
         "swim_dodge_stamina_multiplier": 2.0,
         "description": "-18% velocidade; dobra o custo de stamina ao nadar/esquivar."
       },
-      "voice": "Fique firme como o fundo do abismo. Quem corre da tempestade não merece segurar a maré."
+      "voice": "Fique firme como o fundo do abismo. Quem corre da tempestade não merece segurar a maré.",
+      "tier": "mítico",
+      "special": {
+        "resistances": {
+          "ELEM_FIRE": 0.7
+        },
+        "on_block": "vapor_wave"
+      }
     },
     {
       "id": "RELIC_003",
@@ -78,9 +95,15 @@
         "effect": "block_random_spell_on_death",
         "duration_seconds": 3600,
         "spells_blocked": 1,
-        "description": "Ao morrer, bloqueia 1 magia aleatória por 1 hora."
+        "description": "Ao morrer, bloqueia 1 magia aleatória por 1 hora.",
+        "extra": "reduz percepção sonora"
       },
-      "voice": "Todos os segredos de Aethelgard cabem na sua cabeça. Só não prometa que ainda haverá espaço para lembrar do seu próprio nome."
+      "voice": "Todos os segredos de Aethelgard cabem na sua cabeça. Só não prometa que ainda haverá espaço para lembrar do seu próprio nome.",
+      "tier": "ancestral",
+      "special": {
+        "mana_cost_reduction": 0.2,
+        "reveals_invisible": true
+      }
     },
     {
       "id": "RELIC_004",
@@ -88,7 +111,8 @@
       "type": "weapon",
       "slot": "main_hand",
       "elements": [
-        "ELEM_AIR"
+        "ELEM_AIR",
+        "ELEM_ELECTRIC"
       ],
       "unique_per_server": true,
       "stats": {
@@ -101,12 +125,21 @@
         }
       },
       "curse": {
-        "effect": "damage_penalty_outside_open_sky",
+        "effect": "damage_penalty_in_caves_or_underwater",
         "damage_percent": -0.5,
         "requires_hydration_above": 0.5,
-        "description": "-50% de dano fora de céu aberto/submerso; exige hidratação acima de 50%."
+        "description": "-50% de dano em cavernas/subaquático; exige hidratação acima de 50%."
       },
-      "voice": "Mire acima das nuvens. A terra prende os pés, mas o vento cobra o fôlego de quem o comanda."
+      "voice": "Mire acima das nuvens. A terra prende os pés, mas o vento cobra o fôlego de quem o comanda.",
+      "weapon_class": "longbow",
+      "tier": "lendário",
+      "special": {
+        "projectile_elements": [
+          "ELEM_AIR",
+          "ELEM_ELECTRIC"
+        ],
+        "range_bonus": 0.4
+      }
     },
     {
       "id": "RELIC_005",
@@ -114,7 +147,8 @@
       "type": "accessory",
       "slot": "ring",
       "elements": [
-        "ELEM_DARK"
+        "ELEM_DARK",
+        "ELEM_BLOOD"
       ],
       "unique_per_server": true,
       "stats": {
@@ -134,7 +168,16 @@
         "potion_heal_percent": -0.15,
         "description": "Bloqueia bênçãos de Luz e -15% de cura de poções comuns."
       },
-      "voice": "Eles te chamam de amaldiçoado porque ainda têm medo de perder o controle. Me coloque no dedo e pare de pedir permissão aos deuses."
+      "voice": "Eles te chamam de amaldiçoado porque ainda têm medo de perder o controle. Me coloque no dedo e pare de pedir permissão aos deuses.",
+      "tier": "mítico/infernal",
+      "special": {
+        "extra_summon": 1,
+        "damage_bonus": {
+          "ELEM_DARK": 0.3,
+          "ELEM_BLOOD": 0.3
+        }
+      }
     }
-  ]
+  ],
+  "_note": "Atualizado com o Compêndio Mestre v1.0 (seção 9). RELIC_004: maldição segue o PDF (cavernas/subaquático)."
 }
