@@ -1,0 +1,217 @@
+{
+  "schema_version": "1.0",
+  "_note": "Fonte: Compêndio Mestre v1.0 seção 10. fee_copper = taxa do artesão (100 C = 1 P). Reforja do Dorn é kind=relic_reforge.",
+  "recipes": [
+    {
+      "id": "RECIPE_001",
+      "name": "Espada de Ferro Batido",
+      "profession": "blacksmith",
+      "output": {
+        "item_id": "ITEM_IRON_SWORD",
+        "qty": 1
+      },
+      "ingredients": [
+        {
+          "item_id": "ITEM_MINERIO_DE_FERRO",
+          "qty": 3
+        },
+        {
+          "item_id": "ITEM_MADEIRA_TEMPERADA",
+          "qty": 2
+        },
+        {
+          "item_id": "ITEM_SCORCHED_LEATHER",
+          "qty": 1
+        }
+      ],
+      "fee_copper": 10
+    },
+    {
+      "id": "RECIPE_002",
+      "name": "Peitoral de Mithril Anão",
+      "profession": "blacksmith",
+      "output": {
+        "item_id": "ITEM_DWARF_MITHRIL_BREASTPLATE",
+        "qty": 1
+      },
+      "ingredients": [
+        {
+          "item_id": "ITEM_BARRA_DE_MITHRIL",
+          "qty": 8
+        },
+        {
+          "item_id": "ITEM_ESCAMA_BLINDADA",
+          "qty": 3
+        },
+        {
+          "item_id": "ITEM_PELE_VERMELHA_ESPESSA",
+          "qty": 2
+        }
+      ],
+      "fee_copper": 1500
+    },
+    {
+      "id": "RECIPE_003",
+      "name": "Reforja da Lâmina do Crepúsculo Partido",
+      "profession": "blacksmith",
+      "output": {
+        "relic_id": "RELIC_001",
+        "effect": "halve_curse"
+      },
+      "ingredients": [
+        {
+          "item_id": "RELIC_001",
+          "qty": 1
+        },
+        {
+          "item_id": "ITEM_CORACAO_DE_MITHRIL_FUNDIDO",
+          "qty": 1
+        },
+        {
+          "item_id": "ITEM_FRAGMENTO_DA_TRAMA_PARTIDA",
+          "qty": 1
+        }
+      ],
+      "fee_copper": null,
+      "npc": "Dorn Ferrocinza",
+      "faction_id": "FACTION_FORGE",
+      "kind": "relic_reforge"
+    },
+    {
+      "id": "RECIPE_004",
+      "name": "Poção de Vida Simples",
+      "profession": "alchemist",
+      "output": {
+        "item_id": "ITEM_POCAO_DE_VIDA_SIMPLES",
+        "qty": 1
+      },
+      "ingredients": [
+        {
+          "item_id": "ITEM_ERVA_SOLAR",
+          "qty": 2
+        },
+        {
+          "item_id": "ITEM_AGUA_PURIFICADA",
+          "qty": 1
+        }
+      ],
+      "fee_copper": null,
+      "npc_price_copper": 15
+    },
+    {
+      "id": "RECIPE_005",
+      "name": "Elixir de Visão Noturna",
+      "profession": "alchemist",
+      "output": {
+        "item_id": "ITEM_ELIXIR_DE_VISAO_NOTURNA",
+        "qty": 1
+      },
+      "ingredients": [
+        {
+          "item_id": "ITEM_ASH_EYE",
+          "qty": 1
+        },
+        {
+          "item_id": "ITEM_AGUA_PURIFICADA",
+          "qty": 1
+        },
+        {
+          "item_id": "ITEM_COGUMELO_LUMINOSO",
+          "qty": 1
+        }
+      ],
+      "fee_copper": null,
+      "npc_price_copper": 65
+    },
+    {
+      "id": "RECIPE_006",
+      "name": "Antídoto da Névoa Vermelha",
+      "profession": "alchemist",
+      "output": {
+        "item_id": "ITEM_ANTIDOTO_DA_NEVOA_VERMELHA",
+        "qty": 1
+      },
+      "ingredients": [
+        {
+          "item_id": "ITEM_ESSENCIA_DE_FOGO_FATUO",
+          "qty": 2
+        },
+        {
+          "item_id": "ITEM_TINTA_ABISSAL",
+          "qty": 1
+        },
+        {
+          "item_id": "ITEM_ERVA_DO_PANTANO",
+          "qty": 3
+        }
+      ],
+      "fee_copper": null,
+      "npc_price_copper": 250
+    },
+    {
+      "id": "RECIPE_007",
+      "name": "Ensopado de Caça",
+      "profession": "cook",
+      "output": {
+        "item_id": "ITEM_ENSOPADO_DE_CACA",
+        "qty": 1
+      },
+      "ingredients": [
+        {
+          "item_id": "ITEM_CARNE_DE_CACA",
+          "qty": 2
+        },
+        {
+          "item_id": "ITEM_FRUTA_DE_CINZA",
+          "qty": 1
+        },
+        {
+          "item_id": "ITEM_AGUA_PURIFICADA",
+          "qty": 1
+        }
+      ],
+      "fee_copper": null,
+      "npc_price_copper": 12
+    }
+  ],
+  "services": [
+    {
+      "id": "SERVICE_INN",
+      "name": "Pousada",
+      "price_copper": {
+        "min": 10,
+        "max": 35
+      },
+      "per": "night"
+    },
+    {
+      "id": "SERVICE_REPAIR",
+      "name": "Reparo",
+      "price_percent_of_base": 0.15
+    },
+    {
+      "id": "SERVICE_CABIN_LAND",
+      "name": "Terreno para cabana",
+      "price_copper": 350
+    },
+    {
+      "id": "SERVICE_SHOP_LAND",
+      "name": "Terreno para oficina/loja",
+      "price_copper": 12000
+    },
+    {
+      "id": "SERVICE_AUCTION_TAX",
+      "name": "Imposto de leilão",
+      "percent": 0.05,
+      "percent_with_merchants": 0.02
+    },
+    {
+      "id": "SERVICE_CARAVAN",
+      "name": "Caravana/Transporte",
+      "price_copper": {
+        "min": 20,
+        "max": 150
+      }
+    }
+  ]
+}

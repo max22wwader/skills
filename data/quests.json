@@ -1,0 +1,641 @@
+{
+  "schema_version": "1.0",
+  "_note": "Fonte: Compêndio Mestre v1.0 seções 3-6. Recompensas e deltas de reputação numéricos não constam no PDF: efeitos usam direction up/down.",
+  "quests": [
+    {
+      "id": "QUEST_001",
+      "name": "O Despertar na Fenda",
+      "act": 1,
+      "type": "main",
+      "level_range": [
+        1,
+        15
+      ],
+      "regions": [
+        "REGION_ENCOSTA_DAS_CINZAS"
+      ],
+      "giver": null,
+      "summary": "Kael Varren acorda sem memória à beira de uma fenda dimensional, com Faca Enferrujada, Bolsa Rasgada, Fome 45% e Sede 35%.",
+      "objectives": [
+        "Coletar frutas de cinza",
+        "Beber água de um riacho",
+        "Acender uma fogueira antes da queda de temperatura noturna"
+      ],
+      "title_alt": "Primeiro Fôlego",
+      "start_items": [
+        "ITEM_RUSTY_KNIFE"
+      ],
+      "start_state": {
+        "hunger": 0.45,
+        "thirst": 0.35
+      }
+    },
+    {
+      "id": "QUEST_002",
+      "name": "Fumaça no Vale",
+      "act": 1,
+      "type": "main",
+      "level_range": [
+        1,
+        15
+      ],
+      "regions": [
+        "REGION_VALE_DOURADO"
+      ],
+      "giver": null,
+      "summary": "Um Lobo-de-Cinza cerca a estrada perto de um rebanho.",
+      "objectives": [
+        "Enfrentar ou espantar o Lobo-de-Cinza (Nív. 3) com tocha (Fogo +30%)"
+      ],
+      "monsters": [
+        "MOB_001"
+      ]
+    },
+    {
+      "id": "QUEST_003",
+      "name": "Mãos à Obra",
+      "act": 1,
+      "type": "main",
+      "level_range": [
+        1,
+        15
+      ],
+      "regions": [
+        "REGION_VALE_DOURADO"
+      ],
+      "giver": "NPC_MIRA_ALVENOR",
+      "summary": "Mira entrega uma Faca de Caça Simples e libera a missão.",
+      "objectives": [
+        "Coletar 10x Madeira Temperada e 8x Pedra",
+        "Construir uma cabana modular",
+        "Entregar 3x Carnes ou Couros por 50 moedas de Cobre"
+      ],
+      "faction_id": "FACTION_MERCHANTS",
+      "rewards": {
+        "items": [
+          {
+            "item_id": "ITEM_FACA_DE_CACA_SIMPLES",
+            "qty": 1
+          }
+        ],
+        "copper": 50
+      },
+      "requires_items": [
+        {
+          "item_id": "ITEM_MADEIRA_TEMPERADA",
+          "qty": 10
+        },
+        {
+          "item_id": "ITEM_PEDRA",
+          "qty": 8
+        }
+      ],
+      "dialogue": [
+        {
+          "npc": "Mira",
+          "text": "Sonhos aqui costumam ser pistas, e pistas costumam ser dívidas. Se quer abrigo, trabalhe. Se quer respostas, procure a Ysolde antes que a Ordem a encontre."
+        }
+      ]
+    },
+    {
+      "id": "QUEST_004",
+      "name": "A Pedra de Brasa Baixa",
+      "act": 1,
+      "type": "main",
+      "level_range": [
+        1,
+        15
+      ],
+      "regions": [
+        "REGION_VALE_DOURADO"
+      ],
+      "giver": null,
+      "summary": "No Bosque Sagrado, um monólito partido com o símbolo de luz e sombra do peito de Kael revela um eco da destruição de Brasa Baixa.",
+      "objectives": [
+        "Encontrar o monólito no Bosque Sagrado",
+        "Recuperar o eco de memória"
+      ]
+    },
+    {
+      "id": "QUEST_005",
+      "name": "Noite da Tempestade Mágica",
+      "act": 1,
+      "type": "main",
+      "level_range": [
+        1,
+        15
+      ],
+      "regions": [
+        "REGION_VALE_DOURADO"
+      ],
+      "giver": null,
+      "summary": "Marco do Ato 1: manter o abrigo de pé até o amanhecer.",
+      "objectives": [
+        "Sobreviver à tempestade mágica"
+      ],
+      "milestone": true,
+      "choices": [
+        {
+          "id": "A",
+          "text": "Respeitar o Bosque: usar apenas galhos caídos",
+          "effects": {
+            "blessing": "Bênção Menor da Mãe dos Ciclos (+10% regeneração natural, afinidade com Natureza, domação facilitada)",
+            "deity_id": "DEITY_YSMARA",
+            "monster_state": {
+              "MOB_003": "neutro_amigavel"
+            }
+          }
+        },
+        {
+          "id": "B",
+          "text": "Derrubar Árvores Sagradas: abrigo reforçado imediatamente",
+          "effects": {
+            "monster_state": {
+              "MOB_003": "hostil_na_regiao"
+            },
+            "deity_reputation": [
+              {
+                "deity_id": "DEITY_YSMARA",
+                "direction": "down"
+              },
+              {
+                "deity_id": "DEITY_MALAKOR",
+                "direction": "notices"
+              }
+            ],
+            "hook": "escola_trevas"
+          }
+        }
+      ]
+    },
+    {
+      "id": "QUEST_006",
+      "name": "O Contrato de Sangue e Ouro",
+      "act": 2,
+      "type": "main",
+      "level_range": [
+        16,
+        50
+      ],
+      "regions": [
+        "REGION_VALE_DOURADO"
+      ],
+      "giver": "NPC_IRRA_SOMBRAVELA",
+      "summary": "Irra manda eliminar um mercador corrupto; Mira manda protegê-lo.",
+      "objectives": [
+        "Escolher um lado sobre o mercador corrupto"
+      ],
+      "choices": [
+        {
+          "id": "MIRA",
+          "text": "Proteger o mercador (Mira)",
+          "effects": {
+            "reputation": [
+              {
+                "faction_id": "FACTION_MERCHANTS",
+                "direction": "up"
+              }
+            ],
+            "rewards": "credito/leiloes"
+          }
+        },
+        {
+          "id": "IRRA",
+          "text": "Eliminar o mercador (Irra)",
+          "effects": {
+            "reputation": [
+              {
+                "faction_id": "FACTION_ASSASSINS",
+                "direction": "up"
+              }
+            ],
+            "rewards": "espionagem",
+            "deity_reputation": [
+              {
+                "deity_id": "DEITY_MALAKOR",
+                "direction": "attention"
+              }
+            ]
+          }
+        },
+        {
+          "id": "TOMAS",
+          "text": "Entregar o mercador a Ser Tomas Aurelin",
+          "effects": {
+            "reputation": [
+              {
+                "faction_id": "FACTION_GOLDEN_VEIL",
+                "direction": "up"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "QUEST_007",
+      "name": "A Forja e as Profundezas",
+      "act": 2,
+      "type": "main",
+      "level_range": [
+        16,
+        50
+      ],
+      "regions": [
+        "REGION_FERROPROFUNDO",
+        "REGION_PANTANO_DAS_VOZES_ESQUECIDAS"
+      ],
+      "giver": "NPC_DORN_FERROCINZA",
+      "summary": "Dorn avalia as armas de Kael e revela a disputa entre Solara e Malakor. No Pântano surgem os primeiros sinais da Névoa Vermelha.",
+      "objectives": [
+        "Visitar Dorn em Ferroprofundo",
+        "Investigar os sinais da Névoa Vermelha no Pântano das Vozes Esquecidas"
+      ],
+      "faction_id": "FACTION_FORGE"
+    },
+    {
+      "id": "QUEST_008",
+      "name": "A Ascensão a Aurora Partida",
+      "act": 2,
+      "type": "main",
+      "level_range": [
+        16,
+        50
+      ],
+      "regions": [
+        "REGION_AURORA_PARTIDA"
+      ],
+      "giver": "NPC_DORN_FERROCINZA",
+      "summary": "Na ilha flutuante, Kael encontra a primeira Relíquia Única (1/1). Dorn pede a arma para reforjá-la com mithril.",
+      "objectives": [
+        "Encontrar a Lâmina do Crepúsculo Partido",
+        "Levar a Lâmina a Dorn para reforja"
+      ],
+      "relic_id": "RELIC_001",
+      "recipe_id": "RECIPE_003",
+      "dialogue": [
+        {
+          "npc": "Voz da Lâmina",
+          "text": "Você carrega um pedaço de sol e um pedaço de noite. Eu sei o que isso custa. Me empunhe, e eu pago sua força com a sua vida, um dia de cada vez."
+        }
+      ]
+    },
+    {
+      "id": "QUEST_009",
+      "name": "A Prisão da Biblioteca",
+      "act": 2,
+      "type": "main",
+      "level_range": [
+        16,
+        50
+      ],
+      "regions": [
+        "REGION_VALE_DOURADO"
+      ],
+      "giver": null,
+      "summary": "A Ordem do Véu Dourado captura a Sábia Ysolde.",
+      "objectives": [
+        "Decidir o destino de Ysolde"
+      ],
+      "choices": [
+        {
+          "id": "STEALTH",
+          "text": "Resgatá-la em furtividade",
+          "effects": {
+            "knowledge": "neutro"
+          }
+        },
+        {
+          "id": "FRONTAL",
+          "text": "Enfrentar a Ordem de frente",
+          "effects": {
+            "reputation": [
+              {
+                "faction_id": "FACTION_GOLDEN_VEIL",
+                "direction": "down"
+              }
+            ],
+            "hook": "Ser Tomas pode mudar de lado"
+          }
+        },
+        {
+          "id": "ASH_ORDER",
+          "text": "Negociar com a Ordem das Cinzas",
+          "effects": {
+            "reputation": [
+              {
+                "faction_id": "FACTION_ASH_ORDER",
+                "direction": "up"
+              }
+            ],
+            "knowledge": "sob_influencia_de_Vhaelor"
+          }
+        }
+      ],
+      "faction_id": "FACTION_LIBRARY"
+    },
+    {
+      "id": "QUEST_010",
+      "name": "A Fenda sobre o Vale",
+      "act": 2,
+      "type": "main",
+      "level_range": [
+        16,
+        50
+      ],
+      "regions": [
+        "REGION_VALE_DOURADO"
+      ],
+      "giver": null,
+      "summary": "Marco do Ato 2: uma fenda gigante se abre sobre Vale Dourado; as guildas ajudam na evacuação conforme a reputação de Kael.",
+      "objectives": [
+        "Evacuar Vale Dourado"
+      ],
+      "milestone": true,
+      "reputation_effects": [
+        {
+          "faction_id": "FACTION_MERCHANTS",
+          "help": "carroças/poções"
+        },
+        {
+          "faction_id": "FACTION_ASSASSINS",
+          "help": "atiradores"
+        },
+        {
+          "faction_id": "FACTION_FORGE",
+          "help": "barreiras/armas"
+        },
+        {
+          "faction_id": "FACTION_GOLDEN_VEIL",
+          "help": "cura de Luz"
+        }
+      ]
+    },
+    {
+      "id": "QUEST_011",
+      "name": "O Despertar dos Gigantes",
+      "act": 3,
+      "type": "main",
+      "level_range": [
+        51,
+        100
+      ],
+      "regions": [
+        "REGION_FERROPROFUNDO",
+        "REGION_SAVANA_DE_YSMARA",
+        "REGION_AURORA_PARTIDA"
+      ],
+      "giver": null,
+      "summary": "Três Chefes Mundiais despertam como eventos de servidor inteiro. Seus drops abrem as comportas do oceano.",
+      "objectives": [
+        "Derrotar o Leviatã de Ferroprofundo (Nív. 75)",
+        "Derrotar o Colosso de Ysmara (Nív. 80)",
+        "Derrotar o Espectro da Aurora Partida (Nív. 85)"
+      ],
+      "monsters": [
+        "BOSS_001",
+        "BOSS_003",
+        "BOSS_004"
+      ],
+      "world_event": true
+    },
+    {
+      "id": "QUEST_012",
+      "name": "As Comportas do Oceano",
+      "act": 3,
+      "type": "main",
+      "level_range": [
+        51,
+        100
+      ],
+      "regions": [
+        "REGION_CORACAO_DE_NYXALIA"
+      ],
+      "giver": null,
+      "summary": "Travessia submersa até o Coração de Nyxalia, exigindo controle de Oxigênio/poções.",
+      "objectives": [
+        "Cruzar a travessia submersa",
+        "Enfrentar Sereias, Iara e Kraken Jovem"
+      ],
+      "monsters": [
+        "BOSS_002"
+      ]
+    },
+    {
+      "id": "QUEST_013",
+      "name": "O Santuário da Tecelã",
+      "act": 3,
+      "type": "main",
+      "level_range": [
+        51,
+        100
+      ],
+      "regions": [
+        "REGION_CORACAO_DE_NYXALIA"
+      ],
+      "giver": "DEITY_NYXALIA",
+      "summary": "Diálogo final com Nyxalia antes da chegada de Vhaelor e dos Cavaleiros Partidos.",
+      "objectives": [
+        "Dialogar com Nyxalia"
+      ],
+      "dialogue": [
+        {
+          "npc": "Nyxalia",
+          "text": "Eu não posso mais segurar o mundo. Você pode, mas só se deixar algo seu cair no fio."
+        },
+        {
+          "npc": "Vhaelor",
+          "text": "Os deuses fizeram um mundo e depois o abandonaram para sangrar. Eu fiquei."
+        }
+      ]
+    },
+    {
+      "id": "QUEST_014",
+      "name": "Batalha Final contra Vhaelor",
+      "act": 3,
+      "type": "main",
+      "level_range": [
+        95,
+        100
+      ],
+      "regions": [
+        "REGION_CORACAO_DE_NYXALIA"
+      ],
+      "giver": null,
+      "summary": "Combate em 3 fases contra Vhaelor, o Rei Partido.",
+      "objectives": [
+        "Fase 1 - O Rei dos Fragmentos (100-65% HP, fraco a Água+Eletricidade/Gelo)",
+        "Fase 2 - As Vozes Libertas (65-30% HP, cortar os ecos com a Lâmina e invocações)",
+        "Fase 3 - O Fio Rompido (30-0% HP, arena em plataformas flutuantes)"
+      ],
+      "boss": {
+        "name": "Vhaelor, o Rei Partido",
+        "boss_id": null,
+        "note": "Ficha numérica não consta no PDF."
+      },
+      "faction_id": "FACTION_VHAELOR_CLAN"
+    },
+    {
+      "id": "QUEST_015",
+      "name": "A Forja dos Restos",
+      "act": 2,
+      "type": "side",
+      "level_range": [
+        16,
+        50
+      ],
+      "regions": [
+        "REGION_FERROPROFUNDO"
+      ],
+      "giver": "NPC_DORN_FERROCINZA",
+      "summary": "Recuperar 5 fragmentos de armas partidas de culturas diferentes para Dorn reforjar uma lâmina de Solara.",
+      "objectives": [
+        "Recuperar 5 fragmentos de armas partidas (ex.: katana rachada, machado de obsidiana maia)"
+      ],
+      "profession": "Ferreiro/Engenharia",
+      "faction_id": "FACTION_FORGE"
+    },
+    {
+      "id": "QUEST_016",
+      "name": "O Elixir da Névoa Vermelha",
+      "act": 2,
+      "type": "side",
+      "level_range": [
+        16,
+        50
+      ],
+      "regions": [
+        "REGION_PANTANO_DAS_VOZES_ESQUECIDAS"
+      ],
+      "giver": null,
+      "summary": "Coletar ervas e essência de Boitatá/Kappa para criar a cura da Névoa Vermelha.",
+      "objectives": [
+        "Coletar ervas do Pântano",
+        "Coletar essência de Boitatá/Kappa",
+        "Criar o Antídoto da Névoa Vermelha"
+      ],
+      "profession": "Alquimista/Curandeiro",
+      "monsters": [
+        "MOB_010"
+      ],
+      "recipe_id": "RECIPE_006",
+      "choices": [
+        {
+          "id": "SELL",
+          "text": "Vender caro",
+          "effects": {}
+        },
+        {
+          "id": "DONATE",
+          "text": "Doar de graça",
+          "effects": {
+            "reputation_note": "ganha reputação"
+          }
+        }
+      ]
+    },
+    {
+      "id": "QUEST_017",
+      "name": "As Pedras que Falam",
+      "act": 2,
+      "type": "side",
+      "level_range": [
+        16,
+        50
+      ],
+      "regions": [
+        "REGION_SAVANA_DE_YSMARA"
+      ],
+      "giver": null,
+      "summary": "Domar um Lagarto-de-Pedra com inscrições maias/da Trama na carapaça para revelar um segredo de Nyxalia.",
+      "objectives": [
+        "Domar um Lagarto-de-Pedra"
+      ],
+      "profession": "Arqueólogo/Domador",
+      "monsters": [
+        "MOB_004"
+      ]
+    },
+    {
+      "id": "QUEST_018",
+      "name": "O Desafio do Saci",
+      "act": 2,
+      "type": "side",
+      "level_range": [
+        16,
+        50
+      ],
+      "regions": [
+        "REGION_SAVANA_DE_YSMARA"
+      ],
+      "giver": null,
+      "summary": "Evento na Savana de Ysmara onde redemoinhos roubam itens comuns.",
+      "objectives": [
+        "Prender o chapéu ou negociar com o Saci"
+      ],
+      "profession": "Folclore Brasileiro/Caçador",
+      "rewards": {
+        "unlock": "invocação/montaria de Vento"
+      }
+    },
+    {
+      "id": "QUEST_019",
+      "name": "O Juramento da Kitsune",
+      "act": 2,
+      "type": "side",
+      "level_range": [
+        16,
+        50
+      ],
+      "regions": [
+        "REGION_PANTANO_DAS_VOZES_ESQUECIDAS"
+      ],
+      "giver": "MOB_005",
+      "summary": "Recuperar um espelho sagrado roubado pela Ordem das Cinzas.",
+      "objectives": [
+        "Recuperar o espelho sagrado da Ordem das Cinzas"
+      ],
+      "profession": "Folclore Japonês/Encantador",
+      "monsters": [
+        "MOB_005"
+      ],
+      "faction_id": "FACTION_ASH_ORDER",
+      "rewards": {
+        "mana_cost_reduction": {
+          "schools": [
+            "Ilusão",
+            "ELEM_FIRE"
+          ],
+          "note": "valor não definido no PDF"
+        }
+      }
+    }
+  ],
+  "endings": [
+    {
+      "id": "ENDING_001",
+      "name": "A Trama Refeita",
+      "condition": "Reputação alta com Ysmara e Nyxalia",
+      "outcome": "Kael torna-se o novo guardião, mas perde suas memórias. Equilíbrio restaurado; as fendas se fecham lentamente."
+    },
+    {
+      "id": "ENDING_002",
+      "name": "O Crepúsculo Livre",
+      "condition": "Aliança com Malakor e Irra; Trama destruída",
+      "outcome": "Kael sobrevive como lenda mortal. Divindades perdem poder, as Vozes são libertadas e a magia desregulada se espalha."
+    },
+    {
+      "id": "ENDING_003",
+      "name": "O Trono Partido",
+      "condition": "Aceitar a Maldição de Vhaelor",
+      "outcome": "Um mortal governa a Trama (ganha o Anel do Rei Partido, RELIC_005). Algumas guildas aceitam e outras se rebelam.",
+      "relic_id": "RELIC_005"
+    },
+    {
+      "id": "ENDING_004",
+      "name": "As Cinzas Renascem",
+      "condition": "Reputação baixa com todos / Ordem das Cinzas",
+      "outcome": "Solara, Malakor e Nyxalia são esquecidas. O mundo se reconstrói sem deuses, com menos magia e mais comércio e engenharia."
+    }
+  ]
+}

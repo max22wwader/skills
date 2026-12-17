@@ -8,7 +8,7 @@
     "excelente",
     "perfeita"
   ],
-  "_note": "quality é independente de rarity. Raridade/preço de materiais de monstro são provisórios (PDF só dá chance de drop). Presa de Chacal e Olho do Espectro: nomes inferidos do PDF ('Presa', 'Olho').",
+  "_note": "quality é independente de rarity. Raridade/preço de materiais e nomes de ingredientes de receitas são provisórios onde o PDF não define.",
   "currencies": [
     {
       "id": "ITEM_COIN_COPPER",
@@ -601,6 +601,162 @@
       "quality": "normal",
       "description": "Material de criatura.",
       "source": "BOSS_004"
+    },
+    {
+      "id": "ITEM_MINERIO_DE_FERRO",
+      "name": "Minério de Ferro",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_MADEIRA_TEMPERADA",
+      "name": "Madeira Temperada",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_PEDRA",
+      "name": "Pedra",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_ERVA_SOLAR",
+      "name": "Erva Solar",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_AGUA_PURIFICADA",
+      "name": "Água Purificada",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_COGUMELO_LUMINOSO",
+      "name": "Cogumelo Luminoso",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_ERVA_DO_PANTANO",
+      "name": "Erva do Pântano",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_FRUTA_DE_CINZA",
+      "name": "Fruta de Cinza",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_CARNE_DE_CACA",
+      "name": "Carne de Caça",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_ESSENCIA_DE_FOGO_FATUO",
+      "name": "Essência de Fogo Fátuo",
+      "type": "material",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_BARRA_DE_MITHRIL",
+      "name": "Barra de Mithril",
+      "type": "material",
+      "rarity": "raro",
+      "quality": "normal",
+      "description": "Material de crafting."
+    },
+    {
+      "id": "ITEM_PELE_VERMELHA_ESPESSA",
+      "name": "Pele Vermelha Espessa",
+      "type": "material",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de crafting.",
+      "source": "Oni (ver PDF seção 10)"
+    },
+    {
+      "id": "ITEM_FACA_DE_CACA_SIMPLES",
+      "name": "Faca de Caça Simples",
+      "type": "weapon",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Faca entregue por Mira Alvenor.",
+      "slot": "main_hand",
+      "weapon_class": "dagger"
+    },
+    {
+      "id": "ITEM_POCAO_DE_VIDA_SIMPLES",
+      "name": "Poção de Vida Simples",
+      "type": "potion",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting.",
+      "effect": {
+        "restore_hp": 120
+      },
+      "value_copper": 15
+    },
+    {
+      "id": "ITEM_ELIXIR_DE_VISAO_NOTURNA",
+      "name": "Elixir de Visão Noturna",
+      "type": "potion",
+      "rarity": "incomum",
+      "quality": "normal",
+      "description": "Material de crafting.",
+      "effect": {
+        "night_vision_seconds": 900
+      },
+      "value_copper": 65
+    },
+    {
+      "id": "ITEM_ANTIDOTO_DA_NEVOA_VERMELHA",
+      "name": "Antídoto da Névoa Vermelha",
+      "type": "potion",
+      "rarity": "raro",
+      "quality": "normal",
+      "description": "Material de crafting.",
+      "effect": {
+        "cure": "nevoa_vermelha"
+      },
+      "value_copper": 250
+    },
+    {
+      "id": "ITEM_ENSOPADO_DE_CACA",
+      "name": "Ensopado de Caça",
+      "type": "food",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Material de crafting.",
+      "effect": {
+        "hunger_restore_percent": 0.55,
+        "hp_regen_per_sec": 5
+      },
+      "value_copper": 12
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "_note": "Fonte: Compêndio Mestre v1.0, seção 7. Regiões inferidas da tabela da seção 1 (regions vazio = PDF não informa). min/max de drops e respawn_seconds não constam no PDF (min=max=1 provisório). Elementos não-elementais do PDF (Metal Frio, Cortante, Perfurante) em *_damage_types.",
+  "_note": "Fonte: Compêndio Mestre v1.0 seção 7 + definições oficiais de respawn/região/drops. min/max: 1-1 para raros/chefes; 1-2 (1-3 Carne Crua) para materiais comuns (chance >= 50%).",
   "monsters": [
     {
       "id": "MOB_001",
@@ -42,7 +42,7 @@
           "item_id": "ITEM_SCORCHED_LEATHER",
           "chance": 0.65,
           "min": 1,
-          "max": 1
+          "max": 2
         },
         {
           "item_id": "ITEM_WOLF_FANG",
@@ -60,9 +60,10 @@
           "item_id": "ITEM_RAW_MEAT",
           "chance": 0.8,
           "min": 1,
-          "max": 1
+          "max": 3
         }
-      ]
+      ],
+      "respawn_seconds": 600
     },
     {
       "id": "MOB_002",
@@ -116,9 +117,16 @@
           "item_id": "ITEM_CRINA",
           "chance": 0.5,
           "min": 1,
-          "max": 1
+          "max": 2
         }
-      ]
+      ],
+      "respawn_seconds": 1500,
+      "respawn_conditions": {
+        "active_hours": {
+          "start": 22,
+          "end": 4
+        }
+      }
     },
     {
       "id": "MOB_003",
@@ -168,7 +176,7 @@
           "item_id": "ITEM_GARRAS_DE_RAIZ",
           "chance": 0.55,
           "min": 1,
-          "max": 1
+          "max": 2
         }
       ],
       "element_tags": [
@@ -176,14 +184,20 @@
       ],
       "weak_to_damage_types": [
         "cold_metal"
-      ]
+      ],
+      "respawn_seconds": 3600,
+      "respawn_conditions": {
+        "spawn_condition": "undeforested_sanctuary"
+      }
     },
     {
       "id": "MOB_004",
       "name": "Lagarto-de-Pedra",
       "level": 19,
       "rarity": "incomum",
-      "regions": [],
+      "regions": [
+        "REGION_SAVANA_DE_YSMARA"
+      ],
       "stats": {
         "hp": 980,
         "attack": 48,
@@ -233,7 +247,8 @@
       ],
       "resistant_to_damage_types": [
         "slashing"
-      ]
+      ],
+      "respawn_seconds": 1080
     },
     {
       "id": "MOB_005",
@@ -293,7 +308,11 @@
       ],
       "element_tags": [
         "spirit_fire"
-      ]
+      ],
+      "respawn_seconds": 7200,
+      "respawn_conditions": {
+        "max_per_regional_instance": 1
+      }
     },
     {
       "id": "MOB_006",
@@ -342,7 +361,7 @@
           "item_id": "ITEM_ESCAMA_DE_VENTO",
           "chance": 0.5,
           "min": 1,
-          "max": 1
+          "max": 2
         },
         {
           "item_id": "ITEM_CHIFRE_CELESTIAL",
@@ -350,14 +369,17 @@
           "min": 1,
           "max": 1
         }
-      ]
+      ],
+      "respawn_seconds": 10800
     },
     {
       "id": "MOB_007",
       "name": "Smilodon-de-Ferro",
       "level": 24,
       "rarity": "incomum",
-      "regions": [],
+      "regions": [
+        "REGION_FERROPROFUNDO"
+      ],
       "stats": {
         "hp": 1050,
         "attack": 88,
@@ -395,13 +417,13 @@
           "item_id": "ITEM_PELE_ESPESSA_DE_GELO",
           "chance": 0.6,
           "min": 1,
-          "max": 1
+          "max": 2
         },
         {
           "item_id": "ITEM_GARRA_AFIADA",
           "chance": 0.55,
           "min": 1,
-          "max": 1
+          "max": 2
         }
       ],
       "element_tags": [
@@ -409,7 +431,8 @@
       ],
       "resistant_to_damage_types": [
         "piercing"
-      ]
+      ],
+      "respawn_seconds": 1200
     },
     {
       "id": "MOB_008",
@@ -454,7 +477,7 @@
           "item_id": "ITEM_BANDAGEM_AMALDICOADA",
           "chance": 0.55,
           "min": 1,
-          "max": 1
+          "max": 2
         },
         {
           "item_id": "ITEM_PRESA_DE_CHACAL",
@@ -468,7 +491,8 @@
           "min": 1,
           "max": 1
         }
-      ]
+      ],
+      "respawn_seconds": 1200
     },
     {
       "id": "MOB_009",
@@ -517,7 +541,7 @@
           "item_id": "ITEM_FERRO_VULCANICO",
           "chance": 0.5,
           "min": 1,
-          "max": 1
+          "max": 2
         },
         {
           "item_id": "ITEM_CORACAO_DE_FURIA",
@@ -525,7 +549,8 @@
           "min": 1,
           "max": 1
         }
-      ]
+      ],
+      "respawn_seconds": 5400
     },
     {
       "id": "MOB_010",
@@ -574,7 +599,7 @@
           "item_id": "ITEM_ESCAMA_INCANDESCENTE",
           "chance": 0.55,
           "min": 1,
-          "max": 1
+          "max": 2
         },
         {
           "item_id": "ITEM_GAS_DO_PANTANO",
@@ -582,7 +607,11 @@
           "min": 1,
           "max": 1
         }
-      ]
+      ],
+      "respawn_seconds": 9000,
+      "respawn_conditions": {
+        "spawn_condition": "night_or_storm"
+      }
     },
     {
       "id": "BOSS_001",
@@ -646,6 +675,10 @@
       ],
       "weak_conditions": {
         "ELEM_ELECTRIC": "em_agua"
+      },
+      "respawn_seconds": 86400,
+      "respawn_conditions": {
+        "world_event": true
       }
     },
     {
@@ -703,7 +736,8 @@
           "min": 1,
           "max": 1
         }
-      ]
+      ],
+      "respawn_seconds": 14400
     },
     {
       "id": "BOSS_003",
@@ -761,10 +795,19 @@
           "max": 1
         }
       ],
-      "weak_conditions": {
-        "ELEM_FIRE": "ver_nota"
+      "respawn_seconds": 86400,
+      "respawn_conditions": {
+        "world_event": true
       },
-      "note": "PDF marca fraqueza a Fogo com asterisco (condição não especificada)."
+      "weak_zones": {
+        "exposed_nature": {
+          "ELEM_FIRE": 1.5
+        },
+        "earth_carapace": {
+          "ELEM_FIRE": 0.5
+        },
+        "rule": "Fogo médio 1.0x até a carapaça de Terra quebrar; após quebrar, 1.5x pleno."
+      }
     },
     {
       "id": "BOSS_004",
@@ -823,7 +866,11 @@
           "min": 1,
           "max": 1
         }
-      ]
+      ],
+      "respawn_seconds": 86400,
+      "respawn_conditions": {
+        "world_event": true
+      }
     }
   ]
 }

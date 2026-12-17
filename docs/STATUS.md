@@ -9,8 +9,8 @@ Atualizar somente após mudanças relevantes.
 - Registrar problemas confirmados.
 
 ## Pendências
-- Lote 3: recipes.json (7 receitas-chave do PDF), factions.json, quests.json.
+- Revisão final de consistência do banco (Lotes 1-3).
 - Definir: valores numéricos das reações, respawn e min/max de drops, preços de materiais, relações de Físico/Espírito/Arcano/Sangue.
 
 ## Última atualização
-- 2026-12-17: Lotes 1 e 2 do banco JSON (PR #3).
+- 2026-12-17: Lotes 1 a 3 do banco JSON (PR #3).

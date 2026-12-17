@@ -1,0 +1,314 @@
+{
+  "schema_version": "1.0",
+  "_note": "Fonte: Bíblia Narrativa + Enciclopédia Cap. 14. Níveis mínimos de reputação só definidos quando o material informa (min_reputation null = não definido). relations.faction_id '*' = todas as outras.",
+  "reputation_scale": [
+    "inimigo_publico",
+    "desconhecido",
+    "visitante",
+    "conhecido",
+    "respeitado",
+    "honrado",
+    "heroi"
+  ],
+  "regions": [
+    {
+      "id": "REGION_VALE_DOURADO",
+      "name": "Vale Dourado"
+    },
+    {
+      "id": "REGION_ENCOSTA_DAS_CINZAS",
+      "name": "Encosta das Cinzas"
+    },
+    {
+      "id": "REGION_FERROPROFUNDO",
+      "name": "Ferroprofundo"
+    },
+    {
+      "id": "REGION_PANTANO_DAS_VOZES_ESQUECIDAS",
+      "name": "Pântano das Vozes Esquecidas"
+    },
+    {
+      "id": "REGION_AURORA_PARTIDA",
+      "name": "Aurora Partida"
+    },
+    {
+      "id": "REGION_CORACAO_DE_NYXALIA",
+      "name": "Coração de Nyxalia"
+    },
+    {
+      "id": "REGION_SAVANA_DE_YSMARA",
+      "name": "Savana de Ysmara"
+    },
+    {
+      "id": "REGION_DESERTO_DE_MALAKOR",
+      "name": "Deserto de Malakor"
+    }
+  ],
+  "deities": [
+    {
+      "id": "DEITY_SOLARA",
+      "name": "Solara",
+      "domain": "Luz"
+    },
+    {
+      "id": "DEITY_MALAKOR",
+      "name": "Malakor",
+      "domain": "Trevas"
+    },
+    {
+      "id": "DEITY_YSMARA",
+      "name": "Ysmara",
+      "domain": "Natureza / Mãe dos Ciclos"
+    },
+    {
+      "id": "DEITY_NYXALIA",
+      "name": "Nyxalia",
+      "domain": "Tecelã / Oceano"
+    }
+  ],
+  "factions": [
+    {
+      "id": "FACTION_MERCHANTS",
+      "name": "Guilda dos Mercadores de Vale Dourado",
+      "leader": {
+        "id": "NPC_MIRA_ALVENOR",
+        "name": "Mira Alvenor"
+      },
+      "philosophy": "Comércio mantém a paz. Dívidas são armas.",
+      "benefits": [
+        {
+          "text": "Acesso a leilões",
+          "min_reputation": null
+        },
+        {
+          "text": "Contratos de transporte",
+          "min_reputation": null
+        },
+        {
+          "text": "Crédito",
+          "min_reputation": null
+        },
+        {
+          "text": "Taxa de mercado reduzida de 5% para 2%",
+          "min_reputation": "honrado",
+          "effect": {
+            "auction_tax": 0.02
+          }
+        }
+      ],
+      "costs": [
+        "Pagamento em dia",
+        "Silêncio sobre rotas"
+      ],
+      "relations": [
+        {
+          "faction_id": "FACTION_ASSASSINS",
+          "type": "atrito"
+        }
+      ]
+    },
+    {
+      "id": "FACTION_FORGE",
+      "name": "Forja Errante",
+      "leader": {
+        "id": "NPC_DORN_FERROCINZA",
+        "name": "Dorn Ferrocinza"
+      },
+      "philosophy": "Relíquias partidas devem ser reforjadas, não descartadas.",
+      "benefits": [
+        {
+          "text": "Reparo e reforja de itens Únicos e Míticos",
+          "min_reputation": null
+        },
+        {
+          "text": "Reduz a maldição da Lâmina do Crepúsculo Partido",
+          "min_reputation": null,
+          "recipe_id": "RECIPE_003"
+        }
+      ],
+      "costs": [
+        "Fornecimento de matéria-prima",
+        "Dias de trabalho"
+      ],
+      "relations": []
+    },
+    {
+      "id": "FACTION_ASSASSINS",
+      "name": "Guilda dos Assassinos Silenciosos",
+      "leader": {
+        "id": "NPC_IRRA_SOMBRAVELA",
+        "name": "Irra Sombravela"
+      },
+      "philosophy": "Contratos são sagrados. Deuses não merecem lealdade.",
+      "benefits": [
+        {
+          "text": "Missões de eliminação",
+          "min_reputation": null
+        },
+        {
+          "text": "Espionagem",
+          "min_reputation": null
+        },
+        {
+          "text": "Apoio em emboscadas",
+          "min_reputation": null
+        }
+      ],
+      "costs": [
+        "Reputação negativa com a Ordem do Véu Dourado",
+        "Atrito com os Mercadores"
+      ],
+      "relations": [
+        {
+          "faction_id": "FACTION_GOLDEN_VEIL",
+          "type": "reputacao_negativa"
+        },
+        {
+          "faction_id": "FACTION_MERCHANTS",
+          "type": "atrito"
+        }
+      ]
+    },
+    {
+      "id": "FACTION_GOLDEN_VEIL",
+      "name": "Ordem do Véu Dourado",
+      "leader": {
+        "id": "NPC_SER_TOMAS_AURELIN",
+        "name": "Ser Tomas Aurelin"
+      },
+      "philosophy": "Proteger o povo justifica qualquer custo.",
+      "benefits": [
+        {
+          "text": "Bênçãos de Solara",
+          "min_reputation": null
+        },
+        {
+          "text": "Acesso a masmorras protegidas",
+          "min_reputation": null
+        }
+      ],
+      "costs": [
+        "Cobra prisioneiros",
+        "Cobra obediência"
+      ],
+      "relations": [
+        {
+          "faction_id": "FACTION_ASSASSINS",
+          "type": "reputacao_negativa"
+        }
+      ],
+      "deity_id": "DEITY_SOLARA"
+    },
+    {
+      "id": "FACTION_LIBRARY",
+      "name": "Biblioteca de Pedra Viva",
+      "leader": {
+        "id": "NPC_YSOLDE",
+        "name": "Sábia Ysolde"
+      },
+      "philosophy": "O conhecimento não deve pertencer a um deus.",
+      "benefits": [
+        {
+          "text": "Registros de magia",
+          "min_reputation": null
+        },
+        {
+          "text": "Mapas de ruínas",
+          "min_reputation": null
+        },
+        {
+          "text": "Receitas (base do Ato 2)",
+          "min_reputation": null
+        }
+      ],
+      "costs": [
+        "Proteção contra a Ordem do Véu",
+        "Entrega de descobertas arqueológicas"
+      ],
+      "relations": [
+        {
+          "faction_id": "FACTION_GOLDEN_VEIL",
+          "type": "ameaca"
+        }
+      ]
+    },
+    {
+      "id": "FACTION_ASH_ORDER",
+      "name": "Ordem das Cinzas",
+      "leader": {
+        "id": null,
+        "name": "Oculto (agentes de Vhaelor)"
+      },
+      "philosophy": "O mundo deve ser refeito sem deuses.",
+      "benefits": [
+        {
+          "text": "Contrabando de relíquias",
+          "min_reputation": null
+        },
+        {
+          "text": "Informações restritas",
+          "min_reputation": null
+        }
+      ],
+      "costs": [
+        "Risco de traição e corrupção",
+        "Queda de reputação com todas as outras guildas"
+      ],
+      "relations": [
+        {
+          "faction_id": "*",
+          "type": "reputacao_negativa"
+        }
+      ]
+    },
+    {
+      "id": "FACTION_DAWN_CULT",
+      "name": "Culto da Aurora",
+      "leader": {
+        "id": "NPC_LIRE",
+        "name": "Sacerdotisa Liré"
+      },
+      "philosophy": "Solara é a única luz verdadeira.",
+      "benefits": [
+        {
+          "text": "Bênçãos de purificação",
+          "min_reputation": null
+        }
+      ],
+      "costs": [
+        "Recusa invocações de sombra",
+        "Recusa magias de Trevas/Sangue"
+      ],
+      "relations": [],
+      "deity_id": "DEITY_SOLARA",
+      "forbids_schools": [
+        "ELEM_DARK",
+        "ELEM_BLOOD"
+      ]
+    },
+    {
+      "id": "FACTION_VHAELOR_CLAN",
+      "name": "Clã Vhaelor (Cavaleiros Partidos)",
+      "leader": {
+        "id": "NPC_DREN",
+        "name": "Comandante Dren"
+      },
+      "philosophy": "O Rei Partido guiará o mundo.",
+      "benefits": [
+        {
+          "text": "Poder e maldições em troca de lealdade absoluta",
+          "min_reputation": null
+        }
+      ],
+      "costs": [
+        "Hostilidade aberta contra fendas, colonos e guildas oficiais"
+      ],
+      "relations": [
+        {
+          "faction_id": "*",
+          "type": "hostil"
+        }
+      ]
+    }
+  ]
+}

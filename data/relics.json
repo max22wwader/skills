@@ -159,8 +159,8 @@
           "spirit": 35
         },
         "reputation": {
-          "faction_id": "FACTION_SOLARA",
-          "state": "hostile"
+          "deity_id": "DEITY_SOLARA",
+          "state": "hostil"
         }
       },
       "curse": {
