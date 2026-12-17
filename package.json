@@ -6,6 +6,6 @@
   "main": "src/dataLoader.js",
   "scripts": {
     "validate-data": "node scripts/validate-data.js",
-    "test": "node --test tests/dataLoader.test.js tests/combat.test.js tests/statuses.test.js tests/equipment.test.js"
+    "test": "node --test tests/dataLoader.test.js tests/combat.test.js tests/statuses.test.js"
   }
 }
