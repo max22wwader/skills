@@ -115,14 +115,15 @@
 
   // ---- corpo comum (torso, pescoço, cabeça, cauda, pernas) ----
   function quadOrBirdBody(c) {
-    const { soup: S, rig, sp, C } = c, B = sp.body, col = C.top, bot = C.bottom;
+    const { soup: S, rig, sp, C } = c, B = sp.body, col = C.top, bot = C.bottom, LK = sp.limbK || 1.3;
     const isBird = rig.archetype === 'bird';
     const torsoB = ['root', 'spine1', 'spine2'];
     const rootP = c.p('root'), s1 = c.p('spine1'), s2 = c.p('spine2');
     const axis = M.sub(s2, rootP);
-    S.ellipsoid(M.add(rootP, [0, 0, -B.pelvis[2] * 0.1]), B.pelvis, col, { bottom: bot, axis, allowed: torsoB, w: 8, h: 6 });
-    S.ellipsoid(s1, B.belly, col, { bottom: bot, axis, allowed: torsoB, w: 8, h: 6 });
-    S.ellipsoid(M.add(s2, [0, -0.01, -B.chest[2] * 0.25]), B.chest, col, { bottom: bot, axis, allowed: torsoB, w: 8, h: 6 });
+    const bw = (B.pelvis[0] + B.chest[0]) * 0.5, bh = (B.pelvis[1] + B.chest[1]) * 0.5;
+    S.ellipsoid(s1, [bw * 0.98, bh * 0.98, M.len(axis) * 0.5 + B.chest[2] * 0.55], col, { bottom: bot, axis, allowed: torsoB, w: 9, h: 7 });
+    S.ellipsoid(M.add(rootP, [0, 0, -B.pelvis[2] * 0.05]), B.pelvis, col, { bottom: bot, axis, allowed: torsoB, w: 8, h: 6 });
+    S.ellipsoid(M.add(s2, [0, -0.01, -B.chest[2] * 0.2]), B.chest, col, { bottom: bot, axis, allowed: torsoB, w: 8, h: 6 });
     // pescoço
     const n = rig.bones.filter((b) => b.group === 'neck' && b.name !== 'head').map((b) => b.name);
     const chain = ['spine2'].concat(n, ['head']);
@@ -149,7 +150,7 @@
     });
     // pernas
     for (const L of rig.legs) {
-      const [b1, b2, b3] = L.bones, r = L.r, hoof = sp.hoof || sp.layer === 'deer' || sp.layer === 'boar';
+      const [b1, b2, b3] = L.bones, r = L.r.map((x) => x * LK), hoof = sp.hoof || sp.layer === 'deer' || sp.layer === 'boar';
       const lc = L.fore || isBird ? col : col;
       const attach = [L.parent, b1, b2];
       // músculo (coxa/ombro): elipsoide afunilado a partir do quadril
@@ -203,15 +204,15 @@
       const ant = c.sp.antler != null ? c.sp.antler : 1, tines = 2 + Math.round(ant * 2);
       for (const side of [1, -1]) {
         let p = M.add(hp, [side * 0.035, 0.065, -0.01]);
-        const dirs = [[side * 0.35, 0.8, -0.25], [side * 0.3, 0.7, 0.1], [side * 0.15, 0.75, 0.25]];
+        const dirs = [[side * 0.5, 0.8, -0.35], [side * 0.35, 0.75, 0.1], [side * 0.1, 0.5, 0.7]];
         let prev = p;
         for (let k = 0; k < 3; k++) {
-          const nxt = M.add(prev, M.mul(M.norm(dirs[k]), 0.11 * (0.75 + ant * 0.25)));
-          S.tube(prev, nxt, 0.016 * (1 - k * 0.2), 0.013 * (1 - k * 0.2), C.horn, { sides: 5, rings: 2, allowed: ['head'] });
-          for (let j = 0; j < Math.max(1, tines - 1 - k); j++) { const tp = M.lerp3(prev, nxt, 0.3 + j * 0.35); S.cone(tp, M.add(tp, [side * 0.03, 0.09, 0.05 * (j % 2 ? -1 : 1)]), 0.011, k === 2 ? C.glow : C.horn, { sides: 4, rings: 2, allowed: ['head'] }); }
+          const nxt = M.add(prev, M.mul(M.norm(dirs[k]), 0.17 * (0.75 + ant * 0.25)));
+          S.tube(prev, nxt, 0.02 * (1 - k * 0.2), 0.016 * (1 - k * 0.2), C.horn, { sides: 5, rings: 2, allowed: ['head'] });
+          for (let j = 0; j < Math.max(1, tines - 1 - k); j++) { const tp = M.lerp3(prev, nxt, 0.3 + j * 0.35); S.cone(tp, M.add(tp, [side * 0.05, 0.12, 0.07 * (j % 2 ? -1 : 1)]), 0.013, k === 2 ? C.glow : C.horn, { sides: 4, rings: 2, allowed: ['head'] }); }
           prev = nxt;
         }
-        S.cone(prev, M.add(prev, [side * 0.02, 0.07, 0.04]), 0.011, C.glow, { sides: 4, rings: 2, allowed: ['head'] });
+        S.cone(prev, M.add(prev, [side * 0.02, 0.1, 0.05]), 0.013, C.glow, { sides: 4, rings: 2, allowed: ['head'] });
       }
       // mancha branca na garupa e cauda, manchas no dorso
       S.ellipsoid(M.add(c.p('root'), [0, 0.02, -0.17]), [0.09, 0.1, 0.045], C.accent, { allowed: ['root', 'tail1'], w: 6, h: 4 });
@@ -260,12 +261,13 @@
       // asas: placas de penas ao longo dos 3 ossos + primárias em leque
       for (const W of rig.wings) {
         const [w1, w2, w3] = W.bones, all = [w1, w2, w3, 'spine2'];
-        S.along(c.p(w1), c.p(w2), 0.035, 0.012, C.top, { allowed: all, w: 6, h: 4, up: [1, 0, 0] });
-        S.along(c.p(w2), c.p(w3), 0.04, 0.012, C.top, { allowed: all, w: 6, h: 4, up: [1, 0, 0] });
+        S.along(c.p(w1), c.p(w2), 0.045, 0.012, C.top, { allowed: all, w: 6, h: 4, up: [1, 0, 0] });
+        S.along(c.p(w2), c.p(w3), 0.055, 0.012, C.top, { allowed: all, w: 6, h: 4, up: [1, 0, 0] });
+        S.along(M.lerp3(c.p(w1), c.p(w2), 0.5), M.lerp3(c.p(w3), c.e(w3), 0.2), 0.04, 0.01, C.accent, { allowed: all, w: 6, h: 3, up: [1, 0, 0] });
         const wr = c.p(w3), tip = c.e(w3);
         for (let k = 0; k < 6; k++) {
-          const f = k / 5, a = M.add(wr, [W.side * (0.002 + f * 0.015), 0.012 - f * 0.01, -0.0]), len = 0.16 - f * 0.05;
-          S.along(a, M.add(a, M.norm(M.add(W.foldDirs[2], [W.side * (f - 0.5) * 0.25, 0.0, 0.0]) ).map((x) => x * len)), 0.017, 0.004, k % 2 ? C.accent : C.top, { allowed: [w2, w3], up: [1, 0, 0], w: 5, h: 3 });
+          const f = k / 5, a = M.add(wr, [W.side * (0.002 + f * 0.015), 0.012 - f * 0.01, -0.0]), len = 0.2 - f * 0.06;
+          S.along(a, M.add(a, M.norm(M.add(W.foldDirs[2], [W.side * (f - 0.5) * 0.25, 0.0, 0.0]) ).map((x) => x * len)), 0.024, 0.004, k % 2 ? C.accent : C.top, { allowed: [w2, w3], up: [1, 0, 0], w: 5, h: 3 });
         }
       }
       // cauda em leque
@@ -296,7 +298,7 @@
     const tails = c.rig.bones.filter((b) => b.group === 'tail').map((b) => b.name);
     tails.forEach((nm, i) => {
       const f = i / tails.length;
-      c.soup.ellipsoid(M.lerp3(c.p(nm), c.e(nm), 0.5), [r * (1 - f * 0.4), r * (1 - f * 0.4), M.len(M.sub(c.e(nm), c.p(nm))) * 0.62], i === tails.length - 1 ? tip : col, { axis: M.sub(c.e(nm), c.p(nm)), allowed: ['root'].concat(tails), w: 6, h: 4 });
+      c.soup.ellipsoid(M.lerp3(c.p(nm), c.e(nm), 0.5), [r * (1.05 - f * 0.3), r * (1.05 - f * 0.3), M.len(M.sub(c.e(nm), c.p(nm))) * 0.75], i === tails.length - 1 ? tip : col, { axis: M.sub(c.e(nm), c.p(nm)), allowed: ['root'].concat(tails), w: 6, h: 4 });
     });
   }
 

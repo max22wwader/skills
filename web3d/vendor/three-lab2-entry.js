@@ -5,5 +5,5 @@ export {
   Scene, PerspectiveCamera, WebGLRenderer, Color, Fog, Group, Mesh, BufferGeometry, BufferAttribute, Float32BufferAttribute, Uint16BufferAttribute,
   Bone, Skeleton, SkinnedMesh, PlaneGeometry, CircleGeometry, BoxGeometry, CylinderGeometry, ConeGeometry, SphereGeometry, CapsuleGeometry,
   MeshLambertMaterial, MeshBasicMaterial, HemisphereLight, DirectionalLight, Vector3, Matrix4, Quaternion, Euler, Object3D,
-  DoubleSide, FrontSide, MathUtils, REVISION, PCFSoftShadowMap, SRGBColorSpace, LineSegments, LineBasicMaterial,
+  DoubleSide, FrontSide, CanvasTexture, IcosahedronGeometry, MathUtils, REVISION, PCFSoftShadowMap, SRGBColorSpace, LineSegments, LineBasicMaterial,
 } from 'three';
