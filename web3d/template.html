@@ -43,6 +43,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 #target h2{margin:0;font:600 14px var(--serif);color:var(--osso)}
 #target h2 small{font:11px var(--sans);color:var(--osso-3);margin-left:4px}
 #target .bar{height:12px}
+#tHint{font:600 11px var(--sans);color:var(--osso-3);margin-top:3px;min-height:14px}
+#tHint.bad{color:#ff8a7a}
+#tHint kbd{font:600 10px var(--sans);padding:0 4px;border:1px solid var(--ferro-2);border-bottom-width:2px;border-radius:3px;background:var(--a2);color:var(--osso)}
 #auras{display:flex;gap:4px;justify-content:center;margin-top:4px;min-height:18px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:9px;border:1px solid var(--c,#888);color:var(--c,#ddd);background:rgba(0,0,0,.6);font:600 11px var(--sans)}
 .chip svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -77,6 +80,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tb{position:absolute;width:64px;height:64px;border-radius:50%;background:rgba(19,21,25,.8);border:2px solid var(--brasa);display:grid;place-items:center;font:700 12px var(--sans);color:var(--osso);touch-action:manipulation}
 #bAtk{right:calc(18px + var(--safe-r));bottom:calc(110px + var(--safe-b));width:72px;height:72px}
 #bJump{right:calc(100px + var(--safe-r));bottom:calc(96px + var(--safe-b));border-color:var(--cinza-ouro)}
+#bTarget{right:calc(28px + var(--safe-r));bottom:calc(196px + var(--safe-b));width:56px;height:56px;border-color:var(--cinza-ouro)}
 @media (pointer:coarse),(max-width:700px){
  #touch{display:block}
  #hint{display:none}
@@ -162,6 +166,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <h2><span id="tName"></span><small id="tLvl"></small></h2>
     <div class="bar hp" id="tBar"><i id="tFill"></i><b id="tTxt"></b></div>
     <div id="auras" aria-label="Auras elementais"></div>
+    <div id="tHint" role="status" aria-live="polite"></div>
   </section>
   <div id="env">
     <div id="envinfo" class="panel"><b id="clock">08:00</b><div id="wx">Céu limpo</div><div id="fps" aria-live="off">-- FPS</div><div class="opt" id="perf"></div></div>
@@ -172,7 +177,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     </div>
   </div>
   <div id="log" role="log" aria-live="polite" aria-label="Registro de eventos"></div>
-  <div id="hint" class="panel"><kbd>WASD</kbd> andar &middot; <kbd>Shift</kbd> passo lento &middot; <kbd>Espaço</kbd> pular<br><kbd>1</kbd>-<kbd>9</kbd> magias &middot; <kbd>F</kbd> ou clique atacar<br><kbd>E</kbd> interagir &middot; <kbd>I</kbd> inventário &middot; <kbd>J</kbd> missões<br>Arraste o mouse: câmera &middot; <kbd>Esc</kbd> menu</div>
+  <div id="hint" class="panel"><kbd>WASD</kbd> andar &middot; <kbd>Shift</kbd> passo lento &middot; <kbd>Espaço</kbd> pular<br><kbd>1</kbd>-<kbd>9</kbd> magias &middot; <kbd>F</kbd> ou clique atacar<br><kbd>Tab</kbd> trocar alvo (<kbd>Shift</kbd>+<kbd>Tab</kbd> volta)<br><kbd>E</kbd> interagir &middot; <kbd>I</kbd> inventário &middot; <kbd>J</kbd> missões<br>Arraste o mouse: câmera &middot; <kbd>Esc</kbd> menu</div>
   <div id="npcTag" hidden aria-hidden="true"></div>
   <button id="prompt" type="button" data-key="btn_interact" hidden></button>
   <div id="banner" role="status" aria-live="polite"></div>
@@ -181,6 +186,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div id="stick" role="application" aria-label="Joystick virtual de movimento"><div id="knob"></div></div>
     <button id="bAtk" class="tb" type="button" data-key="btn_attack" aria-label="Atacar">Atacar</button>
     <button id="bJump" class="tb" type="button" data-key="btn_jump" aria-label="Pular">Pular</button>
+    <button id="bTarget" class="tb" type="button" data-key="btn_target" aria-label="Trocar alvo">Alvo</button>
   </div>
 </div>
 <div id="menu" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="menuTitle">

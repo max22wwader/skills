@@ -199,3 +199,22 @@ test('web3d: nome de exibição Aetherion e painéis/atalhos novos no HTML', () 
   for (const k of ['STRUCT_BY_ID', 'faunaList', 'InstancedMesh', 'openNpc', 'rollDrops', 'grantXp']) assert.ok(js.includes(k), k);
   assert.ok(/em breve/i.test(js) && /Construções mágicas/.test(h), 'construções mágicas listadas como em breve');
 });
+
+test('web3d: bundle inclui vento, mira, vegetação viva, criaturas e capa', () => {
+  const h = build(), [, game] = scripts(h);
+  const sandbox = { AETH_TEST: true, console };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  assert.doesNotThrow(() => vm.runInContext(game, sandbox), 'libs não podem lançar sem THREE/DOM');
+  const E = sandbox.AETH_ENGINE;
+  assert.strictEqual(typeof E.Wind.WindManager, 'function', 'WindManager');
+  assert.strictEqual(typeof E.Targeting.TargetingManager, 'function', 'TargetingManager');
+  const tm = new E.Targeting.TargetingManager({ maxRange: 28 });
+  assert.ok(tm, 'TargetingManager instanciável');
+  for (const k of ['lib:creature-rig', 'lib:cloth-cape', 'lib:foliage-grass', 'lib:foliage-tree', 'lib:foliage-particles']) assert.ok(game.includes(k), k);
+  for (const k of ['createCreature', 'createCape', 'AethFoliage', 'AethLib']) assert.ok(game.includes(k), k);
+  assert.ok(h.includes('id="bTarget"') && h.includes('id="tHint"'), 'botão e dica de alvo');
+  const js = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(/target\s*=\s*\{[^}]*'Tab'/.test(js), 'Tab troca de alvo');
+  assert.ok(js.includes('btn_target') && js.includes('cycleTarget'), 'botão mobile de alvo');
+});

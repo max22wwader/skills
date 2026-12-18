@@ -5,7 +5,7 @@
   const W = window;
   const Combat = require('./combat'), St = require('./statuses'), Sm = require('./summons'), Anim = require('./animation'), Cam = require('./camera'),
     Input = require('./input'), Device = require('./device'), Quality = require('./quality'), Env = require('./environment'), Chr = require('./character'),
-    Save = require('./save'), Store = require('./storage'), Pos = require('./position'),
+    Save = require('./save'), Store = require('./storage'), Pos = require('./position'), Wind = require('./wind'), Tgt = require('./targeting'),
     Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests');
 
   // ---------- regras do jogo puras (sem DOM/WebGL; expostas em AETH_ENGINE.Game para teste) ----------
@@ -36,7 +36,7 @@
   const shopPrice = (e) => Math.max(1, Math.round(e.price * coinCopper(e.currency)));
   // Módulos do motor expostos (testes sem WebGL e depuração).
   W.AETH_ENGINE = { Combat, Statuses: St, Summons: Sm, Animation: Anim, Camera: Cam, Input, Device, Quality, Environment: Env, Character: Chr, Save, Storage: Store, Position: Pos,
-    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, Game: { heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE } };
+    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, Wind, Targeting: Tgt, Game: { heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE } };
   if (W.AETH_TEST || typeof document === 'undefined') return;
 
   const $ = (id) => document.getElementById(id);
@@ -444,59 +444,145 @@
   const hexA = (arr) => arr.map((h) => new THREE.Color(h));
   const LEAF = { green: hexA(['#8c9a3c', '#3f8a3a', '#9db83f', '#2f7040']), ash: hexA(['#6f7c62', '#5d6a55', '#7c826a', '#6a7360']), gold: hexA(['#d3a53c', '#c4822f', '#a9b640', '#e0b84a']), pine: hexA(['#2f6a48', '#3d7a4a', '#27583f', '#4a8450']) };
 
-  // ---------- pools globais de InstancedMesh (tufos de grama e flores; um bloco por chunk, sem alocar por quadro) ----------
-  const windU = { uTime: { value: 0 }, uWind: { value: 0.5 } };
-  const grassGeo = (() => {
-    const rng = Env.mulberry32(991), P = [], N = [], C = [];
-    for (let b = 0; b < 5; b++) {
-      const a = (b / 5) * 6.283 + rng() * 0.6, r0 = 0.04 + rng() * 0.12, h = 0.5 + rng() * 0.45, w = 0.085 + rng() * 0.04, lean = 0.12 + rng() * 0.2;
-      const bx = Math.cos(a) * r0, bz = Math.sin(a) * r0, tx = bx + Math.cos(a) * lean, tz = bz + Math.sin(a) * lean, px = -Math.sin(a) * w, pz = Math.cos(a) * w;
-      for (const side of [1, -1]) { // face e verso (normal sempre para cima: luz igual à do chão)
-        const v = side === 1 ? [[bx - px, 0, bz - pz, 0.4], [bx + px, 0, bz + pz, 0.4], [tx, h, tz, 1.1]] : [[bx + px, 0, bz + pz, 0.4], [bx - px, 0, bz - pz, 0.4], [tx, h, tz, 1.1]];
-        for (const q of v) { P.push(q[0], q[1], q[2]); N.push(0, 1, 0); C.push(q[3], q[3], q[3]); }
-      }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-    return g;
-  })();
-  const flowerGeo = new THREE.OctahedronGeometry(0.09, 0).translate(0, 0.26, 0);
-  const grassMat = lit(new THREE.MeshLambertMaterial({ vertexColors: true }));
-  grassMat.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = windU.uTime; sh.uniforms.uWind = windU.uWind;
-    sh.vertexShader = 'uniform float uTime;uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=uTime*(1.6+uWind)+instanceMatrix[3].x*0.45+instanceMatrix[3].z*0.31;\ntransformed.x+=sin(ph)*0.09*uWind*position.y*2.0;transformed.z+=cos(ph*0.8)*0.06*uWind*position.y*2.0;\n#endif');
+  // ---------- vento global (src/wind.js) e vegetação viva (web3d/lib/foliage-*.js): grama, flores, árvores por partes, folhas e pólen ----------
+  const AF = W.AethFoliage, AL = W.AethLib;
+  const windMgr = new Wind.WindManager({ seed: SEED, direction: 0.6, weather: 'clear' });
+  const fwind = new AF.Wind(THREE, { angle: 0.6, strength: 0.4, gust: 0.4, turbulence: 0.2 });
+  fwind.params.externalScale = 0.13; // m/s do WindManager (clima limpo ~4) -> força da vegetação (~0,5)
+  // eixos: vegetação usa (x, altura, z) e o WindManager (x, y horizontal, z altura)
+  fwind.external = { sample(x, y, z, t) { const v = windMgr.sample(x, z, y, t); return { x: v.x, y: v.z, z: v.y }; } };
+  // Orçamento por qualidade. grassD = lâminas por m² | trees = árvores por partes vivas ao mesmo tempo (as demais continuam como props mescladas) | treeLod = distâncias dos LODs.
+  const FQ = {
+    low: { grassD: 1.7, grassSeg: 2, grassDist: 30, flowers: 26, trees: 3, treeNear: 18, treeLod: [5, 10], leaves: 0, pollen: 0 },
+    medium: { grassD: 2.6, grassSeg: 3, grassDist: 44, flowers: 44, trees: 8, treeNear: 32, treeLod: [11, 26], leaves: 50, pollen: 80 },
+    high: { grassD: 6.5, grassSeg: 5, grassDist: 64, flowers: 90, trees: 14, treeNear: 50, treeLod: [20, 44], leaves: 120, pollen: 180 },
   };
-  const flowerMat = lit(new THREE.MeshLambertMaterial({ flatShading: true }));
-  const FLOWER_COL = ['#fff2b8', '#ff8fa6', '#ffd24a', '#c9a0ff', '#ffffff', '#ff9a52'].map((h) => new THREE.Color(h));
-  let pools = null;
-  function makePool(geo, mat, K, blocks) {
-    const im = new THREE.InstancedMesh(geo, mat, K * blocks);
-    im.instanceMatrix.setUsage(35048); im.frustumCulled = false; im.count = 0; im.castShadow = false; im.receiveShadow = false;
-    im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(K * blocks * 3), 3);
-    scene.add(im);
-    return { im, K, blocks, free: Array.from({ length: blocks }, (_, i) => blocks - 1 - i), hi: 0 };
+  let VG = null; // { grass, flowers, particles, trees:{slots, models}, fq }
+  let windBiome = 'campo';
+  function syncWind() { // clima/ambiente (src/environment.js) -> WindManager -> vegetação, capa e partículas
+    const ew = env.wind || {};
+    windMgr.setConditions({ direction: Number.isFinite(ew.direction) ? ew.direction : undefined, strength: Number.isFinite(ew.strength) ? ew.strength : undefined, weather: env.weather, storm: env.weather === 'storm', biome: windBiome });
+    const s = windMgr.strengthAt(0);
+    fwind.params.gust = clamp(0.25 + s * 0.9, 0.2, 1.2); fwind.params.turbulence = clamp(0.12 + s * 0.35 + (env.weather === 'storm' ? 0.3 : 0), 0.1, 0.9);
   }
-  function setupPools() {
-    if (pools) { for (const p of [pools.grass, pools.flowers]) { scene.remove(p.im); p.im.dispose(); } }
-    const P = PROF[qState.profile], blocks = (2 * P.radius + 3) ** 2;
-    pools = { grass: makePool(grassGeo, grassMat, P.grass, blocks), flowers: makePool(flowerGeo, flowerMat, P.flowers, blocks) };
+  const vegMask = (x, z, h) => (h < WATER + 0.8 || h > 8.5 ? 0 : pathD(x, z) < 1.7 || structNear(x, z, -1) || Math.hypot(x - CAMP.x, z - CAMP.z) < 2.2 ? 0 : 1);
+  const grassBiome = (x, z) => { const b = biomeAt(x, z); return b < 0.35 ? 'forest' : b > 0.65 ? 'desert' : 'meadow'; };
+  function setupVegetation() {
+    if (VG) disposeVegetation();
+    const fq = FQ[qState.profile], q = qState.profile;
+    const grass = new AF.Grass(THREE, fwind, { quality: q, density: fq.grassD, segments: fq.grassSeg, chunkSize: 16, maxDist: fq.grassDist, heightAt: groundY,
+      maskAt: (x, z) => vegMask(x, z, groundY(x, z)), biomeAt: grassBiome, seed: SEED & 0xffff });
+    scene.add(grass.group);
+    const flowers = new AF.Flowers(THREE, fwind, { quality: q, maxDist: fq.grassDist + 10 }); scene.add(flowers.group);
+    const particles = fq.leaves ? new AF.Particles(THREE, fwind, { radius: 22, leaves: fq.leaves, pollen: fq.pollen, groundAt: groundY, seed: 7 }) : null;
+    if (particles) scene.add(particles.group);
+    VG = { grass, flowers, particles, fq, trees: setupTreePool(fq), tT: 0 };
+    for (const ch of chunks.values()) addVegChunk(ch);
   }
-  function poolAlloc(p) { const b = p.free.pop(); if (b === undefined) return -1; if (b + 1 > p.hi) p.hi = b + 1; return b; }
-  function poolFree(p, b) {
-    if (b < 0) return;
-    const m = p.im.instanceMatrix.array; m.fill(0, b * p.K * 16, (b + 1) * p.K * 16); p.im.instanceMatrix.needsUpdate = true;
-    p.free.push(b); p.free.sort((x, y) => y - x);
-    let hi = 0; for (let i = p.blocks - 1; i >= 0; i--) if (p.free.indexOf(i) < 0) { hi = i + 1; break; }
-    p.hi = hi; p.im.count = hi * p.K;
+  function disposeVegetation() {
+    for (const ch of [...chunks.values()]) removeVegChunk(ch);
+    scene.remove(VG.grass.group); VG.grass.dispose(); scene.remove(VG.flowers.group);
+    for (const g of Object.values(VG.flowers.geoms)) g.dispose(); for (const m of Object.values(VG.flowers.mats)) m.dispose();
+    if (VG.particles) { scene.remove(VG.particles.group); VG.particles.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+    for (const sl of VG.trees.slots) { scene.remove(sl.obj.group); sl.obj.dispose(); sl.leafMat.dispose(); }
+    VG = null;
   }
-  function poolSet(p, b, i, x, y, z, sc, ry, col) {
-    const o = (b * p.K + i) * 16, m = p.im.instanceMatrix.array, c = Math.cos(ry) * sc, s = Math.sin(ry) * sc;
-    m[o] = c; m[o + 1] = 0; m[o + 2] = -s; m[o + 3] = 0; m[o + 4] = 0; m[o + 5] = sc; m[o + 6] = 0; m[o + 7] = 0; m[o + 8] = s; m[o + 9] = 0; m[o + 10] = c; m[o + 11] = 0; m[o + 12] = x; m[o + 13] = y; m[o + 14] = z; m[o + 15] = 1;
-    const ca = p.im.instanceColor.array, q = (b * p.K + i) * 3; ca[q] = col.r; ca[q + 1] = col.g; ca[q + 2] = col.b;
+  const FLOWER_BY = [['daisy', 'bluebell'], ['daisy', 'lily'], ['arcane', 'daisy']]; // [espécie barata, espécie detalhada (só em qualidade alta)]
+  function addVegChunk(ch) {
+    if (!VG || ch.gm) return;
+    const cs = CS, x0 = ch.cx * cs, z0 = ch.cz * cs;
+    ch.gm = [];
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) ch.gm.push(VG.grass._buildChunk(ch.cx * 2 + i, ch.cz * 2 + j));
+    const bm = biomeAt(x0 + cs / 2, z0 + cs / 2), set = FLOWER_BY[bm < 0.35 ? 2 : bm > 0.65 ? 1 : 0], n = VG.fq.flowers, nf = qState.profile === 'high' ? 2 : 1;
+    ch.fm = [];
+    for (let k = 0; k < nf; k++) {
+      const sp = set[k];
+      ch.fm.push(VG.flowers.scatter(sp, Math.round(n / nf), { x0: x0 + 1, z0: z0 + 1, x1: x0 + cs - 1, z1: z0 + cs - 1, clusters: 4, spread: 2.6, heightAt: groundY, seed: ch.cx * 31 + ch.cz * 17 + k,
+        mask: (x, z) => { const h = groundY(x, z); return vegMask(x, z, h) && h < 7 && (sp === 'arcane' || biomeAt(x, z) >= 0.3) && Math.hypot(x - CAMP.x, z - CAMP.z) >= 2 ? 1 : 0; } }));
+    }
   }
-  function poolCommit(p, b) {
-    p.im.count = p.hi * p.K;
-    for (const a of [p.im.instanceMatrix, p.im.instanceColor]) { const w = a.itemSize === 16 ? 16 : 3; if (a.clearUpdateRanges) { a.clearUpdateRanges(); a.addUpdateRange(b * p.K * w, p.K * w); } a.needsUpdate = true; }
+  function removeVegChunk(ch) {
+    if (!ch.gm || !VG) { ch.gm = null; ch.fm = null; releaseChunkTrees(ch); return; }
+    for (const m of ch.gm) { VG.grass.group.remove(m); const k = VG.grass.chunks.indexOf(m); if (k >= 0) VG.grass.chunks.splice(k, 1); VG.grass.bladeCount -= m.userData.full; m.dispose(); }
+    for (const m of ch.fm) { VG.flowers.group.remove(m); const k = VG.flowers.meshes.indexOf(m); if (k >= 0) VG.flowers.meshes.splice(k, 1); VG.flowers.total -= m.userData.full; m.dispose(); }
+    ch.gm = ch.fm = null; releaseChunkTrees(ch);
+  }
+
+  // Árvores por partes (Tree.generate/createTreeObject): pool de K objetos reaproveitados pelas árvores mais próximas do herói; as demais ficam como props mescladas.
+  // Ao ativar uma árvore, o carimbo dela na malha mesclada do chunk é colapsado (e restaurado ao liberar).
+  const TREE_ORDER = ['oak', 'pine', 'birch', 'oak', 'pine', 'oak', 'birch', 'pine', 'oak', 'pine', 'birch', 'oak', 'pine', 'oak'];
+  function setupTreePool(fq) {
+    const slots = [], models = {};
+    for (let i = 0; i < fq.trees; i++) {
+      const sp = TREE_ORDER[i % TREE_ORDER.length], mk = sp + (i >= 6 ? 1 : 0);
+      const model = models[mk] || (models[mk] = AF.Tree.buildLods(AF.Tree.generate(31 + mk.length * 7 + i, { species: sp })));
+      const obj = AF.Tree.createTreeObject(THREE, fwind, model, { lodDist: fq.treeLod, spread: 0 });
+      const leafMat = fwind.patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { windAmt: 0.9, pushAmt: 0.35, glow: 1.0 });
+      for (const m of obj.meshes) { if (m.name.startsWith('leaf')) m.material = leafMat; m.castShadow = PROF[qState.profile].shadows; }
+      obj.group.visible = false; scene.add(obj.group);
+      slots.push({ sp, obj, leafMat, spot: null });
+    }
+    return { slots, models, T: 0 };
+  }
+  const LEAF_TINT = { green: [1, 1, 1], ash: [0.78, 0.86, 0.8], gold: [1.4, 1.1, 0.5] };
+  function claimSpot(sl, t) {
+    const bm = biomeAt(t.x, t.z), tint = LEAF_TINT[bm < 0.35 ? 'ash' : bm > 0.65 ? 'gold' : 'green'];
+    sl.spot = t; t.slot = sl;
+    const g = sl.obj.group, k = t.kind === 'pine' ? 0.72 : 0.8;
+    g.position.set(t.x, t.y, t.z); g.rotation.y = t.ry; g.scale.setScalar(clamp(t.sc * k, 0.6, 1.5)); g.visible = true;
+    if (sl.sp !== 'pine') sl.leafMat.color.setRGB(tint[0], tint[1], tint[2]); else sl.leafMat.color.setRGB(1, 1, 1);
+    const pos = t.geo.attributes.position.array;
+    if (!t.saved) t.saved = pos.slice(t.v0 * 3, t.v1 * 3);
+    for (let i = t.v0 * 3; i < t.v1 * 3; i += 3) { pos[i] = t.x; pos[i + 1] = t.y - 2; pos[i + 2] = t.z; }
+    t.geo.attributes.position.needsUpdate = true;
+  }
+  function releaseSpot(sl) {
+    const t = sl.spot; if (!t) return;
+    sl.obj.group.visible = false; sl.spot = null; t.slot = null;
+    if (t.saved && t.geo.attributes.position) { t.geo.attributes.position.array.set(t.saved, t.v0 * 3); t.geo.attributes.position.needsUpdate = true; t.saved = null; }
+  }
+  function releaseChunkTrees(ch) { if (!VG || !ch.trees) return; for (const t of ch.trees) if (t.slot) releaseSpot(t.slot); }
+  const treeCand = [];
+  function updateTrees(dt) {
+    const T = VG.trees, fq = VG.fq; T.T -= dt; if (T.T > 0) return; T.T = 0.35;
+    const hx = chr.pos.x, hz = chr.pos.y, R2 = fq.treeNear * fq.treeNear, KEEP2 = (fq.treeNear + 6) * (fq.treeNear + 6);
+    treeCand.length = 0;
+    for (const ch of chunks.values()) {
+      if (!ch.trees || !ch.props) continue;
+      for (const t of ch.trees) { const dx = t.x - hx, dz = t.z - hz, d2 = dx * dx + dz * dz; if (d2 < KEEP2) { t.d2 = d2; treeCand.push(t); } }
+    }
+    treeCand.sort((a, b) => a.d2 - b.d2);
+    const want = new Set();
+    for (let i = 0; i < treeCand.length && want.size < T.slots.length; i++) { const t = treeCand[i]; if (t.slot || t.d2 < R2) want.add(t); }
+    for (const sl of T.slots) if (sl.spot && !want.has(sl.spot)) releaseSpot(sl);
+    for (const t of want) {
+      if (t.slot) continue;
+      const need = t.kind === 'pine' ? 'pine' : 'round';
+      const sl = T.slots.find((s) => !s.spot && (need === 'pine' ? s.sp === 'pine' : s.sp !== 'pine'));
+      if (sl) claimSpot(sl, t);
+    }
+  }
+  const _tv = new THREE.Vector3();
+  const pushList = [];
+  function updateVegetation(dt) {
+    if (!VG) return;
+    const hy = groundY(chr.pos.x, chr.pos.y);
+    windBiome = hy > 7 ? 'montanha' : 'campo'; syncWind();
+    // grama e flores se curvam ao herói e aos 3 seres vivos mais próximos
+    fwind.setPusher(0, chr.pos.x, hy + 0.5, chr.pos.y, 1.5, !dead);
+    pushList.length = 0;
+    for (const m of mons) if (!m.dying) pushList.push(m); for (const f of faunaList) if (!f.dying && f.M.root.visible) pushList.push(f);
+    for (let i = 0; i < pushList.length; i++) { const e = pushList[i]; e._pd = (e.pos.x - chr.pos.x) ** 2 + (e.pos.y - chr.pos.y) ** 2; }
+    pushList.sort((a, b) => a._pd - b._pd);
+    for (let i = 0; i < 3; i++) {
+      const e = pushList[i];
+      if (e && e._pd < 196) fwind.setPusher(i + 1, e.pos.x, groundY(e.pos.x, e.pos.y) + 0.4, e.pos.y, 0.9 + (e.M.sp.s || 1) * 0.5, true); else fwind.clearPusher(i + 1);
+    }
+    fwind.update(dt, { x: chr.pos.x, y: hy + 1, z: chr.pos.y });
+    VG.grass.update(camera, dt); VG.flowers.update(camera);
+    updateTrees(dt);
+    for (const sl of VG.trees.slots) if (sl.spot) sl.obj.update(dt, camera);
+    if (VG.particles) { _tv.set(chr.pos.x, hy + 1, chr.pos.y); VG.particles.update(dt, _tv, camera, renderer.domElement.height); }
   }
 
   // ---------- chunks do mundo aberto ----------
@@ -526,7 +612,7 @@
     }
     geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, terrainMat); mesh.receiveShadow = true;
-    const ch = { cx, cz, mesh, props: null, colliders: [], mons: [], fauna: [], structs: [], gb: -1, fb: -1 };
+    const ch = { cx, cz, mesh, props: null, colliders: [], mons: [], fauna: [], structs: [], trees: [], gm: null, fm: null };
     scene.add(mesh);
 
     const rng = Env.mulberry32(Math.floor(hash2(cx, cz, SEED + 77) * 4294967295) >>> 0);
@@ -537,10 +623,12 @@
       const x = cx * CS + rng() * CS, z = cz * CS + rng() * CS, h = groundY(x, z);
       const f = vnoise(x / 55, z / 55, SEED + 5), r = rng(), kind = rng(), sc = 0.75 + rng() * 0.9, ry = rng() * 6.28, tn = rng();
       if (h < WATER + 0.7 || h > 11 || Math.hypot(x, z) < 10 || r > f * 1.1 || pathD(x, z) < 3.4 || nearLandmark(x, z, 0)) continue;
-      const bm = biomeAt(x, z), set = bm < 0.35 ? LEAF.ash : bm > 0.65 ? LEAF.gold : LEAF.green;
+      const bm = biomeAt(x, z), set = bm < 0.35 ? LEAF.ash : bm > 0.65 ? LEAF.gold : LEAF.green, v0 = sN;
+      let tk = 'bare';
       if (bm < 0.35 && kind < 0.35) stamp(T.bare, x, h - 0.05, z, sc, sc * (0.9 + tn * 0.4), sc, ry, 1, 1, 1);
-      else if (kind < (bm < 0.35 ? 0.65 : 0.4)) { const c = LEAF.pine[(tn * 4) | 0]; stamp(T.pine[tn < 0.5 ? 0 : 1], x, h - 0.05, z, sc * 0.9, sc * (1 + tn * 0.5), sc * 0.9, ry, c.r, c.g, c.b); }
-      else { const c = set[(tn * 4) | 0]; stamp(T.round[tn < 0.5 ? 0 : 1], x, h - 0.05, z, sc, sc * (0.85 + tn * 0.4), sc, ry, c.r, c.g, c.b); }
+      else if (kind < (bm < 0.35 ? 0.65 : 0.4)) { tk = 'pine'; const c = LEAF.pine[(tn * 4) | 0]; stamp(T.pine[tn < 0.5 ? 0 : 1], x, h - 0.05, z, sc * 0.9, sc * (1 + tn * 0.5), sc * 0.9, ry, c.r, c.g, c.b); }
+      else { tk = 'round'; const c = set[(tn * 4) | 0]; stamp(T.round[tn < 0.5 ? 0 : 1], x, h - 0.05, z, sc, sc * (0.85 + tn * 0.4), sc, ry, c.r, c.g, c.b); }
+      if (tk !== 'bare' && sN > v0) ch.trees.push({ x, y: h - 0.05, z, sc, ry, kind: tk, v0, v1: sN, geo: null, slot: null, saved: null, d2: 0 });
       ch.colliders.push({ type: 'circle', x, y: z, r: 0.45 * sc });
     }
     for (let i = 0; i < 4; i++) {
@@ -555,41 +643,14 @@
       const c = (bm < 0.35 ? LEAF.ash : bm > 0.65 ? LEAF.gold : LEAF.green)[(rng() * 4) | 0];
       stamp(T.bush, x, h - 0.05, z, sc, sc, sc, ry, c.r, c.g, c.b);
     }
-    if (sN > 0) { const pm = new THREE.Mesh(flushStamp(), propMat); pm.castShadow = true; pm.receiveShadow = true; scene.add(pm); ch.props = pm; }
+    if (sN > 0) { const pm = new THREE.Mesh(flushStamp(), propMat); pm.castShadow = true; pm.receiveShadow = true; scene.add(pm); ch.props = pm; for (const t of ch.trees) t.geo = pm.geometry; } else ch.trees.length = 0;
 
-    // tufos de grama e flores (InstancedMesh global; matrizes escritas direto no buffer)
-    if (pools) {
-      const gp = pools.grass, fp = pools.flowers, gb = poolAlloc(gp), fb = poolAlloc(fp);
-      ch.gb = gb; ch.fb = fb;
-      if (gb >= 0) {
-        let n = 0;
-        for (let i = 0; i < gp.K * 2 && n < gp.K; i++) {
-          const x = cx * CS + rng() * CS, z = cz * CS + rng() * CS, h = groundY(x, z);
-          if (h < WATER + 0.8 || h > 8.5) continue;
-          const bm = biomeAt(x, z), pd = pathD(x, z); if (pd < 1.7 || structNear(x, z, -1)) continue;
-          const t = rng(); _tint.set(bm < 0.35 ? '#a9ad8c' : bm > 0.65 ? '#e6cd62' : t < 0.5 ? '#79bb48' : '#9ccc54').multiplyScalar(0.8 + rng() * 0.35);
-          poolSet(gp, gb, n++, x, h - 0.02, z, 0.6 + rng() * 0.6, rng() * 6.28, _tint);
-        }
-        for (; n < gp.K; n++) { const o = (gb * gp.K + n) * 16; gp.im.instanceMatrix.array.fill(0, o, o + 16); }
-        poolCommit(gp, gb);
-      }
-      if (fb >= 0) {
-        let n = 0;
-        for (let i = 0; i < fp.K * 3 && n < fp.K; i++) {
-          const x = cx * CS + rng() * CS, z = cz * CS + rng() * CS, h = groundY(x, z), bm = biomeAt(x, z);
-          if (h < WATER + 0.9 || h > 7 || bm < 0.3 || pathD(x, z) < 2.2 || Math.hypot(x - CAMP.x, z - CAMP.z) < 2 || structNear(x, z, -1)) continue;
-          poolSet(fp, fb, n++, x, h, z, 0.8 + rng() * 0.6, rng() * 6.28, FLOWER_COL[(rng() * FLOWER_COL.length) | 0]);
-        }
-        for (; n < fp.K; n++) { const o = (fb * fp.K + n) * 16; fp.im.instanceMatrix.array.fill(0, o, o + 16); }
-        poolCommit(fp, fb);
-      }
-    }
-
-    // monstros determinísticos do chunk (não perto do ponto inicial)
+    // monstros determinísticos do chunk (não perto do ponto inicial); fluxo próprio de números aleatórios (independe da vegetação)
+    const rngM = Env.mulberry32(Math.floor(hash2(cx, cz, SEED + 177) * 4294967295) >>> 0);
     let idx = 0;
-    const nMon = rng() < 0.24 ? (rng() < 0.25 ? 2 : 1) : 0;
+    const nMon = rngM() < 0.24 ? (rngM() < 0.25 ? 2 : 1) : 0;
     for (let i = 0; i < nMon; i++) {
-      const x = cx * CS + 4 + rng() * (CS - 8), z = cz * CS + 4 + rng() * (CS - 8), d = Math.hypot(x, z), id = pickId(d, rng);
+      const x = cx * CS + 4 + rngM() * (CS - 8), z = cz * CS + 4 + rngM() * (CS - 8), d = Math.hypot(x, z), id = pickId(d, rngM);
       const k = ckey(cx, cz) + ',' + idx++;
       if (groundY(x, z) < WATER + 0.6 || d < 30) continue;
       const t = killed.get(k);
@@ -598,6 +659,7 @@
     }
     for (const st of STRUCT_CHUNK.get(ckey(cx, cz)) || []) buildStructure(st, ch);
     chunks.set(ckey(cx, cz), ch);
+    addVegChunk(ch);
     spawnChunkFauna(ch);
     return ch;
   }
@@ -611,7 +673,7 @@
   function disposeChunk(ch) {
     scene.remove(ch.mesh); ch.mesh.geometry.dispose();
     if (ch.props) { scene.remove(ch.props); ch.props.geometry.dispose(); }
-    if (pools) { poolFree(pools.grass, ch.gb); poolFree(pools.flowers, ch.fb); }
+    removeVegChunk(ch);
     for (const m of [...ch.mons]) removeMonster(m);
     for (const f of [...ch.fauna]) removeFauna(f);
     for (const m of ch.structs) { scene.remove(m); m.geometry.dispose(); }
@@ -710,6 +772,7 @@
     if (P.light && !staffLight) { staffLight = new THREE.PointLight('#ff8a3a', 6, 9, 2); scene.add(staffLight); }
     else if (!P.light && staffLight) { scene.remove(staffLight); staffLight.dispose && staffLight.dispose(); staffLight = null; }
     for (const m of litMats) m.needsUpdate = true;
+    for (const m of crMats) m.needsUpdate = true;
   }
 
   // ---------- partículas (Points + shader de brilho) ----------
@@ -926,6 +989,35 @@
   }
   const kael = buildKael();
   scene.add(kael.root);
+  // Capa de tecido (web3d/lib/cloth-cape.js): ombros de Kael são as âncoras; colisores = cápsulas do corpo; vento do WindManager. A capa em tiras antiga fica oculta quando a nova existe.
+  kael.shL = new THREE.Object3D(); kael.shR = new THREE.Object3D();
+  kael.shL.position.set(0.25, 0.6, -0.13); kael.shR.position.set(-0.25, 0.6, -0.13); kael.upper.add(kael.shL, kael.shR);
+  let cape = null, capeQ = '';
+  const capeCols = [0, 1, 2, 3, 4, 5].map(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), r: 0.1 }));
+  const capeW = [0, 0, 0];
+  const capeWindFn = (x, y, z, t) => { const k = 0.8 + 0.35 * Math.sin(t * 2.1 + x * 1.7 + z * 1.3); return [capeW[0] * k, capeW[1] + Math.sin(t * 3.1 + z) * 0.25 * capeW[2], capeW[2] * k]; };
+  function setupCape() {
+    const q = qState.profile;
+    if (cape && capeQ === q) return;
+    if (cape) { scene.remove(cape.mesh); cape.dispose(); cape = null; }
+    cape = AL.clothCape.createCape({ anchors: [kael.shL, kael.shR], width: 0.54, length: 1.18, quality: q }); capeQ = q;
+    cape.mesh.castShadow = PROF[q].shadows; scene.add(cape.mesh);
+    if (kael.cape) kael.cape.visible = false;
+  }
+  const cLocal = [[kael.upper, [0, -0.2, 0], [0, 0.55, 0], 0.17], [kael.legL, [0, -0.05, 0], [0, -0.8, 0], 0.1], [kael.legR, [0, -0.05, 0], [0, -0.8, 0], 0.1], [kael.armL, [0, -0.05, 0], [0, -0.45, 0], 0.075], [kael.armR, [0, -0.05, 0], [0, -0.45, 0], 0.075]];
+  const capeColsUsed = [], capeLast = { x: 0, y: 4 };
+  function updateCape(dt) {
+    if (!cape || dt <= 0) return;
+    const gy = groundY(chr.pos.x, chr.pos.y), hv = { x: chr.vel.x, y: 0, z: chr.vel.y };
+    if (Math.hypot(chr.pos.x - capeLast.x, chr.pos.y - capeLast.y) > 4) { capeQ = ''; setupCape(); } // teletransporte/renascimento/carga: recria a capa no lugar
+    capeLast.x = chr.pos.x; capeLast.y = chr.pos.y;
+    kael.root.updateMatrixWorld(true);
+    capeColsUsed.length = 0;
+    if (capeQ !== 'low') for (let i = 0; i < (capeQ === 'high' ? 5 : 3); i++) { const c = cLocal[i], o = capeCols[i]; o.a.set(c[1][0], c[1][1], c[1][2]).applyMatrix4(c[0].matrixWorld); o.b.set(c[2][0], c[2][1], c[2][2]).applyMatrix4(c[0].matrixWorld); o.r = c[3]; capeColsUsed.push(o); }
+    const wv = windMgr.sample(chr.pos.x, chr.pos.y, gy + 1.2, fwind.time); // m/s (x,y horizontais) -> aceleração da capa (eixos three: x, y, z)
+    capeW[0] = wv.x * 0.45; capeW[1] = wv.z * 0.45; capeW[2] = wv.y * 0.45;
+    cape.update(dt, { heroVelocity: hv, wind: capeWindFn, bodyColliders: capeColsUsed, ground: groundY });
+  }
   const swingKey = (p) => (p < 0.3 ? lerp(0.2, -2.7, p / 0.3) : p < 0.55 ? lerp(-2.7, -0.2, (p - 0.3) / 0.25) : lerp(-0.2, 0, (p - 0.55) / 0.45));
   // Alvos de pose por estado (src/animation.js manda o estado; aqui só se desenha).
   function poseFor(st, p, ph, speed, t) {
@@ -1080,6 +1172,7 @@
     return m;
   }
   function removeMonster(m) {
+    crRelease(m);
     scene.remove(m.M.root); m.M.mat.dispose(); m.M.flameMat.dispose();
     const i = mons.indexOf(m); if (i >= 0) mons.splice(i, 1);
     if (m.ch) { const c = m.ch.mons.indexOf(m); if (c >= 0) m.ch.mons.splice(c, 1); }
@@ -1120,6 +1213,7 @@
   const fmtClock = (h) => String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor((h % 1) * 60)).padStart(2, '0');
   const WXN = { clear: 'Céu limpo', cloudy: 'Nublado', rain: 'Chuva', storm: 'Tempestade', fog: 'Neblina' };
   let camDebug = null; // câmera livre para testes/capturas (AETH3D.camDebug = {x,y,z,lx,ly,lz})
+  const touchUI = !!(W.matchMedia && W.matchMedia('(pointer:coarse)').matches);
   let lvTxt = '', hudT = 0, fpsAcc = 0, fpsN = 0, fpsShown = 0, fpsTimer = 0, qAcc = 0, qN = 0;
   function updateHud(dt) {
     $('hpFill').style.width = (100 * clamp(hero.hp / hero.stats.hp, 0, 1)).toFixed(1) + '%';
@@ -1145,6 +1239,8 @@
       for (const [el, t0] of Object.entries(focus.def.auras)) { const left = AURA_WINDOW - (now - t0); if (left > 0) h += `<span class="chip" style="--c:${ecolor(el)}" title="${esc(ename(el))}">${glyph(el)}${left.toFixed(1)}s</span>`; }
       for (const [k, s] of Object.entries(focus.def.statuses || {})) if (s.until > now) h += `<span class="chip" style="--c:#ff9a5c">${esc(STN[k] || k.replace(/_/g, ' '))} ${(s.until - now).toFixed(0)}s</span>`;
       $('auras').innerHTML = h;
+      const th = $('tHint'), bl = aim.reason === 'bloqueado', hint = bl ? 'Sem linha de visão' : aim.reason === 'fora_de_visao' || aim.reason === 'fora_de_alcance' ? 'Alvo saindo de alcance...' : touchUI ? 'Toque em Alvo para trocar' : '<kbd>Tab</kbd> troca de alvo';
+      if (th.dataset.h !== hint) { th.dataset.h = hint; th.innerHTML = hint; th.classList.toggle('bad', bl); }
     } else tg.hidden = true;
     $('clock').textContent = fmtClock(env.hour);
     $('wx').textContent = WXN[env.weather] || env.weather;
@@ -1155,18 +1251,48 @@
   // ---------- combate: alvo, magias, ataque ----------
   const _fwd = { x: 0, y: 0 };
   const camFwd = () => { _fwd.x = Math.cos(cam.yaw); _fwd.y = Math.sin(cam.yaw); return _fwd; };
-  function pickTarget() {
-    const f = camFwd(); let best = null, bs = 1e9;
-    for (let pass = 0; pass < 2; pass++) { // 0 = monstros, 1 = fauna (só até 14 m e com penalidade: monstros têm preferência)
-      const list = pass ? faunaList : mons;
-      for (let i = 0; i < list.length; i++) {
-        const m = list[i];
-        if (m.dying || m.def.hp <= 0) continue;
-        const dx = m.pos.x - chr.pos.x, dy = m.pos.y - chr.pos.y, d = Math.hypot(dx, dy);
-        if (d > (pass ? 14 : 28)) continue;
-        const dot = d > 0.01 ? (dx * f.x + dy * f.y) / d : 1, sc = d * (1.6 - dot) + (pass ? 4 : 0);
-        if (sc < bs) { bs = sc; best = m; }
-      }
+  // Mira inteligente (src/targeting.js): alvo persistente (Tab/botão troca), perda após 1,5 s fora de visão/alcance/linha de visão, mira assistida com previsão de interceptação.
+  // Monstros têm prioridade sobre a fauna; a fauna só entra a até 14 m. Colisores de linha de visão = os círculos do mundo (árvores, pedras, estruturas).
+  const tm = new Tgt.TargetingManager({ maxRange: 28, projectileSpeed: 30, projectileRange: 40 });
+  const tmCands = [];
+  let aim = { target: null, aimDir: { x: 1, y: 0 }, canHit: false, reason: 'sem_alvo' };
+  function tmCand(e, id, prio) {
+    const c = e._tc || (e._tc = { id: '', pos: e.pos, radius: 0.5, vel: { x: 0, y: 0 }, priority: 0, ref: e });
+    c.id = id; c.priority = prio; c.radius = 0.4 + e.M.sp.s * 0.4;
+    const sp = e.dying || (!e.fa && St.isImmobilized(e.def, now)) ? 0 : e.speed || 0; c.vel.x = e.facing.x * sp; c.vel.y = e.facing.y * sp;
+    return c;
+  }
+  function updateTargeting(dt) {
+    tmCands.length = 0;
+    for (const m of mons) if (!m.dying && m.def.hp > 0) tmCands.push(tmCand(m, 'm' + m.def.uid, 1));
+    for (const f of faunaList) {
+      if (f.dying || f.def.hp <= 0 || !f.M.root.visible) continue;
+      const id = 'f' + f.uid;
+      if (id !== tm.targetId && Math.hypot(f.pos.x - chr.pos.x, f.pos.y - chr.pos.y) > 14) continue;
+      tmCands.push(tmCand(f, id, 0));
+    }
+    if (tm.targetId && !tmCands.some((c) => c.id === tm.targetId)) tm.clear(); // alvo morto/removido: adquire o próximo na hora
+    tm.colliders = collidersNear(chr.pos.x, chr.pos.y, 30);
+    const r = tm.update(paused ? 0 : dt, chr.pos, camFwd(), tmCands);
+    aim = r; focus = r.target ? r.target.ref : null;
+    return r;
+  }
+  function cycleTarget(dir) {
+    if (paused || dead) return;
+    updateTargeting(0);
+    const c = tm.cycle(chr.pos, camFwd(), dir);
+    if (!c) { tm.clear(); updateTargeting(0); log('Nenhum alvo à vista.', 'dim'); return; }
+    updateTargeting(0); log('Alvo: ' + c.ref.def.name + '.', 'dim');
+  }
+  // Mira livre (sem alvo): o primeiro ser vivo no caminho de uma linha reta saindo do herói, na direção da câmera.
+  function freeAimHit(dir) {
+    let best = null, bt = 1e9;
+    for (const m of combatants()) {
+      const dx = m.pos.x - chr.pos.x, dy = m.pos.y - chr.pos.y, t = dx * dir.x + dy * dir.y;
+      if (t < 0.5 || t > 28) continue;
+      if (Math.abs(dx * dir.y - dy * dir.x) > 0.9 + m.M.sp.s * 0.45 || t >= bt) continue;
+      if (!Tgt.hasLineOfSight(chr.pos, m.pos, tm.colliders)) continue;
+      bt = t; best = m;
     }
     return best;
   }
@@ -1175,6 +1301,7 @@
   const handPos = () => { const t = staffTip(_tip); return { x: t.x, y: t.y, z: t.z }; }; // ponta do cajado (cristal)
   const projectiles = [];
   function faceTo(x, y) { const dx = x - chr.pos.x, dy = y - chr.pos.y, d = Math.hypot(dx, dy); if (d > 0.01) chr.facing = { x: dx / d, y: dy / d }; }
+  const tgtVel = (e) => { const sp = e.dying ? 0 : e.speed || 0; return { x: e.facing.x * sp, y: e.facing.y * sp }; };
   function beginState(st) {
     if (anim.state === st) return true;
     if (anim.state === 'run' || anim.state === 'land') Anim.requestState(anim, 'idle');
@@ -1184,15 +1311,33 @@
     if (dead || paused) return;
     const sp = slots[i] && slots[i].sp; if (!sp) return;
     const heal = (sp.effects || []).some((e) => e.type === 'heal_allies');
-    const tgt = heal ? null : (focus && !focus.dying ? focus : pickTarget());
-    if (!heal && !tgt) { log('Sem alvo à vista.', 'bad'); return; }
-    if (tgt && Math.hypot(tgt.pos.x - chr.pos.x, tgt.pos.y - chr.pos.y) > 28) { log('Alvo longe demais.', 'bad'); return; }
+    let tgt = null, aimDir = null, icp = null, freeBolt = false;
+    if (!heal) {
+      const a = updateTargeting(0); // mira assistida: aimDir/interceptação do TargetingManager quando há alvo
+      if (a.target) {
+        tgt = a.target.ref; aimDir = a.aimDir; icp = a.interceptPoint || null;
+        if (Math.hypot(tgt.pos.x - chr.pos.x, tgt.pos.y - chr.pos.y) > 28 || a.reason === 'fora_de_alcance') { log('Alvo longe demais.', 'bad'); return; }
+        if (a.reason === 'bloqueado') { log('Sem linha de visão para ' + tgt.def.name + '.', 'bad'); return; }
+      } else { // sem alvo: mira livre na direção da câmera; acerta o primeiro ser vivo no caminho
+        const f = camFwd(); aimDir = { x: f.x, y: f.y }; tgt = freeAimHit(aimDir);
+        if (tgt) { const ip = Tgt.interceptPoint(chr.pos, tgt.pos, tgtVel(tgt), tm.projectileSpeed); if (ip) { aimDir = ip.dir; icp = ip.point; } } else freeBolt = true;
+      }
+    }
+    if (freeBolt) { // nada no caminho: o raio sai e se dissipa (não gasta mana nem recarga)
+      if (!beginState('cast')) return;
+      chr.facing = { x: aimDir.x, y: aimDir.y };
+      const col = ecolor(sp.school), hp0 = handPos(); kael.orbTarget.set(col); kael.pulse = 1;
+      fxBurst(hp0.x, hp0.y, hp0.z, col, 'spark', 8, 0.4);
+      projectiles.push({ x0: hp0.x, y0: hp0.y, z0: hp0.z, tgt: null, free: { x: aimDir.x, z: aimDir.y }, t0: now + 0.12, dur: 0.55, color: col, pattern: 'spark', last: 0 });
+      log('Sem alvo: ' + sp.name + ' dispara em linha reta.', 'dim');
+      return;
+    }
     const alive = combatants();
     const before = new Map(alive.map((m) => [m, m.def.hp]));
     const hpHero = hero.hp;
     const res = Combat.castSpell(data, hero, sp, tgt ? tgt.def : hero, now, { allies: [], nearby: alive.filter((m) => m !== tgt).map((m) => m.def) });
     if (!res.ok) { const s = slots[i]; if (res.reason !== 'em_recarga') log(`${sp.name}: ${REASON[res.reason] || res.reason}.`, 'bad'); s.b.animate && !RM && s.b.animate([{ transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'none' }], { duration: 160 }); return; }
-    if (tgt) { faceTo(tgt.pos.x, tgt.pos.y); focus = tgt; }
+    if (tgt) { chr.facing = { x: aimDir.x, y: aimDir.y }; focus = tgt; }
     beginState('cast');
     const col = ecolor(sp.school), el = sp.school.replace('ELEM_', '').toLowerCase(), hp0 = handPos();
     kael.orbTarget.set(col); kael.pulse = 1; // cristal, halo e luz mudam para a cor do elemento; pulso de luz e fagulhas saem do cajado
@@ -1203,7 +1348,7 @@
       return;
     }
     const dist = Math.hypot(tgt.pos.x - chr.pos.x, tgt.pos.y - chr.pos.y), delay = clamp(0.18 + dist / 38, 0.2, 0.9);
-    projectiles.push({ x0: hp0.x, y0: hp0.y, z0: hp0.z, tgt, t0: now + 0.15, dur: delay, color: col, pattern: ELEM_PATTERN[el] || 'burst', last: 0 });
+    projectiles.push({ x0: hp0.x, y0: hp0.y, z0: hp0.z, tgt, ix: icp ? icp.x : tgt.pos.x, iz: icp ? icp.y : tgt.pos.y, t0: now + 0.15, dur: delay, color: col, pattern: ELEM_PATTERN[el] || 'burst', last: 0 });
     for (const m of alive) m.impactAt = Math.max(m.impactAt, now + 0.15 + delay);
     log(`${sp.name} (${ename(sp.school)}) em ${tgt.def.name}.`);
     const aoeEff = (sp.effects || []).find((e) => e.type === 'damage_aoe');
@@ -1211,6 +1356,7 @@
       const ty = groundY(tgt.pos.x, tgt.pos.y) + tgt.M.height * 0.45;
       const reaction = res.reaction;
       fxBurst(tgt.pos.x, ty, tgt.pos.y, col, ELEM_PATTERN[el] || 'burst', 34, 1);
+      if (el === 'air') windMgr.addMagicWind({ id: 'air-cast', x: tgt.pos.x, y: tgt.pos.y, radius: 7, strength: 0.55, until: fwind.time + 1.6, radial: true }); // rajada mágica curva a grama em volta
       if (aoeEff) fxRing(tgt.pos.x, groundY(tgt.pos.x, tgt.pos.y), tgt.pos.y, col, Math.min(aoeEff.radius || 4, 6), 28);
       for (const m of alive) {
         const d = before.get(m) - m.def.hp;
@@ -1231,9 +1377,9 @@
   }
   function attack() {
     if (dead || paused) return;
-    const t = focus && !focus.dying ? focus : pickTarget();
     if (anim.state === 'interact' || anim.state === 'cast') return;
-    if (t) faceTo(t.pos.x, t.pos.y);
+    const a = updateTargeting(0), t = a.target ? a.target.ref : null;
+    if (t) chr.facing = { x: a.aimDir.x, y: a.aimDir.y }; else { const f = camFwd(); chr.facing = { x: f.x, y: f.y }; } // sem alvo: golpe na direção da câmera
     if (!beginState('interact')) return;
     after(0.25, () => {
       const tt = (t && !t.dying && t.def.hp > 0) ? t : null;
@@ -1322,6 +1468,7 @@
     m.bar.visible = showBar;
     if (showBar) {
       m.bar.quaternion.copy(camera.quaternion);
+      m.bar.scale.setScalar(clamp(camera.position.distanceTo(M.root.position) / 7, 0.12, 1)); // barra não vira um retângulo gigante quando o bicho está colado na câmera
       m.fill.scale.x = 1.24 * clamp(d.hp / d.stats.hp, 0, 1);
       let row = 0;
       for (const el in d.auras) {
@@ -1405,8 +1552,6 @@
     sunMesh.position.set(cx + sdir.x * 240, cy + sdir.y * 240, cz + sdir.z * 240); sunMesh.visible = sy > -0.05 && env.weather !== 'storm';
     moonMesh.position.set(cx - sdir.x * 240, cy - sdir.y * 240, cz - sdir.z * 240); moonMesh.visible = -sy > -0.05;
     stars.position.set(cx, cy, cz); stars.material.uniforms.uA.value = clamp(1 - dayK * 1.4, 0, 1) * (1 - grey);
-    windU.uTime.value = now; const ws = env.wind && Number.isFinite(env.wind.strength) ? env.wind.strength : 0.3; // (a força do vento pode vir NaN no motor nos primeiros passos)
-    windU.uWind.value = 0.4 + ws * 1.1 + (env.weather === 'storm' ? 0.8 : 0);
     water.material.color.copy(W_DAY).lerp(horCol, 0.22).multiplyScalar(0.3 + 0.7 * lightK);
     // chuva
     const raining = env.weather === 'rain' || env.weather === 'storm';
@@ -1426,11 +1571,12 @@
   bindings.attack = { keyboard: ['f'], gamepad: ['button_b'], touch: ['btn_attack'] };
   bindings.inventory = { keyboard: ['i'], gamepad: [], touch: ['btn_inventory'] };
   bindings.quests = { keyboard: ['j'], gamepad: [], touch: ['btn_quests'] };
+  bindings.target = { keyboard: ['Tab'], gamepad: ['button_y'], touch: ['btn_target'] }; // trocar alvo (Shift+Tab: anterior)
   const imap = Input.createInputMap(bindings), held = new Set(), raw = [];
   const stick = { on: false, id: null, dx: 0, dy: 0 };
   let walkSlow = false;
   const keyOf = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
-  const HANDLED = new Set(['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'f', 'e', 'i', 'j', 'Escape', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+  const HANDLED = new Set(['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'f', 'e', 'i', 'j', 'Escape', 'Tab', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
   W.addEventListener('keydown', (e) => {
     if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     if (e.key === 'Shift') walkSlow = true;
@@ -1507,14 +1653,14 @@
   function applyQuality(rebuild) {
     const P = PROF[qState.profile];
     qParams = Quality.params(qState.profile); chunkRadius = P.radius; particles.cap = Math.min(PMAX, qParams.maxParticles); particles.next = 0;
-    if (rebuild || !pools) {
+    if (rebuild || !VG) {
       for (const ch of [...chunks.values()]) disposeChunk(ch);
       mons.slice().forEach(removeMonster);
       for (const f of faunaList.slice()) removeFauna(f);
-      setupPools(); prCur = P.pr[2]; dr.hold = 3; dr.since = 0;
+      setupVegetation(); prCur = P.pr[2]; dr.hold = 3; dr.since = 0;
     }
     if (terrainTexSize !== P.tex) { if (terrainTex) terrainTex.dispose(); terrainTex = makeTerrainTex(P.tex); terrainTexSize = P.tex; terrainMat.map = terrainTex; terrainMat.needsUpdate = true; }
-    applyShadows();
+    applyShadows(); setupCape();
     resize(); if (rebuild) streamChunks(true, 1e9);
   }
   $('menuBtn').addEventListener('click', () => setMenu(!menuOpen()));
@@ -1561,6 +1707,7 @@
       else if (a.action === 'quests') togglePanel('quest');
       else if (a.action === 'jump') jump = true;
       else if (a.action === 'attack') attack();
+      else if (a.action === 'target') cycleTarget(walkSlow ? -1 : 1);
       else if (a.action === 'interact') doInteract();
       else if (/^spell_\d$/.test(a.action)) castSlot(Number(a.action.slice(6)) - 1);
     }
@@ -1595,9 +1742,13 @@
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i], k = (now - p.t0) / p.dur;
       if (k < 0) continue;
-      if (k >= 1 || p.tgt.dying && k > 0.6) { projectiles.splice(i, 1); continue; }
-      const tx = p.tgt.pos.x, tz = p.tgt.pos.y, ty = groundY(tx, tz) + p.tgt.M.height * 0.45;
-      const x = lerp(p.x0, tx, k), z = lerp(p.z0, tz, k), y = lerp(p.y0, ty, k) + Math.sin(k * Math.PI) * 0.6;
+      if (k >= 1 || (p.tgt && p.tgt.dying && k > 0.6)) { if (p.free) fxBurst(p.x0 + p.free.x * 16, p.y0, p.z0 + p.free.z * 16, p.color, 'spark', 8, 0.5); projectiles.splice(i, 1); continue; }
+      let x, y, z;
+      if (p.free) { x = p.x0 + p.free.x * 16 * k; z = p.z0 + p.free.z * 16 * k; y = p.y0 + Math.sin(k * Math.PI) * 0.25; } // raio sem alvo: linha reta na direção da mira
+      else { // vai ao ponto de interceptação previsto e fecha no alvo no fim (a previsão corrige o atraso; o alvo ainda manda no impacto)
+        const tx = p.tgt.pos.x, tz = p.tgt.pos.y, ty = groundY(tx, tz) + p.tgt.M.height * 0.45, bl = smooth(0.5, 1, k), gx = lerp(p.ix, tx, bl), gz = lerp(p.iz, tz, bl);
+        x = lerp(p.x0, gx, k); z = lerp(p.z0, gz, k); y = lerp(p.y0, ty, k) + Math.sin(k * Math.PI) * 0.6;
+      }
       p.last += dt;
       for (let j = 0; j < Math.max(1, Math.round(3 * pscale())); j++) particles.spawn(x + rnd(-0.1, 0.1), y + rnd(-0.1, 0.1), z + rnd(-0.1, 0.1), rnd(-0.6, 0.6), rnd(-0.2, 1.0), rnd(-0.6, 0.6), rnd(0.25, 0.5), p.pattern === 'spark' ? 0.4 : 0.6, p.color, 0, -0.3, 1);
       particles.spawn(x, y, z, 0, 0, 0, 0.12, 1.1, '#ffffff', 0, 0, 0);
@@ -1619,7 +1770,7 @@
     if (!paused && rawDt < 0.25) dynamicRes(rawDt);
     const nSteps = Math.max(1, Math.ceil(dt / MAXSTEP)), h = dt / nSteps;
     for (let i = 0; i < nSteps; i++) simulate(h);
-    focus = pickTarget();
+    updateTargeting(dt);
     updateInteract();
     const t1 = performance.now();
     // streaming de chunks: no máximo um chunk novo por quadro
@@ -1629,6 +1780,7 @@
     const gy = groundY(chr.pos.x, chr.pos.y);
     kael.root.position.set(chr.pos.x, gy + chr.z, chr.pos.y);
     if (!paused || dead) poseKael(kael, anim, Math.min(dt, 0.05), Math.hypot(chr.vel.x, chr.vel.y), now, chr.facing);
+    if (!paused) { const vdt = Math.min(dt, 0.05); updateVegetation(vdt); crUpdate(vdt); updateCape(vdt); }
     // câmera (src/camera.js decide posição, foco, distância e tremor)
     const near = focus && Math.hypot(focus.pos.x - chr.pos.x, focus.pos.y - chr.pos.y) < 14;
     Cam.stepCamera(cam, { pos: chr.pos, facing: chr.facing }, Math.min(dt, 0.05), near ? 'combat' : 'exploration', { yaw: camYaw, colliders: collidersNear(cam.focus.x, cam.focus.y, 12), reduceMotion: RM });
@@ -1637,9 +1789,15 @@
     camera.lookAt(cam.focus.x, gy + chr.z + 1.3, cam.focus.y);
     if (camDebug) { camera.position.set(camDebug.x, camDebug.y, camDebug.z); camera.lookAt(camDebug.lx, camDebug.ly, camDebug.lz); camera.updateMatrixWorld(); }
     applyEnv(Math.min(dt, 0.05), chr.pos.x, chr.pos.y);
-    // marcador de alvo
-    marker.visible = !!focus && !paused;
-    if (focus) { marker.position.set(focus.pos.x, groundY(focus.pos.x, focus.pos.y) + 0.15, focus.pos.y); const s = (focus.M.sp.s * 0.9 + 0.7) * (1 + Math.sin(now * 5) * 0.05); marker.scale.set(s, 1, s); marker.rotation.y = now * 1.5; }
+    // marcador de alvo: anel no chão + seta flutuante (vermelhos quando a linha de visão está bloqueada)
+    marker.visible = tArrow.visible = !!focus && !paused;
+    if (focus) {
+      const fgy = groundY(focus.pos.x, focus.pos.y), blocked = aim.reason === 'bloqueado';
+      marker.position.set(focus.pos.x, fgy + 0.15, focus.pos.y); const s = (focus.M.sp.s * 0.9 + 0.7) * (1 + Math.sin(now * 5) * 0.05); marker.scale.set(s, 1, s); marker.rotation.y = now * 1.5;
+      const top = (focus.fa ? focus.M.height : focus.M.height * focus.M.sp.s * (RARITY_S[focus.def.rarity] || 1.6) + (focus.M.fly || 0)) + 0.55;
+      tArrow.position.set(focus.pos.x, fgy + top + Math.sin(now * 4) * 0.08, focus.pos.y); tArrow.rotation.y = now * 2;
+      marker.material.color.set(blocked ? '#ff6a5a' : '#f3d98a'); tArrow.material.color.set(blocked ? '#ff6a5a' : '#ff9a5c');
+    }
     water.position.set(Math.round(chr.pos.x / 8) * 8, WATER + 0.55 + Math.sin(tnow / 900) * 0.04, Math.round(chr.pos.y / 8) * 8);
     updateLandmarks(now, 1 - dayKNow);
     ambientFx(dt);
@@ -1653,6 +1811,8 @@
   }
   const marker = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.04, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f3d98a', transparent: true, opacity: 0.85, depthWrite: false, fog: false }));
   marker.visible = false; marker.renderOrder = 6; scene.add(marker);
+  const tArrow = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.46, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: '#ff9a5c', fog: false, depthTest: false, transparent: true, opacity: 0.95 }));
+  tArrow.visible = false; tArrow.renderOrder = 7; scene.add(tArrow);
   const water = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#2e86ad', transparent: true, opacity: 0.74, depthWrite: false }));
   water.renderOrder = 1; scene.add(water);
 
@@ -1752,10 +1912,13 @@
     FAUNA_BUFALO_DE_YSMARA: { k: 'q', c1: '#5a4636', c2: '#2e2218', s: 1.15, L: 1.35, H: 0.55, W: 0.75, horns: 2, ears: 1, tail: 's' },
     FAUNA_GAZELA_DA_SAVANA: { k: 'q', c1: '#c4965a', c2: '#f0e6d0', s: 1.0, L: 0.95, H: 0.6, W: 0.34, horns: 1, ears: 1, tail: 's' },
     FAUNA_CERVO_DE_LUZ: { k: 'q', c1: '#cfe4ff', c2: '#ffe9a8', s: 1.1, L: 1.0, H: 0.62, W: 0.4, horns: 2, ears: 1, tail: 's' },
+    FAUNA_RAPOSA_DO_DESERTO: { k: 'q', c1: '#c9803f', c2: '#efe4d0', s: 0.9, L: 0.62, H: 0.24, W: 0.3, ears: 1, tail: 'l' },
     FAUNA_ARARA_PRISMATICA: { k: 'b', c1: '#e8503a', c2: '#3a8ae8', s: 0.9 },
   };
   const FAUNA_BY_BIOME = {};
   for (const f of data.maps.fauna.values()) (FAUNA_BY_BIOME[f.biome] = FAUNA_BY_BIOME[f.biome] || []).push(f);
+  // Espécies que têm esqueleto na lib (cervo, raposa, javali/búfalo) também aparecem nos bosques e campos do protótipo (nos dados elas moram em biomas que ainda não existem aqui).
+  for (const [b, id] of [['BIOME_BOSQUE', 'FAUNA_CERVO_DE_LUZ'], ['BIOME_BOSQUE', 'FAUNA_BUFALO_DE_YSMARA'], ['BIOME_CAMPO', 'FAUNA_RAPOSA_DO_DESERTO']]) { const d = data.maps.fauna.get(id); if (d && !(FAUNA_BY_BIOME[b] || []).includes(d)) (FAUNA_BY_BIOME[b] = FAUNA_BY_BIOME[b] || []).push(d); }
   const FPROF = { low: { min: 1, max: 2, vis: 38 }, medium: { min: 1, max: 3, vis: 56 }, high: { min: 1, max: 3, vis: 72 } };
   function faunaSpec(def) {
     if (SPECIES[def.id]) return SPECIES[def.id];
@@ -1807,6 +1970,7 @@
     return f;
   }
   function removeFauna(f) {
+    crRelease(f);
     scene.remove(f.M.root);
     const i = faunaList.indexOf(f); if (i >= 0) faunaList.splice(i, 1);
     if (f.ch) { const c = f.ch.fauna.indexOf(f); if (c >= 0) f.ch.fauna.splice(c, 1); }
@@ -1889,6 +2053,77 @@
     if (f.bird) { const flap = f.alt > 0.4 || spd > 3 ? Math.sin(now * 28) * 0.9 : Math.sin(now * 2 + f.phase) * 0.03; f.pA.rotation.z = flap; f.pB.rotation.z = -flap; if (spd > 0 && f.alt < 0.4) f.inner.position.y += Math.abs(Math.sin(ph)) * 0.04; }
     else { f.pA.rotation.x = sw; f.pB.rotation.x = -sw; }
     f.flash = Math.max(0, f.flash - dt * 3.5);
+  }
+
+  // ---------- criaturas com esqueleto (web3d/lib/creature-*.js): usadas perto do herói; as demais e as distantes seguem como malhas low-poly ----------
+  // Espécies da lib x dados do jogo: [espécie, escala, tinta opcional]. As IA de fauna/monstros do jogo continuam mandando (posição, rumo, estado); a lib só desenha e anima (external).
+  const CR_FAUNA = { FAUNA_RAPOSA_DO_DESERTO: ['raposa', 1], FAUNA_CERVO_DE_LUZ: ['cervo', 1], FAUNA_COELHO_DE_CAMPO: ['coelho', 1], FAUNA_CORVO_DE_CINZA: ['ave', 1], FAUNA_BUFALO_DE_YSMARA: ['javali', 1.5] };
+  const CR_MON = { MOB_001: ['lobo', 1.3], MOB_008: ['lobo', 1.1, '#e0b26a'] };
+  AL.creatureSpecies.applyData({ fauna: [...data.maps.fauna.values()], monsters: [...data.maps.monsters.values()] });
+  const CR_CFG = { low: { max: 3, near: 15 }, medium: { max: 6, near: 28 }, high: { max: 10, near: 46 } };
+  const crPool = new Map(), crMats = new Set(); let crT = 0, crSeed = 100;
+  const crInfo = (e) => (e.fa ? CR_FAUNA[e.id] : CR_MON[e.id]);
+  function crAcquire(info, rarity) {
+    const sc = Math.round(info[1] * (rarity || 1) * 20) / 20, key = info[0] + '|' + sc + '|' + (info[2] || ''), list = crPool.get(key) || (crPool.set(key, []), crPool.get(key));
+    let c = list.pop();
+    if (!c) {
+      c = AL.creature.createCreature(info[0], (crSeed += 13), { scale: sc }); c.crKey = key; c.tint = info[2] || '#ffffff';
+      c.mesh.material.color.set(c.tint); c.mesh.frustumCulled = true; crMats.add(c.mesh.material);
+    }
+    return c;
+  }
+  function crRelease(e) {
+    const c = e.cr; if (!c) return;
+    if (c.object3d.parent) c.object3d.parent.remove(c.object3d);
+    c.mesh.material.emissive && c.mesh.material.emissive.setRGB(0, 0, 0); c.mesh.material.color.set(c.tint);
+    crPool.get(c.crKey).push(c); e.cr = null; (e.fa ? e.inner : e.M.inner).visible = true;
+  }
+  const crCand = [];
+  function crAssign() { // reavalia quem usa esqueleto: os mais próximos dentro do alcance, até o limite do perfil (histerese de 25%)
+    const cfg = CR_CFG[qState.profile], list = crCand; list.length = 0;
+    for (const m of mons) if (CR_MON[m.id]) list.push(m);
+    for (const f of faunaList) if (CR_FAUNA[f.id]) list.push(f);
+    for (const e of list) e._cd = e.dying ? 1e9 : Math.hypot(e.pos.x - chr.pos.x, e.pos.y - chr.pos.y) - (e.cr ? 2 : 0);
+    list.sort((a, b) => a._cd - b._cd);
+    let n = 0;
+    for (const e of list) {
+      const ok = n < cfg.max && e._cd < cfg.near * (e.cr ? 1.25 : 1) && !e.dying && (!e.fa || e.M.root.visible);
+      if (ok) { n++; if (!e.cr) { e.cr = crAcquire(crInfo(e), e.fa ? 1 : (RARITY_S[e.def.rarity] || 1)); scene.add(e.cr.object3d); e.cr.object3d.position.set(e.pos.x, groundY(e.pos.x, e.pos.y), e.pos.y); e.crDt = 0; (e.fa ? e.inner : e.M.inner).visible = false; } }
+      else if (e.cr && !e.dying) crRelease(e);
+    }
+  }
+  const _lk = { x: 0, y: 0, z: 0 };
+  function crState(e) { // estado da IA do jogo -> estado da lib
+    if (e.fa) {
+      if (e.sleeping) return 'sleep';
+      switch (e.st) { case 'flee': return e.bird ? 'fly' : 'run'; case 'chase': return e.speed > 3 ? 'run' : 'walk'; case 'walk': return 'walk'; case 'graze': return 'look'; default: return 'idle'; }
+    }
+    if (e.speed > 3.2) return 'run'; if (e.speed > 0.2) return 'walk'; return e.atkT > 0 ? 'look' : 'idle';
+  }
+  function crUpdate(dt) {
+    if (paused) return;
+    crT -= dt; if (crT <= 0) { crT = 0.2; crAssign(); }
+    const cfg = CR_CFG[qState.profile];
+    for (const e of crCand) {
+      const c = e.cr; if (!c) continue;
+      const o = c.object3d, frozen = !e.fa && St.isImmobilized(e.def, now);
+      const root = e.M.root, mat = c.mesh.material;
+      o.visible = root.visible;
+      if (e.dying) { // tomba como a malha antiga
+        o.rotation.set(0, Math.atan2(e.facing.x, e.facing.y), Math.min(1, e.deathT / (e.fa ? 0.4 : 0.5)) * (Math.PI / 2)); o.position.y = root.position.y; continue;
+      }
+      const far = e._cd > cfg.near * 0.5;
+      e.crDt += dt;
+      if (far && e.crDt < 0.034) continue; // longe: anima a ~30 Hz
+      const lunge = !e.fa && e.atkT > 0 ? Math.sin((1 - e.atkT / 0.5) * Math.PI) * 0.5 : 0;
+      o.position.x = e.pos.x + e.facing.x * lunge; o.position.z = e.pos.y + e.facing.y * lunge; o.rotation.y = Math.atan2(e.facing.x, e.facing.y);
+      let look = null;
+      if (!e.fa && e.st === 'chase' && e.speed === 0) { _lk.x = chr.pos.x; _lk.y = groundY(chr.pos.x, chr.pos.y) + 1.2; _lk.z = chr.pos.y; look = _lk; }
+      c.update(e.crDt, { external: true, state: frozen ? 'idle' : crState(e), groundHeightFn: groundY, lookAt: look }); e.crDt = 0;
+      const fl = e.flash || 0;
+      if (mat.emissive) mat.emissive.setRGB(fl * 0.55, fl * 0.08, fl * 0.05);
+      if (!e.fa) mat.color.set(frozen ? '#9fd3ff' : c.tint);
+    }
   }
 
   // ---------- NPCs (data/npcs.json): modelo humanoide, rotina por hora do jogo, balão e diálogo ----------

@@ -1,9 +1,14 @@
-// Entrada do bundle three.js (tree-shaken). Regenerar: ver scripts/build-web3d.js (cabeçalho).
+// Entrada do bundle three.js do jogo (tree-shaken). Une os exports do jogo e das bibliotecas web3d/lib (vegetação, criaturas, capa).
+// Regenerar: ver scripts/build-web3d.js (cabeçalho).
 export {
-  Scene, PerspectiveCamera, WebGLRenderer, Color, Fog, Group, Mesh, InstancedMesh, BufferGeometry, BufferAttribute,
-  PlaneGeometry, CircleGeometry, Float32BufferAttribute, BoxGeometry, CylinderGeometry, ConeGeometry, IcosahedronGeometry, DodecahedronGeometry, SphereGeometry,
-  CapsuleGeometry, RingGeometry, TorusGeometry, MeshLambertMaterial, MeshBasicMaterial, ShaderMaterial, LineBasicMaterial,
-  LineSegments, Points, HemisphereLight, DirectionalLight, Vector3, Matrix4, Quaternion, Euler, Object3D,
-  AdditiveBlending, DoubleSide, BackSide, MathUtils, REVISION,
-  FogExp2, InstancedBufferAttribute, PointLight, CanvasTexture, SRGBColorSpace, ACESFilmicToneMapping, PCFSoftShadowMap, RepeatWrapping, OctahedronGeometry, TetrahedronGeometry,
+  ACESFilmicToneMapping, AdditiveBlending, BackSide, Bone, BoxGeometry, BufferAttribute,
+  BufferGeometry, CanvasTexture, CapsuleGeometry, CircleGeometry, Color, ConeGeometry,
+  CylinderGeometry, DirectionalLight, DodecahedronGeometry, DoubleSide, Euler, Float32BufferAttribute,
+  Fog, FogExp2, FrontSide, Group, HemisphereLight, IcosahedronGeometry,
+  InstancedBufferAttribute, InstancedMesh, LineBasicMaterial, LineSegments, MathUtils, Matrix4,
+  Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, OctahedronGeometry, PCFSoftShadowMap,
+  PerspectiveCamera, PlaneGeometry, PointLight, Points, Quaternion, REVISION,
+  RepeatWrapping, RingGeometry, SRGBColorSpace, Scene, ShaderMaterial, Skeleton,
+  SkinnedMesh, Sphere, SphereGeometry, TetrahedronGeometry, TorusGeometry, Uint16BufferAttribute,
+  Vector3, Vector4, WebGLRenderer,
 } from 'three';
