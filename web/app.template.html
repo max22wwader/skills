@@ -1,112 +1,292 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Aethelgard: As Cinzas da Trama (protótipo)</title>
 <style>
+/* Identidade: cinza-cinzas frio, osso, brasa. A "trama" (fios cruzados) aparece no fundo, no emblema e nos cantos dos painéis. */
 :root{
- --cinza-0:#100e0d;--cinza-1:#181513;--cinza-2:#221e1b;--cinza-3:#322c27;--ferro:#4a423a;
- --perg:#e6d9bd;--perg-2:#b9ab90;--perg-3:#8f8470;
- --brasa:#e2762c;--brasa-2:#f2a65a;--ouro:#d4b062;
- --hp:#b8322c;--hp-2:#7e1f1c;--mp:#3f78c4;--mp-2:#26497d;
- --serif:Georgia,'Palatino Linotype','Book Antiqua',Palatino,serif;
+ --a0:#0b0c0e;--a1:#131519;--a2:#1b1e23;--a3:#262a31;--ferro:#3c424c;--ferro-2:#59616d;
+ --osso:#e0dacb;--osso-2:#b6b1a3;--osso-3:#938f82;
+ --brasa:#e8663a;--brasa-2:#ff9a5c;--cinza-ouro:#cfae6a;
+ --hp:#c23a32;--hp-2:#7d1f1c;--mp:#4a86d6;--mp-2:#27487f;--sp:#c9a24a;--sp-2:#6e5622;
+ --serif:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua','URW Palladio L',Georgia,serif;
  --sans:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
  --e-physical:#b3aca0;--e-fire:#ee6a22;--e-water:#4796e0;--e-ice:#93dcf2;--e-electric:#f1d12e;--e-earth:#b0824a;
  --e-air:#b7d9c8;--e-nature:#66b351;--e-light:#f5e6a0;--e-dark:#9170c9;--e-spirit:#6fd9c4;--e-arcane:#cf62dc;--e-blood:#d02a3a;
  --e-sound:#e8a33d;--e-time:#c9b36a;--e-gravity:#7a7fa8;--e-crystal:#8fe3e0;--e-dream:#c58fd9;--e-void:#5b4a8a;--e-astral:#7fb0ff;
 }
 *{box-sizing:border-box}
-body{margin:0;font:15px/1.5 var(--sans);color:var(--perg);min-height:100vh;
- background:radial-gradient(1200px 500px at 50% -120px,#3a2519 0,transparent 70%),var(--cinza-0)}
-header{padding:14px 20px 12px;border-bottom:2px solid var(--ferro);background:linear-gradient(#1f1a16,var(--cinza-1))}
-h1{margin:0;font:700 clamp(20px,3.4vw,28px)/1.2 var(--serif);color:var(--perg);letter-spacing:.02em}
-h1 small{display:block;font:italic 400 13px/1.4 var(--serif);color:var(--perg-3);margin-top:2px}
-h2{font:700 18px/1.2 var(--serif);margin:0 0 10px;color:var(--ouro)}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:16px;max-width:1180px;margin:0 auto}
-section{background:var(--cinza-1);border:1px solid var(--ferro);border-top:3px solid var(--ferro);padding:14px 16px;border-radius:2px;position:relative}
-#sec-heroi{border-top-color:var(--mp)}#sec-inimigo{border-top-color:var(--brasa)}
-#sec-enc,#sec-save{border-top-color:var(--ouro)}
-#encList details{border:1px solid var(--ferro);margin:4px 0;padding:4px 8px;background:var(--cinza-2)}#encList summary{cursor:pointer;min-height:32px;padding:4px 6px}#encList .oculto summary{color:var(--perg-3)}#encList .dim{padding:4px 8px 8px;font-size:13px}
-input[type=search],textarea{font:inherit;color:var(--perg);background:var(--cinza-0);border:1px solid var(--ferro);border-radius:3px;padding:6px 8px}
-#sec-log{grid-column:1/-1;border-top-color:var(--perg-3)}
-@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);padding:10px;gap:12px}#sec-inimigo{order:-1}#sec-log{order:3}select,button{min-height:44px}#cats button{min-height:44px}}
-label{color:var(--perg-2);font-size:13px}
-.ctrl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 12px}
-.ctrl label{display:flex;align-items:center;gap:6px}
-select,button{font:inherit;color:var(--perg);background:var(--cinza-2);border:1px solid var(--ferro);border-radius:3px;padding:7px 10px;min-height:38px;cursor:pointer}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:15px/1.55 var(--sans);color:var(--osso);min-height:100vh;
+ background:
+  radial-gradient(900px 420px at 50% -140px,rgba(232,102,58,.16),transparent 70%),
+  repeating-linear-gradient(45deg,rgba(255,255,255,.018) 0 1px,transparent 1px 7px),
+  repeating-linear-gradient(-45deg,rgba(255,255,255,.018) 0 1px,transparent 1px 7px),
+  var(--a0)}
+h1,h2,h3{font-family:var(--serif);font-weight:700;margin:0}
+h2{font-size:19px;line-height:1.25;color:var(--cinza-ouro);margin-bottom:10px;letter-spacing:.01em}
+h2 small{font:400 13px var(--sans);letter-spacing:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--brasa-2);outline-offset:2px;border-radius:2px}
+.dim{color:var(--osso-3)}.vazio{color:var(--osso-3);font-size:13.5px;font-style:italic}
+
+/* Cabeçalho e abas */
+header{padding:12px 20px 0;background:linear-gradient(#1a1d22,var(--a1));border-bottom:1px solid var(--ferro)}
+.brand{display:flex;align-items:center;gap:12px;max-width:1240px;margin:0 auto}
+.brand svg{flex:none;width:40px;height:40px}
+h1{font-size:clamp(20px,3.6vw,30px);line-height:1.15;letter-spacing:.02em;color:var(--osso)}
+h1 small{display:block;font:italic 400 13.5px/1.4 var(--serif);color:var(--osso-3);margin-top:2px;letter-spacing:0}
+#tabs{display:flex;gap:2px;max-width:1240px;margin:10px auto 0;overflow-x:auto;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+#tabs button{flex:none;font:600 15px var(--serif);color:var(--osso-2);background:transparent;border:1px solid transparent;border-bottom:0;border-radius:4px 4px 0 0;padding:0 16px;min-height:44px;cursor:pointer;position:relative}
+#tabs button:hover{color:var(--osso);background:var(--a2)}
+#tabs button[aria-selected=true]{color:var(--osso);background:var(--a0);border-color:var(--ferro)}
+#tabs button[aria-selected=true]::after{content:"";position:absolute;left:10px;right:10px;top:-1px;height:3px;background:linear-gradient(90deg,var(--brasa),var(--brasa-2))}
+main{max-width:1240px;margin:0 auto;padding:16px}
+[role=tabpanel][hidden]{display:none}
+
+/* Painéis com cantos de trama */
+.panel{background:linear-gradient(180deg,var(--a2),var(--a1) 120px);border:1px solid var(--ferro);padding:14px 16px;border-radius:3px;position:relative;box-shadow:0 8px 24px -14px #000}
+.panel::before,.panel::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none;border:2px solid var(--brasa);opacity:.75}
+.panel::before{left:-1px;top:-1px;border-right:0;border-bottom:0}
+.panel::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+
+/* Palco */
+#stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;position:relative;margin-bottom:16px}
+.unit{display:grid;grid-template-columns:118px minmax(0,1fr);gap:16px;align-items:start}
+#sec-inimigo{grid-column:2;grid-row:1;grid-template-columns:minmax(0,1fr) 118px}
+#sec-inimigo .pt{grid-column:2;grid-row:1}#sec-inimigo .info{grid-column:1;grid-row:1}
+#sec-heroi{grid-column:1;grid-row:1;border-top:3px solid var(--mp)}#sec-inimigo{border-top:3px solid var(--brasa)}
+.pt{text-align:center}
+.portrait{position:relative;width:118px;height:118px;margin:0 auto}
+.portrait svg.face{width:100%;height:100%;display:block;border-radius:50%;background:radial-gradient(circle at 50% 35%,var(--a3),var(--a0));box-shadow:0 0 0 2px var(--ferro),0 0 22px -4px var(--pc,transparent)}
+.portrait svg.ring{position:absolute;inset:-9px;width:calc(100% + 18px);height:calc(100% + 18px);overflow:visible;pointer-events:none;opacity:0;transition:opacity .3s}
+.portrait.aura svg.ring{opacity:1}
+.ring .rot{transform-origin:60px 60px;animation:giro 9s linear infinite}
+.ring .arc{transition:stroke-dashoffset .5s linear;transform:rotate(-90deg);transform-origin:60px 60px;filter:drop-shadow(0 0 4px var(--ac))}
+@keyframes giro{to{transform:rotate(360deg)}}
+.portrait.aura svg.face{box-shadow:0 0 0 2px var(--ac),0 0 30px 2px var(--ac)}
+.portrait.dead svg.face{filter:grayscale(1) brightness(.55)}
+.auraLbl{font:600 13px/1.3 var(--serif);margin-top:12px;min-height:34px;color:var(--osso-2)}
+.auraLbl b{display:block;font:700 15px var(--sans);font-variant-numeric:tabular-nums;color:var(--ac,var(--osso))}
+.info{min-width:0}
+#mname,.hname{font:700 22px/1.2 var(--serif);margin:0 0 8px;overflow-wrap:anywhere}
+#mname small,.hname small{font:400 13.5px var(--sans);color:var(--osso-3)}
+.meter{margin:0 0 9px}
+.meter .rot{display:flex;justify-content:space-between;font-size:13px;color:var(--osso-2);margin-bottom:3px}
+.meter .rot b{font:700 14px var(--sans);color:var(--osso);font-variant-numeric:tabular-nums}
+.bar{height:16px;background:var(--a0);border:1px solid var(--ferro);position:relative;overflow:hidden;border-radius:2px;box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+.bar>i{position:absolute;left:0;top:0;bottom:0;display:block;width:100%}
+.bar>i.fill{transition:width .25s ease-out;background-size:200% 100%}
+.bar>i.gh{background:rgba(255,255,255,.55);transition:width .9s ease .35s}
+.bar>i.fill::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.28),transparent 45%,rgba(0,0,0,.25))}
+.hp>i.fill{background:linear-gradient(90deg,var(--hp-2),var(--hp))}
+.mp>i.fill{background:linear-gradient(90deg,var(--mp-2),var(--mp))}
+.sp>i.fill{background:linear-gradient(90deg,var(--sp-2),var(--sp))}
+.bar.low{animation:pulso 1s ease-in-out infinite}
+@keyframes pulso{50%{border-color:var(--hp);box-shadow:inset 0 2px 4px rgba(0,0,0,.6),0 0 10px var(--hp)}}
+.bar.slim{height:10px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 10px}
+.ctrl label{display:flex;align-items:center;gap:6px;color:var(--osso-2);font-size:13.5px}
+label{color:var(--osso-2);font-size:13.5px}
+select,button,input[type=search],textarea{font:inherit;color:var(--osso);background:var(--a3);border:1px solid var(--ferro-2);border-radius:3px;padding:7px 10px;min-height:40px}
+select,button{cursor:pointer}
 select{max-width:100%}
-button:hover:not(:disabled){border-color:var(--brasa);background:var(--cinza-3)}
-:focus-visible{outline:3px solid var(--brasa-2);outline-offset:2px}
-.meter{margin:0 0 10px}
-.meter .rot{display:flex;justify-content:space-between;font-size:13px;color:var(--perg-2);margin-bottom:3px}
-.meter .rot b{font:700 14px var(--sans);color:var(--perg);font-variant-numeric:tabular-nums}
-.bar{height:20px;background:var(--cinza-0);border:1px solid var(--ferro);position:relative;overflow:hidden;border-radius:2px}
-.bar>i{display:block;height:100%;transition:width .3s}
-.hp>i{background:linear-gradient(var(--hp),var(--hp-2))}.mp>i{background:linear-gradient(var(--mp),var(--mp-2))}
-#cats{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
-#cats button{min-height:38px;padding:4px 12px;border-radius:16px;font-size:13.5px}
-#cats button[aria-pressed=true]{background:var(--cinza-3);border-color:var(--brasa);color:var(--ouro)}
-#actions{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px;margin-top:6px}
-#actions button{text-align:left;display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-left:5px solid var(--ec,var(--ferro))}
-#actions button .n{font:700 15px var(--serif)}
-#actions button .m{font-size:12.5px;color:var(--perg-2)}
-#actions button .why{font-size:12.5px;color:var(--brasa-2);font-weight:600}
-#actions button#attack{--ec:var(--e-physical);background:var(--cinza-3)}
-#actions button:disabled{cursor:not-allowed;background:var(--cinza-1);color:var(--perg-3)}
-#actions button:disabled .n{color:var(--perg-3)}
-.el{--c:var(--perg-3);color:var(--c);font-weight:600}
-.el::before{content:"";display:inline-block;width:.6em;height:.6em;background:var(--c);transform:rotate(45deg);margin-right:.4em;vertical-align:.05em}
+input[type=search],textarea{background:var(--a0);border-color:var(--ferro)}
+button:hover:not(:disabled){border-color:var(--brasa);background:#30353d}
+button:active:not(:disabled){transform:translateY(1px)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;min-height:30px;margin:6px 0 0}
-.chip{border:1px solid var(--c,var(--ferro));color:var(--perg);background:var(--cinza-2);padding:2px 9px;border-radius:12px;font-size:13px;font-variant-numeric:tabular-nums;box-shadow:inset 3px 0 0 var(--c,var(--ferro))}
-.chip.aura{padding-left:12px}
-.chip b{color:var(--c,var(--perg));font-weight:700}
-.chip.st{--c:var(--brasa)}
-.facts{display:grid;gap:4px;font-size:13px;margin:8px 0}
+.chip{border:1px solid var(--c,var(--ferro));color:var(--osso);background:var(--a2);padding:2px 9px 2px 12px;border-radius:12px;font-size:13px;font-variant-numeric:tabular-nums;box-shadow:inset 3px 0 0 var(--c,var(--ferro))}
+.chip b{color:var(--c,var(--osso));font-weight:700}
+.chip.st{--c:var(--brasa-2)}
+.facts{display:grid;gap:4px;font-size:13.5px;margin:6px 0}
 .facts div{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
-.facts span.k{color:var(--perg-3);min-width:64px}
-.dim{color:var(--perg-3)}.vazio{color:var(--perg-3);font-size:13px;font-style:italic}
-#alvo{padding:0 2px}
-#mname{font:700 22px/1.2 var(--serif);margin:10px 0 8px}
-#mname small{font:400 14px var(--sans);color:var(--perg-3)}
-#log{height:280px;overflow:auto;font:14px/1.45 var(--sans);background:var(--cinza-0);border:1px solid var(--ferro);padding:6px 0;border-radius:2px}
+.facts span.k{color:var(--osso-3);min-width:70px}
+.el{display:inline-flex;align-items:center;gap:5px;color:var(--osso);font-weight:600}
+.el svg{width:1.15em;height:1.15em;flex:none;stroke:var(--c,var(--osso-3));fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sub{font-size:13px;color:var(--osso-3);margin:8px 0 0}
+
+/* Ações e grimório em combate */
+#lower{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+#cats{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+#cats button{min-height:40px;padding:4px 14px;border-radius:20px;font-size:14px}
+#cats button[aria-pressed=true]{background:var(--a0);border-color:var(--brasa-2);color:var(--brasa-2);font-weight:700}
+#actions{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,196px),1fr));gap:8px}
+#actions button{text-align:left;display:flex;align-items:center;gap:10px;padding:8px 10px 10px;min-height:62px;position:relative;overflow:hidden;border-left:4px solid var(--ec,var(--ferro-2));background:linear-gradient(90deg,color-mix(in srgb,var(--ec,var(--ferro)) 16%,var(--a2)),var(--a2) 70%)}
+#actions button[hidden]{display:none}
+#actions .ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--a0);border:1px solid var(--ec,var(--ferro-2))}
+#actions .ic svg{width:22px;height:22px;stroke:var(--ec,var(--osso));fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#actions .tx{display:flex;flex-direction:column;gap:1px;min-width:0}
+#actions .n{font:700 15.5px/1.2 var(--serif)}
+#actions .m{font-size:12.5px;color:var(--osso-2)}
+#actions .why{font-size:12.5px;color:var(--brasa-2);font-weight:600}
+#actions .cd{position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--brasa);transition:width .5s linear}
+#actions button#attack{--ec:var(--e-physical)}
+#actions button:disabled{cursor:not-allowed;background:var(--a1);color:var(--osso-3)}
+#actions button:disabled .n,#actions button:disabled .m{color:var(--osso-3)}
+#actions button:disabled .ic{opacity:.6}
+.pips{letter-spacing:2px;color:var(--ec,var(--osso-2))}
+
+/* Registro */
+#log{height:340px;overflow:auto;font:14px/1.45 var(--sans);background:var(--a0);border:1px solid var(--ferro);padding:6px 0;border-radius:2px}
 #log div{padding:3px 12px 3px 34px;position:relative;border-left:4px solid transparent}
 #log div::before{position:absolute;left:10px;top:3px;font:700 12px/1.9 var(--sans);width:18px;text-align:center}
 #log .crit{color:#ffd77a;border-left-color:#ffd77a;background:#2a2112}#log .crit::before{content:"!!"}
 #log .react{color:#8fe6d3;border-left-color:#8fe6d3;background:#10231f}#log .react::before{content:"*"}
 #log .fraco{color:#ffb070;border-left-color:#ee6a22}#log .fraco::before{content:"+"}
 #log .resiste{color:#9db8d6;border-left-color:#5a7ea6}#log .resiste::before{content:"-"}
-#log .bad{color:#ee8a82;border-left-color:var(--hp)}#log .bad::before{content:"x"}
-#log .dim{color:var(--perg-3)}
-#log .morte{color:var(--ouro);border-left-color:var(--ouro);font-family:var(--serif);font-weight:700}#log .morte::before{content:"#"}
+#log .bad{color:#f19a92;border-left-color:var(--hp)}#log .bad::before{content:"x"}
+#log .dim{color:var(--osso-3)}
+#log .morte{color:var(--cinza-ouro);border-left-color:var(--cinza-ouro);font-family:var(--serif);font-weight:700}#log .morte::before{content:"#"}
+
+/* Efeitos */
+#fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+#fx .rtxt{position:absolute;transform:translate(-50%,-50%);font:700 clamp(24px,5.2vw,44px)/1.1 var(--serif);white-space:normal;text-align:center;letter-spacing:.03em;-webkit-text-stroke:1px rgba(0,0,0,.65);paint-order:stroke fill;text-shadow:0 0 18px currentColor,0 3px 0 #000}
+#fx .dmg{position:absolute;transform:translate(-50%,-50%);font:700 24px var(--sans);text-shadow:0 2px 0 #000,0 0 8px #000;color:var(--osso)}
+#fx .dmg.crit{font-size:32px;color:#ffd77a}
+#fx .dmg.heal{color:#8fe6a3}
+#fx .part{position:absolute;width:8px;height:8px;border-radius:50%;margin:-4px 0 0 -4px}
+#fx .circle{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px}
+#fx .circle svg{width:100%;height:100%;overflow:visible}
+#fx .orb{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%}
 .hit{animation:tremor calc(.2s + var(--sh,.2) * .4s)}
-@keyframes tremor{0%{transform:translateX(0);box-shadow:inset 0 0 0 0 transparent}15%{transform:translateX(-6px);box-shadow:inset 0 0 40px 4px rgba(226,118,44,.55)}35%{transform:translateX(5px)}55%{transform:translateX(-3px)}75%{transform:translateX(2px)}100%{transform:none;box-shadow:inset 0 0 0 0 transparent}}
-@media(prefers-reduced-motion:reduce){.hit{animation:none;outline:3px solid var(--brasa)}.bar>i{transition:none}*{scroll-behavior:auto!important}}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@keyframes tremor{0%{transform:translateX(0)}15%{transform:translateX(-7px)}35%{transform:translateX(6px)}55%{transform:translateX(-4px)}75%{transform:translateX(2px)}100%{transform:none}}
+.flash{animation:flash .45s}
+@keyframes flash{0%{box-shadow:inset 0 0 0 0 transparent}20%{box-shadow:inset 0 0 36px 4px rgba(232,102,58,.55)}100%{box-shadow:inset 0 0 0 0 transparent}}
+.casting svg.face{animation:conj .5s}
+@keyframes conj{40%{transform:scale(1.07);filter:brightness(1.5)}}
+
+/* Grimório, inventário, equipamento, missões */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px}
+.card{background:var(--a2);border:1px solid var(--ferro);border-top:3px solid var(--ec,var(--ferro));padding:10px 12px;border-radius:3px}
+.card h3{font-size:16.5px;margin-bottom:2px}
+.card p{margin:6px 0 0;font-size:13.5px;color:var(--osso-2)}
+.card .row{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--osso-2);align-items:center}
+.card.rar-incomum{--ec:#6bb36b}.card.rar-raro{--ec:#5a9be0}.card.rar-épico{--ec:#b072e0}.card.rar-lendário{--ec:#e0a43c}
+.card .btn{margin-top:8px}
+#bag{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;margin:8px 0 14px}
+#bag i{aspect-ratio:1;background:var(--a0);border:1px dashed var(--ferro);border-radius:3px;display:block}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;margin-bottom:14px}
+.slot{background:var(--a2);border:1px dashed var(--ferro-2);padding:10px 12px;border-radius:3px;min-height:76px}
+.slot.on{border-style:solid;border-color:var(--brasa);background:linear-gradient(135deg,#2c2019,var(--a2))}
+.slot .k{font-size:13px;color:var(--osso-3)}.slot .v{font:700 16px var(--serif)}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px}.stats b{font-variant-numeric:tabular-nums}
+details.q{border:1px solid var(--ferro);margin:5px 0;background:var(--a2);border-radius:3px}
+details.q summary{cursor:pointer;min-height:44px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+details.q summary span.t{font:700 15.5px var(--serif)}
+details.q .body{padding:2px 14px 12px;font-size:14px;color:var(--osso-2)}
+details.q ul{margin:4px 0 0;padding-left:20px}
+.tag{font-size:12.5px;border:1px solid var(--ferro-2);border-radius:10px;padding:0 8px;color:var(--osso-2)}
+.tag.on{border-color:var(--brasa-2);color:var(--brasa-2)}
+.rep{height:8px;background:var(--a0);border:1px solid var(--ferro);border-radius:4px;overflow:hidden;min-width:120px;flex:1}
+.rep i{display:block;height:100%;background:linear-gradient(90deg,var(--sp-2),var(--cinza-ouro))}
+.fac{display:grid;grid-template-columns:minmax(140px,1.2fr) minmax(120px,1.5fr) 110px;gap:8px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ferro);font-size:14px}
+
+/* Enciclopédia */
+#encList details{border:1px solid var(--ferro);margin:4px 0;padding:2px 8px;background:var(--a2);border-radius:3px}
+#encList summary{cursor:pointer;min-height:40px;padding:8px 6px;font-family:var(--serif);font-weight:600;font-size:15.5px}
+#encList .oculto summary{color:var(--osso-3)}#encList .dim{padding:4px 8px 10px;font-size:13.5px}
+
+#saveMsg{margin:8px 0 0;font-size:13.5px;color:var(--osso-2);min-height:20px}
+
+@media(max-width:980px){#lower{grid-template-columns:minmax(0,1fr)}#log{height:260px}}
+@media(max-width:820px){
+ main{padding:10px}header{padding:10px 12px 0}
+ #stage{grid-template-columns:minmax(0,1fr);gap:12px}
+ #sec-inimigo{grid-column:1;grid-row:1}#sec-heroi{grid-column:1;grid-row:2}
+ .unit,#sec-inimigo{grid-template-columns:84px minmax(0,1fr)}
+ #sec-inimigo .pt,#sec-inimigo .info{grid-column:auto;grid-row:auto}
+ .portrait{width:84px;height:84px}
+ .auraLbl{font-size:12px}.auraLbl b{font-size:13px}
+ select,button,input[type=search],textarea{min-height:44px}
+ .ctrl label{flex:1 1 100%;min-width:0}.ctrl label select,.ctrl label input{flex:1;min-width:0;width:100%}
+ .unit>*{min-width:0}
+ #cats button,#tabs button{min-height:44px}
+ #actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #actions button{padding:8px;gap:8px}#actions .ic{width:32px;height:32px}#actions .ic svg{width:18px;height:18px}
+ #actions .n{font-size:14.5px}
+ .fac{grid-template-columns:1fr 1fr}.fac .rep{grid-column:1/-1;order:3}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ .hit{outline:3px solid var(--brasa)}
+}
 </style></head><body>
-<header><h1>Aethelgard: As Cinzas da Trama <small>Protótipo de combate. Roda em qualquer navegador, sem GPU.</small></h1></header>
-<main>
-<section id="sec-heroi" aria-labelledby="h-heroi"><h2 id="h-heroi">Herói</h2>
- <div class="meter"><div class="rot"><span>Vida</span><b id="hp"></b></div><div class="bar hp"><i id="hpb"></i></div></div>
- <div class="meter"><div class="rot"><span>Mana</span><b id="mp"></b></div><div class="bar mp"><i id="mpb"></i></div></div>
- <div class="ctrl"><label>Domínio <select id="mastery"></select></label><label>Arma <select id="weapon"></select></label></div>
- <div id="heroSt" class="chips" aria-label="Estados do herói"></div>
- <h2 style="margin-top:14px">Ações</h2><div id="cats" role="group" aria-label="Categorias de magia"></div><div id="actions"></div>
-</section>
-<section id="sec-inimigo" aria-labelledby="h-ini"><h2 id="h-ini">Inimigo</h2>
- <div class="ctrl"><label>Monstro <select id="monster"></select></label> <button id="respawn">Reaparecer</button></div>
- <div id="alvo">
- <div id="mname"></div>
- <div class="meter"><div class="rot"><span>Vida</span><b id="mhp"></b></div><div class="bar hp"><i id="mhpb"></i></div></div>
- <div id="mfacts" class="facts"></div>
- <div class="dim" style="font-size:13px">Auras e estados</div>
- <div id="mSt" class="chips"></div>
+<header>
+ <div class="brand">
+  <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke-linecap="round"><circle cx="20" cy="20" r="18" stroke="#3c424c" stroke-width="2"/><path d="M8 14c8-4 16 4 24 0M8 22c8-4 16 4 24 0M8 30c8-4 16 4 24 0" stroke="#938f82" stroke-width="2"/><path d="M14 6c-4 8 4 16 0 28M22 6c-4 8 4 16 0 28M30 8c-4 8 4 16 0 24" stroke="#e8663a" stroke-width="2.4"/></svg>
+  <h1>Aethelgard: As Cinzas da Trama <small>Protótipo jogável. Roda em qualquer navegador, sem GPU.</small></h1>
  </div>
-</section>
-<section id="sec-enc" aria-labelledby="h-enc"><h2 id="h-enc">Enciclopédia <small id="encCount" class="dim"></small></h2>
- <div class="ctrl"><label>Seção <select id="encSec"></select></label> <label>Buscar <input id="encQ" type="search" placeholder="nome"></label></div>
- <div id="encList"></div></section>
-<section id="sec-save" aria-labelledby="h-save"><h2 id="h-save">Salvamento</h2>
- <div class="ctrl"><button id="saveBtn">Salvar</button> <button id="loadBtn">Carregar</button> <button id="expBtn">Exportar</button> <button id="impBtn">Importar</button></div>
- <textarea id="ioText" rows="3" aria-label="Texto do save para exportar ou importar" style="width:100%"></textarea></section>
-<section id="sec-log" aria-labelledby="h-log"><h2 id="h-log">Registro</h2><div id="log" role="log" aria-live="polite"></div></section>
+ <div id="tabs" role="tablist" aria-label="Seções do jogo"></div>
+</header>
+<main>
+<div id="p-combate" role="tabpanel" aria-label="Combate" data-tab="Combate">
+ <div id="stage">
+  <section id="sec-heroi" class="panel unit" aria-labelledby="h-heroi">
+   <div class="pt"><div class="portrait" id="hport"><svg class="face" viewBox="0 0 120 120" role="img" aria-label="Retrato de Kael Varnen, encapuzado"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5566"/><stop offset="1" stop-color="#1c2028"/></linearGradient></defs>
+     <path d="M10 120c2-26 20-38 50-38s48 12 50 38z" fill="url(#hg)"/><path d="M60 14c-20 0-31 16-31 36 0 14 6 24 6 24l25 8 25-8s6-10 6-24c0-20-11-36-31-36z" fill="#2b323d"/><path d="M60 30c-13 0-21 9-21 22 0 11 8 20 21 20s21-9 21-20c0-13-8-22-21-22z" fill="#0b0c0e"/><path d="M47 54h8M65 54h8" stroke="#6fb4ff" stroke-width="3.5" stroke-linecap="round"/><path d="M44 96c8 6 24 6 32 0" stroke="#e8663a" stroke-width="2" fill="none" opacity=".8"/></svg></div></div>
+   <div class="info"><h2 id="h-heroi" class="hname">Kael Varnen <small>herói, nv 99 no protótipo</small></h2>
+    <div class="meter"><div class="rot"><span>Vida</span><b id="hp"></b></div><div class="bar hp" role="meter" aria-label="Vida do herói" id="hpbar"><i class="gh" id="hpg"></i><i class="fill" id="hpb"></i></div></div>
+    <div class="meter"><div class="rot"><span>Mana</span><b id="mp"></b></div><div class="bar mp" role="meter" aria-label="Mana do herói" id="mpbar"><i class="gh" id="mpg"></i><i class="fill" id="mpb"></i></div></div>
+    <div class="meter"><div class="rot"><span>Fôlego</span><b id="spv"></b></div><div class="bar sp slim" role="meter" aria-label="Fôlego (indicador de ritmo, não limita ações)" id="spbar" title="Indicador de ritmo: não limita as ações no protótipo"><i class="fill" id="spb"></i></div></div>
+    <div class="ctrl"><label>Domínio <select id="mastery"></select></label><label>Arma <select id="weapon"></select></label></div>
+    <div id="heroSt" class="chips" aria-label="Estados do herói"></div>
+   </div>
+  </section>
+  <section id="sec-inimigo" class="panel unit" aria-labelledby="h-ini">
+   <div class="pt" id="alvo"><div class="portrait" id="fport"><svg class="face" viewBox="0 0 120 120" role="img" aria-label="Retrato do inimigo"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#58504a"/><stop offset="1" stop-color="#201c1a"/></linearGradient></defs>
+     <path d="M30 40C18 34 14 20 16 8c10 4 20 10 26 20zM90 40c12-6 16-20 14-32-10 4-20 10-26 20z" fill="#8c8272"/><path d="M60 22c-24 0-38 18-38 42 0 22 14 40 38 40s38-18 38-40c0-24-14-42-38-42z" fill="url(#fg)"/><path d="M34 58c8-4 16-2 22 4-8 6-18 6-22-4zM86 58c-8-4-16-2-22 4 8 6 18 6 22-4z" fill="#0b0c0e"/><path d="M40 59c6-1 10 1 13 3-5 3-11 3-13-3zM80 59c-6-1-10 1-13 3 5 3 11 3 13-3z" id="eyes" fill="var(--pc,#e8663a)"/><path d="M38 84l6 8 6-8 6 8 4-8 4 8 6-8 6 8 6-8" stroke="#d8d0be" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>
+     <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><g class="rot"><circle cx="60" cy="60" r="62" fill="none" stroke="var(--ac)" stroke-width="2" stroke-dasharray="3 9" opacity=".7"/></g><circle class="arc" id="auraArc" cx="60" cy="60" r="55" fill="none" stroke="var(--ac)" stroke-width="5" stroke-linecap="round" stroke-dasharray="345.6" stroke-dashoffset="0"/></svg></div>
+    <div class="auraLbl" id="auraLbl" aria-hidden="true">Sem aura</div></div>
+   <div class="info"><h2 id="h-ini" class="sr">Inimigo</h2>
+    <div class="ctrl"><label>Monstro <select id="monster"></select></label> <button id="respawn">Reaparecer</button></div>
+    <div id="mname"></div>
+    <div class="meter"><div class="rot"><span>Vida</span><b id="mhp"></b></div><div class="bar hp" role="meter" aria-label="Vida do inimigo" id="mhpbar"><i class="gh" id="mhpg"></i><i class="fill" id="mhpb"></i></div></div>
+    <div id="mfacts" class="facts"></div>
+    <div class="sub">Auras e estados</div>
+    <div id="mSt" class="chips"></div>
+   </div>
+  </section>
+  <div id="fx" aria-hidden="true"></div>
+ </div>
+ <div id="lower">
+  <section id="sec-acoes" class="panel" aria-labelledby="h-acoes"><h2 id="h-acoes">Ações</h2><div id="cats" role="group" aria-label="Categorias de magia"></div><div id="actions"></div></section>
+  <section id="sec-log" class="panel" aria-labelledby="h-log"><h2 id="h-log">Registro</h2><div id="log" role="log" aria-live="polite" tabindex="0" aria-label="Registro de combate"></div></section>
+ </div>
+</div>
+
+<div id="p-inv" role="tabpanel" aria-label="Inventário" data-tab="Inventário" hidden>
+ <section class="panel" aria-labelledby="h-inv"><h2 id="h-inv">Inventário</h2>
+  <div class="stats" id="invStats"></div><div id="bag" aria-label="Espaços da bolsa"></div>
+  <h2>Catálogo de itens</h2>
+  <div class="ctrl"><label>Tipo <select id="invType"></select></label></div>
+  <div id="invList" class="grid"></div></section>
+</div>
+<div id="p-equip" role="tabpanel" aria-label="Equipamento" data-tab="Equipamento" hidden>
+ <section class="panel" aria-labelledby="h-eq"><h2 id="h-eq">Equipamento</h2>
+  <div id="eqStats" class="stats" style="margin-bottom:12px"></div><div id="eqSlots" class="slots"></div>
+  <p class="sub">No protótipo só a arma principal é equipável. Escolha a arma abaixo ou na aba Combate.</p>
+  <div class="ctrl"><label>Arma principal <select id="weapon2"></select></label></div></section>
+</div>
+<div id="p-gri" role="tabpanel" aria-label="Grimório" data-tab="Grimório" hidden>
+ <section class="panel" aria-labelledby="h-gri"><h2 id="h-gri">Grimório</h2>
+  <div class="ctrl"><label>Escola <select id="griSchool"></select></label></div>
+  <div id="griList" class="grid"></div></section>
+</div>
+<div id="p-mis" role="tabpanel" aria-label="Missões e reputação" data-tab="Missões" hidden>
+ <section class="panel" aria-labelledby="h-mis"><h2 id="h-mis">Missões</h2><div id="misList"></div></section>
+ <section class="panel" style="margin-top:16px" aria-labelledby="h-rep"><h2 id="h-rep">Reputação</h2><div id="repList"></div></section>
+</div>
+<div id="p-enc" role="tabpanel" aria-label="Enciclopédia" data-tab="Enciclopédia" hidden>
+ <section id="sec-enc" class="panel" aria-labelledby="h-enc"><h2 id="h-enc">Enciclopédia <small id="encCount" class="dim"></small></h2>
+  <div class="ctrl"><label>Seção <select id="encSec"></select></label> <label>Buscar <input id="encQ" type="search" placeholder="nome"></label></div>
+  <div id="encList"></div></section>
+</div>
+<div id="p-save" role="tabpanel" aria-label="Salvar" data-tab="Salvar" hidden>
+ <section id="sec-save" class="panel" aria-labelledby="h-save"><h2 id="h-save">Salvamento</h2>
+  <div class="ctrl"><button id="saveBtn">Salvar</button> <button id="loadBtn">Carregar</button> <button id="expBtn">Exportar</button> <button id="impBtn">Importar</button></div>
+  <textarea id="ioText" rows="5" aria-label="Texto do save para exportar ou importar" style="width:100%"></textarea>
+  <p id="saveMsg" role="status"></p></section>
+</div>
 </main>
 <script>
 /*__BUNDLE__*/
