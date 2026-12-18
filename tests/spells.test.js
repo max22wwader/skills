@@ -15,11 +15,13 @@ const EXPECT = {
   SPELL_013: ['ELEM_FIRE', 5, 75, 18, 95], SPELL_014: ['ELEM_WATER', 5, 70, 16, 85], SPELL_015: ['ELEM_ICE', 3, 42, 8, 55],
   SPELL_016: ['ELEM_ELECTRIC', 5, 80, 20, 100], SPELL_017: ['ELEM_EARTH', 4, 60, 14, 75], SPELL_018: ['ELEM_AIR', 4, 58, 15, 68],
   SPELL_019: ['ELEM_NATURE', 3, 38, 12, 45], SPELL_020: ['ELEM_LIGHT', 6, 95, 24, 120], SPELL_021: ['ELEM_DARK', 2, 28, 8, 0],
+  SPELL_025: ['ELEM_SOUND', 3, 40, 9, 52], SPELL_026: ['ELEM_TIME', 4, 55, 14, 60], SPELL_027: ['ELEM_GRAVITY', 4, 58, 15, 66], SPELL_028: ['ELEM_CRYSTAL', 3, 38, 8, 50],
+  SPELL_029: ['ELEM_DREAM', 3, 36, 10, 46], SPELL_030: ['ELEM_VOID', 5, 78, 20, 90], SPELL_031: ['ELEM_ASTRAL', 4, 60, 13, 70],
   SPELL_022: ['ELEM_SPIRIT', 6, 110, 35, 0], SPELL_023: ['ELEM_ARCANE', 7, 130, 40, 150], SPELL_024: ['ELEM_BLOOD', 3, 0.08, 10, 52],
 };
 
-test('24 magias: as 12 novas têm escola, grau, custo, recarga e poder-base do plano', () => {
-  assert.strictEqual(data.maps.spells.size, 24);
+test('31 magias: as 19 novas têm escola, grau, custo, recarga e poder-base do plano', () => {
+  assert.strictEqual(data.maps.spells.size, 31);
   for (const [id, [school, grade, cost, cd, bp]] of Object.entries(EXPECT)) {
     const s = sp(id);
     assert.deepStrictEqual([s.school, s.grade, s.cost, s.cooldown_seconds, s.base_power], [school, grade, cost, cd, bp], id);
@@ -28,10 +30,11 @@ test('24 magias: as 12 novas têm escola, grau, custo, recarga e poder-base do p
   assert.strictEqual(sp('SPELL_024').cost_type, 'hp_percent');
 });
 
-test('cada escola de elemento tem ao menos 2 magias (1 original + novas), exceto Físico', () => {
+test('cada escola original de elemento tem ao menos 2 magias (escolas novas têm 1 por enquanto)', () => {
   const by = {};
   for (const s of data.maps.spells.values()) by[s.school] = (by[s.school] || 0) + 1;
-  assert.ok(Object.values(by).every((n) => n >= 2), JSON.stringify(by));
+  const novas = ['ELEM_SOUND', 'ELEM_TIME', 'ELEM_GRAVITY', 'ELEM_CRYSTAL', 'ELEM_DREAM', 'ELEM_VOID', 'ELEM_ASTRAL'];
+  assert.ok(Object.entries(by).every(([e, n]) => n >= (novas.includes(e) ? 1 : 2)), JSON.stringify(by));
 });
 
 test('domínio insuficiente bloqueia as magias de grau alto', () => {
@@ -150,4 +153,17 @@ test('validador confere os formatos de lifesteal, bonus_vs_tags, bonus_vs_aura e
   assert.ok(errs((j) => { delete eff(j, 'SPELL_016', 'bonus_vs_aura').bonus_value; }).some((e) => e.includes('bonus_vs_aura')));
   assert.ok(errs((j) => { delete eff(j, 'SPELL_018', 'dot').dps_percent_of_hit; }).some((e) => e.includes('dps_percent_of_hit')));
   assert.deepStrictEqual(errs(() => {}), []);
+});
+
+test('escolas novas: 7 elementos neutros (sem fraqueza/resistência/reação) e 1 magia cada', () => {
+  const novas = ['ELEM_SOUND', 'ELEM_TIME', 'ELEM_GRAVITY', 'ELEM_CRYSTAL', 'ELEM_DREAM', 'ELEM_VOID', 'ELEM_ASTRAL'];
+  const m = data.raw.elements;
+  for (const e of novas) {
+    assert.ok(data.maps.elements.has(e), e);
+    assert.ok(!m.matrix[e], `${e} sem linha na matriz`);
+    assert.ok(Object.values(m.matrix).every((row) => !(e in row)), `${e} fora das colunas`);
+    assert.ok(m.neutral_by_design.includes(e));
+    assert.ok(m.reactions.every((r) => !r.elements.includes(e)));
+    assert.strictEqual(data.raw.spells.spells.filter((s) => s.school === e).length, 1, e);
+  }
 });

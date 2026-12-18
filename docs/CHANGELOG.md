@@ -4,6 +4,7 @@ Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
 ## 2026-12-18
+- Escolas novas: 7 elementos (Sonora, Temporal, Gravitacional, Cristalina, Sonhos, Vazio, Astral) em data/elements.json, NEUTROS (sem matriz nem reações) e 7 magias (SPELL_025 a SPELL_031, uma por escola, só dano/dano contínuo/área executados; atordoar, lentidão e puxar são descritivos). Cores novas no web. Testes: 158; Lua: 872 cenários.
 - Posição e invocação: src/position.js (posição 2D, atrás do alvo 1,5 m, piscar até 10 m), src/summons.js (sombras com tempo de vida, ataque a cada 2 s, dono ou sombra como alvo do monstro), furtividade em statuses.js (quebra ao causar dano). `castSpell` executa teletransporte (SPELL_011/021), furtividade, invocação (SPELL_010/022) e dano em área (`radius` 4 m nos `damage_aoe`, só inimigos com `pos`). Web: sombras como chips, monstro ignora herói furtivo. tests/position.test.js e tests/summons.test.js; port Lua.
 - data/spells.json: 12 magias novas (SPELL_013 a SPELL_024). combat.js e combat.lua: `lifesteal`, `bonus_vs_aura`, `bonus_vs_tags`. tests/spells.test.js; gen-golden com cenários lifesteal/wetbonus/tags (763 no total).
 - data/items.json e relics.json: `damage_type` em todas as armas, `damage_types` e 7 classes novas em `weapon_classes`, 10 armas/cajados novos. combat.js/equipment.js (e Lua): resistência e fraqueza por tipo de dano, `special.damage_bonus_vs`. dataLoader exige slot, stats e `damage_type` nas armas. tests/weapons.test.js.

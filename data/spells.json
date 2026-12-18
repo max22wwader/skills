@@ -566,6 +566,141 @@
         }
       ],
       "base_power": 52
+    },
+    {
+      "id": "SPELL_025",
+      "name": "Onda de Ressonância",
+      "school": "ELEM_SOUND",
+      "grade": 3,
+      "cost": 40,
+      "cost_type": "mana",
+      "cooldown_seconds": 9,
+      "description": "Onda sonora que vibra no alvo e o deixa Atordoado (1s).",
+      "effects": [
+        {
+          "type": "damage"
+        },
+        {
+          "type": "status",
+          "status": "stun",
+          "duration": 1
+        }
+      ],
+      "base_power": 52
+    },
+    {
+      "id": "SPELL_026",
+      "name": "Retrocesso Temporal",
+      "school": "ELEM_TIME",
+      "grade": 4,
+      "cost": 55,
+      "cost_type": "mana",
+      "cooldown_seconds": 14,
+      "description": "Distorce o tempo do alvo e causa Lentidão (4s).",
+      "effects": [
+        {
+          "type": "damage"
+        },
+        {
+          "type": "status",
+          "status": "slow",
+          "duration": 4
+        }
+      ],
+      "base_power": 60
+    },
+    {
+      "id": "SPELL_027",
+      "name": "Poço Gravitacional",
+      "school": "ELEM_GRAVITY",
+      "grade": 4,
+      "cost": 58,
+      "cost_type": "mana",
+      "cooldown_seconds": 15,
+      "description": "Campo de gravidade que puxa o alvo e o esmaga.",
+      "effects": [
+        {
+          "type": "damage"
+        },
+        {
+          "type": "pull"
+        }
+      ],
+      "base_power": 66
+    },
+    {
+      "id": "SPELL_028",
+      "name": "Lança de Cristal",
+      "school": "ELEM_CRYSTAL",
+      "grade": 3,
+      "cost": 38,
+      "cost_type": "mana",
+      "cooldown_seconds": 8,
+      "description": "Estilhaço cristalino perfurante.",
+      "effects": [
+        {
+          "type": "damage"
+        },
+        {
+          "type": "pierce"
+        }
+      ],
+      "base_power": 50
+    },
+    {
+      "id": "SPELL_029",
+      "name": "Pesadelo Compartilhado",
+      "school": "ELEM_DREAM",
+      "grade": 3,
+      "cost": 36,
+      "cost_type": "mana",
+      "cooldown_seconds": 10,
+      "description": "Projeta um pesadelo na mente do alvo e causa dano contínuo por 5s.",
+      "effects": [
+        {
+          "type": "damage"
+        },
+        {
+          "type": "dot",
+          "damage_type": "magic",
+          "duration": 5,
+          "dps_percent_of_hit": 0.1
+        }
+      ],
+      "base_power": 46
+    },
+    {
+      "id": "SPELL_030",
+      "name": "Anulação do Vazio",
+      "school": "ELEM_VOID",
+      "grade": 5,
+      "cost": 78,
+      "cost_type": "mana",
+      "cooldown_seconds": 20,
+      "description": "Rasga o espaço e causa dano em área.",
+      "effects": [
+        {
+          "type": "damage_aoe",
+          "radius": 4
+        }
+      ],
+      "base_power": 90
+    },
+    {
+      "id": "SPELL_031",
+      "name": "Chuva de Estrelas",
+      "school": "ELEM_ASTRAL",
+      "grade": 4,
+      "cost": 60,
+      "cost_type": "mana",
+      "cooldown_seconds": 13,
+      "description": "Fragmentos estelares caem sobre o alvo.",
+      "effects": [
+        {
+          "type": "damage"
+        }
+      ],
+      "base_power": 70
     }
   ]
 }
