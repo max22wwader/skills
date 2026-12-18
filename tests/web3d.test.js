@@ -88,3 +88,114 @@ test('web3d: desempenho e visual (FPS sempre visível, resolução dinâmica, c�
   assert.ok(/low:\s*\{\s*radius:\s*1,/.test(js), 'raio de chunks menor em low');
   assert.ok(/antialias:\s*false/.test(js), 'sem MSAA');
 });
+
+// ---------- mundo vivo: progressão, drops, fauna, NPCs, estruturas, missões (sem WebGL) ----------
+function loadEngine() {
+  const [, game] = scripts(build());
+  const sandbox = { AETH_TEST: true, console };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(game, sandbox);
+  const B = sandbox.AETH_BUNDLE, t = B.tables, m = B.meta;
+  const asMap = (o) => new Map(Object.entries(o));
+  const data = {
+    maps: { items: asMap(t.items), relics: asMap(t.relics), spells: asMap(t.spells), monsters: asMap(t.monsters), elements: asMap(t.elements), recipes: asMap(t.recipes), factions: asMap(t.factions), currencies: asMap(t.currencies), deities: asMap(t.deities), quests: asMap(t.quests), endings: asMap(t.endings), npcs: asMap(t.npcs), structures: asMap(t.structures), fauna: asMap(t.fauna) },
+    raw: { factions: { reputation_scale: m.reputation_scale }, recipes: { services: Object.keys(m.services || {}).map((k) => m.services[k]) } },
+  };
+  return { E: sandbox.AETH_ENGINE, B, data };
+}
+
+test('web3d: o bundle expõe os módulos novos (progressão, inventário, economia, missões, sobrevivência, reputação)', () => {
+  const { E } = loadEngine();
+  for (const [mod, fn] of [['Progression', 'monsterXp'], ['Progression', 'addXp'], ['Progression', 'xpForNextLevel'], ['Inventory', 'addItem'], ['Inventory', 'removeItem'], ['Economy', 'formatCurrency'], ['Quests', 'startQuest'], ['Quests', 'completeObjective'], ['Survival', 'consumeFoodOrPotion'], ['Reputation', 'createReputationState'], ['Game', 'heroStats'], ['Game', 'routineSlot']]) {
+    assert.strictEqual(typeof E[mod][fn], 'function', `${mod}.${fn}`);
+  }
+  assert.strictEqual(E.Progression.MAX_LEVEL, 10000);
+});
+
+test('web3d: dados novos embutidos (fauna, NPCs, estruturas, 29 missões, construções mágicas)', () => {
+  const { B } = loadEngine(), t = B.tables;
+  assert.strictEqual(Object.keys(t.fauna).length, 25);
+  assert.strictEqual(Object.keys(t.npcs).length, 20);
+  assert.strictEqual(Object.keys(t.structures).length, 20);
+  assert.strictEqual(Object.keys(t.quests).length, 29);
+  assert.ok(Object.keys(t.magic_constructions).length > 0);
+  for (const n of Object.values(t.npcs)) { assert.ok(n.dialogue.saudacao && n.dialogue.rumor && n.dialogue.despedida, n.id); for (const slot of ['manha', 'tarde', 'noite', 'chuva']) assert.ok(t.structures[n.routine[slot].structure_id], `${n.id}/${slot}`); }
+  for (const f of Object.values(t.fauna)) for (const d of f.drops) assert.ok(t.items[d.item_id], `${f.id} drop ${d.item_id}`);
+});
+
+test('web3d: herói começa no nível 1 e a fórmula de atributos escala sem quebrar o nível 99 de antes', () => {
+  const { E } = loadEngine(), G = E.Game, base = E.Progression.createProgression();
+  const s1 = G.heroStats(1, base.attributes), s99 = G.heroStats(99, base.attributes), s10k = G.heroStats(10000, base.attributes);
+  assert.strictEqual(base.level, 1);
+  assert.ok(s1.hp >= 100 && s1.hp < 200 && s1.mana >= 50 && s1.attack >= 10, JSON.stringify(s1));
+  assert.ok(Math.abs(s99.hp - 900) < 20 && Math.abs(s99.mana - 500) < 10 && Math.abs(s99.attack - 62) <= 2 && Math.abs(s99.defense - 22) <= 1, JSON.stringify(s99));
+  assert.ok(s10k.hp > s99.hp && s10k.hp < 5000, 'nível 10000 cresce devagar: ' + s10k.hp);
+  const vit = { ...base.attributes, vitality: 15 };
+  assert.strictEqual(G.heroStats(1, vit).hp - s1.hp, 100, '+10 vida por ponto de vitalidade');
+});
+
+test('web3d: XP de monstro, nível e pontos de atributo usam src/progression', () => {
+  const { E } = loadEngine(), P = E.Progression, ch = P.createProgression();
+  const xp = P.monsterXp(3, 'comum', 1) * E.Game.XP_RATE;
+  assert.ok(xp > 0);
+  let n = 0; while (ch.level < 2 && n < 100) { P.addXp(ch, xp); n++; }
+  assert.strictEqual(ch.level, 2);
+  assert.strictEqual(ch.attributePoints, P.POINTS_PER_LEVEL);
+  assert.ok(P.allocateAttributePoint(ch, 'vitality').ok);
+});
+
+test('web3d: drops de monstro vão ao inventário e a loja de NPC usa moedas', () => {
+  const { E, data, B } = loadEngine();
+  const inv = E.Inventory.createInventory(100, 30), wallet = { copper: 0 };
+  const wolf = B.tables.monsters.MOB_001;
+  for (const d of wolf.drops) assert.ok(E.Inventory.addItem(inv, d.item_id, d.min, data).ok, d.item_id);
+  assert.ok(E.Inventory.getItemCount(inv, wolf.drops[0].item_id) >= 1);
+  const helda = B.tables.npcs.NPC_HELDA_COMERCIANTE, pot = helda.shop.sells.find((s) => s.item_id === 'ITEM_POCAO_DE_VIDA_SIMPLES');
+  assert.strictEqual(E.Game.shopPrice(pot), 20);
+  assert.strictEqual(E.Economy.formatCurrency(150), '1 P 50 C');
+  assert.strictEqual(E.Game.shopPrice({ price: 2, currency: 'ITEM_COIN_SILVER' }), 200);
+  const sv = E.Survival.createSurvival({ maxHp: 200, maxMana: 100 }); sv.hp = 50;
+  assert.ok(E.Survival.consumeFoodOrPotion(sv, 'ITEM_POCAO_DE_VIDA_SIMPLES', data).ok && sv.hp === 170);
+  assert.strictEqual(wallet.copper, 0);
+});
+
+test('web3d: rotina de NPC por hora/clima e missões via src/quests', () => {
+  const { E, data } = loadEngine(), G = E.Game;
+  assert.strictEqual(G.routineSlot(8, 'clear'), 'manha');
+  assert.strictEqual(G.routineSlot(14, 'cloudy'), 'tarde');
+  assert.strictEqual(G.routineSlot(22, 'clear'), 'noite');
+  assert.strictEqual(G.routineSlot(3, 'clear'), 'noite');
+  assert.strictEqual(G.routineSlot(10, 'storm'), 'chuva');
+  const log = E.Quests.createQuestLog(data);
+  assert.strictEqual(log.status.QUEST_001, 'available');
+  assert.strictEqual(log.status.QUEST_020, 'locked', 'secundária do ato 2 bloqueada até concluir o ato 1');
+  assert.ok(E.Quests.startQuest(log, 'QUEST_001', data, { level: 1 }).ok);
+  assert.strictEqual(E.Quests.startQuest(log, 'QUEST_002', data, { level: 1 }).ok, false);
+  const r = E.Quests.completeObjective(log, 'QUEST_001', 0, data, null);
+  assert.ok(r.ok && !r.completed);
+});
+
+test('web3d: save inclui progressão, inventário, carteira e missões', () => {
+  const { E, data } = loadEngine();
+  const st = E.Save.defaultState(data);
+  st.progression.level = 7; st.progression.xp = 12; st.wallet.copper = 345;
+  E.Inventory.addItem(st.inventory, 'ITEM_RAW_MEAT', 4, data);
+  E.Quests.startQuest(st.quests, 'QUEST_001', data, { level: 7 });
+  const r = E.Save.load(E.Save.serialize(st, { gameTime: 1 }), data, { now: 1 });
+  assert.ok(r.ok);
+  assert.strictEqual(r.state.progression.level, 7);
+  assert.strictEqual(r.state.wallet.copper, 345);
+  assert.strictEqual(E.Inventory.getItemCount(r.state.inventory, 'ITEM_RAW_MEAT'), 4);
+  assert.strictEqual(r.state.quests.status.QUEST_001, 'active');
+});
+
+test('web3d: nome de exibição Aetherion e painéis/atalhos novos no HTML', () => {
+  const h = build(), tpl = fs.readFileSync(path.join(root, 'web3d', 'template.html'), 'utf8'), js = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(/<title>Aetherion/.test(h), 'título');
+  assert.ok(!/Aethelgard/.test(tpl), 'template sem o nome antigo visível');
+  assert.ok(!/['"`][^'"`\n]*Aethelgard[^'"`\n]*['"`]/.test(js), 'main3d sem texto visível com o nome antigo');
+  for (const id of ['invPanel', 'questPanel', 'npcPanel', 'prompt', 'xpBar', 'invBtn', 'questBtn', 'banner']) assert.ok(h.includes(`id="${id}"`), id);
+  for (const k of ['STRUCT_BY_ID', 'faunaList', 'InstancedMesh', 'openNpc', 'rollDrops', 'grantXp']) assert.ok(js.includes(k), k);
+  assert.ok(/em breve/i.test(js) && /Construções mágicas/.test(h), 'construções mágicas listadas como em breve');
+});

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0b0c0e">
-<title>Aethelgard 3D — As Cinzas da Trama (protótipo)</title>
+<title>Aetherion 3D — As Cinzas da Trama (protótipo)</title>
 <style>
 :root{
  --a0:#0b0c0e;--a1:#131519;--a2:#1b1e23;--a3:#262a31;--ferro:#3c424c;--ferro-2:#59616d;
@@ -88,7 +88,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 }
 @media (max-width:700px){
  #envinfo{min-width:0;padding:4px 8px}#envinfo .opt{display:none}
- #target{left:calc(12px + var(--safe-l));top:88px;transform:none;width:min(210px,52vw)}
+ #target{left:calc(12px + var(--safe-l));top:112px;transform:none;width:min(210px,52vw)}
  #log{width:calc(100vw - 24px);max-height:46px}
 }
 /* menu e telas */
@@ -108,17 +108,55 @@ button{font:inherit;color:inherit;cursor:pointer}
 #loading{background:var(--a0)}
 #nogl .card{border-color:var(--hp)}
 #dead .card{text-align:center;border-color:var(--hp)}
-@media (prefers-reduced-motion:reduce){.bar i{transition:none}.ft{transition:none}}
+/* progressão, painéis, interação */
+.bar.xp{height:10px;margin-top:4px}.bar.xp i{background:linear-gradient(#e6c76a,#8a6d22)}
+.bar.xp b{font:600 9px/8px var(--sans)}
+#lvl em{font-style:normal;color:var(--brasa-2);margin-left:6px;font-weight:700}
+#btns{display:flex;flex-direction:column;gap:6px}
+.ib{width:44px;height:44px;border-radius:6px;background:rgba(11,12,14,.78);border:1px solid var(--ferro);display:grid;place-items:center;position:relative;touch-action:manipulation}
+.ib svg{width:22px;height:22px;stroke:var(--osso);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib .dot{position:absolute;right:3px;top:3px;min-width:16px;height:16px;border-radius:8px;background:var(--brasa);color:#14100d;font:700 10px/16px var(--sans);text-align:center;padding:0 3px}
+.ib .dot[hidden]{display:none}
+#prompt{position:absolute;left:50%;bottom:calc(86px + var(--safe-b));transform:translateX(-50%);min-height:44px;max-width:min(92vw,420px);padding:8px 16px;border-radius:22px;background:rgba(11,12,14,.86);border:2px solid var(--brasa);color:var(--osso);font:600 14px var(--sans);pointer-events:auto;touch-action:manipulation;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (pointer:coarse),(max-width:700px){#prompt{bottom:calc(282px + var(--safe-b))}}
+#prompt[hidden]{display:none}
+#prompt kbd{font:700 12px var(--sans);padding:0 6px;border:1px solid var(--ferro-2);border-bottom-width:2px;border-radius:3px;background:var(--a2);margin-right:6px}
+#npcTag{position:absolute;left:0;top:0;padding:2px 8px;border-radius:10px;background:rgba(11,12,14,.78);border:1px solid var(--cinza-ouro);font:600 12px var(--sans);color:var(--osso);white-space:nowrap;pointer-events:none;will-change:transform}
+#npcTag[hidden]{display:none}#npcTag b{color:var(--cinza-ouro);font-family:var(--serif)}
+#banner{position:absolute;left:50%;top:22%;transform:translateX(-50%);text-align:center;pointer-events:none;font:700 26px var(--serif);letter-spacing:.06em;color:var(--cinza-ouro);text-shadow:0 2px 6px #000,0 0 14px rgba(232,102,58,.7);opacity:0;transition:opacity .4s}
+#banner.on{opacity:1}#banner small{display:block;font:600 14px var(--sans);letter-spacing:0;color:var(--osso)}
+.wide{width:min(640px,100%)}
+.tabs{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+.tab{min-height:40px;padding:6px 14px;border-radius:5px;border:1px solid var(--ferro);background:var(--a2);color:var(--osso-2);font-weight:600}
+.tab[aria-pressed=true]{border-color:var(--brasa-2);color:var(--osso);background:var(--a3)}
+.list{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.it{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--ferro);border-left:4px solid var(--rc,var(--ferro-2));border-radius:5px;background:var(--a2)}
+.it .tx{flex:1;min-width:0}.it .tx b{display:block;font-weight:600;color:var(--osso)}.it .tx span{display:block;color:var(--osso-3);font-size:12.5px}
+.it .q{font:700 13px var(--sans);color:var(--cinza-ouro);white-space:nowrap}
+.it .btn{min-height:40px;padding:4px 12px;font-size:13px}
+.it.locked{opacity:.55}
+.sm{font-size:12.5px;color:var(--osso-3)}
+.qd{border:1px solid var(--ferro);border-left:4px solid var(--rc,var(--ferro-2));border-radius:5px;background:var(--a2)}
+.qd summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;cursor:pointer;list-style-position:inside}
+.qd summary b{flex:1;font-weight:600;color:var(--osso)}
+.qb{padding:0 12px 12px}.qb ul{padding-left:18px}.qb li{margin:4px 0}.qb .btn{min-height:36px;padding:2px 10px;margin-left:6px;font-size:12.5px}
+.soon{display:inline-block;padding:0 7px;border-radius:9px;border:1px solid var(--ferro-2);font:700 11px var(--sans);color:var(--osso-3);text-transform:uppercase;letter-spacing:.06em}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.say{margin:10px 0;padding:10px 12px;border-left:3px solid var(--brasa);background:var(--a2);color:var(--osso);font-style:italic}
+.rc-comum{--rc:#9a968c}.rc-incomum{--rc:#6ee06e}.rc-raro{--rc:#4aa0ff}.rc-epico{--rc:#c36bff}.rc-lendario{--rc:#ffb43a}
+@media (max-width:700px){.card{padding:14px 14px}.it{flex-wrap:wrap}}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}.ft{transition:none}#banner{transition:none}}
 </style>
 </head>
 <body>
-<canvas id="aeth3d-canvas" tabindex="0" role="img" aria-label="Mundo 3D de Aethelgard: Kael explora o mundo aberto. Use WASD para andar e as teclas 1 a 9 para conjurar."></canvas>
+<canvas id="aeth3d-canvas" tabindex="0" role="img" aria-label="Mundo 3D de Aetherion: Kael explora o mundo aberto. Use WASD para andar, E para interagir, I para o inventário, J para as missões e as teclas 1 a 9 para conjurar."></canvas>
 <div id="fx" aria-hidden="true"></div>
 <div id="hud" hidden>
   <section id="me" class="panel" aria-label="Estado de Kael">
-    <h1>KAEL<small id="lvl">Nv 99</small></h1>
+    <h1>KAEL<small id="lvl">Nv 1</small></h1>
     <div class="bar hp" role="progressbar" aria-label="Vida" aria-valuemin="0" aria-valuemax="100" id="hpBar"><i id="hpFill"></i><b id="hpTxt"></b></div>
     <div class="bar mp" role="progressbar" aria-label="Mana" aria-valuemin="0" aria-valuemax="100" id="mpBar"><i id="mpFill"></i><b id="mpTxt"></b></div>
+    <div class="bar xp" role="progressbar" aria-label="Experiência" aria-valuemin="0" aria-valuemax="100" id="xpBar"><i id="xpFill"></i><b id="xpTxt"></b></div>
   </section>
   <section id="target" class="panel" hidden aria-label="Alvo">
     <h2><span id="tName"></span><small id="tLvl"></small></h2>
@@ -127,10 +165,17 @@ button{font:inherit;color:inherit;cursor:pointer}
   </section>
   <div id="env">
     <div id="envinfo" class="panel"><b id="clock">08:00</b><div id="wx">Céu limpo</div><div id="fps" aria-live="off">-- FPS</div><div class="opt" id="perf"></div></div>
-    <button id="menuBtn" class="panel" type="button" aria-label="Abrir menu (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div id="btns">
+      <button id="menuBtn" class="ib" type="button" aria-label="Abrir menu (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <button id="invBtn" class="ib" type="button" aria-label="Abrir inventário (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 12H5zM9 8V6a3 3 0 0 1 6 0v2M9 13h6"/></svg><span class="dot" id="ptsDot" hidden></span></button>
+      <button id="questBtn" class="ib" type="button" aria-label="Abrir missões (J)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-4 2zM9 8h6M9 12h6"/></svg></button>
+    </div>
   </div>
   <div id="log" role="log" aria-live="polite" aria-label="Registro de eventos"></div>
-  <div id="hint" class="panel"><kbd>WASD</kbd> andar &middot; <kbd>Shift</kbd> passo lento &middot; <kbd>Espaço</kbd> pular<br><kbd>1</kbd>-<kbd>9</kbd> magias &middot; <kbd>F</kbd> ou clique atacar<br>Arraste o mouse: câmera &middot; <kbd>Esc</kbd> menu</div>
+  <div id="hint" class="panel"><kbd>WASD</kbd> andar &middot; <kbd>Shift</kbd> passo lento &middot; <kbd>Espaço</kbd> pular<br><kbd>1</kbd>-<kbd>9</kbd> magias &middot; <kbd>F</kbd> ou clique atacar<br><kbd>E</kbd> interagir &middot; <kbd>I</kbd> inventário &middot; <kbd>J</kbd> missões<br>Arraste o mouse: câmera &middot; <kbd>Esc</kbd> menu</div>
+  <div id="npcTag" hidden aria-hidden="true"></div>
+  <button id="prompt" type="button" data-key="btn_interact" hidden></button>
+  <div id="banner" role="status" aria-live="polite"></div>
   <div id="hotbar" class="panel" role="toolbar" aria-label="Magias"></div>
   <div id="touch">
     <div id="stick" role="application" aria-label="Joystick virtual de movimento"><div id="knob"></div></div>
@@ -141,7 +186,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="menu" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="menuTitle">
   <div class="card">
     <h2 id="menuTitle">Pausa</h2>
-    <p>Aethelgard 3D &mdash; protótipo jogável. Tudo é gerado por código: sem texturas, sem instalação.</p>
+    <p>Aetherion: As Cinzas da Trama &mdash; protótipo 3D jogável. Tudo é gerado por código: sem texturas, sem instalação.</p>
     <div class="row">
       <button class="btn main" id="mResume" type="button">Continuar</button>
       <button class="btn" id="mSave" type="button">Salvar</button>
@@ -156,9 +201,30 @@ button{font:inherit;color:inherit;cursor:pointer}
       <li><kbd>WASD</kbd>/setas andar, <kbd>Shift</kbd> passo lento, <kbd>Espaço</kbd> pular</li>
       <li>Mouse: arraste para girar a câmera, clique para atacar</li>
       <li><kbd>1</kbd>-<kbd>9</kbd> conjuram no alvo mais próximo à frente</li>
+      <li><kbd>E</kbd> fala com NPCs e coleta itens; <kbd>I</kbd> inventário e personagem; <kbd>J</kbd> missões</li>
       <li>Combine elementos em até 5 s para reações (vapor, congelamento, descarga...)</li>
       <li>Toque: joystick à esquerda, arraste à direita para a câmera</li>
     </ul>
+  </div>
+</div>
+<div id="invPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="invTitle">
+  <div class="card wide">
+    <div class="hd"><h2 id="invTitle">Inventário</h2><button class="btn" type="button" data-close aria-label="Fechar inventário">Fechar</button></div>
+    <div class="tabs" role="group" aria-label="Seções"><button class="tab" type="button" data-tab="items" aria-pressed="true">Itens</button><button class="tab" type="button" data-tab="char" aria-pressed="false">Personagem</button><button class="tab" type="button" data-tab="magic" aria-pressed="false">Construções mágicas</button></div>
+    <div id="invBody"></div>
+  </div>
+</div>
+<div id="questPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="questTitle">
+  <div class="card wide">
+    <div class="hd"><h2 id="questTitle">Missões</h2><button class="btn" type="button" data-close aria-label="Fechar missões">Fechar</button></div>
+    <div class="tabs" role="group" aria-label="Tipo de missão"><button class="tab" type="button" data-tab="main" aria-pressed="true">Principais</button><button class="tab" type="button" data-tab="side" aria-pressed="false">Secundárias</button></div>
+    <div id="questBody"></div>
+  </div>
+</div>
+<div id="npcPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="npcTitle">
+  <div class="card wide">
+    <div class="hd"><h2 id="npcTitle">NPC</h2><button class="btn" type="button" data-close aria-label="Encerrar conversa">Despedir-se</button></div>
+    <div id="npcBody"></div>
   </div>
 </div>
 <div id="dead" class="screen" hidden role="alertdialog" aria-labelledby="deadT">
@@ -169,7 +235,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <ul><li>Atualize o navegador (Chrome, Edge, Firefox ou Safari recentes).</li><li>Ative a aceleração de hardware nas configurações do navegador.</li><li>Atualize os drivers de vídeo.</li></ul>
   <p>Enquanto isso, a versão 2D <b>web/aethelgard.html</b> funciona em qualquer navegador.</p></div>
 </div>
-<div id="loading" class="screen"><div class="card"><h2>Aethelgard 3D</h2><p id="loadMsg">Tecendo o mundo...</p><noscript><p>Este protótipo precisa de JavaScript.</p></noscript></div></div>
+<div id="loading" class="screen"><div class="card"><h2>Aetherion 3D</h2><p id="loadMsg">Tecendo o mundo...</p><noscript><p>Este protótipo precisa de JavaScript.</p></noscript></div></div>
 <script>/*__THREE__*/</script>
 <script>/*__BUNDLE__*/</script>
 </body>

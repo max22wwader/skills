@@ -1,13 +1,42 @@
-// Aethelgard 3D: protótipo jogável (three.js + motor de src/). Tudo procedural: sem texturas, sem sombras por padrão.
+// Aetherion 3D (identificadores internos mantêm o nome Aethelgard): protótipo jogável (three.js + motor de src/). Tudo procedural: sem texturas, sem sombras por padrão.
 // Convenção: o motor é 2D (x, y em metros); no mundo 3D, y do motor = eixo z do three. Altura (y do three) vem do terreno.
 (function () {
   'use strict';
   const W = window;
   const Combat = require('./combat'), St = require('./statuses'), Sm = require('./summons'), Anim = require('./animation'), Cam = require('./camera'),
     Input = require('./input'), Device = require('./device'), Quality = require('./quality'), Env = require('./environment'), Chr = require('./character'),
-    Save = require('./save'), Store = require('./storage'), Pos = require('./position');
+    Save = require('./save'), Store = require('./storage'), Pos = require('./position'),
+    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests');
+
+  // ---------- regras do jogo puras (sem DOM/WebGL; expostas em AETH_ENGINE.Game para teste) ----------
+  // Fórmula PROVISÓRIA dos atributos de Kael (protótipo 3D). O nível 99 reproduz o herói fixo de antes (900 PV, 500 mana, 62 ataque/magia, 22 defesa).
+  //   efetivo(N) = N-1 até o nível 100; acima disso cresce devagar (99 + 8*log2(N/100)) para o nível 10000 não gerar números absurdos.
+  //   PV = 120 + 8*efetivo + 10*(vitalidade-5)   | mana = 80 + 4,3*efetivo + 5*(sabedoria-5) | ataque = 14 + 0,5*efetivo + 1*(força-5)
+  //   magia = 14 + 0,5*efetivo + 1*(inteligência-5) | defesa = 6 + 0,16*efetivo + 0,5*(resistência-5) | velocidade = 12 + 0,1*(agilidade-5)
+  //   Os outros atributos (destreza, percepção, espírito, sorte) ainda não alteram nenhum número.
+  const effLevel = (L) => (L <= 100 ? L - 1 : 99 + 8 * Math.log2(L / 100));
+  const XP_RATE = 1; // PROVISÓRIO do protótipo: multiplica o XP de monsterXp (a curva 100 x nível exigiria 25 lobos só para o nível 2). Use 1 para a curva original.
+  function heroStats(level, attrs) {
+    const e = effLevel(Math.max(1, level)), a = attrs || {}, d = (k) => (Number.isFinite(a[k]) ? a[k] : Prog.BASE_ATTRIBUTE) - Prog.BASE_ATTRIBUTE;
+    return {
+      hp: Math.round(120 + 8 * e + 10 * d('vitality')), mana: Math.round(80 + 4.3 * e + 5 * d('wisdom')),
+      attack: Math.round(14 + 0.5 * e + d('strength')), defense: Math.round(6 + 0.16 * e + 0.5 * d('resistance')),
+      magic: Math.round(14 + 0.5 * e + d('intelligence')), speed: Math.round((12 + 0.1 * d('agility')) * 10) / 10,
+    };
+  }
+  // Rotina dos NPCs (data/npcs.json): chuva tem prioridade; manhã 5-12 h, tarde 12-18 h, noite o resto.
+  function routineSlot(hour, weather) {
+    if (weather === 'rain' || weather === 'storm') return 'chuva';
+    const h = ((hour % 24) + 24) % 24;
+    return h >= 5 && h < 12 ? 'manha' : h >= 12 && h < 18 ? 'tarde' : 'noite';
+  }
+  const isDay = (hour) => hour >= 6 && hour < 19;
+  // Preço de loja em cobre (data/npcs.json: price em moeda de items.json).
+  const coinCopper = (cur) => (cur === 'ITEM_COIN_GOLD' ? Econ.COPPER_PER_GOLD : cur === 'ITEM_COIN_SILVER' ? Econ.COPPER_PER_SILVER : 1);
+  const shopPrice = (e) => Math.max(1, Math.round(e.price * coinCopper(e.currency)));
   // Módulos do motor expostos (testes sem WebGL e depuração).
-  W.AETH_ENGINE = { Combat, Statuses: St, Summons: Sm, Animation: Anim, Camera: Cam, Input, Device, Quality, Environment: Env, Character: Chr, Save, Storage: Store, Position: Pos };
+  W.AETH_ENGINE = { Combat, Statuses: St, Summons: Sm, Animation: Anim, Camera: Cam, Input, Device, Quality, Environment: Env, Character: Chr, Save, Storage: Store, Position: Pos,
+    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, Game: { heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE } };
   if (W.AETH_TEST || typeof document === 'undefined') return;
 
   const $ = (id) => document.getElementById(id);
@@ -20,7 +49,8 @@
   const B = W.AETH_BUNDLE, tb = B.tables, meta = B.meta;
   const asMap = (o) => new Map(Object.entries(o));
   const data = {
-    maps: { items: asMap(tb.items), relics: asMap(tb.relics), spells: asMap(tb.spells), monsters: asMap(tb.monsters), elements: asMap(tb.elements), recipes: asMap(tb.recipes), factions: asMap(tb.factions), currencies: asMap(tb.currencies), deities: asMap(tb.deities), quests: asMap(tb.quests), endings: asMap(tb.endings) },
+    maps: { items: asMap(tb.items), relics: asMap(tb.relics), spells: asMap(tb.spells), monsters: asMap(tb.monsters), elements: asMap(tb.elements), recipes: asMap(tb.recipes), factions: asMap(tb.factions), currencies: asMap(tb.currencies), deities: asMap(tb.deities), quests: asMap(tb.quests), endings: asMap(tb.endings),
+      npcs: asMap(tb.npcs), structures: asMap(tb.structures), fauna: asMap(tb.fauna), magic: asMap(tb.magic_constructions) },
     raw: {
       elements: { multiplier_scale: meta.multiplier_scale, matrix: meta.matrix, reactions: meta.reactions, reaction_window_seconds: meta.reaction_window_seconds, combat: meta.combat },
       spells: { categories: meta.spell_categories || [], mastery_grades: Object.keys(tb.mastery_grades).sort().map((k) => tb.mastery_grades[k]) },
@@ -130,7 +160,18 @@
     return lerp(lerp(a, b, u), lerp(c, d, u), v);
   }
   const WATER = -3.6;
+  const SITES = []; // plataformas das estruturas: o terreno é aplainado em volta delas ({ x, z, y, r0, r1, r1sq })
   function groundY(x, z) {
+    let h = rawY(x, z);
+    for (let i = 0; i < SITES.length; i++) {
+      const st = SITES[i], dx = x - st.x, dz = z - st.z, d2 = dx * dx + dz * dz;
+      if (d2 >= st.r1sq) continue;
+      const d = Math.sqrt(d2), k = d <= st.r0 ? 1 : 1 - smooth(0, 1, (d - st.r0) / (st.r1 - st.r0));
+      h += (st.y - h) * k;
+    }
+    return h;
+  }
+  function rawY(x, z) {
     const n = vnoise(x / 220, z / 220, SEED) * 0.5 + vnoise(x / 90, z / 90, SEED + 1) * 0.32 + vnoise(x / 34, z / 34, SEED + 2) * 0.14 + vnoise(x / 12, z / 12, SEED + 3) * 0.04;
     let h = (n - 0.5) * 46;
     if (h < -2.2) h = -2.2 + (h + 2.2) * 0.35;
@@ -143,7 +184,43 @@
   // Trilhas de terra: uma leste-oeste que passa pelo acampamento e uma norte-sul. Retorna a distância (m) à trilha mais próxima.
   const pathD = (x, z) => Math.min(Math.abs(z - (2.4 + 7 * Math.sin(x * 0.03 + 0.2))), Math.abs(x - (-3 + 9 * Math.sin(z * 0.026 + 2.1)))) * 0.95;
   const CAMP = { x: 7, z: -0.5 }, RUIN = { x: -13, z: -8 };
-  const nearLandmark = (x, z, m) => Math.hypot(x - CAMP.x, z - CAMP.z) < 6 + m || Math.hypot(x - RUIN.x, z - RUIN.z) < 8 + m;
+  // ---------- estruturas (data/structures.json): posições determinísticas e terreno aplainado ----------
+  // Cada STRUCT_* ganha um local fixo (anel de distância por região, sítio mais plano de até 160 candidatos). Tamanho visual = tamanho do JSON limitado por tipo.
+  // Distâncias do ponto inicial (m): Vale Dourado 52-110 (vilarejo/estalagem/aprisco/monólito), Encosta 110-190, as demais regiões bem mais longe (teste com teleport).
+  const strHash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0; };
+  const RING = { REGION_VALE_DOURADO: [52, 110, 0.15], REGION_ENCOSTA_DAS_CINZAS: [115, 190, 2.4], REGION_FERROPROFUNDO: [230, 300, 3.9], REGION_PANTANO_DAS_VOZES_ESQUECIDAS: [330, 390, 5.2], REGION_AURORA_PARTIDA: [410, 470, 0.9], REGION_CORACAO_DE_NYXALIA: [490, 560, 1.9], REGION_SAVANA_DE_YSMARA: [580, 650, 3.1], REGION_DESERTO_DE_MALAKOR: [670, 740, 4.5] };
+  const VIS_MAX = { vilarejo: [34, 28, 8], fortaleza: [38, 30, 16], templo: [26, 26, 10], tumba: [24, 24, 10], ruina: [26, 26, 12], caverna: [24, 22, 9], lago: [34, 26, 1], curral: [22, 20, 3], torre: [10, 10, 14], forja: [14, 11, 8], ponte: [24, 4, 2] };
+  const STRUCTS = [], STRUCT_BY_ID = new Map(), STRUCT_CHUNK = new Map();
+  (function placeStructures() {
+    const CSZ = 32, byRegion = {};
+    for (const def of Object.values(tb.structures)) (byRegion[def.region] = byRegion[def.region] || []).push(def);
+    for (const [reg, list] of Object.entries(byRegion)) {
+      const ring = RING[reg] || [800, 900, 0], n = list.length;
+      list.forEach((def, i) => {
+        const cap = VIS_MAX[def.kind] || [30, 30, 14], vx = Math.min(def.size.x, cap[0]), vd = Math.min(def.size.y, cap[1]), vh = Math.min(def.size.z, cap[2]), R = 0.5 * Math.hypot(vx, vd);
+        let best = null, bestS = 1e9;
+        for (let k = 0; k < 160; k++) {
+          const hs = strHash(def.id), a = ring[2] + i * (6.283 / Math.max(n, 3)) * 0.9 + (hash2(hs, k, SEED + 91) - 0.5) * (1.1 + k * 0.03), rr = ring[0] + (ring[1] - ring[0]) * ((i + hash2(hs, k + 50, SEED + 92) * 0.8) / n);
+          const x = Math.cos(a) * rr, z = Math.sin(a) * rr, y = rawY(x, z);
+          if (y < WATER + 2.2 || y > 9) continue;
+          if (Math.hypot(x - CAMP.x, z - CAMP.z) < R + 12 || Math.hypot(x - RUIN.x, z - RUIN.z) < R + 14 || Math.hypot(x, z - 4) < R + 14) continue;
+          if (STRUCTS.some((o) => Math.hypot(o.x - x, o.z - z) < o.R + R + 10)) continue;
+          let sl = 0; for (let j = 0; j < 8; j++) sl = Math.max(sl, Math.abs(rawY(x + Math.cos(j * 0.785) * R, z + Math.sin(j * 0.785) * R) - y));
+          if (sl < bestS) { bestS = sl; best = { x, z, y }; }
+        }
+        if (!best) return; // sem sítio válido: estrutura omitida (não acontece com a semente atual)
+        const st = { def, id: def.id, x: best.x, z: best.z, y: best.y, vx, vd, vh, R, cx: Math.floor(best.x / CSZ), cz: Math.floor(best.z / CSZ) };
+        STRUCTS.push(st); STRUCT_BY_ID.set(def.id, st);
+        SITES.push({ x: st.x, z: st.z, y: st.y, r0: R + 2.5, r1: R + 11, r1sq: (R + 11) * (R + 11) });
+        const k = st.cx + ',' + st.cz; (STRUCT_CHUNK.get(k) || STRUCT_CHUNK.set(k, []).get(k)).push(st);
+      });
+    }
+  })();
+  function structNear(x, z, m) {
+    for (let i = 0; i < STRUCTS.length; i++) { const s = STRUCTS[i], dx = x - s.x, dz = z - s.z, r = s.R + 2 + m; if (dx * dx + dz * dz < r * r) return true; }
+    return false;
+  }
+  const nearLandmark = (x, z, m) => Math.hypot(x - CAMP.x, z - CAMP.z) < 6 + m || Math.hypot(x - RUIN.x, z - RUIN.z) < 8 + m || structNear(x, z, m);
   const cTmp = new THREE.Color();
   const C_ASH = new THREE.Color('#8f8c86'), C_GREEN = new THREE.Color('#6fa44a'), C_GREEN2 = new THREE.Color('#4d8a3e'), C_GOLD = new THREE.Color('#cdb256'), C_SAND = new THREE.Color('#d3c087'), C_WET = new THREE.Color('#6d604a'), C_ROCK = new THREE.Color('#8d8a85'), C_SNOW = new THREE.Color('#eef0f6'), C_DIRT = new THREE.Color('#a07f55');
   function terrainColor(x, z, h, out) {
@@ -209,6 +286,104 @@
   }
   const U = { box: new THREE.BoxGeometry(1, 1, 1), ico: new THREE.IcosahedronGeometry(0.5, 1), ico0: new THREE.IcosahedronGeometry(0.5, 0), cone: new THREE.ConeGeometry(0.5, 1, 5), cone4: new THREE.ConeGeometry(0.5, 1, 4), cone6: new THREE.ConeGeometry(0.5, 1, 6), cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 5), cyl6: new THREE.CylinderGeometry(0.5, 0.5, 1, 6), cyl8: new THREE.CylinderGeometry(0.5, 0.5, 1, 8), dodeca: new THREE.DodecahedronGeometry(0.5, 0), octa: new THREE.OctahedronGeometry(0.5, 0), tetra: new THREE.TetrahedronGeometry(0.5, 0) };
   const vcMat = () => lit(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+
+  // ---------- geometria das estruturas (low-poly, uma malha por estrutura; colisão = círculos que cobrem a caixa) ----------
+  // O motor de colisão (src/character.js) só conhece círculos: cada caixa vira uma fileira de círculos (circBox).
+  function circBox(C, cx, cz, w, d) {
+    const r = Math.max(0.4, Math.min(w, d) / 2), n = Math.max(1, Math.ceil(Math.max(w, d) / (r * 1.6)));
+    for (let i = 0; i < n; i++) { const t = n === 1 ? 0 : i / (n - 1) - 0.5; if (w >= d) C.push([cx + t * (w - 2 * r), cz, r]); else C.push([cx, cz + t * (d - 2 * r), r]); }
+  }
+  const WALLS = ['#a89574', '#b8a07a', '#9c8a6c'], ROOFS = ['#8f4a36', '#7a5236', '#5f5a55'];
+  // casa de telhado de duas águas; alt = 1 gira a cumeeira
+  function house(P, C, cx, cz, w, d, h, wall, roof, alt) {
+    const rh = Math.min(w, d) * 0.38, ex = 0.45;
+    P.push([U.box, wall, [cx, h / 2, cz], [w, h, d]], [U.box, '#3d2c20', [cx, 0.9, cz + (alt ? 0 : d / 2 + 0.01)], alt ? [0.01, 1.8, 1.1] : [1.1, 1.8, 0.02]]);
+    if (!alt) { const th = Math.atan2(rh, w / 2), L = Math.hypot(w / 2, rh) + ex; P.push([U.box, roof, [cx - w / 4, h + rh / 2, cz], [L, 0.18, d + ex], [0, 0, th]], [U.box, roof, [cx + w / 4, h + rh / 2, cz], [L, 0.18, d + ex], [0, 0, -th]]); }
+    else { const th = Math.atan2(rh, d / 2), L = Math.hypot(d / 2, rh) + ex; P.push([U.box, roof, [cx, h + rh / 2, cz - d / 4], [w + ex, 0.18, L], [-th, 0, 0]], [U.box, roof, [cx, h + rh / 2, cz + d / 4], [w + ex, 0.18, L], [th, 0, 0]]); }
+    P.push([U.box, '#d9c8a0', [cx + w * 0.25, h * 0.6, cz + (alt ? 0 : d / 2 + 0.02)], alt ? [0.01, 0.7, 0.7] : [0.7, 0.7, 0.02]]);
+    circBox(C, cx, cz, w + 0.4, d + 0.4);
+  }
+  const fenceRow = (P, C, x0, z0, x1, z1, g0, g1) => { // cerca: postes a cada ~2,2 m e duas travessas; (g0..g1) em 0..1 abre uma passagem
+    const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(2, Math.round(L / 2.2)), ang = Math.atan2(x1 - x0, z1 - z0), seg = L / n;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
+      if (!(t > g0 && t < g1)) { P.push([U.cyl, '#6a4a30', [x, 0.7, z], [0.2, 1.4, 0.2]]); C.push([x, z, 0.3]); }
+      const tm = (i + 0.5) / n;
+      if (i < n && !(tm > g0 && tm < g1)) { const mx = x + (x1 - x0) / n * 0.5, mz = z + (z1 - z0) / n * 0.5; P.push([U.box, '#7a5a3c', [mx, 0.5, mz], [0.08, 0.1, seg], [0, ang, 0]], [U.box, '#7a5a3c', [mx, 1.0, mz], [0.08, 0.1, seg], [0, ang, 0]]); }
+    }
+  };
+  function genStruct(st) {
+    const P = [], G = [], C = [], k = st.def.kind, w = st.vx, d = st.vd, h = st.vh, rng = Env.mulberry32(strHash(st.id));
+    const STONE = '#8d8a84', STONE2 = '#6f6d68', WOOD = '#7a5a3c';
+    const fire = (x, z, s) => { G.push([U.cone6, '#ff6a1a', [x, 0.5 * s, z], [0.5 * s, 1.0 * s, 0.5 * s]], [U.cone6, '#ffcf5a', [x, 0.35 * s, z], [0.28 * s, 0.7 * s, 0.28 * s]]); };
+    const ring = (x, z, r, n) => { for (let i = 0; i < n; i++) { const a = (i / n) * 6.283; P.push([U.dodeca, i % 2 ? '#8b8882' : '#a29e95', [x + Math.cos(a) * r, 0.14, z + Math.sin(a) * r], [0.4, 0.3, 0.38], [0, a, 0]]); } };
+    switch (k) {
+      case 'vilarejo': {
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.3, cx = Math.cos(a) * w * 0.37, cz = Math.sin(a) * d * 0.37; house(P, C, cx, cz, 6 + rng() * 2, 5 + rng() * 1.5, 3.2 + rng() * 0.8, WALLS[i % 3], ROOFS[i % 3], i % 2); }
+        P.push([U.cyl8, STONE, [0, 0.5, 0], [1.9, 1.0, 1.9]], [U.cyl8, '#2a3a4a', [0, 0.95, 0], [1.4, 0.1, 1.4]], [U.box, WOOD, [-0.95, 1.5, 0], [0.14, 1.6, 0.14]], [U.box, WOOD, [0.95, 1.5, 0], [0.14, 1.6, 0.14]], [U.box, ROOFS[1], [0, 2.4, 0], [2.4, 0.16, 1.2]]); C.push([0, 0, 1.15]);
+        for (let i = 0; i < 4; i++) { const a = i * 1.7 + 0.5; P.push([U.ico0, '#d6b44e', [Math.cos(a) * w * 0.2, 0.5, Math.sin(a) * d * 0.2 + 2], [1.4, 1.0, 1.4]]); }
+        for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.283 + 0.8, x = Math.cos(a) * 8.5, z = Math.sin(a) * 7; P.push([U.cyl, WOOD, [x, 1.1, z], [0.14, 2.2, 0.14]]); G.push([U.octa, '#ffb44a', [x, 2.35, z], [0.3, 0.4, 0.3]]); C.push([x, z, 0.25]); }
+        break;
+      }
+      case 'estalagem': house(P, C, 0, 0, w * 0.7, d * 0.7, Math.max(4.5, h * 0.55), '#b09a76', ROOFS[0], 0); P.push([U.box, STONE, [w * 0.2, 5.4, -d * 0.12], [1.0, 3, 1.0]], [U.cyl, WOOD, [w * 0.45, 1.3, d * 0.5], [0.15, 2.6, 0.15]], [U.box, '#c9a35a', [w * 0.45, 2.3, d * 0.5], [1.1, 0.6, 0.1]]); G.push([U.octa, '#ffb44a', [-w * 0.2, 1.8, d * 0.35 + 0.1], [0.4, 0.5, 0.2]]); C.push([w * 0.45, d * 0.5, 0.3]); break;
+      case 'curral': {
+        const hw = w / 2, hd = d / 2;
+        fenceRow(P, C, -hw, -hd, hw, -hd, -1, -1); fenceRow(P, C, -hw, -hd, -hw, hd, -1, -1); fenceRow(P, C, hw, -hd, hw, hd, -1, -1); fenceRow(P, C, -hw, hd, hw, hd, 0.36, 0.64);
+        house(P, C, -hw * 0.45, -hd * 0.55, 7, 4, 2.6, '#a38c66', '#7a5236', 0);
+        P.push([U.box, '#d6b44e', [hw * 0.5, 0.35, -hd * 0.5], [2.4, 0.7, 1.2]], [U.cyl6, '#6b5039', [hw * 0.4, 0.3, hd * 0.2], [0.8, 0.4, 0.8]]);
+        break;
+      }
+      case 'ruina': case 'templo': {
+        const big = k === 'templo', n = big ? 6 : 4;
+        P.push([U.box, STONE, [0, 0.15, 0], [w, 0.3, d]], [U.box, '#7b7870', [0, 0.4, 0], [w * 0.85, 0.2, d * 0.85]]);
+        if (big) P.push([U.box, STONE, [0, 0.8, 0], [w * 0.7, 0.4, d * 0.7]], [U.box, '#9a968c', [0, 1.2, 0], [w * 0.5, 0.4, d * 0.5]]);
+        for (let i = 0; i < n; i++) { const x = (i % (n / 2) / (n / 2 - 1) - 0.5) * w * 0.7, z = (i < n / 2 ? -1 : 1) * d * 0.32, ph = big ? h * 0.85 : h * (0.4 + (i % 3) * 0.25); P.push([U.cyl8, '#a09c92', [x, 0.5 + ph / 2, z], [1.1, ph, 1.1]], [U.box, '#8f8b82', [x, 0.5, z], [1.5, 0.35, 1.5]]); C.push([x, z, 0.8]); if (big) P.push([U.box, '#8f8b82', [x, 0.5 + ph + 0.2, z], [1.5, 0.4, 1.5]]); }
+        if (big) P.push([U.box, '#97938a', [0, h + 0.2, -d * 0.32], [w * 0.8, 0.7, 1.6]], [U.box, '#97938a', [0, h + 0.2, d * 0.32], [w * 0.8, 0.7, 1.6]]); else P.push([U.box, '#97938a', [0, h * 0.7, -d * 0.32], [w * 0.7, 0.8, 1.0], [0, 0, 0.05]]);
+        for (let i = 0; i < 8; i++) P.push([U.dodeca, i % 3 ? '#8b877f' : '#a39f95', [(rng() - 0.5) * w * 0.8, 0.45, (rng() - 0.5) * d * 0.8], [0.9, 0.6, 0.8], [rng(), rng() * 3, 0]]);
+        if (!big) { G.push([U.octa, '#ff8a3a', [0, 1.6, 0], [0.3, 0.46, 0.12]]); P.push([U.box, '#6b6963', [0, 1.0, 0], [0.9, 1.4, 0.5]]); C.push([0, 0, 0.7]); }
+        break;
+      }
+      case 'torre': {
+        const r = Math.max(2.4, w * 0.42);
+        P.push([U.cyl8, '#8a8680', [0, h / 2, 0], [r * 2, h, r * 2]], [U.cyl8, '#77736d', [0, h + 0.4, 0], [r * 2.4, 0.8, r * 2.4]]);
+        for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; P.push([U.box, '#8a8680', [Math.cos(a) * r * 1.1, h + 1.2, Math.sin(a) * r * 1.1], [0.9, 0.9, 0.9], [0, -a, 0]]); }
+        P.push([U.box, '#3d2c20', [0, 1.1, r], [1.2, 2.2, 0.2]], [U.box, '#4a4640', [0, h * 0.6, r * 0.98], [0.5, 1.0, 0.1]]); G.push([U.octa, '#ffb44a', [0, h + 1.6, 0], [0.5, 0.8, 0.5]]); C.push([0, 0, r + 0.2]); break;
+      }
+      case 'acampamento': {
+        for (let i = 0; i < 3; i++) { const a = (i / 3) * 6.283 + 0.4, x = Math.cos(a) * w * 0.32, z = Math.sin(a) * d * 0.32; P.push([U.cone4, ['#a8956b', '#8f7a58', '#9a7e5c'][i], [x, 1.1, z], [3.0, 2.2, 3.0], [0, a + 0.8, 0]], [U.box, '#4b3a28', [x + Math.cos(a) * 1.0, 0.7, z + Math.sin(a) * 1.0], [0.9, 1.3, 0.1], [0, -a, 0]]); C.push([x, z, 1.5]); }
+        ring(0, 0, 0.8, 9); P.push([U.cyl6, '#4d3524', [0.2, 0.2, 0.1], [0.14, 1.0, 0.14], [0, 1, 1.45]], [U.cyl6, '#5a4130', [-2.2, 0.22, 0.6], [0.38, 1.8, 0.38], [0, 0.4, Math.PI / 2]]); fire(0, 0, 0.9); C.push([0, 0, 0.9]); break;
+      }
+      case 'fogueira': ring(0, 0, 0.9, 8); P.push([U.cyl6, '#4d3524', [0.1, 0.2, 0], [0.14, 1.0, 0.14], [0, 1, 1.45]], [U.cyl6, '#2c2724', [0, 0.04, 0], [1.4, 0.08, 1.4]]); fire(0, 0, 0.8); C.push([0, 0, 0.8]); break;
+      case 'forja': {
+        house(P, C, 0, 0, w * 0.75, d * 0.7, Math.max(4, h * 0.6), '#7c7770', '#55524f', 0);
+        P.push([U.box, STONE2, [w * 0.2, h * 0.9, -d * 0.1], [1.3, h * 1.1, 1.3]], [U.box, '#2b2b2f', [w * 0.5, 0.45, d * 0.35], [1.4, 0.9, 0.8]], [U.box, '#4a4a50', [w * 0.5, 1.0, d * 0.35], [1.8, 0.2, 0.9]]); G.push([U.ico0, '#ff6a1a', [-w * 0.3, 0.7, d * 0.38], [1.0, 0.7, 0.8]]); C.push([w * 0.5, d * 0.35, 0.8]); break;
+      }
+      case 'caverna': {
+        for (let i = 0; i < 12; i++) { const a = (i / 12) * 3.6 - 0.2 + Math.PI * 0.15, r = w * 0.34; P.push([U.dodeca, i % 2 ? '#7d7a74' : '#6b6963', [Math.cos(a) * r, 1.2 + (i % 3) * 0.9, -Math.abs(Math.sin(a)) * d * 0.3 - 1], [4 + rng() * 2, 3.2 + rng() * 2.5, 4 + rng() * 2], [rng(), rng() * 6, rng()]]); }
+        P.push([U.box, '#121014', [0, 1.8, -d * 0.1], [3.6, 3.6, 2.4]], [U.box, '#4a4640', [-2.2, 1.9, -d * 0.1 + 0.6], [0.5, 3.8, 0.6]], [U.box, '#4a4640', [2.2, 1.9, -d * 0.1 + 0.6], [0.5, 3.8, 0.6]], [U.box, '#4a4640', [0, 3.9, -d * 0.1 + 0.6], [5, 0.5, 0.6]]);
+        circBox(C, -w * 0.28, -d * 0.2, w * 0.3, 4); circBox(C, w * 0.28, -d * 0.2, w * 0.3, 4); circBox(C, 0, -d * 0.36, w * 0.4, 3); break;
+      }
+      case 'lago': P.push([U.cyl8, '#cfe8f6', [0, 0.05, 0], [w, 0.12, d]], [U.cyl8, '#eaf4fb', [0, 0.12, 0], [w * 0.7, 0.06, d * 0.7]]); for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283; P.push([U.dodeca, '#a8b0b8', [Math.cos(a) * w * 0.52, 0.3, Math.sin(a) * d * 0.52], [1.4, 0.9, 1.2], [0, a, 0]]); } break;
+      case 'ponte': {
+        for (let i = 0; i < Math.floor(w / 0.6); i++) P.push([U.box, WOOD, [-w / 2 + 0.3 + i * 0.6, 0.35, 0], [0.5, 0.1, 2.0]]);
+        for (const sz of [-1, 1]) { P.push([U.box, '#a8956b', [0, 1.1, sz * 1.0], [w, 0.06, 0.06]]); for (let i = 0; i <= 6; i++) P.push([U.cyl, WOOD, [-w / 2 + (i / 6) * w, 0.7, sz * 1.0], [0.12, 1.1, 0.12]]); }
+        break;
+      }
+      case 'cabana': house(P, C, 0, 0, w * 0.8, d * 0.75, 3.1, '#8a7656', '#6b8a3a', 0); P.push([U.box, STONE, [w * 0.25, 4, -d * 0.1], [0.8, 2.2, 0.8]], [U.cyl6, '#6b5039', [w * 0.55, 0.4, d * 0.4], [1.2, 0.8, 1.2]]); G.push([U.octa, '#8aff9a', [-w * 0.2, 1.5, d * 0.38 + 0.1], [0.3, 0.4, 0.2]]); break;
+      case 'tumba': P.push([U.box, '#c9b27a', [0, h * 0.2, 0], [w, h * 0.4, d]], [U.box, '#d3bd86', [0, h * 0.55, 0], [w * 0.7, h * 0.3, d * 0.7]], [U.box, '#dcc790', [0, h * 0.82, 0], [w * 0.4, h * 0.26, d * 0.4]], [U.box, '#1a1612', [0, 1.4, d / 2 + 0.05], [2.4, 2.8, 0.2]]); G.push([U.octa, '#ffcf5a', [0, h + 0.3, 0], [0.6, 0.9, 0.6]]); circBox(C, 0, 0, w, d); break;
+      case 'ermida': house(P, C, 0, 0, w * 0.7, d * 0.7, 4, '#d9d3c4', '#7c8fb0', 0); P.push([U.cone4, '#7c8fb0', [0, 7.0, 0], [2.4, 3.4, 2.4], [0, 0.78, 0]]); G.push([U.octa, '#9fe0ff', [0, 8.9, 0], [0.4, 0.7, 0.4]], [U.octa, '#9fe0ff', [0, 1.6, d * 0.35 + 0.1], [0.5, 0.8, 0.2]]); break;
+      case 'fortaleza': {
+        const hw = w / 2, hd = d / 2, wh = Math.max(4, h * 0.55);
+        const wall = (x, z, ww, dd) => { P.push([U.box, '#7d7a74', [x, wh / 2, z], [ww, wh, dd]], [U.box, '#6b6963', [x, wh + 0.4, z], [ww + 0.4, 0.8, dd + 0.4]]); circBox(C, x, z, ww, dd); };
+        wall(0, -hd, w, 2); wall(-hw, 0, 2, d); wall(hw, 0, 2, d); wall(-hw * 0.6 - 1.5, hd, hw * 0.8, 2); wall(hw * 0.6 + 1.5, hd, hw * 0.8, 2);
+        for (const [x, z] of [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd], [-hw * 0.2, hd], [hw * 0.2, hd]]) { P.push([U.cyl8, '#76736d', [x, h / 2, z], [4.4, h, 4.4]], [U.cone, '#3f3a40', [x, h + 1.6, z], [5.2, 3.2, 5.2]]); C.push([x, z, 2.3]); }
+        P.push([U.box, '#5c5760', [0, h * 0.6, -hd * 0.3], [w * 0.3, h * 1.2, d * 0.25]]); G.push([U.octa, '#b05cff', [0, h * 1.3, -hd * 0.3], [0.9, 1.4, 0.9]]); circBox(C, 0, -hd * 0.3, w * 0.3, d * 0.25); break;
+      }
+      default: P.push([U.box, STONE, [0, h / 2, 0], [w, h, d]]); circBox(C, 0, 0, w, d);
+    }
+    return { P, G, C };
+  }
+  const glowMatS = new THREE.MeshBasicMaterial({ vertexColors: true });
 
   // Modelos de adereço pré-cozidos (posições + cores base + marca de "copa" que recebe o tom da árvore) e carimbados por chunk numa malha única.
   function tpl(parts) {
@@ -351,7 +526,7 @@
     }
     geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, terrainMat); mesh.receiveShadow = true;
-    const ch = { cx, cz, mesh, props: null, colliders: [], mons: [], gb: -1, fb: -1 };
+    const ch = { cx, cz, mesh, props: null, colliders: [], mons: [], fauna: [], structs: [], gb: -1, fb: -1 };
     scene.add(mesh);
 
     const rng = Env.mulberry32(Math.floor(hash2(cx, cz, SEED + 77) * 4294967295) >>> 0);
@@ -391,7 +566,7 @@
         for (let i = 0; i < gp.K * 2 && n < gp.K; i++) {
           const x = cx * CS + rng() * CS, z = cz * CS + rng() * CS, h = groundY(x, z);
           if (h < WATER + 0.8 || h > 8.5) continue;
-          const bm = biomeAt(x, z), pd = pathD(x, z); if (pd < 1.7) continue;
+          const bm = biomeAt(x, z), pd = pathD(x, z); if (pd < 1.7 || structNear(x, z, -1)) continue;
           const t = rng(); _tint.set(bm < 0.35 ? '#a9ad8c' : bm > 0.65 ? '#e6cd62' : t < 0.5 ? '#79bb48' : '#9ccc54').multiplyScalar(0.8 + rng() * 0.35);
           poolSet(gp, gb, n++, x, h - 0.02, z, 0.6 + rng() * 0.6, rng() * 6.28, _tint);
         }
@@ -402,7 +577,7 @@
         let n = 0;
         for (let i = 0; i < fp.K * 3 && n < fp.K; i++) {
           const x = cx * CS + rng() * CS, z = cz * CS + rng() * CS, h = groundY(x, z), bm = biomeAt(x, z);
-          if (h < WATER + 0.9 || h > 7 || bm < 0.3 || pathD(x, z) < 2.2 || Math.hypot(x - CAMP.x, z - CAMP.z) < 2) continue;
+          if (h < WATER + 0.9 || h > 7 || bm < 0.3 || pathD(x, z) < 2.2 || Math.hypot(x - CAMP.x, z - CAMP.z) < 2 || structNear(x, z, -1)) continue;
           poolSet(fp, fb, n++, x, h, z, 0.8 + rng() * 0.6, rng() * 6.28, FLOWER_COL[(rng() * FLOWER_COL.length) | 0]);
         }
         for (; n < fp.K; n++) { const o = (fb * fp.K + n) * 16; fp.im.instanceMatrix.array.fill(0, o, o + 16); }
@@ -421,8 +596,16 @@
       if (t !== undefined && now - t < Math.min((tb.monsters[id].respawn_seconds || 300), 240)) continue;
       ch.mons.push(spawnMonster(id, x, z, k, ch));
     }
+    for (const st of STRUCT_CHUNK.get(ckey(cx, cz)) || []) buildStructure(st, ch);
     chunks.set(ckey(cx, cz), ch);
+    spawnChunkFauna(ch);
     return ch;
+  }
+  function buildStructure(st, ch) {
+    const g = genStruct(st), mesh = new THREE.Mesh(bake(g.P), propMat);
+    mesh.position.set(st.x, st.y, st.z); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); ch.structs.push(mesh);
+    if (g.G.length) { const gm = new THREE.Mesh(bake(g.G), glowMatS); gm.position.copy(mesh.position); scene.add(gm); ch.structs.push(gm); }
+    for (const c of g.C) ch.colliders.push({ type: 'circle', x: st.x + c[0], y: st.z + c[1], r: c[2] });
   }
   const pickId = (d, rng) => { const pool = TIER_POOLS[Math.min(3, Math.floor(d / 110))]; return pool[Math.floor(rng() * pool.length)]; };
   function disposeChunk(ch) {
@@ -430,6 +613,8 @@
     if (ch.props) { scene.remove(ch.props); ch.props.geometry.dispose(); }
     if (pools) { poolFree(pools.grass, ch.gb); poolFree(pools.flowers, ch.fb); }
     for (const m of [...ch.mons]) removeMonster(m);
+    for (const f of [...ch.fauna]) removeFauna(f);
+    for (const m of ch.structs) { scene.remove(m); m.geometry.dispose(); }
     chunks.delete(ckey(ch.cx, ch.cz));
   }
   const collBuf = [];
@@ -903,7 +1088,8 @@
 
   // ---------- estado do herói ----------
   const mastery = {}; Object.keys(tb.elements).forEach((e) => (mastery[e] = 5));
-  const hero = { id: 'HERO', stats: { hp: 900, mana: 500, attack: 62, defense: 22, magic: 62, speed: 12 }, hp: 900, mana: 500, level: 99, mastery, cooldowns: {}, defeated: [], statuses: {} };
+  const hero = { id: 'HERO', stats: heroStats(1), hp: 0, mana: 0, level: 1, mastery, cooldowns: {}, defeated: [], statuses: {} };
+  hero.hp = hero.stats.hp; hero.mana = hero.stats.mana;
   const chr = Chr.createCharacter({ pos: { x: 0, y: 4 }, facing: { x: 0, y: -1 } });
   hero.pos = chr.pos;
   const anim = Anim.createAnimation('idle');
@@ -934,11 +1120,15 @@
   const fmtClock = (h) => String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor((h % 1) * 60)).padStart(2, '0');
   const WXN = { clear: 'Céu limpo', cloudy: 'Nublado', rain: 'Chuva', storm: 'Tempestade', fog: 'Neblina' };
   let camDebug = null; // câmera livre para testes/capturas (AETH3D.camDebug = {x,y,z,lx,ly,lz})
-  let hudT = 0, fpsAcc = 0, fpsN = 0, fpsShown = 0, fpsTimer = 0, qAcc = 0, qN = 0;
+  let lvTxt = '', hudT = 0, fpsAcc = 0, fpsN = 0, fpsShown = 0, fpsTimer = 0, qAcc = 0, qN = 0;
   function updateHud(dt) {
     $('hpFill').style.width = (100 * clamp(hero.hp / hero.stats.hp, 0, 1)).toFixed(1) + '%';
     $('mpFill').style.width = (100 * clamp(hero.mana / hero.stats.mana, 0, 1)).toFixed(1) + '%';
+    if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('on'); }
     hudT += dt; if (hudT < 0.1) return; hudT = 0;
+    const need = Prog.xpForNextLevel(prog.level), xpP = need ? clamp(prog.xp / need, 0, 1) : 1;
+    $('xpFill').style.width = (100 * xpP).toFixed(1) + '%'; $('xpTxt').textContent = need ? `XP ${prog.xp} / ${need}` : 'Nível máximo'; $('xpBar').setAttribute('aria-valuenow', Math.round(100 * xpP));
+    const lv = `Nv ${prog.level}` + (prog.attributePoints > 0 ? ` +${prog.attributePoints} pts` : ''); if (lv !== lvTxt) { lvTxt = lv; $('lvl').textContent = lvTxt; const dot = $('ptsDot'); dot.hidden = prog.attributePoints <= 0; dot.textContent = prog.attributePoints; }
     $('hpTxt').textContent = `${Math.max(0, Math.round(hero.hp))} / ${hero.stats.hp}`; $('mpTxt').textContent = `${Math.round(hero.mana)} / ${hero.stats.mana}`;
     $('hpBar').setAttribute('aria-valuenow', Math.round((100 * hero.hp) / hero.stats.hp)); $('mpBar').setAttribute('aria-valuenow', Math.round((100 * hero.mana) / hero.stats.mana));
     for (const s of slots) {
@@ -967,15 +1157,20 @@
   const camFwd = () => { _fwd.x = Math.cos(cam.yaw); _fwd.y = Math.sin(cam.yaw); return _fwd; };
   function pickTarget() {
     const f = camFwd(); let best = null, bs = 1e9;
-    for (const m of mons) {
-      if (m.dying || m.def.hp <= 0) continue;
-      const dx = m.pos.x - chr.pos.x, dy = m.pos.y - chr.pos.y, d = Math.hypot(dx, dy);
-      if (d > 28) continue;
-      const dot = d > 0.01 ? (dx * f.x + dy * f.y) / d : 1, sc = d * (1.6 - dot);
-      if (sc < bs) { bs = sc; best = m; }
+    for (let pass = 0; pass < 2; pass++) { // 0 = monstros, 1 = fauna (só até 14 m e com penalidade: monstros têm preferência)
+      const list = pass ? faunaList : mons;
+      for (let i = 0; i < list.length; i++) {
+        const m = list[i];
+        if (m.dying || m.def.hp <= 0) continue;
+        const dx = m.pos.x - chr.pos.x, dy = m.pos.y - chr.pos.y, d = Math.hypot(dx, dy);
+        if (d > (pass ? 14 : 28)) continue;
+        const dot = d > 0.01 ? (dx * f.x + dy * f.y) / d : 1, sc = d * (1.6 - dot) + (pass ? 4 : 0);
+        if (sc < bs) { bs = sc; best = m; }
+      }
     }
     return best;
   }
+  const combatants = () => mons.concat(faunaList).filter((m) => !m.dying && m.def.hp > 0 && (!m.fa || m.M.root.visible));
   const REASON = { em_recarga: 'Em recarga', mana_insuficiente: 'Mana insuficiente', dominio_insuficiente: 'Domínio insuficiente', hp_insuficiente: 'Vida insuficiente', magia_bloqueada: 'Magia bloqueada', sem_criatura_derrotada: 'Derrote uma criatura primeiro' };
   const handPos = () => { const t = staffTip(_tip); return { x: t.x, y: t.y, z: t.z }; }; // ponta do cajado (cristal)
   const projectiles = [];
@@ -992,7 +1187,7 @@
     const tgt = heal ? null : (focus && !focus.dying ? focus : pickTarget());
     if (!heal && !tgt) { log('Sem alvo à vista.', 'bad'); return; }
     if (tgt && Math.hypot(tgt.pos.x - chr.pos.x, tgt.pos.y - chr.pos.y) > 28) { log('Alvo longe demais.', 'bad'); return; }
-    const alive = mons.filter((m) => !m.dying && m.def.hp > 0);
+    const alive = combatants();
     const before = new Map(alive.map((m) => [m, m.def.hp]));
     const hpHero = hero.hp;
     const res = Combat.castSpell(data, hero, sp, tgt ? tgt.def : hero, now, { allies: [], nearby: alive.filter((m) => m !== tgt).map((m) => m.def) });
@@ -1062,9 +1257,9 @@
     m.dying = true; m.deathT = 0;
     if (m.key) killed.set(m.key, now);
     Sm.recordDefeat(hero, m.id);
-    const drops = [];
-    for (const dr of m.def.drops || []) if (Math.random() < dr.chance) { const it = data.maps.items.get(dr.item_id) || data.maps.relics.get(dr.item_id); drops.push(`${it ? it.name : dr.item_id} x${dr.min + Math.floor(Math.random() * (dr.max - dr.min + 1))}`); }
-    log(`${m.def.name} foi derrotado.${drops.length ? ' Saque: ' + drops.slice(0, 3).join(', ') + '.' : ''}`, 'good');
+    const got = rollDrops(m.def.drops, m.pos.x, m.pos.y); // itens viram gemas no chão (tecla E para coletar)
+    log(`${m.def.name} foi derrotado.${got.length ? ' Deixou: ' + got.slice(0, 3).join(', ') + '.' : ''}`, 'good');
+    grantXp(Prog.monsterXp(m.def.level, m.def.rarity, prog.level) * XP_RATE, m.def.name);
     fxBurst(m.pos.x, groundY(m.pos.x, m.pos.y) + 0.8, m.pos.y, '#cfae6a', 'up', 24, 0.8);
   }
 
@@ -1229,17 +1424,19 @@
   // ---------- entrada (teclado, mouse, toque) ----------
   const bindings = JSON.parse(JSON.stringify(Input.DEFAULT_BINDINGS));
   bindings.attack = { keyboard: ['f'], gamepad: ['button_b'], touch: ['btn_attack'] };
+  bindings.inventory = { keyboard: ['i'], gamepad: [], touch: ['btn_inventory'] };
+  bindings.quests = { keyboard: ['j'], gamepad: [], touch: ['btn_quests'] };
   const imap = Input.createInputMap(bindings), held = new Set(), raw = [];
   const stick = { on: false, id: null, dx: 0, dy: 0 };
   let walkSlow = false;
   const keyOf = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
-  const HANDLED = new Set(['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'f', 'Escape', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+  const HANDLED = new Set(['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'f', 'e', 'i', 'j', 'Escape', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
   W.addEventListener('keydown', (e) => {
     if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     if (e.key === 'Shift') walkSlow = true;
     const k = keyOf(e);
     if (!HANDLED.has(k)) return;
-    if (!menuOpen() || k === 'Escape') { if (e.target && e.target.tagName === 'BUTTON' && (k === ' ' || k === 'Enter')) return; e.preventDefault(); }
+    if (!(menuOpen() || panel) || k === 'Escape') { if (e.target && e.target.tagName === 'BUTTON' && (k === ' ' || k === 'Enter')) return; e.preventDefault(); }
     if (e.repeat) return;
     raw.push({ source: 'keyboard', key: k, pressed: true });
   });
@@ -1275,13 +1472,16 @@
   const SLOT = 'web3d';
   const menuOpen = () => !$('menu').hidden;
   function setMenu(open) {
-    $('menu').hidden = !open; paused = open;
+    if (open && panel) closePanel(true);
+    $('menu').hidden = !open; syncPaused();
     if (open) { $('mResume').focus(); $('menuMsg').textContent = ''; $('mQuality').value = qState.auto ? 'auto' : qState.profile; } else canvas.focus({ preventScroll: true });
   }
   const toState = () => {
     const st = Save.defaultState(data);
     st.survival.hp = Math.max(0, Math.round(hero.hp)); st.survival.dead = hero.hp <= 0; st.survival.mana = Math.round(hero.mana); st.survival.maxHp = hero.stats.hp; st.survival.maxMana = hero.stats.mana;
     st.defeated = hero.defeated.slice(-5); st.cooldowns = { ...hero.cooldowns }; st.position = { x: chr.pos.x, y: chr.pos.y };
+    st.progression = JSON.parse(JSON.stringify(prog)); st.inventory = JSON.parse(JSON.stringify(inv)); st.wallet = { copper: wallet.copper };
+    st.quests = JSON.parse(JSON.stringify(qlog)); st.reputation = JSON.parse(JSON.stringify(rep));
     return st;
   };
   function saveNow() {
@@ -1294,9 +1494,10 @@
     if (!r.ok) { const msg = r.reason === 'sem_save' ? 'Nenhum jogo salvo ainda.' : 'Save inválido (' + r.reason + ').'; $('menuMsg').textContent = msg; log(msg, 'bad'); return false; }
     const s = r.state;
     chr.pos = { x: s.position.x, y: s.position.y }; chr.vel = { x: 0, y: 0 }; hero.pos = chr.pos; cam.focus = { ...chr.pos };
-    hero.hp = Math.max(1, s.survival.hp); hero.mana = s.survival.mana; hero.cooldowns = { ...s.cooldowns }; hero.defeated = (s.defeated || []).slice();
+    prog = s.progression; inv = s.inventory; wallet = s.wallet; qlog = s.quests; rep = s.reputation; hbuff.left = 0; recalcHero(true);
+    hero.hp = Math.min(hero.stats.hp, Math.max(1, s.survival.hp)); hero.mana = Math.min(hero.stats.mana, s.survival.mana); hero.cooldowns = { ...s.cooldowns }; hero.defeated = (s.defeated || []).slice();
     dead = false; $('dead').hidden = true; anim.state = 'idle'; anim.time = 0; anim.progress = 0; kael.root.rotation.x = 0;
-    killed.clear(); mons.slice().forEach(removeMonster); resetWorld();
+    killed.clear(); mons.slice().forEach(removeMonster); drops.length = 0; dropsDirty = true; for (const e of npcs.slice()) removeNpc(e); closePanel(); resetWorld();
     const msg = 'Jogo carregado.' + (r.recovered ? ' (cópia de segurança)' : ''); $('menuMsg').textContent = msg; log(msg, 'good'); return true;
   }
   function respawn() {
@@ -1309,6 +1510,7 @@
     if (rebuild || !pools) {
       for (const ch of [...chunks.values()]) disposeChunk(ch);
       mons.slice().forEach(removeMonster);
+      for (const f of faunaList.slice()) removeFauna(f);
       setupPools(); prCur = P.pr[2]; dr.hold = 3; dr.since = 0;
     }
     if (terrainTexSize !== P.tex) { if (terrainTex) terrainTex.dispose(); terrainTex = makeTerrainTex(P.tex); terrainTexSize = P.tex; terrainMat.map = terrainTex; terrainMat.needsUpdate = true; }
@@ -1354,9 +1556,12 @@
     let mv = { x: 0, y: 0 }, jump = false;
     for (const a of actions) {
       if (a.action === 'move') mv = a.value;
-      else if (a.action === 'menu') setMenu(!menuOpen());
+      else if (a.action === 'menu') { if (panel) closePanel(); else setMenu(!menuOpen()); }
+      else if (a.action === 'inventory') togglePanel('inv');
+      else if (a.action === 'quests') togglePanel('quest');
       else if (a.action === 'jump') jump = true;
-      else if (a.action === 'attack' || a.action === 'interact') attack();
+      else if (a.action === 'attack') attack();
+      else if (a.action === 'interact') doInteract();
       else if (/^spell_\d$/.test(a.action)) castSlot(Number(a.action.slice(6)) - 1);
     }
     if (paused) return;
@@ -1382,6 +1587,10 @@
     Env.stepEnvironment(env, dt);
     if (forcedWeather) { const o = env.weather; env.weather = forcedWeather; env.light = clamp(env.light / (WEATHER_LIGHT[o] || 1) * (WEATHER_LIGHT[forcedWeather] || 1), 0, 1); }
     for (let i = mons.length - 1; i >= 0; i--) { const m = mons[i]; if (m) updateMonster(m, dt); }
+    dayNow = isDay(env.hour);
+    for (let i = faunaList.length - 1; i >= 0; i--) { const f = faunaList[i]; if (f) updateFauna(f, dt); }
+    updateNpcs(dt); updateDrops();
+    if (hbuff.left > 0 && !dead) { const t = Math.min(dt, hbuff.left); hero.hp = Math.min(hero.stats.hp, hero.hp + hbuff.rate * t); hbuff.left -= t; }
     // projéteis
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i], k = (now - p.t0) / p.dur;
@@ -1411,6 +1620,7 @@
     const nSteps = Math.max(1, Math.ceil(dt / MAXSTEP)), h = dt / nSteps;
     for (let i = 0; i < nSteps; i++) simulate(h);
     focus = pickTarget();
+    updateInteract();
     const t1 = performance.now();
     // streaming de chunks: no máximo um chunk novo por quadro
     const ccx = cellOf(chr.pos.x, lastCC[0]), ccz = cellOf(chr.pos.y, lastCC[1]);
@@ -1446,6 +1656,479 @@
   const water = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#2e86ad', transparent: true, opacity: 0.74, depthWrite: false }));
   water.renderOrder = 1; scene.add(water);
 
+  // =====================================================================================================
+  // Mundo vivo (dados de data/): progressão e inventário do herói, drops, fauna, NPCs, estruturas, missões e painéis.
+  // =====================================================================================================
+  let prog = Prog.createProgression(), inv = Inv.createInventory(100, 30), wallet = { copper: 0 }, qlog = Q.createQuestLog(data), rep = Rep.createReputationState(data);
+  const hbuff = { rate: 0, left: 0 }; // regeneração de comida/poção (itens com hp_regen_per_sec)
+  const rk = (r) => String(r || 'comum').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const RCOL = { comum: '#d8d4c8', incomum: '#6ee06e', raro: '#4aa0ff', epico: '#c36bff', lendario: '#ffb43a' };
+  const itemDef = (id) => Inv.lookup(data, id) || data.maps.currencies.get(id) || null;
+  const itemName = (id) => { const d = itemDef(id); return d ? d.name : id; };
+  const npcName = (id) => { const n = data.maps.npcs.get(id); if (n) return n.name; const f = [...data.maps.factions.values()].find((x) => x.leader && x.leader.id === id); return f ? f.leader.name : (data.maps.monsters.get(id) || {}).name || id; };
+  const structName = (id) => (data.maps.structures.get(id) || {}).name || id;
+  const regionName = (id) => (tb.regions[id] || {}).name || id;
+  const factionName = (id) => (id && data.maps.factions.get(id) ? data.maps.factions.get(id).name : 'Sem facção');
+  const money = (c) => Econ.formatCurrency(c);
+
+  function recalcHero(fill) {
+    const s = heroStats(prog.level, prog.attributes), rh = hero.stats.hp > 0 ? hero.hp / hero.stats.hp : 1, rm = hero.stats.mana > 0 ? hero.mana / hero.stats.mana : 1;
+    Object.assign(hero.stats, s); hero.level = prog.level;
+    if (fill) { hero.hp = s.hp; hero.mana = s.mana; } else { hero.hp = Math.min(s.hp, Math.max(1, s.hp * rh)); hero.mana = Math.min(s.mana, s.mana * rm); }
+  }
+  let bannerT = 0;
+  function banner(t1, t2) { const b = $('banner'); b.innerHTML = esc(t1) + (t2 ? '<small>' + esc(t2) + '</small>' : ''); b.classList.add('on'); bannerT = 3.4; }
+  function grantXp(amount, src) {
+    amount = Math.max(1, Math.round(amount));
+    const r = Prog.addXp(prog, amount);
+    log(`+${amount} XP${src ? ' (' + src + ')' : ''}.`, 'good');
+    if (r.ok && r.levelsGained > 0) {
+      recalcHero(true);
+      const gy = groundY(chr.pos.x, chr.pos.y);
+      banner('Nível ' + prog.level + '!', `+${r.levelsGained * Prog.POINTS_PER_LEVEL} pontos de atributo (tecla I)`);
+      floatText('Nível ' + prog.level, chr.pos.x, gy + 2.7, chr.pos.y, 'big', '#ffd45a');
+      fxRing(chr.pos.x, gy, chr.pos.y, '#ffd45a', 1.6, 26); fxBurst(chr.pos.x, gy, chr.pos.y, '#ffd45a', 'up', 30, 1);
+      log(`Subiu para o nível ${prog.level}! Vida e mana restauradas; ${prog.attributePoints} ponto(s) de atributo disponível(is).`, 'good');
+    }
+  }
+
+  // ---------- drops no chão: gema instanciada (1 chamada de desenho), cor por raridade ----------
+  const DROP_MAX = 48, drops = [];
+  let dropsDirty = false;
+  const dropGeo = (() => { const g = new THREE.OctahedronGeometry(0.5, 0), p = g.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const k = p.getY(i) >= 0 ? 1 : 0.6; c.push(k, k, k); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g; })();
+  const dropIM = new THREE.InstancedMesh(dropGeo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: true }), DROP_MAX);
+  dropIM.instanceMatrix.setUsage(35048); dropIM.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(DROP_MAX * 3), 3); dropIM.count = 0; dropIM.frustumCulled = false; scene.add(dropIM);
+  function addDrop(itemId, qty, x, z) {
+    for (const d of drops) if (d.id === itemId && Math.hypot(d.x - x, d.z - z) < 1.4) { d.qty += qty; d.t0 = now; return d; }
+    if (drops.length >= DROP_MAX) drops.shift();
+    const def = itemDef(itemId) || {}, d = { id: itemId, qty, x, z, y: groundY(x, z), t0: now, ph: Math.random() * 6.28, rar: rk(def.rarity), coin: data.maps.currencies.has(itemId) };
+    drops.push(d); dropsDirty = true; return d;
+  }
+  function rollDrops(list, x, z) {
+    const got = [];
+    for (const dr of list || []) {
+      if (Math.random() >= dr.chance) continue;
+      const q = dr.min + Math.floor(Math.random() * (dr.max - dr.min + 1)), a = Math.random() * 6.28, r = 0.5 + Math.random() * 1.3;
+      addDrop(dr.item_id, q, x + Math.cos(a) * r, z + Math.sin(a) * r); got.push(`${itemName(dr.item_id)} x${q}`);
+    }
+    return got;
+  }
+  let lastDropN = 0;
+  function updateDrops() {
+    for (let i = drops.length - 1; i >= 0; i--) if (now - drops[i].t0 > 240) { drops.splice(i, 1); dropsDirty = true; }
+    const n = drops.length, m = dropIM.instanceMatrix.array;
+    if (dropsDirty) { const ca = dropIM.instanceColor.array; for (let i = 0; i < n; i++) { _col.set(drops[i].coin ? '#ffd45a' : RCOL[drops[i].rar] || RCOL.comum); ca[i * 3] = _col.r; ca[i * 3 + 1] = _col.g; ca[i * 3 + 2] = _col.b; } dropIM.instanceColor.needsUpdate = true; dropsDirty = false; }
+    for (let i = 0; i < n; i++) {
+      const d = drops[i], o = i * 16, a = now * 1.6 + d.ph, sc = d.coin ? 0.4 : 0.52, c = Math.cos(a) * sc, s = Math.sin(a) * sc, y = d.y + 0.5 + Math.sin(now * 2.2 + d.ph) * 0.08;
+      m[o] = c; m[o + 1] = 0; m[o + 2] = -s; m[o + 3] = 0; m[o + 4] = 0; m[o + 5] = sc * 1.35; m[o + 6] = 0; m[o + 7] = 0; m[o + 8] = s; m[o + 9] = 0; m[o + 10] = c; m[o + 11] = 0; m[o + 12] = d.x; m[o + 13] = y; m[o + 14] = d.z; m[o + 15] = 1;
+    }
+    dropIM.count = n; if (n > 0 || lastDropN > 0) dropIM.instanceMatrix.needsUpdate = true; lastDropN = n;
+  }
+  function pickDrop(d) {
+    let ok = true;
+    if (d.coin) { wallet.copper += d.qty * coinCopper(d.id); log(`Coletou ${d.qty}x ${itemName(d.id)}.`, 'good'); }
+    else {
+      const r = Inv.addItem(inv, d.id, d.qty, data);
+      if (!r.ok) { ok = false; log({ peso_excedido: 'Você não aguenta mais peso.', sem_espaco: 'Inventário cheio.', item_unico: 'Você já possui este item único.' }[r.reason] || 'Não foi possível coletar (' + r.reason + ').', 'bad'); }
+      else log(`Coletou ${itemName(d.id)} x${d.qty}.`, 'good');
+    }
+    if (!ok) return;
+    const i = drops.indexOf(d); if (i >= 0) drops.splice(i, 1); dropsDirty = true;
+    floatText('+' + d.qty + ' ' + itemName(d.id), d.x, d.y + 1.2, d.z, '', RCOL[d.rar] || '#fff');
+    fxBurst(d.x, d.y + 0.4, d.z, RCOL[d.rar] || '#fff', 'up', 10, 0.6);
+  }
+
+  // ---------- fauna (data/fauna.json): modelos low-poly por espécie, comportamento e drops ----------
+  // Espécies com forma própria; as demais usam um quadrúpede genérico com cor derivada do id. k: q = quadrúpede, b = ave.
+  const SPECIES = {
+    FAUNA_OVELHA_DOURADA: { k: 'q', c1: '#eadba0', c2: '#4a3a2c', s: 0.95, L: 0.95, H: 0.34, W: 0.55, wool: 1, ears: 1, tail: 's' },
+    FAUNA_COELHO_DE_CAMPO: { k: 'q', c1: '#b9a58a', c2: '#f0e8da', s: 0.8, L: 0.5, H: 0.16, W: 0.3, ears: 3, tail: 's' },
+    FAUNA_CORUJA_DO_BOSQUE: { k: 'b', c1: '#8a7a5a', c2: '#e8dcc0', s: 0.95, owl: 1 },
+    FAUNA_CABRA_DE_CINZA: { k: 'q', c1: '#9a948c', c2: '#4a4642', s: 0.95, L: 0.9, H: 0.46, W: 0.38, horns: 1, ears: 1, tail: 's' },
+    FAUNA_LAGARTIXA_DE_BRASA: { k: 'q', c1: '#c0501c', c2: '#ffb347', s: 0.9, L: 0.6, H: 0.07, W: 0.2, tail: 'l' },
+    FAUNA_CORVO_DE_CINZA: { k: 'b', c1: '#2a2830', c2: '#4a4852', s: 0.9 },
+    FAUNA_CARNEIRO_DA_MONTANHA: { k: 'q', c1: '#cfc7b6', c2: '#5c574e', s: 1.0, L: 1.1, H: 0.5, W: 0.5, horns: 2, ears: 1, tail: 's' },
+    FAUNA_JACARE_DO_BREJO: { k: 'q', c1: '#4d6b3a', c2: '#2c3d22', s: 1.1, L: 1.5, H: 0.14, W: 0.42, tail: 'l' },
+    FAUNA_BUFALO_DE_YSMARA: { k: 'q', c1: '#5a4636', c2: '#2e2218', s: 1.15, L: 1.35, H: 0.55, W: 0.75, horns: 2, ears: 1, tail: 's' },
+    FAUNA_GAZELA_DA_SAVANA: { k: 'q', c1: '#c4965a', c2: '#f0e6d0', s: 1.0, L: 0.95, H: 0.6, W: 0.34, horns: 1, ears: 1, tail: 's' },
+    FAUNA_CERVO_DE_LUZ: { k: 'q', c1: '#cfe4ff', c2: '#ffe9a8', s: 1.1, L: 1.0, H: 0.62, W: 0.4, horns: 2, ears: 1, tail: 's' },
+    FAUNA_ARARA_PRISMATICA: { k: 'b', c1: '#e8503a', c2: '#3a8ae8', s: 0.9 },
+  };
+  const FAUNA_BY_BIOME = {};
+  for (const f of data.maps.fauna.values()) (FAUNA_BY_BIOME[f.biome] = FAUNA_BY_BIOME[f.biome] || []).push(f);
+  const FPROF = { low: { min: 1, max: 2, vis: 38 }, medium: { min: 1, max: 3, vis: 56 }, high: { min: 1, max: 3, vis: 72 } };
+  function faunaSpec(def) {
+    if (SPECIES[def.id]) return SPECIES[def.id];
+    const h = strHash(def.id), c = new THREE.Color().setHSL((h % 360) / 360, 0.35, 0.5);
+    return (SPECIES[def.id] = { k: 'q', c1: '#' + c.getHexString(), c2: '#3a3128', s: 0.8, L: 0.8, H: 0.3, W: 0.4, ears: 1, tail: 's' });
+  }
+  const faunaGeo = {};
+  const faunaMat = lit(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+  function faunaGeoFor(def) {
+    if (faunaGeo[def.id]) return faunaGeo[def.id];
+    const sp = faunaSpec(def), P = [], out = {};
+    if (sp.k === 'b') {
+      P.push([U.ico, sp.c1, [0, 0.32, 0], [0.3, 0.28, 0.45]], [U.ico, sp.c2, [0, 0.28, 0.06], [0.22, 0.2, 0.3]], [U.ico, sp.c1, [0, 0.54, 0.2], [0.22, 0.22, 0.22]], [U.cone, '#e8b84a', [0, 0.5, 0.36], [0.07, 0.15, 0.07], [1.57, 0, 0]],
+        [U.box, '#15110f', [-0.07, 0.58, 0.3], [0.04, 0.05, 0.03]], [U.box, '#15110f', [0.07, 0.58, 0.3], [0.04, 0.05, 0.03]], [U.box, sp.c1, [0, 0.3, -0.32], [0.14, 0.04, 0.28], [0.3, 0, 0]],
+        [U.box, '#c9a24a', [-0.05, 0.1, 0.02], [0.03, 0.2, 0.03]], [U.box, '#c9a24a', [0.05, 0.1, 0.02], [0.03, 0.2, 0.03]]);
+      if (sp.owl) P.push([U.cone, sp.c1, [-0.08, 0.7, 0.2], [0.05, 0.12, 0.05]], [U.cone, sp.c1, [0.08, 0.7, 0.2], [0.05, 0.12, 0.05]], [U.ico0, '#ffd45a', [-0.07, 0.57, 0.3], [0.08, 0.08, 0.04]], [U.ico0, '#ffd45a', [0.07, 0.57, 0.3], [0.08, 0.08, 0.04]]);
+      out.body = bake(P).translate(0, -0.3, 0); out.hip = 0.3; out.height = 0.75;
+      out.pA = bake([[U.box, sp.c2, [-0.2, 0, 0], [0.4, 0.04, 0.3]]]); out.pB = bake([[U.box, sp.c2, [0.2, 0, 0], [0.4, 0.04, 0.3]]]); out.wingX = 0.14; out.wingY = 0.38;
+    } else {
+      const { L, H, W } = sp, bh = W * 0.95, by = H + bh * 0.5, hy = by + bh * 0.3, hz = L * 0.5 + W * 0.12;
+      P.push([U.ico, sp.c1, [0, by, 0], [W, bh, L]]);
+      if (sp.wool) P.push([U.ico, sp.c1, [0, by + bh * 0.2, -L * 0.05], [W * 1.25, bh * 1.1, L * 0.9]], [U.ico0, sp.c1, [W * 0.3, by + bh * 0.5, L * 0.2], [W * 0.6, W * 0.5, W * 0.6]], [U.ico0, sp.c1, [-W * 0.3, by + bh * 0.5, -L * 0.2], [W * 0.6, W * 0.5, W * 0.6]]);
+      P.push([U.ico, sp.wool ? sp.c2 : sp.c1, [0, hy, hz], [W * 0.55, W * 0.55, W * 0.7]], [U.box, sp.c2, [0, hy - W * 0.08, hz + W * 0.35], [W * 0.28, W * 0.24, W * 0.3]],
+        [U.box, '#15110f', [-W * 0.2, hy + W * 0.1, hz + W * 0.22], [W * 0.07, W * 0.07, W * 0.05]], [U.box, '#15110f', [W * 0.2, hy + W * 0.1, hz + W * 0.22], [W * 0.07, W * 0.07, W * 0.05]]);
+      if (sp.ears) for (const sx of [-1, 1]) P.push([U.cone, sp.c2, [sx * W * 0.22, hy + W * 0.38, hz - W * 0.05], [W * 0.14, W * 0.22 * (sp.ears === 3 ? 2.4 : 1), W * 0.1], [0, 0, -sx * (sp.ears === 3 ? 0.1 : 0.5)]]);
+      if (sp.horns) for (const sx of [-1, 1]) P.push([U.cone, '#e8dfc8', [sx * W * 0.2, hy + W * 0.45, hz - 0.04], [W * 0.1, W * 0.4 * (sp.horns === 2 ? 1.4 : 1), W * 0.1], [-0.4, 0, -sx * 0.35]]);
+      if (sp.tail === 'l') P.push([U.cone, sp.c1, [0, by - bh * 0.1, -L * 0.5 - L * 0.28], [W * 0.22, L * 0.7, W * 0.22], [-1.45, 0, 0]]); else P.push([U.ico0, sp.c2, [0, by + bh * 0.2, -L * 0.52], [W * 0.26, W * 0.26, W * 0.26]]);
+      out.body = bake(P).translate(0, -H, 0); out.hip = H; out.height = hy + W * 0.5;
+      out.pA = bake([[U.box, sp.c2, [-W * 0.3, -H / 2, 0], [W * 0.2, H, W * 0.2]], [U.box, sp.c2, [W * 0.3, -H / 2, 0], [W * 0.2, H, W * 0.2]]]); out.pB = out.pA; out.legZ = L * 0.32;
+    }
+    return (faunaGeo[def.id] = out);
+  }
+  const faunaList = [];
+  let faunaUid = 1;
+  function spawnFauna(d0, x, z, key, ch) {
+    const sp = faunaSpec(d0), g = faunaGeoFor(d0), bird = sp.k === 'b';
+    const root = new THREE.Group(); root.rotation.order = 'YXZ';
+    const inner = new THREE.Group(); inner.scale.setScalar(sp.s); root.add(inner);
+    const body = new THREE.Mesh(g.body, faunaMat); body.position.y = g.hip; inner.add(body);
+    const pA = new THREE.Mesh(g.pA, faunaMat), pB = new THREE.Mesh(g.pB, faunaMat);
+    if (bird) { pA.position.set(-g.wingX, g.wingY, 0); pB.position.set(g.wingX, g.wingY, 0); } else { pA.position.set(0, g.hip, g.legZ); pB.position.set(0, g.hip, -g.legZ); }
+    inner.add(pA, pB);
+    const def = { id: d0.id, name: d0.name, level: 1 + Math.floor(d0.hp / 40), rarity: 'comum', hp: d0.hp, auras: {}, state: {}, tags: ['fauna'], drops: d0.drops || [],
+      stats: { hp: d0.hp, attack: Math.round(4 + d0.hp * 0.12), defense: 0, magic: 0, speed: d0.speed }, elements: { primary: [], weak_to: [], resistant_to: [], immune_to: [] } };
+    const a0 = hash2(Math.floor(x), Math.floor(z), 9) * 6.28;
+    const f = { fa: true, def, id: d0.id, d0, sp, bird, key, ch, M: { root, height: g.height * sp.s, sp: { s: sp.s }, fly: 0 }, inner, body, pA, pB, pos: { x, y: z }, home: { x, y: z }, facing: { x: Math.sin(a0), y: Math.cos(a0) },
+      beh: d0.behavior, nocturnal: d0.habit === 'noturno', st: 'idle', t: rnd(0.5, 3), wander: null, phase: Math.random() * 6, speed: 0, fleeT: 0, angry: 0, biteCd: 0, alt: 0, lastHp: def.hp, dying: false, deathT: 0, flash: 0, impactAt: 0, tickAcc: 0, sleeping: false, uid: faunaUid++ };
+    root.position.set(x, groundY(x, z), z); root.visible = false; scene.add(root); faunaList.push(f);
+    return f;
+  }
+  function removeFauna(f) {
+    scene.remove(f.M.root);
+    const i = faunaList.indexOf(f); if (i >= 0) faunaList.splice(i, 1);
+    if (f.ch) { const c = f.ch.fauna.indexOf(f); if (c >= 0) f.ch.fauna.splice(c, 1); }
+    if (focus === f) focus = null;
+  }
+  function faunaBiomeAt(x, z, h) {
+    if (h > 7.2) return 'BIOME_MONTANHA';
+    if (biomeAt(x, z) < 0.42) return 'BIOME_ENCOSTA_VULCANICA';
+    return vnoise(x / 55, z / 55, SEED + 5) > 0.55 ? 'BIOME_BOSQUE' : 'BIOME_CAMPO';
+  }
+  function spawnChunkFauna(ch) {
+    const P = FPROF[qState.profile], r = Env.mulberry32(Math.floor(hash2(ch.cx, ch.cz, SEED + 501) * 4294967295) >>> 0), n = P.min + Math.floor(r() * (P.max - P.min + 1));
+    for (let i = 0; i < n; i++) {
+      const x = ch.cx * CS + 3 + r() * (CS - 6), z = ch.cz * CS + 3 + r() * (CS - 6), h = groundY(x, z), pick = r(), list = FAUNA_BY_BIOME[faunaBiomeAt(x, z, h)];
+      if (!list || h < WATER + 0.8 || nearLandmark(x, z, 1.5)) continue;
+      const key = ckey(ch.cx, ch.cz) + ',f' + i, t = killed.get(key);
+      if (t !== undefined && now - t < 240) continue;
+      ch.fauna.push(spawnFauna(list[Math.floor(pick * list.length)], x, z, key, ch));
+    }
+  }
+  function killFauna(f) {
+    f.dying = true; f.deathT = 0; if (f.key) killed.set(f.key, now);
+    const got = rollDrops(f.def.drops, f.pos.x, f.pos.y);
+    log(`${f.def.name} foi abatido.${got.length ? ' Deixou: ' + got.slice(0, 3).join(', ') + '.' : ''}`, 'good');
+    grantXp(Prog.monsterXp(f.def.level, 'comum', prog.level) * XP_RATE, f.def.name);
+    fxBurst(f.pos.x, groundY(f.pos.x, f.pos.y) + 0.4, f.pos.y, '#cfae6a', 'up', 10, 0.6);
+  }
+  let dayNow = true;
+  function updateFauna(f, dt) {
+    const d = f.def, root = f.M.root;
+    if (f.dying) { f.deathT += dt; root.rotation.z = Math.min(1, f.deathT / 0.4) * (Math.PI / 2); root.position.y = groundY(f.pos.x, f.pos.y) - Math.max(0, f.deathT - 1.0) * 0.8; if (f.deathT > 2.0) removeFauna(f); return; }
+    if (d.hp <= 0 && now >= f.impactAt - 0.001) { killFauna(f); return; }
+    const dx = chr.pos.x - f.pos.x, dy = chr.pos.y - f.pos.y, dist = Math.hypot(dx, dy), vis = FPROF[qState.profile].vis;
+    if (dist > vis) { root.visible = false; return; }
+    root.visible = true;
+    f.tickAcc += dt; if (f.tickAcc >= 1) { St.tick(d, now, 1); f.tickAcc = 0; }
+    if (d.hp < f.lastHp) { f.flash = 1; if (f.beh === 'territorial') f.angry = 10; else f.fleeT = 4.5; }
+    f.lastHp = d.hp;
+    const frozen = St.isImmobilized(d, now), mult = St.moveSpeedMultiplier(d, now), sp = d.stats.speed;
+    const active = f.nocturnal ? !dayNow : dayNow;
+    f.fleeT = Math.max(0, f.fleeT - dt); f.angry = Math.max(0, f.angry - dt); f.biteCd -= dt;
+    let wx = 0, wy = 0, spd = 0, graze = false;
+    const hd = Math.hypot(f.home.x - f.pos.x, f.home.y - f.pos.y);
+    if (frozen) f.st = 'idle';
+    else if (f.fleeT > 0 || (f.beh === 'fuga' && active && !dead && dist < 8)) {
+      f.st = 'flee'; if (dist < 0.01) { wx = 1; } else { wx = -dx / dist; wy = -dy / dist; } spd = Math.min(sp, 7.5) * mult; f.sleeping = false;
+    } else if (f.beh === 'territorial' && !dead && active && (dist < 5.5 || f.angry > 0) && dist < 16 && hd < 26) {
+      f.st = 'chase'; f.sleeping = false; wx = dx / (dist || 1); wy = dy / (dist || 1);
+      if (dist > 1.5) spd = sp * 0.65 * mult; else if (f.biteCd <= 0) { f.biteCd = 1.7; const r = Combat.computeDamage(data, { base: d.stats.attack, defense: hero.stats.defense }); hurtHero(r.damage, f); }
+    } else if (!active && dist > 3.5) { f.st = 'sleep'; f.sleeping = true; }
+    else {
+      f.sleeping = false; f.t -= dt;
+      if (f.t <= 0) { // novo plano: pastar parado ou andar até um ponto perto de casa
+        if (Math.random() < 0.45) { f.wander = null; f.t = rnd(2, 5); f.st = 'graze'; } else { const a = Math.random() * 6.28, rr = rnd(1, 6); f.wander = { x: f.home.x + Math.cos(a) * rr, y: f.home.y + Math.sin(a) * rr }; f.t = rnd(3, 6); f.st = 'walk'; }
+      }
+      if (f.st === 'walk' && f.wander) { const ex = f.wander.x - f.pos.x, ey = f.wander.y - f.pos.y, ed = Math.hypot(ex, ey); if (ed > 0.5) { wx = ex / ed; wy = ey / ed; spd = Math.min(sp * 0.35, 2.4) * mult; } else f.t = 0; }
+      else if (f.st === 'graze') graze = true;
+    }
+    if (spd > 0) {
+      let nx = f.pos.x + wx * spd * dt, nz = f.pos.y + wy * spd * dt, okm = groundY(nx, nz) > WATER + 0.45;
+      if (!okm && f.st === 'flee') { // bloqueado pela água: tenta desviar (+-60 e +-120 graus) em vez de travar
+        for (let k = 0; k < 4 && !okm; k++) {
+          const ang = (k < 2 ? 1.05 : 2.1) * (k % 2 ? -1 : 1), c = Math.cos(ang), sn = Math.sin(ang), rx = wx * c - wy * sn, ry = wx * sn + wy * c;
+          const tx = f.pos.x + rx * spd * dt, tz = f.pos.y + ry * spd * dt;
+          if (groundY(tx, tz) > WATER + 0.45) { okm = true; nx = tx; nz = tz; wx = rx; wy = ry; }
+        }
+      }
+      if (okm) { f.pos.x = nx; f.pos.y = nz; } else { spd = 0; if (f.st === 'flee') { f.fleeT = 0; f.st = 'idle'; } else f.t = 0; }
+      const kf = 1 - Math.exp(-9 * dt); f.facing.x = lerp(f.facing.x, wx, kf); f.facing.y = lerp(f.facing.y, wy, kf);
+    }
+    f.speed = spd; f.phase += dt * (spd > 0 ? 4 + spd * 2.2 : 0);
+    const gy = groundY(f.pos.x, f.pos.y);
+    f.alt = lerp(f.alt, f.bird && f.st === 'flee' ? 2.2 : 0, 1 - Math.exp(-3 * dt));
+    root.position.set(f.pos.x, gy + f.alt, f.pos.y);
+    root.rotation.y = Math.atan2(f.facing.x, f.facing.y); root.rotation.z = 0;
+    const ph = f.phase, sw = Math.sin(ph) * (f.bird ? 0 : 0.75) * (spd > 0 ? 1 : 0), hop = spd > 0 ? Math.abs(Math.sin(ph)) * (f.sp.H < 0.2 ? 0.16 : 0.04) : 0;
+    f.inner.position.y = hop - (f.sleeping ? f.sp.s * 0.1 : 0);
+    f.inner.scale.set(f.sp.s, f.sp.s * (f.sleeping ? 0.7 : 1) * (1 + f.flash * 0.1), f.sp.s);
+    f.body.rotation.x = ease(f.body.rotation.x, graze ? 0.5 + Math.sin(now * 3 + f.phase) * 0.06 : f.sleeping ? 0.2 : 0, 1 - Math.exp(-6 * dt));
+    if (f.bird) { const flap = f.alt > 0.4 || spd > 3 ? Math.sin(now * 28) * 0.9 : Math.sin(now * 2 + f.phase) * 0.03; f.pA.rotation.z = flap; f.pB.rotation.z = -flap; if (spd > 0 && f.alt < 0.4) f.inner.position.y += Math.abs(Math.sin(ph)) * 0.04; }
+    else { f.pA.rotation.x = sw; f.pB.rotation.x = -sw; }
+    f.flash = Math.max(0, f.flash - dt * 3.5);
+  }
+
+  // ---------- NPCs (data/npcs.json): modelo humanoide, rotina por hora do jogo, balão e diálogo ----------
+  const FCOL = { FACTION_MERCHANTS: '#b8862e', FACTION_FORGE: '#a8442c', FACTION_ASSASSINS: '#3b3550', FACTION_GOLDEN_VEIL: '#d9b84a', FACTION_LIBRARY: '#4a6aa8', FACTION_ASH_ORDER: '#6b6762', FACTION_DAWN_CULT: '#e8d9b0', FACTION_VHAELOR_CLAN: '#7a1f2a' };
+  const HAT = new Set(['comerciante', 'estalajadeiro', 'pescador', 'cacador', 'caravaneiro', 'mineiro', 'barqueiro', 'domador']), HOOD = new Set(['curandeiro', 'alquimista', 'estudioso', 'informante', 'contrabandista', 'sacerdote', 'eremita', 'mergulhador']);
+  const npcGeo = {}, npcMat = lit(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+  function npcGeoFor(n) {
+    const key = (n.faction_id || '-') + '|' + n.role; if (npcGeo[key]) return npcGeo[key];
+    const tun = FCOL[n.faction_id] || '#7a6a52', hs = strHash(n.id), hair = ['#2b2018', '#5a3a22', '#c9a35a', '#8a8a8a'][hs % 4], skin = ['#e0b48c', '#c68c5c', '#a86f48', '#f0cfaa'][(hs >> 3) % 4];
+    const P = [[U.box, '#3a3028', [-0.11, 0.4, 0], [0.18, 0.8, 0.2]], [U.box, '#3a3028', [0.11, 0.4, 0], [0.18, 0.8, 0.2]], [U.box, tun, [0, 1.12, 0], [0.5, 0.66, 0.3]], [U.box, '#5a4636', [0, 0.82, 0], [0.52, 0.08, 0.32]],
+      [U.box, tun, [-0.33, 1.1, 0], [0.14, 0.58, 0.16]], [U.box, tun, [0.33, 1.1, 0], [0.14, 0.58, 0.16]], [U.ico0, skin, [-0.33, 0.78, 0], [0.13, 0.13, 0.13]], [U.ico0, skin, [0.33, 0.78, 0], [0.13, 0.13, 0.13]],
+      [U.ico, skin, [0, 1.62, 0], [0.34, 0.36, 0.34]], [U.ico, hair, [0, 1.7, -0.04], [0.37, 0.3, 0.36]], [U.box, '#15110f', [-0.07, 1.64, 0.16], [0.05, 0.05, 0.03]], [U.box, '#15110f', [0.07, 1.64, 0.16], [0.05, 0.05, 0.03]]];
+    if (n.role === 'guarda') P.push([U.ico, '#8e8f97', [0, 1.74, 0], [0.4, 0.3, 0.4]], [U.cyl, '#4a3626', [0.5, 1.0, 0.1], [0.05, 2.1, 0.05]], [U.cone4, '#c9c9d0', [0.5, 2.15, 0.1], [0.1, 0.25, 0.1]]);
+    else if (HAT.has(n.role)) P.push([U.cyl8, '#6b5039', [0, 1.84, 0], [0.62, 0.06, 0.62]], [U.cyl8, '#7a5d42', [0, 1.92, 0], [0.34, 0.2, 0.34]]);
+    else if (HOOD.has(n.role)) P.push([U.cone, tun, [0, 1.92, -0.04], [0.5, 0.5, 0.5]], [U.ico, tun, [0, 1.6, -0.14], [0.46, 0.42, 0.28]]);
+    else P.push([U.cyl, '#4a3626', [0.5, 0.95, 0.1], [0.05, 1.9, 0.05]]); // pastor, ferreiro: cajado/ferramenta
+    if (n.role === 'ferreiro') P.push([U.box, '#2a2220', [0, 0.95, 0.17], [0.4, 0.5, 0.04]]);
+    return (npcGeo[key] = bake(P));
+  }
+  const npcs = []; // entidades ativas (só as perto do herói)
+  const npcDefs = [...data.maps.npcs.values()];
+  function npcSpot(n, st, out) {
+    const a = hash2(strHash(n.id), 1, SEED) * 6.283, b = hash2(strHash(n.id), 2, SEED), k = st.def.kind;
+    if (k === 'vilarejo') { const r = 3 + b * 3.5; out.x = st.x + Math.cos(a) * r; out.z = st.z + Math.sin(a) * r; }
+    else if (k === 'acampamento' || k === 'fogueira') { const r = k === 'fogueira' ? 1.9 : 2.7; out.x = st.x + Math.cos(a) * r; out.z = st.z + Math.sin(a) * r; }
+    else if (k === 'ponte') { out.x = st.x + (b - 0.5) * st.vx * 0.6; out.z = st.z; }
+    else { const fr = k === 'tumba' ? st.vd / 2 + 1.8 : Math.min(st.R * 0.45 + 2, 7); out.x = st.x + (hash2(strHash(n.id), 3, SEED) - 0.5) * Math.min(st.vx * 0.5, 6); out.z = st.z + fr + b * 1.2; }
+    return out;
+  }
+  const _spot = { x: 0, z: 0 };
+  let curSlot = 'manha';
+  function npcTarget(n) { const r = n.routine[curSlot] || n.routine.manha || {}; const st = STRUCT_BY_ID.get(r.structure_id) || STRUCT_BY_ID.get(n.home_structure_id); return st ? { st, spot: npcSpot(n, st, { x: 0, z: 0 }), activity: r.activity || '' } : null; }
+  let npcCheckT = 0;
+  function refreshNpcs() { // a cada 0,5 s: cria NPCs perto do herói e remove os distantes
+    curSlot = routineSlot(env.hour, env.weather);
+    for (const n of npcDefs) {
+      const tg = npcTarget(n); let e = null;
+      for (const x of npcs) if (x.def === n) { e = x; break; }
+      if (!tg) { if (e) removeNpc(e); continue; }
+      const dh = Math.hypot(tg.spot.x - chr.pos.x, tg.spot.z - chr.pos.y);
+      if (!e) {
+        if (dh > 72) continue;
+        const root = new THREE.Group(), m = new THREE.Mesh(npcGeoFor(n), npcMat); root.add(m); root.scale.setScalar(0.92 + hash2(strHash(n.id), 5, SEED) * 0.16);
+        e = { def: n, root, mesh: m, pos: { x: tg.spot.x, y: tg.spot.z }, spot: { x: tg.spot.x, z: tg.spot.z }, activity: tg.activity, yaw: 0, ph: Math.random() * 6, moving: false, uid: 0 };
+        root.position.set(tg.spot.x, groundY(tg.spot.x, tg.spot.z), tg.spot.z); scene.add(root); npcs.push(e);
+      } else {
+        const dc = Math.hypot(e.pos.x - chr.pos.x, e.pos.y - chr.pos.y);
+        if (dh > 100 && dc > 100) { removeNpc(e); continue; }
+        if (Math.abs(e.spot.x - tg.spot.x) + Math.abs(e.spot.z - tg.spot.z) > 0.05 && dc > 45 && dh > 45) { e.pos.x = tg.spot.x; e.pos.y = tg.spot.z; } // longe da vista: muda de lugar na hora
+        e.spot.x = tg.spot.x; e.spot.z = tg.spot.z; e.activity = tg.activity;
+      }
+    }
+  }
+  function removeNpc(e) { scene.remove(e.root); const i = npcs.indexOf(e); if (i >= 0) npcs.splice(i, 1); if (panel === 'npc' && npcCur === e) closePanel(); }
+  function updateNpcs(dt) {
+    npcCheckT -= dt; if (npcCheckT <= 0) { npcCheckT = 0.5; refreshNpcs(); }
+    for (let i = 0; i < npcs.length; i++) {
+      const e = npcs[i], ex = e.spot.x - e.pos.x, ez = e.spot.z - e.pos.y, ed = Math.hypot(ex, ez), dx = chr.pos.x - e.pos.x, dz = chr.pos.y - e.pos.y, dh = Math.hypot(dx, dz);
+      let tyaw = e.yaw;
+      if (ed > 0.35) { const sp = 2.1; e.pos.x += ex / ed * sp * dt; e.pos.y += ez / ed * sp * dt; e.ph += dt * 9; e.moving = true; tyaw = Math.atan2(ex, ez); }
+      else { e.moving = false; if (dh < 7) tyaw = Math.atan2(dx, dz); }
+      let dd = tyaw - e.yaw; while (dd > Math.PI) dd -= 6.2832; while (dd < -Math.PI) dd += 6.2832; e.yaw += dd * (1 - Math.exp(-7 * dt));
+      e.root.position.set(e.pos.x, groundY(e.pos.x, e.pos.y) + (e.moving ? Math.abs(Math.sin(e.ph)) * 0.06 : Math.sin(now * 1.8 + e.ph) * 0.01), e.pos.y);
+      e.root.rotation.y = e.yaw; e.root.rotation.z = e.moving ? Math.sin(e.ph) * 0.05 : 0; e.root.visible = dh < 90;
+    }
+  }
+
+  // ---------- interação (E / botão): NPC mais perto, senão drop mais perto ----------
+  let itx = null, promptTxt = '';
+  const _it = { kind: '', npc: null, drop: null };
+  function updateInteract() {
+    let best = null, bd = 1e9, kind = '';
+    for (let i = 0; i < npcs.length; i++) { const e = npcs[i], d = Math.hypot(e.pos.x - chr.pos.x, e.pos.y - chr.pos.y); if (d < 3.4 && d < bd) { bd = d; best = e; kind = 'npc'; } }
+    if (!best) for (let i = 0; i < drops.length; i++) { const e = drops[i], d = Math.hypot(e.x - chr.pos.x, e.z - chr.pos.y); if (d < 2.4 && d < bd) { bd = d; best = e; kind = 'drop'; } }
+    itx = best ? (_it.kind = kind, _it.npc = kind === 'npc' ? best : null, _it.drop = kind === 'drop' ? best : null, _it) : null;
+    const txt = !itx || paused ? '' : itx.kind === 'npc' ? `Falar com ${itx.npc.def.name}` : `Coletar ${itemName(itx.drop.id)}${itx.drop.qty > 1 ? ' x' + itx.drop.qty : ''}`;
+    if (txt !== promptTxt) { promptTxt = txt; const pb = $('prompt'); pb.hidden = !txt; if (txt) pb.innerHTML = '<kbd>E</kbd>' + esc(txt); }
+    const tag = $('npcTag'), nn = itx && itx.kind === 'npc' && !paused ? itx.npc : null;
+    if (nn) {
+      _pv.set(nn.pos.x, groundY(nn.pos.x, nn.pos.y) + 2.25, nn.pos.y).project(camera);
+      if (_pv.z < 1) { if (tag.hidden) { tag.hidden = false; tag.innerHTML = `<b>${esc(nn.def.name)}</b> &middot; E: falar`; tag.dataset.n = nn.def.id; } else if (tag.dataset.n !== nn.def.id) { tag.innerHTML = `<b>${esc(nn.def.name)}</b> &middot; E: falar`; tag.dataset.n = nn.def.id; } tag.style.transform = `translate3d(${((_pv.x * 0.5 + 0.5) * W.innerWidth).toFixed(0)}px,${((-_pv.y * 0.5 + 0.5) * W.innerHeight).toFixed(0)}px,0) translate(-50%,-100%)`; } else tag.hidden = true;
+    } else tag.hidden = true;
+  }
+  function doInteract() {
+    if (dead || paused) return;
+    if (!itx) { log('Nada para interagir aqui.'); return; }
+    if (itx.kind === 'npc') openNpc(itx.npc); else pickDrop(itx.drop);
+  }
+
+  // ---------- painéis (inventário/personagem, missões, NPC): pausam o jogo e voltam o foco ao fechar ----------
+  let panel = null, invTab = 'items', questTab = 'main', npcCur = null, npcMode = 'talk', npcLine = '';
+  const PANELS = { inv: 'invPanel', quest: 'questPanel', npc: 'npcPanel' };
+  const syncPaused = () => { paused = menuOpen() || panel !== null; };
+  function openPanel(name) {
+    if (dead || menuOpen()) return;
+    if (panel) closePanel(true);
+    panel = name; $(PANELS[name]).hidden = false; syncPaused(); renderPanel(); $(PANELS[name]).querySelector('[data-close]').focus();
+  }
+  function closePanel(keep) {
+    if (!panel) return;
+    $(PANELS[panel]).hidden = true; panel = null; npcCur = null; if (!keep) { syncPaused(); canvas.focus({ preventScroll: true }); }
+  }
+  const togglePanel = (name) => (panel === name ? closePanel() : openPanel(name));
+  function renderPanel() { if (panel === 'inv') renderInv(); else if (panel === 'quest') renderQuests(); else if (panel === 'npc') renderNpc(); }
+  function setTabs(root, cur) { for (const b of root.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', String(b.dataset.tab === cur)); }
+  const ATTR = { strength: ['Força', '+1 ataque'], vitality: ['Vitalidade', '+10 vida'], resistance: ['Resistência', '+0,5 defesa'], agility: ['Agilidade', '+0,1 velocidade'], dexterity: ['Destreza', 'sem efeito ainda'], intelligence: ['Inteligência', '+1 magia'], wisdom: ['Sabedoria', '+5 mana'], perception: ['Percepção', 'sem efeito ainda'], spirit: ['Espírito', 'sem efeito ainda'], luck: ['Sorte', 'sem efeito ainda'] };
+  const usableFx = (e) => !!(e && (e.restore_hp || e.restore_mana || e.hunger_restore_percent || e.thirst_restore_percent || e.hp_regen_per_sec));
+  function renderInv() {
+    const root = $('invPanel'), body = $('invBody'); setTabs(root, invTab);
+    $('invTitle').textContent = invTab === 'char' ? 'Personagem' : invTab === 'magic' ? 'Construções mágicas' : 'Inventário';
+    let h = '';
+    if (invTab === 'items') {
+      h += `<p class="sm">Moedas: <b>${esc(money(wallet.copper))}</b> &middot; Peso ${Inv.getTotalWeight(inv, data).toFixed(1)} / ${inv.maxWeight} &middot; Espaços ${inv.slots.length} / ${inv.maxSlots}</p>`;
+      if (!inv.slots.length) h += '<p>A bolsa está vazia. Derrote criaturas e colete o que deixam no chão (tecla E).</p>';
+      else h += '<div class="list">' + inv.slots.map((s) => {
+        const d = itemDef(s.itemId) || {}, use = usableFx(d.effect) ? `<button class="btn" type="button" data-use="${esc(s.itemId)}">Usar</button>` : d.effect ? '<span class="soon">Efeito: em breve</span>' : (d.type === 'weapon' || d.type === 'armor') ? '<span class="soon">Equipar: em breve</span>' : '';
+        return `<div class="it rc-${rk(d.rarity)}"><div class="tx"><b>${esc(d.name || s.itemId)}</b><span>${esc(d.rarity || '')} &middot; ${esc(d.type || '')}${d.description ? ' &middot; ' + esc(d.description) : ''}</span></div><span class="q">x${s.qty}</span>${use}</div>`;
+      }).join('') + '</div>';
+    } else if (invTab === 'char') {
+      const tier = Prog.getLevelTier(prog.level), need = Prog.xpForNextLevel(prog.level), st = hero.stats;
+      h += `<p><b>Kael</b> &middot; nível ${prog.level}${tier ? ' (' + esc(tier.name) + ')' : ''} &middot; XP ${prog.xp}${need ? ' / ' + need : ' (máximo)'}</p>`;
+      h += `<p class="sm">Vida ${st.hp} &middot; Mana ${st.mana} &middot; Ataque ${st.attack} &middot; Magia ${st.magic} &middot; Defesa ${st.defense} &middot; Velocidade ${st.speed}</p>`;
+      h += `<p>Pontos de atributo disponíveis: <b>${prog.attributePoints}</b></p><div class="list">` + Prog.ATTRIBUTES.map((a) => `<div class="it"><div class="tx"><b>${ATTR[a][0]}</b><span>${ATTR[a][1]} por ponto</span></div><span class="q">${prog.attributes[a]}</span>${prog.attributePoints > 0 ? `<button class="btn" type="button" data-attr="${a}" aria-label="Aumentar ${ATTR[a][0]}">+1</button>` : ''}</div>`).join('') + '</div>';
+      h += '<p class="sm">Fórmula provisória dos atributos do protótipo: ver comentário em web3d/main3d.js.</p>';
+    } else {
+      h += '<p class="sm">Conjurar estruturas com magia (data/structures.json) ainda não é executado pelo motor.</p><div class="list">' + [...data.maps.magic.values()].map((m) => `<div class="it locked"><div class="tx"><b>${esc(m.name)}</b><span>${esc(m.type)} &middot; ${esc(ename(m.school))} grau ${m.min_grade} &middot; ${m.mana_cost} mana &middot; ${esc(m.note || '')}</span></div><span class="soon">Em breve</span></div>`).join('') + '</div>';
+    }
+    body.innerHTML = h;
+  }
+  function useItem(id) {
+    const def = itemDef(id), sv = Surv.createSurvival({ maxHp: hero.stats.hp, maxMana: hero.stats.mana });
+    sv.hp = hero.hp; sv.mana = hero.mana; sv.hunger = 40; sv.thirst = 40;
+    const r = Surv.consumeFoodOrPotion(sv, id, data);
+    if (!r.ok) { log(`${itemName(id)}: sem efeito no protótipo.`, 'bad'); return; }
+    if (!Inv.removeItem(inv, id, 1).ok) return;
+    hero.hp = sv.hp; hero.mana = sv.mana;
+    const b = sv.buffs[0]; if (b) { hbuff.rate = b.hpRegenPerSec; hbuff.left = b.remaining; }
+    const parts = []; if (r.applied.hp) parts.push(`+${Math.round(r.applied.hp)} vida`); if (r.applied.mana) parts.push(`+${Math.round(r.applied.mana)} mana`); if (b) parts.push(`regeneração ${b.hpRegenPerSec}/s`);
+    log(`Usou ${def.name}${parts.length ? ': ' + parts.join(', ') : ''}.`, 'good');
+    renderInv(); const nb = $('invBody').querySelector(`[data-use="${id}"]`) || $('invPanel').querySelector('[data-close]'); nb.focus();
+  }
+  $('invPanel').addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.tab) { invTab = t.dataset.tab; renderInv(); }
+    else if (t.dataset.use) useItem(t.dataset.use);
+    else if (t.dataset.attr) { const r = Prog.allocateAttributePoint(prog, t.dataset.attr, 1); if (r.ok) { recalcHero(false); log(`${ATTR[t.dataset.attr][0]} agora é ${r.value}.`, 'good'); } renderInv(); const nb = $('invBody').querySelector(`[data-attr="${t.dataset.attr}"]`) || $('invPanel').querySelector('[data-close]'); nb.focus(); }
+  });
+
+  // ---------- missões ----------
+  const QST = { locked: 'Bloqueada', available: 'Disponível', active: 'Em andamento', completed: 'Concluída' };
+  function applyRewards(rw, qname) {
+    if (!rw) return;
+    const parts = [];
+    if (rw.copper) { wallet.copper += rw.copper; parts.push(money(rw.copper)); }
+    for (const it of rw.items || []) { const r = Inv.addItem(inv, it.item_id, it.qty || 1, data); parts.push(`${itemName(it.item_id)} x${it.qty || 1}${r.ok ? '' : ' (bolsa cheia: perdido)'}`); }
+    if (rw.unlock) parts.push(`desbloqueio "${rw.unlock}" (ainda não aplicado)`);
+    if (rw.mana_cost_reduction) parts.push('redução de custo de mana (ainda não aplicada)');
+    log(`Missão "${qname}" concluída! Recompensa: ${parts.join(', ') || 'nenhuma'}.`, 'good');
+    banner('Missão concluída', qname);
+  }
+  function renderQuests() {
+    const body = $('questBody'); setTabs($('questPanel'), questTab);
+    const all = [...data.maps.quests.values()].filter((q) => (questTab === 'main') === (q.type === 'main'));
+    const done = all.filter((q) => qlog.status[q.id] === 'completed').length;
+    let h = `<p class="sm">${all.length} missões &middot; ${done} concluída(s). Os objetivos são texto livre: nesta versão você os marca manualmente ao cumpri-los.</p><div class="list">`;
+    for (const q of all) {
+      const st = qlog.status[q.id], objs = qlog.objectives[q.id] || [], lr = q.level_range || [1, 1];
+      h += `<details class="qd rc-${st === 'completed' ? 'incomum' : st === 'active' ? 'raro' : 'comum'}"${st === 'active' || st === 'available' ? ' open' : ''}><summary><b>${esc(q.name)}</b><span class="soon">${QST[st] || st}</span></summary><div class="qb">`;
+      h += `<p>${esc(q.summary || '')}</p><p class="sm">Ato ${q.act} &middot; nível ${lr[0]}-${lr[1]} (o seu: ${prog.level}) &middot; ${esc((q.regions || []).map(regionName).join(', '))}</p>`;
+      if (q.type === 'side') {
+        const who = q.giver ? npcName(q.giver) : '', npcL = (q.npcs || []).map(npcName), stL = (q.structures || []).map(structName);
+        h += `<p class="sm">${who ? 'Quem pede: <b>' + esc(who) + '</b>. ' : 'Sem quem peça: surge durante a exploração. '}${npcL.length ? 'NPCs: ' + esc(npcL.join(', ')) + '. ' : ''}${stL.length ? 'Locais: ' + esc(stL.join(', ')) + '.' : ''}</p>`;
+      }
+      const list = q.objectives && q.objectives.length ? q.objectives : ['Concluir a missão'];
+      h += '<ul>' + list.map((o, i) => `<li>${st === 'completed' || objs[i] ? '&#10003; ' : st === 'active' ? '&#9675; ' : ''}${esc(o)}${st === 'active' && !objs[i] ? ` <button class="btn" type="button" data-qobj="${q.id}:${i}" aria-label="Marcar objetivo como cumprido: ${esc(o)}">Marcar cumprido</button>` : ''}</li>`).join('') + '</ul>';
+      if (st === 'active' && (q.choices || []).length && objs.every(Boolean) && !(q.id in qlog.choices)) h += '<p><b>Escolha:</b></p>' + q.choices.map((c) => `<p><button class="btn" type="button" data-qchoice="${q.id}:${c.id}">${esc(c.id)}. ${esc(c.text)}</button></p>`).join('');
+      else if (q.id in qlog.choices) h += `<p class="sm">Escolha feita: ${esc(qlog.choices[q.id])}.</p>`;
+      if (st === 'available') h += `<p><button class="btn main" type="button" data-qstart="${q.id}">Iniciar missão</button></p>`;
+      else if (st === 'locked') h += '<p class="sm">Bloqueada: conclua as missões principais do ato anterior (e as anteriores do ato).</p>';
+      if (q.rewards) h += `<p class="sm">Recompensa: ${esc([q.rewards.copper ? money(q.rewards.copper) : '', ...(q.rewards.items || []).map((i) => itemName(i.item_id) + ' x' + (i.qty || 1)), q.rewards.unlock ? 'desbloqueio' : '', q.rewards.mana_cost_reduction ? 'redução de mana' : ''].filter(Boolean).join(', '))}</p>`;
+      h += '</div></details>';
+    }
+    body.innerHTML = h + '</div>';
+  }
+  $('questPanel').addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    let keep = null;
+    if (t.dataset.tab) questTab = t.dataset.tab;
+    else if (t.dataset.qstart) { const r = Q.startQuest(qlog, t.dataset.qstart, data, { level: prog.level }); const q = data.maps.quests.get(t.dataset.qstart); log(r.ok ? `Missão iniciada: ${q.name}.` : `Não foi possível iniciar (${r.reason === 'nivel_insuficiente' ? 'requer nível ' + r.required : r.reason}).`, r.ok ? 'good' : 'bad'); keep = '[data-qobj]'; }
+    else if (t.dataset.qobj) { const [id, i] = t.dataset.qobj.split(':'), r = Q.completeObjective(qlog, id, Number(i), data, rep); if (r.ok && r.completed) applyRewards(r.rewards, data.maps.quests.get(id).name); keep = '[data-qobj]'; }
+    else if (t.dataset.qchoice) { const [id, c] = t.dataset.qchoice.split(':'), r = Q.applyQuestChoice(qlog, rep, id, c, data); if (r.ok && r.completed) applyRewards(r.rewards, data.maps.quests.get(id).name); }
+    renderQuests(); const nb = keep && $('questBody').querySelector(keep); (nb || $('questPanel').querySelector('[data-close]')).focus();
+  });
+
+  // ---------- diálogo e loja do NPC ----------
+  function openNpc(e) { npcCur = e; npcMode = 'talk'; npcLine = e.def.dialogue.saudacao; openPanel('npc'); }
+  function renderNpc() {
+    const n = npcCur.def, body = $('npcBody'); $('npcTitle').textContent = n.name;
+    let h = `<p class="sm">${esc(n.role)} &middot; ${esc(factionName(n.faction_id))} &middot; ${esc(regionName(n.region))}</p>`;
+    if (npcMode === 'talk') {
+      h += `<div class="say">&ldquo;${esc(npcLine)}&rdquo;</div>${npcCur.activity ? `<p class="sm">Agora: ${esc(npcCur.activity)}.</p>` : ''}<div class="row"><button class="btn" type="button" data-say="rumor">Pedir um rumor</button><button class="btn" type="button" data-say="saudacao">Conversar</button>`;
+      if (n.shop) h += '<button class="btn main" type="button" data-mode="buy">Comprar</button><button class="btn" type="button" data-mode="sell">Vender</button>';
+      h += '</div>';
+      const qs = [...data.maps.quests.values()].filter((q) => q.giver === n.id && qlog.status[q.id] === 'available');
+      for (const q of qs) h += `<div class="it"><div class="tx"><b>Missão: ${esc(q.name)}</b><span>${esc(q.summary || '')}</span></div><button class="btn main" type="button" data-qstart="${q.id}">Aceitar</button></div>`;
+      const act = [...data.maps.quests.values()].filter((q) => q.giver === n.id && qlog.status[q.id] === 'active');
+      for (const q of act) h += `<p class="sm">Missão em andamento: ${esc(q.name)} (tecla J).</p>`;
+      if ((n.services || []).length) h += '<p class="sm">Serviços: ' + n.services.map((s) => `${esc((meta.services[s] || {}).name || s)} <span class="soon">Em breve</span>`).join(' &middot; ') + '</p>';
+    } else if (npcMode === 'buy') {
+      h += `<p class="sm">Suas moedas: <b>${esc(money(wallet.copper))}</b> &middot; <button class="btn" type="button" data-mode="talk">Voltar</button></p><div class="list">` + n.shop.sells.map((s) => { const d = itemDef(s.item_id) || {}, p = shopPrice(s); return `<div class="it rc-${rk(d.rarity)}"><div class="tx"><b>${esc(d.name || s.item_id)}</b><span>${esc(d.description || '')}</span></div><span class="q">${esc(money(p))}</span><button class="btn" type="button" data-buy="${esc(s.item_id)}" ${wallet.copper < p ? 'disabled' : ''}>Comprar</button></div>`; }).join('') + '</div>';
+    } else {
+      const pct = n.shop.buys_percent, rows = inv.slots.filter((s) => { const d = itemDef(s.itemId); return d && d.value_copper > 0; });
+      h += `<p class="sm">Suas moedas: <b>${esc(money(wallet.copper))}</b> &middot; paga ${Math.round(pct * 100)}% do valor &middot; <button class="btn" type="button" data-mode="talk">Voltar</button></p>`;
+      h += rows.length ? '<div class="list">' + rows.map((s) => { const d = itemDef(s.itemId), p = Math.max(1, Math.floor(d.value_copper * pct)); return `<div class="it rc-${rk(d.rarity)}"><div class="tx"><b>${esc(d.name)}</b><span>x${s.qty}</span></div><span class="q">${esc(money(p))}</span><button class="btn" type="button" data-sell="${esc(s.itemId)}">Vender 1</button></div>`; }).join('') + '</div>' : '<p>Você não tem nada que ele queira comprar.</p>';
+    }
+    body.innerHTML = h;
+  }
+  $('npcPanel').addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t || !npcCur) return;
+    const n = npcCur.def; let keep = null;
+    if (t.hasAttribute('data-close')) { log(`${n.name}: "${n.dialogue.despedida}"`); closePanel(); return; }
+    if (t.dataset.say) npcLine = n.dialogue[t.dataset.say];
+    else if (t.dataset.mode) npcMode = t.dataset.mode;
+    else if (t.dataset.qstart) { const r = Q.startQuest(qlog, t.dataset.qstart, data, { level: prog.level }); const q = data.maps.quests.get(t.dataset.qstart); log(r.ok ? `Missão iniciada: ${q.name}.` : `Não foi possível iniciar (${r.reason === 'nivel_insuficiente' ? 'requer nível ' + r.required : r.reason}).`, r.ok ? 'good' : 'bad'); if (!r.ok) npcLine = r.reason === 'nivel_insuficiente' ? `Volte quando tiver mais experiência (nível ${r.required}).` : npcLine; }
+    else if (t.dataset.buy) {
+      const s = n.shop.sells.find((x) => x.item_id === t.dataset.buy), p = shopPrice(s);
+      if (wallet.copper < p) log('Moedas insuficientes.', 'bad');
+      else { const r = Inv.addItem(inv, s.item_id, 1, data); if (r.ok) { wallet.copper -= p; log(`Comprou ${itemName(s.item_id)} por ${money(p)}.`, 'good'); } else log({ peso_excedido: 'Peso excedido.', sem_espaco: 'Inventário cheio.', item_unico: 'Item único já possuído.' }[r.reason] || 'Compra impossível (' + r.reason + ').', 'bad'); }
+      keep = `[data-buy="${s.item_id}"]`;
+    } else if (t.dataset.sell) {
+      const d = itemDef(t.dataset.sell), p = Math.max(1, Math.floor(d.value_copper * n.shop.buys_percent));
+      if (Inv.removeItem(inv, t.dataset.sell, 1).ok) { wallet.copper += p; log(`Vendeu ${d.name} por ${money(p)}.`, 'good'); }
+      keep = `[data-sell="${t.dataset.sell}"]`;
+    }
+    renderNpc(); const nb = keep && $('npcBody').querySelector(keep); (nb || $('npcBody').querySelector('button') || $('npcPanel').querySelector('[data-close]')).focus();
+  });
+  for (const id of Object.values(PANELS)) $(id).addEventListener('click', (e) => { if (e.target.closest('[data-close]') && id !== 'npcPanel') closePanel(); else if (e.target === $(id) && id !== 'npcPanel') closePanel(); });
+  $('invBtn').addEventListener('click', () => togglePanel('inv'));
+  $('questBtn').addEventListener('click', () => togglePanel('quest'));
+
   // ---------- inicialização ----------
   function start() {
     try {
@@ -1453,7 +2136,8 @@
       applyQuality(false);
       streamChunks(true, 1e9);
       $('loading').hidden = true; $('hud').hidden = false; $('lvl').textContent = 'Nv ' + hero.level;
-      log('Bem-vindo a Aethelgard. Use WASD e as teclas 1-9.', 'good');
+      Inv.addItem(inv, 'ITEM_POCAO_DE_VIDA_SIMPLES', 3, data); wallet.copper = 30; // kit inicial (provisório do protótipo)
+      log('Bem-vindo a Aetherion. WASD anda, 1-9 magias, E interage, I inventário, J missões.', 'good');
       log('Combine elementos em até ' + AURA_WINDOW + ' s para reações.');
       paused = false; canvas.focus({ preventScroll: true });
       last = performance.now(); requestAnimationFrame(frame);
@@ -1466,7 +2150,9 @@
 
   // API de depuração/teste (também usada pelo Playwright).
   W.AETH3D = {
-    ok: true, THREE, data, hero, chr, cam, env, anim, kael, mons, chunks, killed, particles, renderer, scene, camera, floaters,
+    ok: true, THREE, data, hero, chr, cam, env, anim, kael, mons, chunks, killed, particles, renderer, scene, camera, floaters, faunaList, npcs, drops, STRUCTS,
+    get prog() { return prog; }, get inv() { return inv; }, get wallet() { return wallet; }, get qlog() { return qlog; }, get panel() { return panel; }, get itx() { return itx; },
+    openPanel, closePanel, doInteract, openNpc, spawnFauna, grantXp, addDrop, killMonster, structPos(id) { const s = STRUCT_BY_ID.get(id); return s ? { x: s.x, z: s.z } : null; },
     get now() { return now; }, get quality() { return qState; }, get dead() { return dead; }, get paused() { return paused; }, get focus() { return focus; },
     cast: castSlot, attack, save: saveNow, load: loadNow, setMenu, groundY, spawnNear(id, d) { const a = cam.yaw; const x = chr.pos.x + Math.cos(a) * d, z = chr.pos.y + Math.sin(a) * d; const m = spawnMonster(id, x, z, null, null); return m; },
     setHour(h) { timeLock = h; }, setWeather(w) { forcedWeather = w || null; }, teleport(x, z) { chr.pos = { x, y: z }; hero.pos = chr.pos; cam.focus = { x, y: z }; streamChunks(true, 1e9); }, setYaw(y) { camYaw = y; cam.yaw = y; },
