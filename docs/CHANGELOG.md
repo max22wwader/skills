@@ -4,6 +4,8 @@ Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
 ## 2026-12-18
+- src/progression.js e src/survival.js (módulo 2) + tests/progression.test.js e tests/survival.test.js. Resultado de `tickSurvival` independe do tamanho do passo (integra em passos de 1 s).
+- defold/aethelgard/inventory.lua e economy.lua; bundle ganhou `meta.services`; gen-golden e run.lua com cenários `eco` (345 no total).
 - src/inventory.js e src/economy.js: inventário com slots, pilhas e peso (tudo ou nada), relíquias únicas; economia em cobre, compra/venda com NPC e taxa de leilão 5%/2%. tests/inventory.test.js e tests/economy.test.js.
 - web/: UI redesenhada (cinzas e brasas), tests/web.test.js, skill `.claude/skills/aethelgard-dev`, `docs/FILA.md`.
 

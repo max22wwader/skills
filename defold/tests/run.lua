@@ -7,6 +7,8 @@ local Combat = require("aethelgard.combat")
 local St = require("aethelgard.statuses")
 local Eq = require("aethelgard.equipment")
 local Cr = require("aethelgard.crafting")
+local Inv = require("aethelgard.inventory")
+local Eco = require("aethelgard.economy")
 
 local function readAll(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 local goldenPath = arg[1] or "defold/tests/golden.json"
@@ -53,7 +55,28 @@ local function equal(a, b, path, errs)
   for k, v in pairs(b) do if not seen[k] then equal(nil, v, path .. "." .. tostring(k), errs) end end
 end
 
+local function runEco(sc)
+  local inv = Inv.createInventory(sc.maxWeight, sc.maxSlots)
+  local w = { copper = sc.copper }
+  local out = {}
+  for _, s in ipairs(sc.steps) do
+    local r
+    if s.op == "add" then r = Inv.addItem(inv, s.item, s.qty, data)
+    elseif s.op == "remove" then r = Inv.removeItem(inv, s.item, s.qty)
+    elseif s.op == "buy" then r = Eco.buyFromNpc(w, inv, s.item, s.qty, data, s.rep)
+    elseif s.op == "sell" then r = Eco.sellToNpc(w, inv, s.item, s.qty, data, s.rep)
+    elseif s.op == "tax" then r = { tax = Eco.calculateAuctionTax(s.amount, s.rep, data) }
+    elseif s.op == "fmt" then r = { text = Eco.formatCurrency(s.amount) }
+    elseif s.op == "toCopper" then r = { copper = Eco.toCopper(s.value) }
+    else error("op desconhecida: " .. tostring(s.op)) end
+    out[#out + 1] = norm({ r = r, snap = { slots = clone(inv.slots), weight = Inv.getTotalWeight(inv, data),
+      has = Inv.hasItem(inv, s.item or "X", s.qty or 1), copper = w.copper } })
+  end
+  return out
+end
+
 local function runScenario(sc)
+  if sc.kind == "eco" then return runEco(sc) end
   local caster = clone(sc.caster); caster.rng = seqRng(sc.rng)
   local target = Combat.spawnMonster(data, sc.target.monster)
   if sc.target.equipment then target.equipment = clone(sc.target.equipment) end

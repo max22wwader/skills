@@ -9,6 +9,8 @@ const combat = require('../src/combat');
 const St = require('../src/statuses');
 const Eq = require('../src/equipment');
 const Cr = require('../src/crafting');
+const Inv = require('../src/inventory');
+const Eco = require('../src/economy');
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const SEQ = [0.5, 0.05, 0.9, 0.3, 0.02, 0.7, 0.4];
@@ -33,7 +35,49 @@ function norm(v) {
   return v;
 }
 
+// Cenários de inventário/economia (sem combate).
+function runEco(data, sc) {
+  const inv = Inv.createInventory(sc.maxWeight, sc.maxSlots);
+  const w = { copper: sc.copper };
+  const out = [];
+  for (const s of sc.steps) {
+    let r;
+    switch (s.op) {
+      case 'add': r = Inv.addItem(inv, s.item, s.qty, data); break;
+      case 'remove': r = Inv.removeItem(inv, s.item, s.qty); break;
+      case 'buy': r = Eco.buyFromNpc(w, inv, s.item, s.qty, data, s.rep); break;
+      case 'sell': r = Eco.sellToNpc(w, inv, s.item, s.qty, data, s.rep); break;
+      case 'tax': r = { tax: Eco.calculateAuctionTax(s.amount, s.rep, data) }; break;
+      case 'fmt': r = { text: Eco.formatCurrency(s.amount) }; break;
+      case 'toCopper': r = { copper: Eco.toCopper(s.value) }; break;
+      default: throw new Error(s.op);
+    }
+    out.push(norm({ r, snap: { slots: clone(inv.slots), weight: Inv.getTotalWeight(inv, data), has: Inv.hasItem(inv, s.item || 'X', s.qty ?? 1), copper: w.copper } }));
+  }
+  return out;
+}
+
+function buildEco(data) {
+  const ids = [...data.maps.items.keys(), ...data.maps.relics.keys(), ...data.maps.currencies.keys(), 'NAO_EXISTE'];
+  const scs = [];
+  for (const id of ids) {
+    scs.push({ id: `eco:${id}`, kind: 'eco', maxWeight: 60, maxSlots: 6, copper: 100000, steps: [
+      { op: 'buy', item: id, qty: 1, rep: 'visitante' }, { op: 'buy', item: id, qty: 150, rep: 'visitante' },
+      { op: 'buy', item: id, qty: 5, rep: 'visitante' }, { op: 'add', item: id, qty: 2 }, { op: 'sell', item: id, qty: 2 },
+      { op: 'sell', item: id, qty: 1 }, { op: 'remove', item: id, qty: 9 }, { op: 'sell', item: id, qty: 0 },
+      { op: 'buy', item: id, qty: 1.5 }, { op: 'sell', item: id, qty: 100 }] });
+    scs.push({ id: `eco-poor:${id}`, kind: 'eco', maxWeight: 2, maxSlots: 1, copper: 7, steps: [{ op: 'buy', item: id, qty: 1 }, { op: 'add', item: id, qty: 1 }, { op: 'add', item: id, qty: 1 }] });
+  }
+  scs.push({ id: 'eco-money', kind: 'eco', maxWeight: 1, maxSlots: 1, copper: 0, steps: [
+    ...[0, 1, 99, 100, 150, 10000, 10203, 123456789].map((amount) => ({ op: 'fmt', amount })),
+    { op: 'toCopper', value: { gold: 1, silver: 2, copper: 3 } }, { op: 'toCopper', value: { silver: 1 } },
+    ...[0, 1, 8, 10, 1000, 123457].flatMap((amount) => data.raw.factions.reputation_scale.concat(['x']).map((rep) => ({ op: 'tax', amount, rep }))),
+  ] });
+  return scs;
+}
+
 function runScenario(data, sc) {
+  if (sc.kind === 'eco') return runEco(data, sc);
   const caster = clone(sc.caster); caster.rng = seqRng(sc.rng);
   const target = combat.spawnMonster(data, sc.target.monster);
   if (sc.target.equipment) target.equipment = clone(sc.target.equipment);
@@ -139,7 +183,7 @@ function build(data) {
 function main() {
   const data = loadData();
   if (data.errors.length) throw new Error('Banco inválido');
-  const scenarios = build(data).map((sc) => ({ ...sc, expected: runScenario(data, sc) }));
+  const scenarios = [...build(data), ...buildEco(data)].map((sc) => ({ ...sc, expected: runScenario(data, sc) }));
   return JSON.stringify({ format_version: 1, scenarios });
 }
 module.exports = { main };
