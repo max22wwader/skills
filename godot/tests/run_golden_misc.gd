@@ -22,24 +22,18 @@ var Combat = null
 func _major():
 	return int(Engine.get_version_info()["major"])
 
+func _io():
+	var dir = get_script().resource_path.get_base_dir()
+	return load(dir + ("/io_g4.gd" if _major() >= 4 else "/io_g3.gd"))
+
 func _read(path):
-	if _major() >= 4:
-		var ex = Expression.new()
-		ex.parse("FileAccess.get_file_as_string(p)", ["p"])
-		return ex.execute([path])
-	var f = ClassDB.call("instance", "_File")
-	if f.call("open", path, 1) != 0:
+	var s = _io().read(path)
+	if s == null and true:
 		return ""
-	var t = f.call("get_as_text")
-	f.call("close")
-	return t
+	return s
 
 func _parse(text):
-	if _major() >= 4:
-		var ex = Expression.new()
-		ex.parse("JSON.parse_string(t)", ["t"])
-		return ex.execute([text])
-	return JSON.parse(text).result
+	return _io().parse(text)
 
 func _clone(v):
 	if typeof(v) == TYPE_DICTIONARY or typeof(v) == TYPE_ARRAY:

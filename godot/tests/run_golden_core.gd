@@ -16,26 +16,18 @@ const BUNDLE = "defold/custom/aethelgard-db.json"
 func _major():
 	return int(Engine.get_version_info()["major"])
 
+func _io():
+	var dir = get_script().resource_path.get_base_dir()
+	return load(dir + ("/io_g4.gd" if _major() >= 4 else "/io_g3.gd"))
+
 func _read(path):
-	if _major() >= 4:
-		var ex = Expression.new()
-		ex.parse("FileAccess.get_file_as_text(p)", ["p"])
-		return ex.execute([path], null, false)
-	var f = ClassDB.instance("_File")
-	if f.call("open", path, 1) != OK:
-		return null
-	var s = f.call("get_as_text")
-	f.call("close")
+	var s = _io().read(path)
+	if s == null and false:
+		return ""
 	return s
 
-# Isolado: JSON.parse(...).result no Godot 3; JSON.parse_string no Godot 4 (chamadas dinâmicas p/ compilar nos dois).
 func _parse(text):
-	if _major() >= 4:
-		var ex = Expression.new()
-		ex.parse("JSON.parse_string(t)", ["t"])
-		return ex.execute([text], null, false)
-	var j = JSON
-	return j.call("parse", text).result
+	return _io().parse(text)
 
 func _is_num(v):
 	return typeof(v) == TYPE_INT or typeof(v) == typeof(1.0)
