@@ -13,6 +13,7 @@ const Inv = require('../src/inventory');
 const Eco = require('../src/economy');
 const Prog = require('../src/progression');
 const Surv = require('../src/survival');
+const Sm = require('../src/summons');
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const SEQ = [0.5, 0.05, 0.9, 0.3, 0.02, 0.7, 0.4];
@@ -146,14 +147,18 @@ function runScenario(data, sc) {
   if (sc.target.equipment) target.equipment = clone(sc.target.equipment);
   if (sc.target.carapaceBroken) target.state.carapaceBroken = true;
   if (sc.target.hp !== undefined) target.hp = sc.target.hp;
+  if (sc.target.pos) target.pos = clone(sc.target.pos);
+  if (sc.target.facing) target.facing = clone(sc.target.facing);
   const allies = clone(sc.allies || []); const nearby = clone(sc.nearby || []);
   const who = (w) => (w === 'target' ? target : caster);
   const out = [];
   for (const s of sc.steps) {
     let r;
     switch (s.op) {
-      case 'cast': r = combat.castSpell(data, caster, data.maps.spells.get(s.spell), target, s.now, { allies, nearby }); break;
+      case 'cast': r = combat.castSpell(data, caster, data.maps.spells.get(s.spell), target, s.now, { allies, nearby, ...(s.opts || {}) }); break;
       case 'attack': r = combat.physicalAttack(data, caster, target, { ...s.opts, allies, nearby }); break;
+      case 'defeat': Sm.recordDefeat(caster, s.monster); r = {}; break;
+      case 'tickSummons': r = Sm.tickSummons(data, caster, target, s.now); break;
       case 'equip': r = Eq.equip(data, who(s.who), s.item); break;
       case 'stats': r = Eq.combatStats(data, who(s.who)); break;
       case 'tick': St.tick(who(s.who), s.now, s.dt); r = {}; break;
@@ -170,6 +175,7 @@ function runScenario(data, sc) {
       a: allies.map((a) => a.hp),
       as: allies.map((a) => Object.keys(a.statuses || {}).sort()),
       cs: Object.keys(caster.statuses || {}).sort(),
+      cp: caster.pos, tp: target.pos, sm: caster.summons, n: nearby.map((x) => x.hp),
     };
     out.push(norm({ r, snap }));
   }
@@ -214,6 +220,44 @@ function build(data) {
   }
   scs.push({ id: 'cleanse-poison', caster: { ...baseChar(7), hp: 100, statuses: { poison: { until: 99, debuff: true } } }, target: { monster: 'MOB_001' }, rng: SEQ,
     allies: [{ stats: { hp: 300 }, hp: 100, statuses: { poison: { until: 99, debuff: true }, other: { until: 99, debuff: true } } }], steps: [{ op: 'cast', spell: 'SPELL_019', now: 0 }] });
+  // 1c) posição e invocações: Passo das Sombras, Fenda Dimensional, AoE com raio, Convocar Sombra, Legião do Abismo.
+  const at = (x, y, o = {}) => ({ pos: { x, y }, ...o });
+  for (const mid of ['MOB_001', 'BOSS_003']) {
+    const tgt = { monster: mid, pos: { x: 6, y: 8 } };
+    const withPos = (c) => ({ ...c, pos: { x: 0, y: 0 } });
+    scs.push({ id: `pos:behind-face:${mid}`, caster: withPos(baseChar(7)), target: tgt, rng: SEQ, steps: [{ op: 'cast', spell: 'SPELL_021', now: 0 }] });
+    scs.push({ id: `pos:behind-nopos:${mid}`, caster: baseChar(7), target: tgt, rng: SEQ, steps: [{ op: 'cast', spell: 'SPELL_021', now: 0 }] });
+    scs.push({ id: `pos:stealth-break:${mid}`, caster: withPos(baseChar(7)), target: tgt, rng: SEQ, steps: [
+      { op: 'cast', spell: 'SPELL_021', now: 0 }, { op: 'tick', who: 'caster', now: 1, dt: 1 }, { op: 'attack', opts: { now: 2 } },
+      { op: 'cast', spell: 'SPELL_021', now: 30 }, { op: 'cast', spell: 'SPELL_001', now: 31 }, { op: 'tick', who: 'caster', now: 40, dt: 1 }] });
+    scs.push({ id: `pos:blink:${mid}`, caster: withPos(baseChar(7)), target: tgt, rng: SEQ, steps: [
+      { op: 'cast', spell: 'SPELL_011', now: 0 }, { op: 'cast', spell: 'SPELL_011', now: 100, opts: { destination: { x: 3, y: 4 } } },
+      { op: 'cast', spell: 'SPELL_011', now: 200, opts: { destination: { x: 100, y: 0 } } }] });
+    scs.push({ id: `pos:blink-nopos:${mid}`, caster: baseChar(7), target: tgt, rng: SEQ, steps: [
+      { op: 'cast', spell: 'SPELL_011', now: 0 }, { op: 'cast', spell: 'SPELL_011', now: 100, opts: { destination: { x: 3, y: 4 } } }] });
+  }
+  scs.push({ id: 'pos:behind-facing', caster: { ...baseChar(7), pos: { x: 0, y: 0 } }, target: { monster: 'MOB_001', pos: { x: 4, y: 0 }, facing: { x: 0, y: 2 } }, rng: SEQ, steps: [
+    { op: 'cast', spell: 'SPELL_021', now: 0 }] });
+  for (const sid of ['SPELL_013', 'SPELL_014', 'SPELL_016', 'SPELL_017', 'SPELL_020', 'SPELL_023']) {
+    scs.push({ id: `aoe:${sid}`, caster: baseChar(7), target: { monster: 'MOB_001', pos: { x: 0, y: 0 } }, rng: SEQ, steps: [{ op: 'cast', spell: sid, now: 0 }, { op: 'cast', spell: sid, now: 500 }],
+      nearby: [at(1, 1, { id: 'n1', hp: 500, stats: { hp: 500, defense: 5 } }), at(3, 3, { id: 'n2', hp: 500, stats: { hp: 500, defense: 5 } }),
+        at(10, 0, { id: 'n3', hp: 500, stats: { hp: 500, defense: 5 } }), at(0, 2, { id: 'n4', hp: 0, stats: { hp: 500, defense: 5 } }), { id: 'n5', hp: 100 },
+        at(2, 0, { id: 'n6', hp: 50, stats: { hp: 50, defense: 0 }, elements: { weak_to: ['ELEM_FIRE', 'ELEM_ELECTRIC'], resistant_to: ['ELEM_LIGHT'] } })] });
+    scs.push({ id: `aoe-nopos:${sid}`, caster: baseChar(7), target: { monster: 'MOB_001' }, rng: SEQ, steps: [{ op: 'cast', spell: sid, now: 0 }],
+      nearby: [at(1, 1, { id: 'n1', hp: 500, stats: { hp: 500, defense: 5 } })] });
+  }
+  for (const mid of ['MOB_001', 'MOB_005', 'BOSS_003']) {
+    scs.push({ id: `summon:shadow:${mid}`, caster: baseChar(7), target: { monster: mid }, rng: SEQ, steps: [
+      { op: 'cast', spell: 'SPELL_010', now: 0 }, { op: 'defeat', monster: 'MOB_003' }, { op: 'cast', spell: 'SPELL_010', now: 1 },
+      { op: 'defeat', monster: mid }, { op: 'cast', spell: 'SPELL_010', now: 100 },
+      { op: 'tickSummons', now: 101 }, { op: 'tickSummons', now: 110 }, { op: 'tickSummons', now: 400 }] });
+    scs.push({ id: `summon:legion:${mid}`, caster: baseChar(7), target: { monster: mid }, rng: SEQ, steps: [
+      { op: 'cast', spell: 'SPELL_022', now: 0 }, { op: 'tickSummons', now: 1 }, { op: 'tickSummons', now: 2 }, { op: 'tickSummons', now: 9 },
+      { op: 'cast', spell: 'SPELL_022', now: 100 }, { op: 'cast', spell: 'SPELL_022', now: 1000 },
+      { op: 'tickSummons', now: 1020 }, { op: 'tickSummons', now: 1034.9 }, { op: 'tickSummons', now: 1100 }] });
+    scs.push({ id: `summon:armored:${mid}`, caster: baseChar(7), target: { monster: mid, equipment: { chest: 'ITEM_DWARF_MITHRIL_BREASTPLATE' } }, rng: SEQ, steps: [
+      { op: 'cast', spell: 'SPELL_022', now: 0 }, { op: 'tickSummons', now: 20 }] });
+  }
   // 2) armas/relíquias: equipar, atacar (corpo a corpo, à distância, caverna), maldições.
   const slots = {};
   for (const m of [data.maps.items, data.maps.relics]) for (const it of m.values()) if (it.slot) (slots[it.slot] = slots[it.slot] || []).push(it.id);

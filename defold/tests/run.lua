@@ -11,6 +11,7 @@ local Inv = require("aethelgard.inventory")
 local Eco = require("aethelgard.economy")
 local Prog = require("aethelgard.progression")
 local Sv = require("aethelgard.survival")
+local Sm = require("aethelgard.summons")
 
 local function readAll(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 local goldenPath = arg[1] or "defold/tests/golden.json"
@@ -109,6 +110,8 @@ local function runScenario(sc)
   if sc.target.equipment then target.equipment = clone(sc.target.equipment) end
   if sc.target.carapaceBroken then target.state.carapaceBroken = true end
   if sc.target.hp ~= nil then target.hp = sc.target.hp end
+  if sc.target.pos then target.pos = clone(sc.target.pos) end
+  if sc.target.facing then target.facing = clone(sc.target.facing) end
   local allies, nearby = clone(sc.allies or {}), clone(sc.nearby or {})
   -- statuses vindos do JSON usam "until"; no Lua o campo é "expires"
   local function fix(e) for _, s in pairs(e.statuses or {}) do s.expires = s["until"]; s["until"] = nil end end
@@ -117,7 +120,9 @@ local function runScenario(sc)
   local out = {}
   for _, s in ipairs(sc.steps) do
     local r
-    if s.op == "cast" then r = Combat.castSpell(data, caster, data.maps.spells[s.spell], target, s.now, { allies = allies, nearby = nearby })
+    if s.op == "cast" then r = Combat.castSpell(data, caster, data.maps.spells[s.spell], target, s.now, (function() local o = clone(s.opts or {}); o.allies = allies; o.nearby = nearby; return o end)())
+    elseif s.op == "defeat" then Sm.recordDefeat(caster, s.monster); r = {}
+    elseif s.op == "tickSummons" then r = Sm.tickSummons(data, caster, target, s.now)
     elseif s.op == "attack" then
       local o = clone(s.opts or {}); o.allies = allies; o.nearby = nearby
       r = Combat.physicalAttack(data, caster, target, o)
@@ -137,7 +142,9 @@ local function runScenario(sc)
       r = r,
       snap = { c = c, t = { hp = target.hp, st = sortedKeys(target.statuses), au = sortedKeys(target.auras) }, a = a,
         as = (function() local o = {}; for i, x in ipairs(allies) do o[i] = sortedKeys(x.statuses) end; return o end)(),
-        cs = sortedKeys(caster.statuses) },
+        cs = sortedKeys(caster.statuses),
+        cp = caster.pos, tp = target.pos, sm = caster.summons,
+        n = (function() local o = {}; for i, x in ipairs(nearby) do o[i] = x.hp end; return o end)() },
     })
   end
   return out

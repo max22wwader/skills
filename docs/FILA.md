@@ -31,6 +31,7 @@ Inventário e economia já foram portados para Lua. Falta portar progressão e s
 ## Backlog sugerido (colado pelo usuário em 2026-12-18; não iniciado, escopo a confirmar)
 - (FEITO em 2026-12-18) Armas e cajados: ampliar `weapon_class` (staff, wand, axe, hammer, scythe, grimoire, shield) e `damage_type`; lista de 10 itens novos (cajados por elemento, grimório, machado, martelo, foice, adagas gêmeas) com requisitos e valores.
 - (FEITO em 2026-12-18; efeitos de área/estado ainda descritivos) Magias: de 12 para 24 (SPELL_013 a SPELL_024, uma por escola, graus variados).
+- FEITO: sistema de invocação e posição (ver CHANGELOG).
 - Novas escolas (Sonora, Temporal, Gravitacional, Cristalina, Sonhos, Vazio, Astral) e categorias (invocação, encantamento, ilusão etc.).
 - Enciclopédia alimentada pelo próprio banco, encantamentos, focos mágicos, salvamento com versão, abas de interface.
 - Limpeza: remover `godot/`, `docs/GODOT.md`, preencher ou remover `GEMINI_CONTEXT.md`.

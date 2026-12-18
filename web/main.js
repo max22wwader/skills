@@ -1,6 +1,6 @@
 // Interface do protótipo (navegador). Usa os mesmos módulos de src/ (combat, statuses, equipment, crafting).
 (function () {
-  const Combat = require('./combat'), St = require('./statuses'), Eq = require('./equipment');
+  const Combat = require('./combat'), St = require('./statuses'), Eq = require('./equipment'), Sm = require('./summons');
   const B = window.AETH_BUNDLE, t = B.tables, meta = B.meta;
   const asMap = (o) => new Map(Object.entries(o));
   const data = {
@@ -15,17 +15,17 @@
   const ename = (id) => (t.elements[id] || {}).name || id;
   const ecolor = (id) => `var(--e-${String(id).replace('ELEM_', '').toLowerCase()})`;
   const elHtml = (id) => `<span class="el" style="--c:${ecolor(id)}">${ename(id)}</span>`;
-  const STN = { burn: 'Queimadura', wet: 'Molhado', freeze: 'Congelado', frozen: 'Congelado', slowed: 'Lento', bleeding: 'Sangrando', corrupted: 'Corrompido', blinded: 'Cego', mud_locked: 'Preso na lama' };
+  const STN = { burn: 'Queimadura', wet: 'Molhado', freeze: 'Congelado', frozen: 'Congelado', slowed: 'Lento', bleeding: 'Sangrando', corrupted: 'Corrompido', blinded: 'Cego', mud_locked: 'Preso na lama', stealth: 'Furtivo' };
   const stname = (k) => STN[k] || k.replace(/_/g, ' ');
   function shake() { const a = $('alvo'); a.classList.remove('hit'); void a.offsetWidth; a.classList.add('hit'); }
   const now = () => (performance.now() - T0) / 1000;
   const T0 = performance.now();
-  let hero, mon, weaponId = '';
+  let hero, mon, weaponId = '', heroDefeated = [];
 
   function newHero() {
     const mastery = {}; Object.keys(t.elements).forEach((e) => (mastery[e] = +$('mastery').value));
     const attrs = {}; ['strength', 'dexterity', 'vitality', 'intelligence', 'wisdom', 'spirit', 'luck', 'agility', 'endurance', 'charisma'].forEach((a) => (attrs[a] = 99));
-    hero = { stats: { hp: 600, mana: 400, attack: 35, defense: 20, magic: 60, speed: 12 }, hp: 600, mana: 400, level: 99, attributes: attrs, mastery, cooldowns: {}, equipment: {}, deityReputation: {}, factionReputation: {} };
+    hero = { pos: { x: 0, y: 0 }, defeated: heroDefeated, stats: { hp: 600, mana: 400, attack: 35, defense: 20, magic: 60, speed: 12 }, hp: 600, mana: 400, level: 99, attributes: attrs, mastery, cooldowns: {}, equipment: {}, deityReputation: {}, factionReputation: {} };
     Object.keys(t.deities).forEach((d) => (hero.deityReputation[d] = 'hostil'));
     if (weaponId) { const r = Eq.equip(data, hero, weaponId); if (!r.ok) log('Não foi possível equipar: ' + r.reason, 'bad'); }
   }
@@ -47,8 +47,11 @@
     if (r.damage > 0) shake();
     if (r.reaction) log(`   Reação: ${r.reaction.name}${fx(r) ? ' [' + fx(r) + ']' : ''}`, 'react');
     if (r.bleeding) log('   Alvo sangrando', 'react');
+    if (r.summoned) log(`   Invocou ${r.summoned.created.length} sombra(s)${r.summoned.dismissed ? ' (dissipou a mais antiga)' : ''}`, 'react');
+    if (r.teleport) log(r.teleport.ok ? '   Você se teletransportou' : `   Sem teletransporte (${r.teleport.reason})`, 'react');
+    if (r.aoe && r.aoe.length) log(`   Atingiu mais ${r.aoe.length} inimigo(s) na área`, 'react');
   }
-  function act(fn) { if (!mon || mon.hp <= 0) return log('Sem alvo vivo. Use "Reaparecer" para chamar outro monstro.', 'bad'); fn(); if (mon.hp <= 0) log(`${mon.name} foi derrotado!`, 'morte'); render(); }
+  function act(fn) { if (!mon || mon.hp <= 0) return log('Sem alvo vivo. Use "Reaparecer" para chamar outro monstro.', 'bad'); fn(); if (mon.hp <= 0 && !mon.recorded) { mon.recorded = true; log(`${mon.name} foi derrotado!`, 'morte'); Sm.recordDefeat(hero, mon.id); heroDefeated = hero.defeated; } render(); }
   function cast(id) { const sp = data.maps.spells.get(id); act(() => report('Você', sp.name, Combat.castSpell(data, hero, sp, mon, now(), { allies: [], nearby: [] }))); }
   function melee() { act(() => report('Você', 'ataque com arma', Combat.physicalAttack(data, hero, mon, { now: now() }))); }
 
@@ -78,7 +81,7 @@
     const stChip = (ent, k) => { const s = St.getStatus(ent, k, n); return s ? `<span class="chip st">${stname(k)}${isFinite(s.until) && s.until - n < 600 ? ` <b>${Math.max(0, s.until - n).toFixed(1)}s</b>` : ''}</span>` : ''; };
     for (const k of Object.keys(mon.statuses || {})) tags.push(stChip(mon, k));
     $('mSt').innerHTML = tags.join('') || '<span class="vazio">Nenhuma aura ou estado ativo.</span>';
-    $('heroSt').innerHTML = Object.keys(hero.statuses || {}).map((k) => stChip(hero, k)).join('');
+    $('heroSt').innerHTML = Object.keys(hero.statuses || {}).map((k) => stChip(hero, k)).join('') + Sm.active(hero, now()).map((s) => `<span class="chip">${s.name} ${Math.max(0, Math.round(s.hp))}/${s.maxHp} · ${Math.ceil(s.expiresAt - now())}s</span>`).join('');
     for (const x of document.querySelectorAll('#actions button[data-spell]')) {
       const sp = data.maps.spells.get(x.dataset.spell), cd = (hero.cooldowns[sp.id] || 0) - n;
       const sc = Combat.spellCost(data, sp, +$('mastery').value), cost = sc.type === 'mana' ? sc.amount : 0;
@@ -103,11 +106,16 @@
     setInterval(() => {
       const n = now(), dt = n - last; last = n;
       St.tick(mon, n, dt); St.tick(hero, n, dt); hero.mana = Math.min(hero.stats.mana, hero.mana + 5 * dt);
+      if (mon.hp > 0) for (const a of Sm.tickSummons(data, hero, mon, n)) log(`${a.summon.split('#')[0]} · sombra ataca: ${a.damage} de dano`, 'dim');
+      if (mon.hp <= 0 && !mon.recorded) { mon.recorded = true; log(`${mon.name} foi derrotado!`, 'morte'); Sm.recordDefeat(hero, mon.id); heroDefeated = hero.defeated; }
       mTimer += dt;
       if (mTimer >= 3 && mon.hp > 0 && hero.hp > 0 && !St.isImmobilized(mon, n)) {
-        mTimer = 0; const dmg = Math.max(1, Math.round(mon.stats.attack - hero.stats.defense * 0.5));
-        hero.hp -= dmg; log(`${mon.name} ataca: ${dmg} de dano`, 'bad');
-        if (hero.hp <= 0) log('Você caiu! Use "Reaparecer".', 'bad');
+        const alvo = Sm.pickMonsterTarget(hero, n), dmg = Math.max(1, Math.round(mon.stats.attack - hero.stats.defense * 0.5));
+        if (alvo.kind === 'summon') { mTimer = 0; const r = Sm.hitSummon(hero, alvo.id, dmg); log(`${mon.name} ataca uma sombra: ${dmg} de dano${r.dead ? ' (dissipada)' : ''}`, 'bad'); }
+        else if (!St.isStealthed(hero, n)) {
+          mTimer = 0; hero.hp -= dmg; log(`${mon.name} ataca: ${dmg} de dano`, 'bad');
+          if (hero.hp <= 0) log('Você caiu! Use "Reaparecer".', 'bad');
+        } else mTimer = 2; // herói furtivo: o monstro não o encontra, tenta de novo em 1 s
       }
       render();
     }, 500);

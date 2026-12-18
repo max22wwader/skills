@@ -3,6 +3,8 @@
 local U = require("aethelgard.util")
 local St = require("aethelgard.statuses")
 local Eq = require("aethelgard.equipment")
+local Pos = require("aethelgard.position")
+local Sm = require("aethelgard.summons")
 local M = { statuses = St, equipment = Eq }
 
 local DEFAULT_SCALE = { weak = 1.5, neutral = 1.0, resist = 0.5, immune = 0.0 }
@@ -179,6 +181,7 @@ function M.physicalAttack(data, attacker, target, opts)
     St.addStatus(target, "bleeding", { expires = now + b.duration_seconds, debuff = true, dotPerSec = math.max(1, U.round(r.damage * b.dps_percent_of_hit)) })
     bleeding = true
   end
+  if r.damage > 0 then St.breakStealth(attacker) end
   return { damage = r.damage, isCrit = r.isCrit, elementMultiplier = mult, reaction = reaction, effects = effects, bleeding = bleeding }
 end
 
@@ -228,6 +231,9 @@ function M.castSpell(data, caster, spell, target, now, opts)
     and hasEffect(spell, function(e) return e.type == "heal_allies" or e.type == "cleanse" end) then
     return { ok = false, reason = "bencao_bloqueada" }
   end
+  local summonEff
+  for _, e in ipairs(spell.effects or {}) do if e.type == "summon" then summonEff = e; break end end
+  if summonEff and not Sm.canSummon(data, caster, summonEff) then return { ok = false, reason = "sem_criatura_derrotada" } end
   local cost = M.spellCost(data, spell, level)
   if cost.type == "mana" and cs.manaCostReduction and cs.manaCostReduction ~= 0 then
     cost.amount = math.ceil(U.round(cost.amount * (1 - cs.manaCostReduction) * 1e6) / 1e6)
@@ -294,8 +300,38 @@ function M.castSpell(data, caster, spell, target, now, opts)
       break
     end
   end
+  -- Dano em área: inimigos próximos com posição dentro do raio em torno do alvo (só multiplicador elemental, sem reações).
+  local aoe = {}
+  local aoeEff
+  for _, e in ipairs(spell.effects or {}) do
+    if e.type == "damage_aoe" and e.radius and e.radius ~= 0 then aoeEff = e; break end
+  end
+  if aoeEff and dealsDamage and Pos.has(target) then
+    for _, o in ipairs(nearby) do
+      if not (o == target or not o.stats or o.hp <= 0 or not Pos.inRadius(target.pos, o, aoeEff.radius)) then
+        local om = M.elementMultiplier(spell.school, o, data.raw.elements.multiplier_scale, data)
+        local od = M.computeDamage(data, { base = cs.magic + (spell.base_power or 0), masteryMult = g.damage_multiplier, elemMult = om,
+          defense = o.equipment and Eq.combatStats(data, o).defense or o.stats.defense, rng = caster.rng })
+        o.hp = o.hp - od.damage
+        aoe[#aoe + 1] = { target = o.id, damage = od.damage }
+      end
+    end
+  end
+  -- Posição: teletransportes e invocações.
+  local teleport, summoned
+  for _, e in ipairs(spell.effects or {}) do
+    if e.type == "teleport" and e.position == "behind_target" then teleport = Pos.teleportBehind(caster, target, e.behind_distance) end
+    if e.type == "teleport_or_range_boost" then
+      local dest = opts.destination
+      if not dest and Pos.has(caster) and Pos.has(target) then dest = Pos.retreatPoint(caster, target.pos, e.default_retreat) end
+      if dest then teleport = Pos.blink(caster, dest, e.max_distance) else teleport = { ok = false, reason = "sem_posicao" } end
+    end
+    if e.type == "status" and e.status == "stealth" then St.addStatus(caster, "stealth", { expires = now + ((e.duration ~= nil and e.duration ~= 0) and e.duration or 3) }) end
+    if e.type == "summon" then summoned = Sm.summon(data, caster, spell, e, now, cs.magic) end
+  end
+  if damage > 0 or #aoe > 0 then St.breakStealth(caster) end
   local effects = St.applyReactionEffects(reaction, { caster = caster, target = target, now = now, damage = damage, allies = allies, nearby = nearby })
-  return { ok = true, cost = cost, damage = damage, isCrit = isCrit, elementMultiplier = mult, reaction = reaction, effects = effects, lifesteal = lifesteal, cooldownUntil = caster.cooldowns[spell.id] }
+  return { ok = true, cost = cost, damage = damage, isCrit = isCrit, elementMultiplier = mult, reaction = reaction, effects = effects, lifesteal = lifesteal, aoe = aoe, teleport = teleport, summoned = summoned, cooldownUntil = caster.cooldowns[spell.id] }
 end
 
 function M.spawnMonster(data, monsterId)

@@ -117,6 +117,9 @@ function validateRefs(raw, maps, errors) {
       if (e.type === 'lifesteal' && !(e.value > 0 && e.value <= 1)) errors.push(`${w}: lifesteal.value deve estar em (0,1]`);
       if (e.type === 'bonus_vs_tags' && (!Array.isArray(e.tags) || !e.tags.length || typeof e.value !== 'number')) errors.push(`${w}: bonus_vs_tags exige tags[] e value numérico`);
       if (e.bonus_vs_aura) { check(w, 'elements', e.bonus_vs_aura); if (typeof e.bonus_value !== 'number') errors.push(`${w}: bonus_vs_aura exige bonus_value numérico`); }
+      if (e.type === 'damage_aoe' && e.radius !== undefined && !(e.radius > 0)) errors.push(`${w}: damage_aoe.radius deve ser > 0`);
+      if (e.type === 'summon' && !['defeated_creature', 'abyss_shadows'].includes(e.source)) errors.push(`${w}: summon.source inválido`);
+      if (e.type === 'summon' && !(e.duration > 0)) errors.push(`${w}: summon exige duration`);
       if (e.type === 'dot' && e.duration && !(e.dps_percent_of_hit > 0)) errors.push(`${w}: dot com duration exige dps_percent_of_hit`);
     }
   }

@@ -1,6 +1,8 @@
 'use strict';
 const St = require('./statuses');
 const Eq = require('./equipment');
+const Pos = require('./position');
+const Sm = require('./summons');
 // Protótipo de combate: lógica pura (sem I/O), alimentada pelo banco em data/.
 // Constantes marcadas como PROVISÓRIAS não constam no Compêndio Mestre v1.0.
 
@@ -147,6 +149,7 @@ function physicalAttack(data, attacker, target, { element: elementArg, now = 0, 
     St.addStatus(target, 'bleeding', { until: now + b.duration_seconds, debuff: true, dotPerSec: Math.max(1, Math.round(r.damage * b.dps_percent_of_hit)) });
     bleeding = true;
   }
+  if (r.damage > 0) St.breakStealth(attacker);
   return { ...r, elementMultiplier: mult, reaction, effects, bleeding };
 }
 
@@ -171,13 +174,15 @@ function castHeal(data, caster, spell, g, allies, cost, cs) {
 }
 
 // Conjura uma magia. caster: { stats:{magic,hp}, hp, mana, mastery:{ELEM_X:grau}, cooldowns:{} }
-function castSpell(data, caster, spell, target, now = 0, { allies = [], nearby = [] } = {}) {
+function castSpell(data, caster, spell, target, now = 0, { allies = [], nearby = [], ...opts } = {}) {
   const level = (caster.mastery && caster.mastery[spell.school]) || 1;
   if (level < spell.grade) return { ok: false, reason: 'dominio_insuficiente' };
   if ((caster.cooldowns || {})[spell.id] > now) return { ok: false, reason: 'em_recarga' };
   if ((caster.blockedSpells || {})[spell.id] > now) return { ok: false, reason: 'magia_bloqueada' };
   const cs = caster.equipment ? Eq.combatStats(data, caster) : caster.stats;
   if (caster.equipment && cs.blessingsBlocked && spell.school === 'ELEM_LIGHT' && (spell.effects || []).some((e) => e.type === 'heal_allies' || e.type === 'cleanse')) return { ok: false, reason: 'bencao_bloqueada' };
+  const summonEff = (spell.effects || []).find((e) => e.type === 'summon');
+  if (summonEff && !Sm.canSummon(data, caster, summonEff)) return { ok: false, reason: 'sem_criatura_derrotada' };
   const cost = spellCost(data, spell, level);
   if (cost.type === 'mana' && cs.manaCostReduction) cost.amount = Math.ceil(Math.round(cost.amount * (1 - cs.manaCostReduction) * 1e6) / 1e6);
   if (cost.type === 'mana') {
@@ -221,8 +226,31 @@ function castSpell(data, caster, spell, target, now = 0, { allies = [], nearby =
   let lifesteal;
   const ls = (spell.effects || []).find((e) => e.type === 'lifesteal');
   if (ls && damage > 0) { const before = caster.hp; caster.hp = Math.min(caster.stats.hp, caster.hp + Math.round(dealt * ls.value)); lifesteal = caster.hp - before; }
+  // Dano em área: inimigos próximos com posição dentro do raio em torno do alvo (só multiplicador elemental, sem reações).
+  const aoe = [];
+  const aoeEff = (spell.effects || []).find((e) => e.type === 'damage_aoe' && e.radius);
+  if (aoeEff && dealsDamage && Pos.has(target)) {
+    for (const o of nearby) {
+      if (o === target || !o.stats || o.hp <= 0 || !Pos.inRadius(target.pos, o, aoeEff.radius)) continue;
+      const om = elementMultiplier(spell.school, o, data.raw.elements.multiplier_scale, data);
+      const od = computeDamage(data, { base: cs.magic + (spell.base_power || 0), masteryMult: g.damage_multiplier, elemMult: om, defense: o.equipment ? Eq.combatStats(data, o).defense : o.stats.defense, rng: caster.rng });
+      o.hp -= od.damage; aoe.push({ target: o.id, damage: od.damage });
+    }
+  }
+  // Posição: teletransportes e invocações.
+  let teleport, summoned;
+  for (const e of spell.effects || []) {
+    if (e.type === 'teleport' && e.position === 'behind_target') teleport = Pos.teleportBehind(caster, target, e.behind_distance);
+    if (e.type === 'teleport_or_range_boost') {
+      const dest = opts.destination || (Pos.has(caster) && Pos.has(target) ? Pos.retreatPoint(caster, target.pos, e.default_retreat) : null);
+      teleport = dest ? Pos.blink(caster, dest, e.max_distance) : { ok: false, reason: 'sem_posicao' };
+    }
+    if (e.type === 'status' && e.status === 'stealth') St.addStatus(caster, 'stealth', { until: now + (e.duration || 3) });
+    if (e.type === 'summon') summoned = Sm.summon(data, caster, spell, e, now, cs.magic);
+  }
+  if (damage > 0 || aoe.length) St.breakStealth(caster);
   const effects = St.applyReactionEffects(reaction, { caster, target, now, damage, allies, nearby });
-  return { ok: true, cost, damage, isCrit, elementMultiplier: mult, reaction, effects, lifesteal, cooldownUntil: caster.cooldowns[spell.id] };
+  return { ok: true, cost, damage, isCrit, elementMultiplier: mult, reaction, effects, lifesteal, aoe, teleport, summoned, cooldownUntil: caster.cooldowns[spell.id] };
 }
 
 // Cria a instância de combate de um monstro a partir do banco.

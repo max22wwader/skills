@@ -25,6 +25,11 @@ function M.cleanseDebuffs(entity)
   return n
 end
 
+function M.isStealthed(e, now) return M.getStatus(e, "stealth", now) ~= nil end
+function M.breakStealth(e)
+  if e.statuses and e.statuses.stealth then e.statuses.stealth = nil; return true end
+  return false
+end
 function M.isImmobilized(e, now) return M.getStatus(e, "frozen", now) ~= nil end
 function M.canDodge(e, now) return not M.isImmobilized(e, now) and not M.getStatus(e, "mud_locked", now) end
 function M.canHitAtRange(e, now) return not M.getStatus(e, "blinded", now) end

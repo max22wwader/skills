@@ -7,7 +7,7 @@ const St = C.statuses;
 
 const data = loadData();
 const spell = (id) => data.maps.spells.get(id);
-const caster = (mastery = {}, over = {}) => ({ stats: { magic: 100, attack: 100, hp: 1000, mana: 600 }, hp: 1000, mana: 500, mastery, cooldowns: {}, rng: () => 0.99, ...over });
+const caster = (mastery = {}, over = {}) => ({ stats: { magic: 100, attack: 100, hp: 1000, mana: 600 }, hp: 1000, mana: 500, mastery, cooldowns: {}, rng: () => 0.99, defeated: ['MOB_001'], ...over });
 const wolf = () => C.spawnMonster(data, 'MOB_001');
 const react = (first, second, mastery, t = wolf(), c = caster(mastery), opts) => {
   C.castSpell(data, c, spell(first), t, 0);

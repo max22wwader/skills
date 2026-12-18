@@ -258,7 +258,10 @@
         {
           "type": "summon",
           "source": "defeated_creature",
-          "duration": 45
+          "duration": 45,
+          "stat_percent": 0.4,
+          "max_active": 1,
+          "attack_interval": 2
         }
       ],
       "base_power": 0
@@ -274,7 +277,9 @@
       "description": "Teletransporte curto ou ampliação de alcance.",
       "effects": [
         {
-          "type": "teleport_or_range_boost"
+          "type": "teleport_or_range_boost",
+          "max_distance": 10,
+          "default_retreat": 5
         }
       ],
       "base_power": 0
@@ -309,7 +314,8 @@
       "description": "Meteoros de fogo caem sobre a área e deixam Queimadura (6s).",
       "effects": [
         {
-          "type": "damage_aoe"
+          "type": "damage_aoe",
+          "radius": 4
         },
         {
           "type": "status",
@@ -330,7 +336,8 @@
       "description": "Onda gigante que causa dano em área, aplica Molhado e empurra os inimigos.",
       "effects": [
         {
-          "type": "damage_aoe"
+          "type": "damage_aoe",
+          "radius": 4
         },
         {
           "type": "status",
@@ -379,7 +386,8 @@
         {
           "type": "damage_aoe",
           "bonus_vs_aura": "ELEM_WATER",
-          "bonus_value": 0.25
+          "bonus_value": 0.25,
+          "radius": 4
         }
       ],
       "base_power": 100
@@ -396,7 +404,8 @@
       "effects": [
         {
           "type": "damage_aoe",
-          "damage_type": "blunt"
+          "damage_type": "blunt",
+          "radius": 4
         },
         {
           "type": "status",
@@ -459,7 +468,8 @@
       "description": "Dano sagrado em área; +25% contra mortos-vivos e demônios.",
       "effects": [
         {
-          "type": "damage_aoe"
+          "type": "damage_aoe",
+          "radius": 4
         },
         {
           "type": "bonus_vs_tags",
@@ -485,7 +495,8 @@
         {
           "type": "teleport",
           "distance": "short",
-          "position": "behind_target"
+          "position": "behind_target",
+          "behind_distance": 1.5
         },
         {
           "type": "status",
@@ -509,7 +520,12 @@
           "type": "summon",
           "source": "abyss_shadows",
           "max_active": 2,
-          "duration": 35
+          "duration": 35,
+          "count": 2,
+          "hp_percent_of_caster": 0.25,
+          "attack_percent_of_magic": 0.5,
+          "attack_interval": 2,
+          "element": "ELEM_SPIRIT"
         }
       ],
       "base_power": 0
@@ -525,7 +541,8 @@
       "description": "Dano arcano massivo em área.",
       "effects": [
         {
-          "type": "damage_aoe"
+          "type": "damage_aoe",
+          "radius": 4
         }
       ],
       "base_power": 150

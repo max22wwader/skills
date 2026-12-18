@@ -97,7 +97,7 @@ test('ataque físico: dano mínimo 1 e imunidade real = 0', () => {
 test('base_power soma ao magic; base_power 0 e cura não causam dano', () => {
   assert.ok(data.raw.spells.spells.every((x) => typeof x.base_power === 'number'));
   for (const id of ['SPELL_005', 'SPELL_008', 'SPELL_010', 'SPELL_011', 'SPELL_012']) {
-    const c = mkCaster({ mastery: { ELEM_EARTH: 2, ELEM_LIGHT: 3, ELEM_SPIRIT: 4, ELEM_ARCANE: 5, ELEM_BLOOD: 6 } });
+    const c = mkCaster({ defeated: ['MOB_001'], mastery: { ELEM_EARTH: 2, ELEM_LIGHT: 3, ELEM_SPIRIT: 4, ELEM_ARCANE: 5, ELEM_BLOOD: 6 } });
     assert.strictEqual(C.castSpell(data, c, spell(id), C.spawnMonster(data, 'MOB_001'), 0).damage, 0, id);
   }
   const c = mkCaster({ mastery: { ELEM_ICE: 2 } });

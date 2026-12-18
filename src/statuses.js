@@ -15,6 +15,8 @@ function cleanseDebuffs(entity) {
   for (const [k, s] of Object.entries(entity.statuses || {})) if (s.debuff) { delete entity.statuses[k]; n++; }
   return n;
 }
+const isStealthed = (e, now) => !!getStatus(e, 'stealth', now);
+function breakStealth(e) { if (e.statuses && e.statuses.stealth) { delete e.statuses.stealth; return true; } return false; }
 const isImmobilized = (e, now) => !!getStatus(e, 'frozen', now);
 const canDodge = (e, now) => !isImmobilized(e, now) && !getStatus(e, 'mud_locked', now);
 const canHitAtRange = (e, now) => !getStatus(e, 'blinded', now); // alvo cegado: ataques à distância falham
@@ -90,4 +92,4 @@ function applyReactionEffects(reaction, ctx) {
   return out;
 }
 
-module.exports = { addStatus, getStatus, cleanseDebuffs, isImmobilized, canDodge, canHitAtRange, moveSpeedMultiplier, magicDefenseMultiplier, tick, applyReactionEffects };
+module.exports = { isStealthed, breakStealth, addStatus, getStatus, cleanseDebuffs, isImmobilized, canDodge, canHitAtRange, moveSpeedMultiplier, magicDefenseMultiplier, tick, applyReactionEffects };
