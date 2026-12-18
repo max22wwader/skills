@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aethelgard: As Cinzas da Trama (protótipo)</title>
+<style>
+body{margin:0;font:15px system-ui,Arial,sans-serif;background:#16161c;color:#e6e0d4}
+header{padding:10px 16px;background:#22202a;border-bottom:1px solid #3a3645}
+h1{margin:0;font-size:18px} h2{font-size:14px;margin:0 0 8px;color:#d9b66a}
+main{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+section{background:#1f1d27;border:1px solid #3a3645;border-radius:8px;padding:12px}
+.bar{height:14px;background:#33303c;border-radius:7px;overflow:hidden;margin:4px 0 8px}
+.bar>i{display:block;height:100%}.hp>i{background:#c0504d}.mp>i{background:#4d7ec0}
+button,select{background:#2c2a36;color:#e6e0d4;border:1px solid #4a4658;border-radius:6px;padding:6px 10px;margin:2px;font:inherit;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}button:hover:not(:disabled){border-color:#d9b66a}
+#log{height:260px;overflow:auto;font:13px ui-monospace,Consolas,monospace;white-space:pre-wrap;background:#121117;padding:8px;border-radius:6px}
+.tag{display:inline-block;background:#3a3645;border-radius:10px;padding:1px 8px;margin:2px;font-size:12px}
+.crit{color:#ffd24d}.react{color:#7fd6c2}.bad{color:#e07a7a}.dim{color:#8c869a}
+</style></head><body>
+<header><h1>Aethelgard: As Cinzas da Trama <span class="dim">— protótipo de combate (roda em qualquer navegador, sem GPU)</span></h1></header>
+<main>
+<section><h2>Herói</h2>
+ <div>HP <span id="hp"></span></div><div class="bar hp"><i id="hpb"></i></div>
+ <div>Mana <span id="mp"></span></div><div class="bar mp"><i id="mpb"></i></div>
+ <div>Domínio (grau 1–7): <select id="mastery"></select> Arma: <select id="weapon"></select></div>
+ <div id="heroSt" class="dim"></div><h2 style="margin-top:12px">Ações</h2><div id="actions"></div>
+</section>
+<section><h2>Inimigo</h2>
+ <div>Monstro: <select id="monster"></select> <button id="respawn">Reaparecer</button></div>
+ <div id="mname" style="font-size:17px;margin-top:6px"></div>
+ <div>HP <span id="mhp"></span></div><div class="bar hp"><i id="mhpb"></i></div>
+ <div id="mfacts" class="dim"></div><div id="mSt"></div>
+</section>
+<section style="grid-column:1/-1"><h2>Registro</h2><div id="log"></div></section>
+</main>
+<script>
+/*__BUNDLE__*/
+</script></body></html>

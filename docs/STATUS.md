@@ -23,3 +23,6 @@ Atualizar somente após mudanças relevantes.
 - `defold/`: projeto + módulos Lua; 192 cenários gerados do motor JS conferem em Lua 5.4 e LuaJIT.
 - Pendente: abrir `defold/` no editor do Defold e rodar (`main/main.script`) — o editor não foi executado aqui.
 - `godot/` mantido (pode ser removido se o Defold for definitivo).
+
+## Protótipo web
+- `web/aethelgard.html`: combate jogável em qualquer navegador (sem GPU), gerado por `npm run build-web`. Alternativa ao Defold, que não iniciou na GPU do usuário (RESULT_ADAPTER_UNSUPPORTED).

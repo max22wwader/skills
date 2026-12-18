@@ -24,3 +24,6 @@ Não registrar credenciais ou informações secretas.
 - Port Lua do motor (`defold/aethelgard/`), projeto Defold, bundle em `defold/custom/`.
 - `scripts/gen-golden.js` + `defold/tests/run.lua`: equivalência JS ↔ Lua; `tests/defold.test.js`; CI instala luajit.
 - `canEquip` reporta o 1º atributo faltante em ordem alfabética (determinístico).
+
+## Web
+- `scripts/build-web.js`, `web/`: HTML único com banco + src/ + interface.

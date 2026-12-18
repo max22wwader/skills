@@ -9,6 +9,7 @@
     "test": "node --test tests/dataLoader.test.js tests/combat.test.js tests/statuses.test.js tests/equipment.test.js tests/pendencies.test.js tests/integration.test.js tests/export.test.js tests/defold.test.js",
     "export-bundle": "node scripts/export-bundle.js",
     "export-defold": "node scripts/export-bundle.js defold/custom/aethelgard-db.json",
-    "test-lua": "node scripts/gen-golden.js && lua defold/tests/run.lua"
+    "test-lua": "node scripts/gen-golden.js && lua defold/tests/run.lua",
+    "build-web": "node scripts/build-web.js"
   }
 }
