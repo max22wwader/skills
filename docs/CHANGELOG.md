@@ -4,6 +4,7 @@ Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
 ## 2026-12-18
+- gdevelop/aethelgard-core.js agora inclui progressão, sobrevivência, inventário, economia, reputação, missões e salvamento (todas as tabelas do banco). Teste de ida e volta de save dentro do arquivo isolado.
 - Escolas novas definidas pelo usuário: matriz (linhas só como atacante) para as 7 escolas e 6 reações (REACT_009 a 014; total 14). Executados: Estase Absoluta (congela), Alinhamento Cósmico (purifica), Pesadelo Profundo (cega) e Dreno Dimensional (silêncio registrado + queima 15% da mana quando o alvo tem mana); Ressonância (redução de armadura 25%) e Colapso (puxão) ficam registrados como estado/efeito, ainda sem aplicar no cálculo. Lua em paridade (896 cenários).
 - src/save.js + tests/save.test.js: salvamento com `schema_version`, validação, padrões para campos ausentes, descarte de itens/missões inexistentes e reajuste de tempos das invocações/recargas.
 - Alvo de engine mudou de Defold para GDevelop (decisão do usuário): `npm run build-gdevelop` gera gdevelop/aethelgard-core.js; tests/gdevelop.test.js. Ports Lua de quests, reputation e save NÃO serão feitos; defold/ fica como reserva.

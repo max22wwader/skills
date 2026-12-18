@@ -751,15 +751,630 @@ function useItem(data, char, itemId, now = 0) {
 module.exports = { add, qty, canCraft, craft, useItem, requiredReputation };
 
 };
+defs["progression"] = function (module, exports, require) {
+'use strict';
+// Progressão: níveis 1 a 100 em 8 faixas e 10 atributos primários.
+// Provisórios (docs/STATUS.md): XP para o próximo nível = 100 x nível; 3 pontos de atributo por nível; atributo inicial 5 (aprovado pelo usuário, 2026-12-18).
+const MAX_LEVEL = 100;
+const POINTS_PER_LEVEL = 3;
+const BASE_ATTRIBUTE = 5;
+const ATTRIBUTES = ['strength', 'vitality', 'resistance', 'agility', 'dexterity', 'intelligence', 'wisdom', 'perception', 'spirit', 'luck'];
+const TIERS = [
+  { id: 'iniciante', name: 'Iniciante', min: 1, max: 10 },
+  { id: 'aprendiz', name: 'Aprendiz', min: 11, max: 20 },
+  { id: 'experiente', name: 'Experiente', min: 21, max: 35 },
+  { id: 'veterano', name: 'Veterano', min: 36, max: 50 },
+  { id: 'especialista', name: 'Especialista', min: 51, max: 65 },
+  { id: 'mestre', name: 'Mestre', min: 66, max: 80 },
+  { id: 'lendario', name: 'Lendário', min: 81, max: 95 },
+  { id: 'mitico', name: 'Mítico', min: 96, max: 100 },
+];
+
+function createProgression() {
+  return { level: 1, xp: 0, attributePoints: 0, attributes: Object.fromEntries(ATTRIBUTES.map((a) => [a, BASE_ATTRIBUTE])) };
+}
+
+function getLevelTier(level) {
+  if (!Number.isInteger(level)) return null;
+  return TIERS.find((t) => level >= t.min && level <= t.max) || null;
+}
+
+const xpForNextLevel = (level) => (level >= MAX_LEVEL ? null : 100 * level);
+
+// Soma XP, sobe quantos níveis couberem e dá pontos de atributo. No nível máximo o XP não acumula.
+function addXp(character, amount) {
+  if (!Number.isFinite(amount) || amount <= 0) return { ok: false, reason: 'quantidade_invalida' };
+  const startLevel = character.level;
+  if (character.level >= MAX_LEVEL) return { ok: true, levelsGained: 0, level: character.level, capped: true };
+  character.xp += amount;
+  while (character.level < MAX_LEVEL && character.xp >= xpForNextLevel(character.level)) {
+    character.xp -= xpForNextLevel(character.level);
+    character.level += 1;
+    character.attributePoints += POINTS_PER_LEVEL;
+  }
+  const capped = character.level >= MAX_LEVEL;
+  if (capped) character.xp = 0;
+  return { ok: true, levelsGained: character.level - startLevel, level: character.level, capped };
+}
+
+function allocateAttributePoint(character, attrName, amount = 1) {
+  if (!ATTRIBUTES.includes(attrName)) return { ok: false, reason: 'atributo_invalido' };
+  if (!Number.isInteger(amount) || amount <= 0) return { ok: false, reason: 'quantidade_invalida' };
+  if (character.attributePoints < amount) return { ok: false, reason: 'pontos_insuficientes' };
+  character.attributePoints -= amount;
+  character.attributes[attrName] += amount;
+  return { ok: true, attribute: attrName, value: character.attributes[attrName], pointsLeft: character.attributePoints };
+}
+
+module.exports = {
+  MAX_LEVEL, POINTS_PER_LEVEL, BASE_ATTRIBUTE, ATTRIBUTES, TIERS,
+  createProgression, getLevelTier, xpForNextLevel, addXp, allocateAttributePoint,
+};
+
+};
+defs["survival"] = function (module, exports, require) {
+'use strict';
+// Sobrevivência. Barras 0..100: stamina, hunger (saciedade: 100 = cheio; comer aumenta), thirst (idem),
+// temperature (50 = confortável, <50 frio, >50 calor) e oxygen. hp e mana são absolutos, com maxHp e maxMana.
+// Todas as taxas abaixo são PROVISÓRIAS (docs/STATUS.md).
+const RATES = {
+  hungerPerSec: 0.02, thirstPerSec: 0.03, effortExtra: 1,       // efeito do esforço: taxa x (1 + effort x effortExtra)
+  tempShiftPerSec: 0.2, tempTarget: { temperate: 50, cold: 20, hot: 80 }, tempExtremeLow: 10, tempExtremeHigh: 90,
+  oxygenDrainPerSec: 2, oxygenRegenPerSec: 10,
+  staminaDrainPerSec: 5, staminaRegenPerSec: 3, hpRegenPerSec: 0.1, manaRegenPerSec: 0.2,
+  hpDrainDrowningPerSec: 5, hpDrainExtremeTempPerSec: 0.5,
+  zeroBarRegenMultiplier: 0.5,                                   // por barra zerada (fome e/ou sede)
+};
+const STEP = 1; // passo máximo de integração, em segundos (resultado igual para qualquer deltaSeconds)
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+function createSurvival({ maxHp = 100, maxMana = 100 } = {}) {
+  return { hp: maxHp, maxHp, mana: maxMana, maxMana, stamina: 100, hunger: 100, thirst: 100, temperature: 50, oxygen: 100, buffs: [], dead: false };
+}
+
+// Penalidades atuais. regenMultiplier vale para regeneração de stamina e HP.
+function getPenalties(state) {
+  const zeros = (state.hunger <= 0 ? 1 : 0) + (state.thirst <= 0 ? 1 : 0);
+  return {
+    starving: state.hunger <= 0,
+    dehydrated: state.thirst <= 0,
+    drowning: state.oxygen <= 0,
+    hypothermia: state.temperature <= RATES.tempExtremeLow,
+    overheating: state.temperature >= RATES.tempExtremeHigh,
+    regenMultiplier: Math.pow(RATES.zeroBarRegenMultiplier, zeros),
+  };
+}
+
+// env = { effort: 0..1, climate: 'temperate'|'cold'|'hot', warm: bool (fogueira/abrigo), underwater: bool }
+function tickSurvival(state, deltaSeconds, env = {}) {
+  if (!Number.isFinite(deltaSeconds) || deltaSeconds < 0) return state;
+  const effort = clamp(env.effort || 0, 0, 1);
+  const target = env.warm ? RATES.tempTarget.temperate : (RATES.tempTarget[env.climate] ?? RATES.tempTarget.temperate);
+  let left = deltaSeconds;
+  while (left > 1e-9 && !state.dead) {
+    const dt = Math.min(STEP, left);
+    left -= dt;
+    const pen = getPenalties(state);
+    const drain = 1 + effort * RATES.effortExtra;
+    state.hunger = clamp(state.hunger - RATES.hungerPerSec * drain * dt, 0, 100);
+    state.thirst = clamp(state.thirst - RATES.thirstPerSec * drain * dt, 0, 100);
+    const shift = Math.min(Math.abs(target - state.temperature), RATES.tempShiftPerSec * dt);
+    state.temperature = clamp(state.temperature + Math.sign(target - state.temperature) * shift, 0, 100);
+    state.oxygen = clamp(state.oxygen + (env.underwater ? -RATES.oxygenDrainPerSec : RATES.oxygenRegenPerSec) * dt, 0, 100);
+    if (effort > 0) state.stamina = clamp(state.stamina - RATES.staminaDrainPerSec * effort * dt, 0, 100);
+    else state.stamina = clamp(state.stamina + RATES.staminaRegenPerSec * pen.regenMultiplier * dt, 0, 100);
+    let hpDelta = RATES.hpRegenPerSec * pen.regenMultiplier * dt;
+    for (const b of state.buffs) {
+      const t = Math.min(dt, b.remaining);
+      hpDelta += (b.hpRegenPerSec || 0) * t;
+      b.remaining -= t;
+    }
+    state.buffs = state.buffs.filter((b) => b.remaining > 1e-9);
+    if (pen.drowning) hpDelta -= RATES.hpDrainDrowningPerSec * dt;
+    if (pen.hypothermia || pen.overheating) hpDelta -= RATES.hpDrainExtremeTempPerSec * dt;
+    state.hp = clamp(state.hp + hpDelta, 0, state.maxHp);
+    state.mana = clamp(state.mana + RATES.manaRegenPerSec * dt, 0, state.maxMana);
+    if (state.hp <= 0) state.dead = true;
+  }
+  return state;
+}
+
+// Aplica só os efeitos de sobrevivência de um item. Não retira o item do inventário (use Inventory.removeItem).
+function consumeFoodOrPotion(state, itemId, db) {
+  if (state.dead) return { ok: false, reason: 'morto' };
+  const it = db.maps.items.get(itemId);
+  if (!it) return { ok: false, reason: 'item_inexistente' };
+  const e = it.effect;
+  if (!e) return { ok: false, reason: 'sem_efeito' };
+  const applied = {};
+  if (e.restore_hp) { const b = state.hp; state.hp = Math.min(state.maxHp, state.hp + e.restore_hp); applied.hp = state.hp - b; }
+  if (e.restore_mana) { const b = state.mana; state.mana = Math.min(state.maxMana, state.mana + e.restore_mana); applied.mana = state.mana - b; }
+  if (e.hunger_restore_percent) { const b = state.hunger; state.hunger = Math.min(100, state.hunger + e.hunger_restore_percent * 100); applied.hunger = state.hunger - b; }
+  if (e.thirst_restore_percent) { const b = state.thirst; state.thirst = Math.min(100, state.thirst + e.thirst_restore_percent * 100); applied.thirst = state.thirst - b; }
+  if (e.hp_regen_per_sec) { state.buffs.push({ source: itemId, hpRegenPerSec: e.hp_regen_per_sec, remaining: 600 }); applied.hpRegenPerSec = e.hp_regen_per_sec; }
+  if (Object.keys(applied).length === 0) return { ok: false, reason: 'sem_efeito_de_sobrevivencia' };
+  return { ok: true, applied };
+}
+
+module.exports = { RATES, createSurvival, getPenalties, tickSurvival, consumeFoodOrPotion };
+
+};
+defs["inventory"] = function (module, exports, require) {
+'use strict';
+// Inventário com slots, pilhas e peso. Independente de src/crafting.js (que usa { itemId: qty }).
+// inv = { maxWeight, maxSlots, slots: [{ itemId, qty }] }
+// Valores provisórios (docs/STATUS.md): peso padrão 1 e pilha máxima 99 quando o JSON não define.
+const DEFAULT_WEIGHT = 1;
+const DEFAULT_MAX_STACK = 99;
+
+function createInventory(maxWeight = 100, maxSlots = 30) {
+  return { maxWeight, maxSlots, slots: [] };
+}
+
+function lookup(db, itemId) {
+  const m = db.maps;
+  return (m.items && m.items.get(itemId)) || (m.relics && m.relics.get(itemId)) || null;
+}
+
+const isCurrency = (db, id) => !!(db.maps.currencies && db.maps.currencies.has(id));
+const isUnique = (def) => !!(def && def.unique_per_server);
+const isStackable = (def) => !!(def && def.stackable) && !isUnique(def);
+const weightOf = (def) => (def && Number.isFinite(def.weight) && def.weight >= 0 ? def.weight : DEFAULT_WEIGHT);
+const maxStackOf = (def) => (isStackable(def) ? (Number.isInteger(def.max_stack) && def.max_stack > 0 ? def.max_stack : DEFAULT_MAX_STACK) : 1);
+
+function getItemCount(inv, itemId) {
+  return inv.slots.reduce((n, s) => (s.itemId === itemId ? n + s.qty : n), 0);
+}
+const hasItem = (inv, itemId, qty = 1) => getItemCount(inv, itemId) >= qty;
+
+function getTotalWeight(inv, db) {
+  return inv.slots.reduce((w, s) => w + weightOf(lookup(db, s.itemId)) * s.qty, 0);
+}
+
+// Quantos slots novos seriam necessários para guardar qty (sem alterar nada).
+function slotsNeeded(inv, itemId, qty, max) {
+  const room = inv.slots.filter((s) => s.itemId === itemId).reduce((n, s) => n + (max - s.qty), 0);
+  const rest = Math.max(0, qty - room);
+  return Math.ceil(rest / max);
+}
+
+// Tudo ou nada: se não couber (peso/slots), nada é alterado.
+function addItem(inv, itemId, qty, db) {
+  if (!Number.isInteger(qty) || qty <= 0) return { ok: false, reason: 'quantidade_invalida' };
+  if (isCurrency(db, itemId)) return { ok: false, reason: 'moeda_vai_para_carteira' };
+  const def = lookup(db, itemId);
+  if (!def) return { ok: false, reason: 'item_inexistente' };
+  if (isUnique(def) && (qty > 1 || getItemCount(inv, itemId) > 0)) return { ok: false, reason: 'item_unico' };
+  if (getTotalWeight(inv, db) + weightOf(def) * qty > inv.maxWeight) return { ok: false, reason: 'peso_excedido' };
+  const max = maxStackOf(def);
+  if (inv.slots.length + slotsNeeded(inv, itemId, qty, max) > inv.maxSlots) return { ok: false, reason: 'sem_espaco' };
+  let rest = qty;
+  for (const s of inv.slots) {
+    if (rest === 0) break;
+    if (s.itemId === itemId && s.qty < max) { const n = Math.min(rest, max - s.qty); s.qty += n; rest -= n; }
+  }
+  while (rest > 0) { const n = Math.min(rest, max); inv.slots.push({ itemId, qty: n }); rest -= n; }
+  return { ok: true, added: qty };
+}
+
+// Tudo ou nada. Retira das pilhas mais vazias primeiro (últimas do array).
+function removeItem(inv, itemId, qty) {
+  if (!Number.isInteger(qty) || qty <= 0) return { ok: false, reason: 'quantidade_invalida' };
+  if (getItemCount(inv, itemId) < qty) return { ok: false, reason: 'quantidade_insuficiente' };
+  let rest = qty;
+  for (let i = inv.slots.length - 1; i >= 0 && rest > 0; i--) {
+    const s = inv.slots[i];
+    if (s.itemId !== itemId) continue;
+    const n = Math.min(rest, s.qty);
+    s.qty -= n; rest -= n;
+    if (s.qty === 0) inv.slots.splice(i, 1);
+  }
+  return { ok: true, removed: qty };
+}
+
+module.exports = {
+  DEFAULT_WEIGHT, DEFAULT_MAX_STACK,
+  createInventory, addItem, removeItem, hasItem, getTotalWeight, getItemCount, lookup,
+};
+
+};
+defs["economy"] = function (module, exports, require) {
+'use strict';
+// Economia: tudo em Cobre (100 C = 1 P, 10.000 C = 1 O). wallet = { copper }.
+// Valores provisórios (docs/STATUS.md): NPC vende por value_copper e compra por 50% dele.
+const Inv = require('./inventory');
+
+const COPPER_PER_SILVER = 100;
+const COPPER_PER_GOLD = 10000;
+const SELL_RATIO = 0.5;
+const DEFAULT_AUCTION_TAX = 0.05;
+const DEFAULT_MERCHANT_TAX = 0.02;
+
+function toCopper({ gold = 0, silver = 0, copper = 0 } = {}) {
+  return gold * COPPER_PER_GOLD + silver * COPPER_PER_SILVER + copper;
+}
+
+function formatCurrency(copper) {
+  const c = Math.max(0, Math.floor(copper));
+  const g = Math.floor(c / COPPER_PER_GOLD);
+  const s = Math.floor((c % COPPER_PER_GOLD) / COPPER_PER_SILVER);
+  const r = c % COPPER_PER_SILVER;
+  const parts = [];
+  if (g) parts.push(`${g} O`);
+  if (s) parts.push(`${s} P`);
+  if (r || parts.length === 0) parts.push(`${r} C`);
+  return parts.join(' ');
+}
+
+const buyPrice = (def) => (def && Number.isFinite(def.value_copper) && def.value_copper > 0 ? def.value_copper : null);
+const sellPrice = (def) => { const p = buyPrice(def); return p === null ? null : Math.max(1, Math.floor(p * SELL_RATIO)); };
+
+// merchantRep é aceito para compatibilidade com a API; ainda não altera preços (sem regra na lore).
+function buyFromNpc(wallet, inv, itemId, qty, db, merchantRep) { // eslint-disable-line no-unused-vars
+  if (!Number.isInteger(qty) || qty <= 0) return { ok: false, reason: 'quantidade_invalida' };
+  if (db.maps.currencies && db.maps.currencies.has(itemId)) return { ok: false, reason: 'item_nao_negociavel' };
+  const def = Inv.lookup(db, itemId);
+  if (!def) return { ok: false, reason: 'item_inexistente' };
+  const unit = buyPrice(def);
+  if (unit === null) return { ok: false, reason: 'item_nao_negociavel' };
+  const total = unit * qty;
+  if (wallet.copper < total) return { ok: false, reason: 'saldo_insuficiente' };
+  const r = Inv.addItem(inv, itemId, qty, db);
+  if (!r.ok) return r;
+  wallet.copper -= total;
+  return { ok: true, spent: total };
+}
+
+function sellToNpc(wallet, inv, itemId, qty, db, merchantRep) { // eslint-disable-line no-unused-vars
+  if (!Number.isInteger(qty) || qty <= 0) return { ok: false, reason: 'quantidade_invalida' };
+  if (db.maps.currencies && db.maps.currencies.has(itemId)) return { ok: false, reason: 'item_nao_negociavel' };
+  const def = Inv.lookup(db, itemId);
+  if (!def) return { ok: false, reason: 'item_inexistente' };
+  const unit = sellPrice(def);
+  if (unit === null) return { ok: false, reason: 'item_nao_negociavel' };
+  const r = Inv.removeItem(inv, itemId, qty);
+  if (!r.ok) return r;
+  wallet.copper += unit * qty;
+  return { ok: true, earned: unit * qty };
+}
+
+// Taxa de leilão: 5%, ou 2% com reputação 'honrado' ou melhor na Guilda dos Mercadores. Arredonda para cima.
+function calculateAuctionTax(amountCopper, merchantRep, db) {
+  const scale = db && db.raw.factions.reputation_scale;
+  const svc = db && db.raw.recipes.services.find((s) => s.id === 'SERVICE_AUCTION_TAX');
+  const base = svc ? svc.percent : DEFAULT_AUCTION_TAX;
+  const reduced = svc ? svc.percent_with_merchants : DEFAULT_MERCHANT_TAX;
+  const order = scale || ['inimigo_publico', 'desconhecido', 'visitante', 'conhecido', 'respeitado', 'honrado', 'heroi'];
+  const honored = order.indexOf('honrado');
+  const rate = order.indexOf(merchantRep) >= honored && order.indexOf(merchantRep) !== -1 ? reduced : base;
+  return Math.ceil(Math.max(0, amountCopper) * rate);
+}
+
+module.exports = {
+  COPPER_PER_SILVER, COPPER_PER_GOLD, SELL_RATIO,
+  toCopper, formatCurrency, buyPrice, sellPrice, buyFromNpc, sellToNpc, calculateAuctionTax,
+};
+
+};
+defs["reputation"] = function (module, exports, require) {
+'use strict';
+// Reputação de facções (escala de 7 níveis) e favor das divindades.
+// repState = { factions: { FACTION_X: índice 0..6 }, deities: { DEITY_X: { favor, noticed } } }
+// Provisórios (docs/STATUS.md): nível inicial 'desconhecido'; 'up'/'down' = +1/-1 nível (o JSON só traz direção, sem valores);
+// favor divino é um inteiro (0 = neutro); 'notices'/'attention' só marcam que a divindade notou o jogador.
+const START_LEVEL = 'desconhecido';
+const DIRECTIONS = { up: 1, down: -1 };
+const DEITY_DIRECTIONS = { up: 1, down: -1 };
+const DEITY_MARKS = ['notices', 'attention'];
+
+const scaleOf = (db) => db.raw.factions.reputation_scale;
+
+function createReputationState(db) {
+  const scale = scaleOf(db);
+  const start = scale.indexOf(START_LEVEL);
+  return {
+    factions: Object.fromEntries([...db.maps.factions.keys()].map((id) => [id, start])),
+    deities: Object.fromEntries([...db.maps.deities.keys()].map((id) => [id, { favor: 0, noticed: false }])),
+  };
+}
+
+const levelIndex = (rep, factionId) => (factionId in rep.factions ? rep.factions[factionId] : -1);
+function getLevel(rep, factionId, db) { const i = levelIndex(rep, factionId); return i < 0 ? null : scaleOf(db)[i]; }
+
+// directionOrDelta: 'up' | 'down' | número inteiro (níveis). Limita à escala.
+function changeReputation(rep, factionId, directionOrDelta, db) {
+  if (!(factionId in rep.factions)) return { ok: false, reason: 'faccao_inexistente' };
+  const delta = typeof directionOrDelta === 'number' ? directionOrDelta : DIRECTIONS[directionOrDelta];
+  if (!Number.isInteger(delta)) return { ok: false, reason: 'direcao_invalida' };
+  const max = scaleOf(db).length - 1;
+  const before = rep.factions[factionId];
+  rep.factions[factionId] = Math.max(0, Math.min(max, before + delta));
+  return { ok: true, from: before, to: rep.factions[factionId], level: scaleOf(db)[rep.factions[factionId]] };
+}
+
+function changeDeityFavor(rep, deityId, direction) {
+  const d = rep.deities[deityId];
+  if (!d) return { ok: false, reason: 'divindade_inexistente' };
+  if (direction in DEITY_DIRECTIONS) d.favor += DEITY_DIRECTIONS[direction];
+  else if (DEITY_MARKS.includes(direction)) d.noticed = true;
+  else if (Number.isInteger(direction)) d.favor += direction;
+  else return { ok: false, reason: 'direcao_invalida' };
+  return { ok: true, favor: d.favor, noticed: d.noticed };
+}
+
+// Estado da divindade no vocabulário de equipment.js ('hostil' é o único exigido hoje, por RELIC_00x).
+function deityState(rep, deityId) {
+  const d = rep.deities[deityId];
+  if (!d) return null;
+  return d.favor <= -1 ? 'hostil' : d.favor >= 1 ? 'favorecido' : 'neutro';
+}
+const toDeityReputation = (rep) => Object.fromEntries(Object.keys(rep.deities).map((id) => [id, deityState(rep, id)]));
+const toFactionReputation = (rep, db) => Object.fromEntries(Object.keys(rep.factions).map((id) => [id, scaleOf(db)[rep.factions[id]]]));
+
+// benefit: texto exato do benefício, recipe_id ou índice em faction.benefits.
+function canAccessBenefit(rep, factionId, benefit, db) {
+  const f = db.maps.factions.get(factionId);
+  if (!f || !(factionId in rep.factions)) return { ok: false, reason: 'faccao_inexistente' };
+  const list = f.benefits || [];
+  const b = Number.isInteger(benefit) ? list[benefit] : list.find((x) => x.text === benefit || x.recipe_id === benefit);
+  if (!b) return { ok: false, reason: 'beneficio_inexistente' };
+  const need = scaleOf(db).indexOf(b.min_reputation);
+  if (need < 0) return { ok: true };
+  return rep.factions[factionId] >= need ? { ok: true } : { ok: false, reason: 'reputacao_insuficiente', required: b.min_reputation };
+}
+
+module.exports = {
+  START_LEVEL, createReputationState, getLevel, levelIndex, changeReputation, changeDeityFavor,
+  deityState, toDeityReputation, toFactionReputation, canAccessBenefit,
+};
+
+};
+defs["quests"] = function (module, exports, require) {
+'use strict';
+// Missões, escolhas e finais (data/quests.json). Estados: locked, available, active, completed.
+// Provisórios (docs/STATUS.md): missão do ato A só fica disponível quando todas as missões principais do ato A-1 estão concluídas;
+// principais do mesmo ato seguem a ordem dos IDs; missão com `choices` só conclui após objetivos E escolha; missão sem objetivos tem 1 objetivo implícito.
+// questLog = { status, objectives, choices, blessings, hooks, knowledge, rewardFlags, monsterStates, help, flags }
+const Rep = require('./reputation');
+
+const questList = (db) => [...db.maps.quests.values()];
+const isMain = (q) => q.type === 'main';
+
+function createQuestLog(db) {
+  const log = {
+    status: {}, objectives: {}, choices: {}, blessings: [], hooks: [], knowledge: [], rewardFlags: [],
+    monsterStates: {}, help: [], flags: {},
+  };
+  for (const q of questList(db)) log.status[q.id] = 'locked';
+  refreshAvailability(log, db);
+  return log;
+}
+
+function unlocked(log, db, q) {
+  const mains = questList(db).filter(isMain);
+  if (isMain(q)) {
+    const prev = mains.filter((m) => m.act === q.act && m.id < q.id);
+    const actOk = q.act <= 1 || mains.filter((m) => m.act === q.act - 1).every((m) => log.status[m.id] === 'completed');
+    return actOk && prev.every((m) => log.status[m.id] === 'completed');
+  }
+  return q.act <= 1 || mains.filter((m) => m.act === q.act - 1).every((m) => log.status[m.id] === 'completed');
+}
+
+// Promove locked -> available quando as condições são atendidas. Nunca rebaixa.
+function refreshAvailability(log, db) {
+  for (const q of questList(db)) if (log.status[q.id] === 'locked' && unlocked(log, db, q)) log.status[q.id] = 'available';
+}
+
+function startQuest(log, questId, db, character) {
+  const q = db.maps.quests.get(questId);
+  if (!q) return { ok: false, reason: 'missao_inexistente' };
+  const st = log.status[questId];
+  if (st === 'completed') return { ok: false, reason: 'ja_concluida' };
+  if (st === 'active') return { ok: false, reason: 'ja_ativa' };
+  if (st !== 'available') return { ok: false, reason: 'bloqueada' };
+  if (character && q.level_range && character.level < q.level_range[0]) return { ok: false, reason: 'nivel_insuficiente', required: q.level_range[0] };
+  log.status[questId] = 'active';
+  log.objectives[questId] = Array.from({ length: Math.max(1, (q.objectives || []).length) }, () => false);
+  return { ok: true, objectives: log.objectives[questId].length };
+}
+
+function tryComplete(log, rep, q, db) {
+  const done = log.objectives[q.id].every(Boolean);
+  const needsChoice = (q.choices || []).length > 0 && !(q.id in log.choices);
+  if (!done || needsChoice) return { completed: false };
+  log.status[q.id] = 'completed';
+  if (q.reputation_effects) for (const e of q.reputation_effects) log.help.push({ quest_id: q.id, faction_id: e.faction_id, help: e.help });
+  refreshAvailability(log, db);
+  return { completed: true, rewards: q.rewards || null };
+}
+
+function completeObjective(log, questId, objIndex, db, rep) {
+  const q = db.maps.quests.get(questId);
+  if (!q) return { ok: false, reason: 'missao_inexistente' };
+  if (log.status[questId] !== 'active') return { ok: false, reason: 'nao_ativa' };
+  const objs = log.objectives[questId];
+  if (!Number.isInteger(objIndex) || objIndex < 0 || objIndex >= objs.length) return { ok: false, reason: 'objetivo_invalido' };
+  if (objs[objIndex]) return { ok: false, reason: 'objetivo_ja_concluido' };
+  objs[objIndex] = true;
+  return { ok: true, ...tryComplete(log, rep, q, db) };
+}
+
+// Aplica os efeitos da escolha: reputação de facções e divindades, bênção, estado de monstros, ganchos e conhecimento.
+function applyQuestChoice(log, rep, questId, choiceId, db) {
+  const q = db.maps.quests.get(questId);
+  if (!q) return { ok: false, reason: 'missao_inexistente' };
+  if (log.status[questId] !== 'active') return { ok: false, reason: 'nao_ativa' };
+  const c = (q.choices || []).find((x) => x.id === choiceId);
+  if (!c) return { ok: false, reason: 'escolha_invalida' };
+  if (questId in log.choices) return { ok: false, reason: 'ja_escolhida' };
+  log.choices[questId] = choiceId;
+  const e = c.effects || {};
+  const applied = { reputation: [], deities: [] };
+  for (const r of e.reputation || []) applied.reputation.push({ faction_id: r.faction_id, ...Rep.changeReputation(rep, r.faction_id, r.direction, db) });
+  for (const r of e.deity_reputation || []) applied.deities.push({ deity_id: r.deity_id, ...Rep.changeDeityFavor(rep, r.deity_id, r.direction) });
+  if (e.blessing) {
+    log.blessings.push({ quest_id: questId, deity_id: e.deity_id || null, text: e.blessing });
+    if (e.deity_id) Rep.changeDeityFavor(rep, e.deity_id, 'up');
+  }
+  if (e.monster_state) Object.assign(log.monsterStates, e.monster_state);
+  if (e.hook) log.hooks.push({ quest_id: questId, hook: e.hook });
+  if (e.knowledge) log.knowledge.push({ quest_id: questId, knowledge: e.knowledge });
+  if (e.rewards) log.rewardFlags.push({ quest_id: questId, reward: e.rewards });
+  return { ok: true, choice: choiceId, applied, ...tryComplete(log, rep, q, db) };
+}
+
+// Decisões narrativas sem missão própria nos dados (ex.: 'trama_destruida', 'aceitou_maldicao_vhaelor').
+function setFlag(log, name, value = true) { log.flags[name] = value; return log; }
+
+// Regras provisórias dos 4 finais (as condições em quests.json são texto livre). 'alta' = favor >= 2.
+// Prioridade quando mais de um bate: decisão explícita (003) > 002 > 001 > 004.
+const HIGH = 2;
+function evaluateEnding(rep, log, db) {
+  const favor = (id) => (rep.deities[id] ? rep.deities[id].favor : 0);
+  const lvl = (id) => rep.factions[id];
+  const scale = db.raw.factions.reputation_scale;
+  const respected = scale.indexOf('respeitado');
+  const rules = {
+    ENDING_003: !!log.flags.aceitou_maldicao_vhaelor,
+    ENDING_002: favor('DEITY_MALAKOR') >= HIGH && lvl('FACTION_ASSASSINS') >= respected && !!log.flags.trama_destruida,
+    ENDING_001: favor('DEITY_YSMARA') >= HIGH && favor('DEITY_NYXALIA') >= HIGH,
+    ENDING_004: Object.keys(rep.deities).every((id) => favor(id) < 1) && lvl('FACTION_ASH_ORDER') >= respected,
+  };
+  const order = ['ENDING_003', 'ENDING_002', 'ENDING_001', 'ENDING_004'];
+  const matches = order.filter((id) => rules[id] && db.maps.endings && db.maps.endings.has(id));
+  return { ending: matches[0] || null, matches };
+}
+
+module.exports = {
+  createQuestLog, refreshAvailability, startQuest, completeObjective, applyQuestChoice, setFlag, evaluateEnding,
+};
+
+};
+defs["save"] = function (module, exports, require) {
+'use strict';
+// Salvamento com versão. save = { schema_version, saved_at, game_time, state }.
+// state = { progression, survival, inventory, wallet, equipment, reputation, quests, position, summons, defeated, cooldowns }
+// Regras: JSON inválido ou versão futura são recusados; campos ausentes (save antigo) recebem o padrão atual;
+// itens/facções/missões que não existem mais no banco são descartados com aviso (nunca quebram a carga).
+// Tempos de jogo (invocações, recargas) são guardados relativos a `game_time` e reajustados ao carregar.
+const Prog = require('./progression');
+const Surv = require('./survival');
+const Inv = require('./inventory');
+const Rep = require('./reputation');
+const Q = require('./quests');
+
+const SCHEMA_VERSION = 1;
+const QUEST_STATES = ['locked', 'available', 'active', 'completed'];
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const num = (v, d, min = -Infinity, max = Infinity) => (Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+// state completo -> texto JSON. `gameTime` = relógio do jogo no momento de salvar; `savedAt` injetável (testes).
+function serialize(state, { gameTime = 0, savedAt = new Date().toISOString() } = {}) {
+  return JSON.stringify({ schema_version: SCHEMA_VERSION, saved_at: savedAt, game_time: gameTime, state: clone(state) });
+}
+
+function defaultState(db) {
+  return {
+    progression: Prog.createProgression(), survival: Surv.createSurvival(), inventory: Inv.createInventory(), wallet: { copper: 0 },
+    equipment: {}, reputation: Rep.createReputationState(db), quests: Q.createQuestLog(db), position: { x: 0, y: 0 },
+    summons: [], defeated: [], cooldowns: {},
+  };
+}
+
+const itemKnown = (db, id) => db.maps.items.has(id) || db.maps.relics.has(id);
+
+// Mescla `src` sobre o padrão chave a chave, validando tipo numérico dos campos numéricos do padrão.
+function mergeNumeric(def, src, warn, where) {
+  const out = clone(def);
+  if (!isObj(src)) { if (src !== undefined) warn(`${where}: formato inválido, usado o padrão`); return out; }
+  for (const k of Object.keys(def)) {
+    if (src[k] === undefined) continue;
+    if (typeof def[k] === 'number') out[k] = num(src[k], def[k]); else if (typeof def[k] === 'boolean') out[k] = !!src[k]; else if (Array.isArray(def[k])) out[k] = Array.isArray(src[k]) ? clone(src[k]) : def[k];
+  }
+  return out;
+}
+
+// texto JSON -> { ok, state, warnings } ou { ok:false, reason }. `now` = relógio do jogo ao carregar.
+function load(text, db, { now = 0 } = {}) {
+  let raw;
+  try { raw = JSON.parse(text); } catch { return { ok: false, reason: 'json_invalido' }; }
+  if (!isObj(raw) || !isObj(raw.state)) return { ok: false, reason: 'formato_invalido' };
+  const version = raw.schema_version === undefined ? 1 : raw.schema_version;
+  if (!Number.isInteger(version) || version < 1) return { ok: false, reason: 'versao_invalida' };
+  if (version > SCHEMA_VERSION) return { ok: false, reason: 'versao_futura', version };
+  const warnings = [];
+  const warn = (m) => warnings.push(m);
+  const s = raw.state, def = defaultState(db), out = defaultState(db);
+  const shift = now - num(raw.game_time, 0);
+
+  // progressão: nível 1..100, 10 atributos
+  const p = isObj(s.progression) ? s.progression : {};
+  out.progression.level = Math.round(num(p.level, 1, 1, 100));
+  out.progression.xp = Math.max(0, Math.round(num(p.xp, 0)));
+  out.progression.attributePoints = Math.max(0, Math.round(num(p.attributePoints, 0)));
+  for (const a of Object.keys(def.progression.attributes)) out.progression.attributes[a] = Math.max(0, Math.round(num((p.attributes || {})[a], def.progression.attributes[a])));
+  // sobrevivência
+  out.survival = mergeNumeric(def.survival, s.survival, warn, 'survival');
+  out.survival.dead = !!(isObj(s.survival) && s.survival.dead);
+  // inventário (descarta itens desconhecidos e quantidades inválidas)
+  const inv = isObj(s.inventory) ? s.inventory : {};
+  out.inventory.maxWeight = num(inv.maxWeight, def.inventory.maxWeight, 1);
+  out.inventory.maxSlots = Math.round(num(inv.maxSlots, def.inventory.maxSlots, 1));
+  for (const sl of Array.isArray(inv.slots) ? inv.slots : []) {
+    if (!isObj(sl) || !Number.isInteger(sl.qty) || sl.qty < 1) { warn('inventory: pilha inválida descartada'); continue; }
+    if (!itemKnown(db, sl.itemId)) { warn(`inventory: item desconhecido descartado (${sl.itemId})`); continue; }
+    out.inventory.slots.push({ itemId: sl.itemId, qty: sl.qty });
+  }
+  out.wallet = { copper: Math.max(0, Math.round(num((s.wallet || {}).copper, 0))) };
+  // equipamento: slot -> id existente
+  for (const [slot, id] of Object.entries(isObj(s.equipment) ? s.equipment : {})) {
+    if (itemKnown(db, id)) out.equipment[slot] = id; else warn(`equipment: item desconhecido descartado (${id})`);
+  }
+  // reputação
+  const rep = isObj(s.reputation) ? s.reputation : {};
+  const max = db.raw.factions.reputation_scale.length - 1;
+  for (const f of Object.keys(def.reputation.factions)) {
+    const v = (rep.factions || {})[f];
+    if (v !== undefined) out.reputation.factions[f] = Number.isInteger(v) ? Math.min(max, Math.max(0, v)) : def.reputation.factions[f];
+  }
+  for (const d of Object.keys(def.reputation.deities)) {
+    const v = (rep.deities || {})[d];
+    if (isObj(v)) out.reputation.deities[d] = { favor: Math.round(num(v.favor, 0)), noticed: !!v.noticed };
+  }
+  // missões: estados válidos; missões novas no banco ficam com o padrão
+  const q = isObj(s.quests) ? s.quests : {};
+  for (const id of Object.keys(def.quests.status)) {
+    const v = (q.status || {})[id];
+    if (QUEST_STATES.includes(v)) out.quests.status[id] = v;
+  }
+  for (const k of ['objectives', 'choices', 'monsterStates', 'flags']) if (isObj(q[k])) out.quests[k] = clone(q[k]);
+  for (const k of ['blessings', 'hooks', 'knowledge', 'rewardFlags', 'help']) if (Array.isArray(q[k])) out.quests[k] = clone(q[k]);
+  Q.refreshAvailability(out.quests, db);
+  // posição, derrotados, recargas e invocações (tempos reajustados)
+  out.position = { x: num((s.position || {}).x, 0), y: num((s.position || {}).y, 0) };
+  out.defeated = (Array.isArray(s.defeated) ? s.defeated : []).filter((id) => db.maps.monsters.has(id)).slice(-5);
+  for (const [id, t] of Object.entries(isObj(s.cooldowns) ? s.cooldowns : {})) if (db.maps.spells.has(id) && Number.isFinite(t)) out.cooldowns[id] = t + shift;
+  for (const sm of Array.isArray(s.summons) ? s.summons : []) {
+    if (!isObj(sm) || !(sm.hp > 0) || !Number.isFinite(sm.expiresAt) || !db.maps.spells.has(sm.spellId)) { warn('summons: invocação inválida descartada'); continue; }
+    const r = { ...clone(sm), expiresAt: sm.expiresAt + shift, nextActionAt: num(sm.nextActionAt, sm.expiresAt) + shift };
+    if (r.expiresAt > now) out.summons.push(r);
+  }
+  return { ok: true, state: out, warnings, version };
+}
+
+module.exports = { SCHEMA_VERSION, serialize, load, defaultState };
+
+};
 var t = B.tables, meta = B.meta;
 var asMap = function (o) { return new Map(Object.entries(o)); };
 var data = {
-  maps: { items: asMap(t.items), relics: asMap(t.relics), spells: asMap(t.spells), monsters: asMap(t.monsters), elements: asMap(t.elements), recipes: asMap(t.recipes), factions: asMap(t.factions) },
+  maps: { items: asMap(t.items), relics: asMap(t.relics), spells: asMap(t.spells), monsters: asMap(t.monsters), elements: asMap(t.elements), recipes: asMap(t.recipes), factions: asMap(t.factions), currencies: asMap(t.currencies), deities: asMap(t.deities), quests: asMap(t.quests), endings: asMap(t.endings) },
   raw: {
     elements: { multiplier_scale: meta.multiplier_scale, matrix: meta.matrix, reactions: meta.reactions, reaction_window_seconds: meta.reaction_window_seconds, combat: meta.combat },
     spells: { mastery_grades: Object.keys(t.mastery_grades).sort().map(function (k) { return t.mastery_grades[k]; }) },
-    items: { weapon_classes: meta.weapon_classes }, factions: { reputation_scale: meta.reputation_scale }
+    items: { weapon_classes: meta.weapon_classes }, factions: { reputation_scale: meta.reputation_scale }, recipes: { services: Object.keys(meta.services).map(function (k) { return meta.services[k]; }) }
   }
 };
-root.Aethelgard = { data: data, Combat: require('combat'), Statuses: require('statuses'), Equipment: require('equipment'), Position: require('position'), Summons: require('summons'), Crafting: require('crafting') };
+root.Aethelgard = { data: data, Combat: require('combat'), Statuses: require('statuses'), Equipment: require('equipment'), Position: require('position'), Summons: require('summons'), Crafting: require('crafting'), Progression: require('progression'), Survival: require('survival'), Inventory: require('inventory'), Economy: require('economy'), Reputation: require('reputation'), Quests: require('quests'), Save: require('save') };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -34,7 +34,7 @@ Inventário e economia já foram portados para Lua. Falta portar progressão e s
 - FEITO: sistema de invocação e posição (ver CHANGELOG).
 - FEITO: 7 escolas novas (matriz, 6 reações, 1 magia cada). Falta: categorias (invocação, encantamento, ilusão etc.), depois do salvamento.
 - FEITO: salvamento (src/save.js). Ports Lua de quests/reputation/save CANCELADOS (engine agora é GDevelop).
-- Pendente: incluir progressão, sobrevivência, inventário, economia, missões, reputação e save no gdevelop/aethelgard-core.js; limpeza de godot/ e defold/ (sem apagar sem confirmar).
+- FEITO: módulos de jogo e save no gdevelop/aethelgard-core.js. Pendente: limpeza de godot/ e defold/ (sem apagar sem confirmar).
 - Enciclopédia alimentada pelo próprio banco, encantamentos, focos mágicos, salvamento com versão, abas de interface.
 - Limpeza: remover `godot/`, `docs/GODOT.md`, preencher ou remover `GEMINI_CONTEXT.md`.
 Observação: são ideias de escopo grande; cada item exige confirmação de lore e balanceamento antes de virar PR.

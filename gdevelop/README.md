@@ -21,7 +21,7 @@ const r = A.Combat.castSpell(A.data, hero, A.data.maps.spells.get('SPELL_001'), 
 3. Guarde o resultado em variáveis do GDevelop com `runtimeScene.getVariables()` ou variáveis globais.
 
 ## Estado
-- Incluído: banco (itens, relíquias, magias, monstros, elementos, receitas, facções) e os módulos de combate.
-- **Ainda fora do arquivo**: progressão, sobrevivência, inventário, economia, missões, reputação e salvamento (`src/save.js`). Entram quando o fluxo no GDevelop estiver definido.
+- Incluído: banco completo e os módulos `Combat`, `Statuses`, `Equipment`, `Position`, `Summons`, `Crafting`, `Progression`, `Survival`, `Inventory`, `Economy`, `Reputation`, `Quests` e `Save`.
+- Salvar/carregar: `Aethelgard.Save.serialize(state, {gameTime})` devolve texto JSON (guarde em variável/armazenamento do GDevelop); `Aethelgard.Save.load(texto, Aethelgard.data, {now})` devolve `{ ok, state, warnings }`. Estado inicial: `Aethelgard.Save.defaultState(Aethelgard.data)`.
 - Os testes de regras continuam em Node (`npm test`); o arquivo do GDevelop é verificado por `tests/gdevelop.test.js`.
 - A pasta `defold/` fica como reserva; nenhum port novo para Lua será feito.
