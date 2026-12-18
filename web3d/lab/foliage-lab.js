@@ -13,7 +13,7 @@
   scene.background = new THREE.Color(0x9fd0e6);
   scene.fog = new THREE.Fog(0xb4d8e4, 38, 105);
   var camera = new THREE.PerspectiveCamera(55, 1, 0.1, 200);
-  scene.add(new THREE.HemisphereLight(0xdcecff, 0x5a4a2a, 1.05));
+  scene.add(new THREE.HemisphereLight(0xdcecff, 0x8a9a62, 1.1));
   var sun = new THREE.DirectionalLight(0xfff0cc, 1.55); sun.position.set(-30, 50, 20); scene.add(sun);
 
   // ---- terreno
@@ -44,10 +44,10 @@
   scene.add(grass.group);
 
   // ---- flores
-  var flowers = new F.Flowers(THREE, wind, {});
-  flowers.scatter('daisy', 260, { x0: -12, z0: -4, x1: 8, z1: 14, clusters: 14, spread: 2.2, heightAt: heightAt, seed: 1 });
-  flowers.scatter('lily', 90, { x0: 2, z0: -14, x1: 16, z1: 0, clusters: 6, spread: 1.8, heightAt: heightAt, seed: 2 });
-  flowers.scatter('bluebell', 160, { x0: -18, z0: -16, x1: 0, z1: 4, clusters: 8, spread: 2.0, heightAt: heightAt, seed: 3 });
+  var flowers = new F.Flowers(THREE, wind, { quality: quality });
+  flowers.scatter('daisy', 220, { x0: -12, z0: -4, x1: 8, z1: 14, clusters: 14, spread: 2.2, heightAt: heightAt, seed: 1 });
+  flowers.scatter('lily', 70, { x0: 2, z0: -14, x1: 16, z1: 0, clusters: 6, spread: 1.8, heightAt: heightAt, seed: 2 });
+  flowers.scatter('bluebell', 120, { x0: -18, z0: -16, x1: 0, z1: 4, clusters: 8, spread: 2.0, heightAt: heightAt, seed: 3 });
   flowers.scatter('arcane', 70, { x0: 12, z0: -16, x1: 22, z1: -4, clusters: 6, spread: 1.7, heightAt: heightAt, seed: 4 });
   scene.add(flowers.group);
 

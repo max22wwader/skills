@@ -24,11 +24,11 @@
     for (i = 0; i < rows; i++) {
       var t = i / segs, hw = 0.5 * (1 - Math.pow(t, 1.6) * 0.88), z = 0.38 * Math.pow(t, 2.1);
       var g = 0.45 + 0.75 * t; // gradiente base escura -> ponta clara (multiplica a cor da instancia)
-      var sw = [Math.pow(t, 1.7), 0.06 * t, 0, 0];
+      var sw = [Math.pow(t, 1.7), 0.0, 0, 0];
       B.v(-hw, t, z, [g, g, g], sw, [0, 0.8, 0.6]);
       B.v(hw, t, z, [g, g, g], sw, [0, 0.8, 0.6]);
     }
-    var tz = 0.38, tip = B.v(0, 1, tz, [1.2, 1.2, 1.2], [1, 0.06, 0, 0], [0, 0.7, 0.7]);
+    var tz = 0.38, tip = B.v(0, 1, tz, [1.2, 1.2, 1.2], [1, 0.0, 0, 0], [0, 0.7, 0.7]);
     for (i = 0; i < rows - 1; i++) { var a = i * 2; B.quad(a, a + 1, a + 3, a + 2); }
     var l = (rows - 1) * 2;
     B.tri(l, l + 1, tip);

@@ -15,22 +15,22 @@
   var SPECIES = {
     oak: {
       H: [5.6, 7.0], R: 0.3, flare: 2.2, trunkTop: 0.74, startFrac: 0.3, n1: [8, 10], pitch: [0.7, 1.2], len1: [0.34, 0.5], n2: [2, 3], len2: 0.5, n3: [2, 3], len3: 0.5,
-      droop: 0.06, curl: 0.35, cards: 9, spread: 0.38, shape: 'oval', leafL: 0.3, leafW: 0.17, roots: 5, leafOn: 'tw',
+      droop: 0.06, curl: 0.35, cards: 12, spread: 0.45, shape: 'oval', leafL: 0.4, leafW: 0.26, roots: 5, leafOn: 'tw',
       bark: [0x5a4332, 0x3d2c20], tones: [0x2c6a22, 0x3f8a2a, 0x62a83a, 0x8aa030]
     },
     birch: {
       H: [6.0, 7.5], R: 0.13, flare: 1.3, trunkTop: 0.86, startFrac: 0.32, n1: [9, 11], pitch: [0.4, 0.85], len1: [0.22, 0.34], n2: [2, 3], len2: 0.5, n3: [2, 3], len3: 0.5,
-      droop: 0.16, curl: 0.4, cards: 8, spread: 0.3, shape: 'oval', leafL: 0.17, leafW: 0.11, roots: 4, leafOn: 'tw',
+      droop: 0.16, curl: 0.4, cards: 11, spread: 0.36, shape: 'oval', leafL: 0.24, leafW: 0.16, roots: 4, leafOn: 'tw',
       bark: [0xe6e2d6, 0x2a2622], tones: [0x6ea83a, 0x8cc24a, 0xa6d45a, 0x4f9a30], birchBark: true
     },
     willow: {
       H: [5.0, 6.0], R: 0.3, flare: 2.4, trunkTop: 0.58, startFrac: 0.5, n1: [6, 8], pitch: [0.45, 0.85], len1: [0.4, 0.55], n2: [3, 4], len2: 0.7, n3: [2, 3], len3: 0.6,
-      droop: 0.7, curl: 0.3, cards: 7, spread: 0.28, shape: 'lance', leafL: 0.42, leafW: 0.045, roots: 6, leafOn: 'tw', hanging: true,
+      droop: 0.7, curl: 0.3, cards: 11, spread: 0.3, shape: 'lance', leafL: 0.55, leafW: 0.085, roots: 6, leafOn: 'tw', hanging: true,
       bark: [0x4a4034, 0x30281e], tones: [0x6a9a3a, 0x86b048, 0xa4c45a, 0x5a8a34]
     },
     pine: {
       H: [8.0, 10.0], R: 0.2, flare: 1.7, trunkTop: 0.97, startFrac: 0.1, n1: [3, 4], pitch: [1.3, 1.6], len1: [0.3, 0.3], n2: [2, 3], len2: 0.4, n3: [0, 0], len3: 0.3,
-      droop: 0.18, curl: 0.2, cards: 4, spread: 0.2, shape: 'needle', leafL: 0.5, leafW: 0.3, roots: 5, leafOn: 'br2', whorls: 13,
+      droop: 0.18, curl: 0.2, cards: 5, spread: 0.2, shape: 'needle', leafL: 0.62, leafW: 0.3, roots: 5, leafOn: 'br2', whorls: 13,
       bark: [0x5a3e2c, 0x362418], tones: [0x1f4a28, 0x2c6234, 0x3a7a3e, 0x558f48]
     }
   };
@@ -276,7 +276,7 @@
   function damagePart(model, id, amount) {
     var p = model.byId[id]; if (!p || !p.alive) return [];
     p.hp -= amount; if (p.hp <= 0) return removePart(model, id);
-    if (p.hp < p.maxHp * 0.5 && p.state === 'ok') p.state = 'damaged';
+    if (p.hp <= p.maxHp * 0.5 && p.state === 'ok') p.state = 'damaged';
     return [];
   }
   function ignite(model, id) {

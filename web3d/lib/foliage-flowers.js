@@ -18,7 +18,7 @@
     return pts[n - 1];
   }
 
-  var strip = U.strip;
+  var strip = function () { var a = Array.prototype.slice.call(arguments); a.length = 13; a[12] = true; return U.strip.apply(null, a); };
   var wOval = function (W) { return function (t) { return W * Math.sin(Math.PI * Math.pow(t, 0.75)) * (1 - 0.25 * t); }; };
   var wLance = function (W) { return function (t) { return W * Math.sin(Math.PI * Math.pow(t, 0.6)) * (1 - 0.45 * t); }; };
   var wStrap = function (W) { return function (t) { return W * (1 - Math.pow(t, 3) * 0.95) * (0.4 + 0.6 * Math.min(1, t * 6)); }; };
@@ -43,25 +43,25 @@
 
   var SPECIES = {};
 
-  SPECIES.daisy = function (B, r) { // margarida
+  SPECIES.daisy = function (B, r, low) { // margarida
     var H = 0.42, g0 = U.hex(0x2f6a22), g1 = U.hex(0x6aa83a);
     var lean = (r() - 0.5) * 0.06;
     var top = stem(B, [[0, 0, 0], [lean * 0.4, H * 0.3, 0], [lean * 0.9, H * 0.65, 0.01], [lean, H, 0]], 0.0075, 0.0055, g0, g1, H);
     leafAt(B, [0, 0.015, 0], 0.4, 0.14, 0.022, 0.35, g0, g1, H, wLance);
     leafAt(B, [0, 0.02, 0], 3.1, 0.12, 0.02, 0.4, g0, g1, H, wLance);
     leafAt(B, [0, 0.12, 0], 5.0, 0.07, 0.014, 0.6, g0, g1, H, wLance);
-    var up = U.norm3([0.18, 1, 0.08]), center = top, n = 14, i;
+    var up = U.norm3([0.3, 1, 0.1]), center = top, n = low ? 10 : 14, i;
     dome(B, center, 0.022, 0.012, U.hex(0xf2c21a), [1, 0.1, 0, 0], up);
-    var s0 = U.perp3(up), w0 = U.cross3(up, s0), pc0 = U.hex(0xd8d8c8), pc1 = U.hex(0xffffff);
+    var s0 = U.perp3(up), w0 = U.cross3(up, s0), pc0 = U.hex(0xf2eed8), pc1 = U.hex(0xffffff);
     for (i = 0; i < n; i++) {
       var a = i / n * 6.2832 + (r() - 0.5) * 0.1, dir = U.norm3(add(add(mul(s0, Math.cos(a)), mul(w0, Math.sin(a))), mul(up, 0.12 + r() * 0.1)));
       var side = U.norm3(U.cross3(up, dir));
-      strip(B, add(center, mul(dir, 0.018)), dir, side, 0.05 + r() * 0.008, wOval(0.0085), -0.5 - r() * 0.3, 3, pc0, pc1,
+      strip(B, add(center, mul(dir, 0.018)), dir, side, 0.05 + r() * 0.008, wOval(0.0085), -0.5 - r() * 0.3, low ? 2 : 3, pc0, pc1,
         function (t, q) { return [Math.pow(q[1] / H, 1.5), 0.5, 0.8 + (i % 7) * 0.23, 0]; });
     }
   };
 
-  SPECIES.lily = function (B, r) { // lirio
+  SPECIES.lily = function (B, r, low) { // lirio
     var H = 0.72, g0 = U.hex(0x2b5e1f), g1 = U.hex(0x5ea03a), i;
     var top = stem(B, [[0, 0, 0], [0.01, H * 0.25, 0], [0.02, H * 0.55, -0.01], [0.03, H * 0.85, 0], [0.04, H, 0.01]], 0.01, 0.007, g0, g1, H);
     for (i = 0; i < 5; i++) leafAt(B, [0.003 * i, 0.06 + i * 0.1, 0], i * 2.4 + 0.5, 0.17 - i * 0.015, 0.024, 0.55 - i * 0.07, g0, g1, H, wLance);
@@ -70,10 +70,10 @@
     for (i = 0; i < 6; i++) { // 6 tepalas largas curvas para tras
       var a = i / 6 * 6.2832, dir = U.norm3(add(add(mul(s0, Math.cos(a) * 0.62), mul(w0, Math.sin(a) * 0.62)), mul(up, 0.8)));
       var side = U.norm3(U.cross3(up, dir));
-      strip(B, top, dir, side, 0.13, wOval(0.021), -1.1, 5, c0, i % 2 ? c2 : c1,
+      strip(B, top, dir, side, 0.13, wOval(0.021), -1.1, low ? 3 : 5, c0, i % 2 ? c2 : c1,
         function (t, q) { return [Math.pow(q[1] / H, 1.5), 0.3, 0.5 + i * 0.3, 0]; }, 0.6);
     }
-    for (i = 0; i < 6; i++) { // estames
+    for (i = 0; i < (low ? 3 : 6); i++) { // estames
       var a2 = i / 6 * 6.2832 + 0.3, d2 = U.norm3(add(add(mul(s0, Math.cos(a2) * 0.25), mul(w0, Math.sin(a2) * 0.25)), up)), e = add(top, mul(d2, 0.1));
       B.tube([top, add(top, mul(d2, 0.05)), e], [0.0014, 0.0012, 0.0016], 3, function () { return U.hex(0xd8c8a0); },
         function (k, p) { return [Math.pow(p[1] / H, 1.5), 0.3, 1 + i, 0]; });
@@ -85,7 +85,7 @@
     B.tube([add(bp, [0.05, 0.08, 0.01]), add(bp, [0.056, 0.13, 0.012]), add(bp, [0.058, 0.18, 0.012])], [0.006, 0.009, 0.001], 5, function (k) { return k < 2 ? U.hex(0xe8a030) : U.hex(0x9ab040); }, function (k, p) { return [Math.pow(p[1] / H, 1.5), 0.3, 2, 0]; });
   };
 
-  SPECIES.bluebell = function (B, r) { // sino-azul
+  SPECIES.bluebell = function (B, r, low) { // sino-azul
     var H = 0.5, g0 = U.hex(0x2d6a2a), g1 = U.hex(0x58a040), i;
     // haste em arco
     var pts = [], N = 7;
@@ -98,7 +98,7 @@
       strip(B, [0, 0.01, 0], f, s, 0.3, wStrap(0.011), -1.4, 5, g0, g1, function (t, q) { return [Math.pow(Math.max(q[1], 0) / H, 1.4), 0.25 * t, i, 0]; });
     }
     var b0 = U.hex(0x4a58d8), b1 = U.hex(0x8a78f0);
-    for (i = 0; i < 5; i++) { // sinos pendurados ao longo do arco superior
+    for (i = 0; i < (low ? 4 : 5); i++) { // sinos pendurados ao longo do arco superior
       var k = 2 + i * 0.85, idx = Math.min(N - 1, Math.floor(k)), p = pts[idx], q = pts[Math.min(N - 1, idx + 1)];
       var fr = k - Math.floor(k), pp = [U.lerp(p[0], q[0], fr), U.lerp(p[1], q[1], fr), 0];
       var side = i % 2 ? 1 : -1, ped = U.norm3([0.25 * side, 0.3, 0.5 * side]);
@@ -106,7 +106,7 @@
       B.tube([pp, tip], [0.0022, 0.002], 3, function () { return g1; }, function (kk, pz) { return [Math.pow(pz[1] / H, 1.4), 0.2, i, 0]; });
       // sino: lathe 7 lados, abre para baixo
       var down = U.norm3([0.15 * side, -1, 0.1]), sx = U.perp3(down), sz = U.cross3(down, sx);
-      var prof = [[0.0, 0.0], [0.011, 0.004], [0.016, 0.016], [0.015, 0.03], [0.021, 0.045], [0.024, 0.052]], sides = 7, base = B.vertexCount();
+      var prof = low ? [[0.0, 0.0], [0.016, 0.014], [0.015, 0.03], [0.024, 0.052]] : [[0.0, 0.0], [0.011, 0.004], [0.016, 0.016], [0.015, 0.03], [0.021, 0.045], [0.024, 0.052]], sides = low ? 5 : 7, base = B.vertexCount();
       for (var pi = 0; pi < prof.length; pi++) {
         for (var j = 0; j < sides; j++) {
           var ang = j / sides * 6.2832, cr = Math.cos(ang) * prof[pi][0], sr = Math.sin(ang) * prof[pi][0];
@@ -121,7 +121,7 @@
     }
   };
 
-  SPECIES.arcane = function (B, r) { // flor arcana emissiva
+  SPECIES.arcane = function (B, r, low) { // flor arcana emissiva
     var H = 0.58, g0 = U.hex(0x12383c), g1 = U.hex(0x2fb0a8), i, j;
     var top = stem(B, [[0, 0, 0], [-0.015, H * 0.3, 0.01], [0.012, H * 0.62, -0.01], [0, H, 0]], 0.0085, 0.006, g0, g1, H, true);
     for (i = 0; i < 3; i++) leafAt(B, [0, 0.03 + i * 0.07, 0], i * 2.2, 0.12, 0.02, 0.5, g0, U.hex(0x4fd0c0), H, wLance);
@@ -153,10 +153,10 @@
   };
 
   /* dados puros (sem THREE) de uma especie */
-  function speciesData(name, seed) {
+  function speciesData(name, seed, low) {
     var B = new U.GeoBuilder(), r = U.rng(seed || 7);
     if (!SPECIES[name]) throw new Error('especie de flor desconhecida: ' + name);
-    SPECIES[name](B, r);
+    SPECIES[name](B, r, !!low);
     return B.finalize();
   }
 
@@ -165,14 +165,14 @@
     this.THREE = THREE; this.wind = wind;
     this.group = new THREE.Group(); this.group.name = 'flowers';
     this.meshes = []; this.geoms = {}; this.mats = {};
-    this.maxDist = opts.maxDist || 60;
+    this.maxDist = opts.maxDist || 60; this.low = opts.quality === 'low';
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._s = new THREE.Vector3(); this._e = new THREE.Euler();
     this.total = 0;
   }
   Flowers.SPECIES = Object.keys(SPECIES);
 
   Flowers.prototype._geo = function (name) {
-    if (!this.geoms[name]) this.geoms[name] = U.toGeometry(this.THREE, speciesData(name, 11));
+    if (!this.geoms[name]) this.geoms[name] = U.toGeometry(this.THREE, speciesData(name, 11, this.low));
     return this.geoms[name];
   };
   Flowers.prototype._mat = function (name) {
@@ -180,7 +180,7 @@
     if (!this.mats[key]) {
       var m = new this.THREE.MeshLambertMaterial({ vertexColors: true, side: this.THREE.DoubleSide });
       if (key === 'glow') { m.emissive = new this.THREE.Color(0x000000); }
-      this.wind.patch(m, { windAmt: 0.42, pushAmt: 0.75, glow: key === 'glow' ? 1.25 : 0 });
+      this.wind.patch(m, { windAmt: 0.42, pushAmt: 0.75, flutterAmt: 0.22, noFlip: true, glow: key === 'glow' ? 1.25 : 0 });
       this.mats[key] = m;
     }
     return this.mats[key];
@@ -210,7 +210,7 @@
       if (x < minx) minx = x; if (x > maxx) maxx = x; if (z < minz) minz = z; if (z > maxz) maxz = z; if (y > maxy) maxy = y;
       k++;
     }
-    mesh.count = k; mesh.userData.species = name;
+    mesh.count = k; mesh.userData.full = k; mesh.userData.species = name;
     mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
     if (k === 0) { minx = maxx = x0; minz = maxz = z0; }
     var cx = (minx + maxx) / 2, cz = (minz + maxz) / 2;
@@ -225,7 +225,8 @@
     var cp = camera.position, md = this.maxDist;
     for (var i = 0; i < this.meshes.length; i++) {
       var m = this.meshes[i], dx = m.userData.cx - cp.x, dz = m.userData.cz - cp.z, lim = md + m.boundingSphere.radius;
-      m.visible = dx * dx + dz * dz < lim * lim;
+      var d2 = dx * dx + dz * dz; m.visible = d2 < lim * lim;
+      if (m.visible) { var f = d2 < 400 ? 1 : d2 < 1600 ? 0.55 : 0.3, c = Math.floor(m.userData.full * f); if (m.count !== c) m.count = c; }
     }
   };
 

@@ -130,13 +130,14 @@
   function mul3(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
 
   /* tira curva (petala/folha) a partir de origin, direcao f, lado s. widthFn(t)->meia largura, curl = giro total (rad) em torno de s,
-   * twist = torcao em torno do eixo da tira. swFn(t,p)->sway vec4. Enrolamento unico (materiais DoubleSide). */
-  function strip(B, origin, f, s, L, widthFn, curl, segs, colA, colB, swFn, twist) {
+   * twist = torcao em torno do eixo da tira, upNormal = forca normal voltada para cima (flores). swFn(t,p)->sway vec4. Enrolamento unico (materiais DoubleSide). */
+  function strip(B, origin, f, s, L, widthFn, curl, segs, colA, colB, swFn, twist, upNormal) {
     var p = origin, fc = f, rows = [], i, step = L / segs;
     for (i = 0; i <= segs; i++) {
       var t = i / segs, w = widthFn(t);
       var sdir = twist ? rot3(s, fc, twist * t) : s;
       var col = mix(colA, colB, t), sw = swFn(t, p), nn = norm3(cross3(sdir, fc));
+      if (upNormal && nn[1] < 0.1) nn = norm3([-nn[0], Math.abs(nn[1]) + 0.35, -nn[2]]);
       var a = B.v(p[0] - sdir[0] * w, p[1] - sdir[1] * w, p[2] - sdir[2] * w, col, sw, nn);
       var b = w > 1e-5 ? B.v(p[0] + sdir[0] * w, p[1] + sdir[1] * w, p[2] + sdir[2] * w, col, sw, nn) : a;
       rows.push([a, b]);

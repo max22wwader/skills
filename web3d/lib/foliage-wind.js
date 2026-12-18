@@ -17,7 +17,7 @@
     'uniform vec4 uWindB;', // rajada, velocidade da rajada, turbulencia, velocidade do balanco
     'uniform vec4 uPush[4];', // x,y,z,raio (posicao suavizada)
     'uniform vec4 uPushK;', // forca por empurrador (0..1, sobe rapido/desce devagar)
-    'vec3 foliageOffset(vec3 wp, vec3 bp, vec4 sw, float windAmt, float pushAmt) {',
+    'vec3 foliageOffset(vec3 wp, vec3 bp, vec4 sw, float windAmt, float pushAmt, float flutAmt) {',
     '  vec2 d = uWindA.xy; float S = uWindA.z; float t = uTime;',
     '  float ph = dot(bp.xz, d) * uWindA.w;',
     '  float gw = sin(ph * 0.5 - t * uWindB.y + sin(bp.z * 0.13 + bp.x * 0.07) * 2.0);',
@@ -30,10 +30,12 @@
     '  float c2 = sin(t * 3.7 + bp.z * 2.3 + sw.z * 5.0);',
     '  off += vec2(c1, c2) * tb * (S + gust) * 0.55;',
     '  vec3 o = vec3(off.x, 0.0, off.y) * (windAmt * sw.x);',
-    '  float fa = sw.y * (0.015 + 0.06 * (S + gust + tb * 0.5));',
-    '  o += vec3(sin(t * 8.0 + sw.z * 7.0 + wp.x * 2.0), sin(t * 9.3 + sw.z * 5.0) * 0.6, cos(t * 7.7 + sw.z * 6.0 + wp.z * 2.0)) * fa;',
+    '  if (sw.y > 0.03) {',
+    '  float fa = sw.y * flutAmt * (0.015 + 0.06 * (S + gust + tb * 0.5));',
+    '  o += vec3(sin(t * 8.0 + sw.z * 7.0 + wp.x * 2.0), sin(t * 9.3 + sw.z * 5.0) * 0.6, cos(t * 7.7 + sw.z * 6.0 + wp.z * 2.0)) * fa; }',
     '  vec2 po = vec2(0.0); float pf = 0.0;',
     '  for (int i = 0; i < 4; i++) {',
+    '    if (uPushK[i] < 0.002) continue;',
     '    vec4 p = uPush[i]; vec2 dd = wp.xz - p.xz; float dist = length(dd);',
     '    float f = 1.0 - smoothstep(0.0, p.w, dist); f = f * f * uPushK[i];',
     '    po += dd / max(dist, 0.05) * f; pf += f;',
@@ -128,12 +130,12 @@
   };
 
   /* Aplica o vertex shader de vegetacao a um material three (Lambert recomendado).
-   * opts: windAmt (unidades de mundo por peso de flexao), pushAmt, noFlip (grama: iluminacao igual nos dois lados), glow (emissivo por vertice) */
+   * opts: windAmt (unidades de mundo por peso de flexao), pushAmt, flutterAmt (escala do tremulo), noFlip (grama: iluminacao igual nos dois lados), glow (emissivo por vertice) */
   Wind.prototype.patch = function (material, opts) {
     opts = opts || {};
-    var self = this, wa = (opts.windAmt != null ? opts.windAmt : 0.5).toFixed(3), pa = (opts.pushAmt != null ? opts.pushAmt : 0.8).toFixed(3);
+    var self = this, wa = (opts.windAmt != null ? opts.windAmt : 0.5).toFixed(3), pa = (opts.pushAmt != null ? opts.pushAmt : 0.8).toFixed(3), fa = (opts.flutterAmt != null ? opts.flutterAmt : 1).toFixed(3);
     var noFlip = !!opts.noFlip, glow = opts.glow != null ? opts.glow : 0;
-    var key = 'foliage|' + wa + '|' + pa + '|' + noFlip + '|' + glow;
+    var key = 'foliage|' + wa + '|' + pa + '|' + fa + '|' + noFlip + '|' + glow;
     material.userData.foliage = true;
     material.onBeforeCompile = function (shader) {
       var u = self.uniforms;
@@ -151,7 +153,7 @@
           '#ifdef USE_INSTANCING',
           '  fBase = modelMatrix * (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0));',
           '#endif',
-          'fWorld.xyz += foliageOffset(fWorld.xyz, fBase.xyz, aSway, ' + wa + ', ' + pa + ');',
+          'fWorld.xyz += foliageOffset(fWorld.xyz, fBase.xyz, aSway, ' + wa + ', ' + pa + ', ' + fa + ');',
           'vGlow = aSway.w;',
           'mvPosition = viewMatrix * fWorld;',
           'gl_Position = projectionMatrix * mvPosition;'
