@@ -26,7 +26,7 @@ Inventário e economia já foram portados para Lua. Falta portar progressão e s
 ## Pontos a confirmar antes do módulo 1
 - Os campos `weight`, `stackable` e `max_stack` existem nos JSONs? Se não, definir valores padrão e registrar em `docs/STATUS.md`.
 - A taxa de leilão (5% / 2%) e os preços vêm de qual arquivo? Confirmar com o lore.
-- Remover `godot/` e `defold/` depois que o usuário confirmar o caminho web.
+- (cancelado) Remover godot/: o usuário usará o Godot (Web). defold/ fica em reserva.
 
 ## Backlog sugerido (colado pelo usuário em 2026-12-18; não iniciado, escopo a confirmar)
 - (FEITO em 2026-12-18) Armas e cajados: ampliar `weapon_class` (staff, wand, axe, hammer, scythe, grimoire, shield) e `damage_type`; lista de 10 itens novos (cajados por elemento, grimório, machado, martelo, foice, adagas gêmeas) com requisitos e valores.
@@ -35,9 +35,9 @@ Inventário e economia já foram portados para Lua. Falta portar progressão e s
 - FEITO: 7 escolas novas (matriz, 6 reações, 1 magia cada). Falta: categorias (invocação, encantamento, ilusão etc.), depois do salvamento.
 - FEITO: categorias de magia (dados + filtro no web); faltam magias para Transmutação, Adivinhação, Runologia e Alquimia e regras próprias por categoria.
 - FEITO: reações com `vfx`, propagação em área, armadura reduzida e puxão. Falta: intensidade/ícone de aura, objetos do cenário (água, árvores, fogueiras) como alvo de reação.
-- FEITO (lógica): enciclopédia, persistência (storage), device/input/quality/loop, personagem/animação/câmera, ambiente/vento. PENDENTE (depende do GDevelop/dispositivos/arte): cenas e eventos no editor, animações em Blender/Krita, UI de toque, partículas/vfx visuais, áudio, exportação e teste real em Android/PC/navegador, regras de montaria/domação, construção modular, servidor online (fora de escopo atual), enchantments/focos (precisam de lore), magias das 4 categorias vazias (lore).
-- FEITO: salvamento (src/save.js). Ports Lua de quests/reputation/save CANCELADOS (engine agora é GDevelop).
-- FEITO: módulos de jogo e save no gdevelop/aethelgard-core.js. Pendente: limpeza de godot/ e defold/ (sem apagar sem confirmar).
+- FEITO (lógica): enciclopédia, persistência (storage), device/input/quality/loop, personagem/animação/câmera, ambiente/vento. PENDENTE (depende do Godot/dispositivos/arte): cenas e eventos no editor, animações em Blender/Krita, UI de toque, partículas/vfx visuais, áudio, exportação e teste real em Android/PC/navegador, regras de montaria/domação, construção modular, servidor online (fora de escopo atual), enchantments/focos (precisam de lore), magias das 4 categorias vazias (lore).
+- FEITO: salvamento (src/save.js). Ports Lua de quests/reputation/save CANCELADOS (engine é Godot 4 Web). godot/, docs/GODOT.md e GEMINI_CONTEXT.md: NÃO remover (o usuário usará o Godot).
+- FEITO: módulos de jogo e save no godot/aethelgard-core.js. Defold fica em reserva (nada será apagado sem confirmação).
 - Enciclopédia alimentada pelo próprio banco, encantamentos, focos mágicos, salvamento com versão, abas de interface.
-- Limpeza: remover `godot/`, `docs/GODOT.md`, preencher ou remover `GEMINI_CONTEXT.md`.
+- Limpeza: NÃO remover godot/ nem docs/GODOT.md. GEMINI_CONTEXT.md: preencher ou remover só com confirmação.
 Observação: são ideias de escopo grande; cada item exige confirmação de lore e balanceamento antes de virar PR.

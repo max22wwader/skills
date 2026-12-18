@@ -1,6 +1,6 @@
 # Aethelgard no Defold
 
-> **Em reserva:** o alvo de engine agora é o GDevelop (ver `gdevelop/README.md`). Esta pasta não recebe mais ports novos.
+> **Em reserva:** o alvo de engine agora é o Godot (ver `godot/WEB.md`). Esta pasta não recebe mais ports novos.
 
 Projeto Defold com o banco de dados e o motor de combate portados de `src/` (JS) para Lua.
 

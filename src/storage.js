@@ -1,5 +1,5 @@
 'use strict';
-// Persistência independente de plataforma. Adaptador = { getItem(k), setItem(k,v), removeItem(k) } (localStorage, GDevelop, memória).
+// Persistência independente de plataforma. Adaptador = { getItem(k), setItem(k,v), removeItem(k) } (localStorage, Godot Web via JavaScriptBridge, memória).
 // Gravação segura: o save anterior vira cópia (`.bak`) e só é substituído por texto que o próprio carregador aceita.
 // Se o save principal estiver corrompido, o carregamento recupera a cópia. Exportar/importar = texto JSON do save.
 const Save = require('./save');

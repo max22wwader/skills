@@ -5,8 +5,8 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('node:vm');
 
-test('gdevelop/aethelgard-core.js carrega isolado e conjura uma magia', () => {
-  const file = path.join(__dirname, '..', 'gdevelop', 'aethelgard-core.js');
+test('godot/aethelgard-core.js carrega isolado e conjura uma magia', () => {
+  const file = path.join(__dirname, '..', 'godot', 'aethelgard-core.js');
   const ctx = { console };
   ctx.globalThis = ctx; ctx.window = ctx;
   vm.createContext(ctx);
@@ -19,8 +19,8 @@ test('gdevelop/aethelgard-core.js carrega isolado e conjura uma magia', () => {
   const r = A.Combat.castSpell(A.data, hero, A.data.maps.spells.get('SPELL_001'), mon, 0, { allies: [], nearby: [] });
   assert.ok(r.ok && r.damage > 0 && mon.hp < mon.stats.hp);
 });
-test('módulos de jogo e salvamento funcionam no arquivo do GDevelop', () => {
-  const file = path.join(__dirname, '..', 'gdevelop', 'aethelgard-core.js');
+test('módulos de jogo e salvamento funcionam no arquivo do Godot', () => {
+  const file = path.join(__dirname, '..', 'godot', 'aethelgard-core.js');
   const ctx = { console }; ctx.globalThis = ctx; ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(file, 'utf8'), ctx);
   const A = ctx.Aethelgard;
@@ -35,8 +35,8 @@ test('módulos de jogo e salvamento funcionam no arquivo do GDevelop', () => {
   assert.equal(A.Economy.calculateAuctionTax(1000, 'honrado', A.data), 20);
   assert.equal(A.Quests.startQuest(r.state.quests, 'QUEST_001', A.data, r.state.progression).ok, true);
 });
-test('camada multiplataforma no arquivo do GDevelop: dispositivo, entrada, qualidade, loop, personagem, câmera, ambiente, enciclopédia, storage', () => {
-  const file = path.join(__dirname, '..', 'gdevelop', 'aethelgard-core.js');
+test('camada multiplataforma no arquivo do Godot: dispositivo, entrada, qualidade, loop, personagem, câmera, ambiente, enciclopédia, storage', () => {
+  const file = path.join(__dirname, '..', 'godot', 'aethelgard-core.js');
   const ctx = { console }; ctx.globalThis = ctx; ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(file, 'utf8'), ctx);
   const A = ctx.Aethelgard;
@@ -50,8 +50,8 @@ test('camada multiplataforma no arquivo do GDevelop: dispositivo, entrada, quali
 });
 test('o arquivo gerado está em dia com src/ e data/', () => {
   const { execFileSync } = require('child_process');
-  const file = path.join(__dirname, '..', 'gdevelop', 'aethelgard-core.js');
+  const file = path.join(__dirname, '..', 'godot', 'aethelgard-core.js');
   const before = fs.readFileSync(file, 'utf8');
-  execFileSync('node', [path.join(__dirname, '..', 'scripts', 'build-gdevelop.js')], { stdio: 'ignore' });
-  assert.ok(before === fs.readFileSync(file, 'utf8'), 'rode npm run build-gdevelop');
+  execFileSync('node', [path.join(__dirname, '..', 'scripts', 'build-godot.js')], { stdio: 'ignore' });
+  assert.ok(before === fs.readFileSync(file, 'utf8'), 'rode npm run build-godot');
 });

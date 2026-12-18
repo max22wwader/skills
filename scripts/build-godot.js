@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 'use strict';
-// Gera gdevelop/aethelgard-core.js: banco + motor de combate num único arquivo JavaScript para o GDevelop
-// (recurso JavaScript do projeto; chamado de eventos "Código JavaScript"). Expõe `Aethelgard` no escopo global.
-// Uso: npm run build-gdevelop
+// Gera godot/aethelgard-core.js: banco + motor de regras num único arquivo JavaScript para a exportação Web do Godot 4 (JavaScriptBridge.eval; veja godot/WEB.md).
+// Expõe `Aethelgard` no escopo global (window). Uso: npm run build-godot
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -10,7 +9,7 @@ const root = path.join(__dirname, '..');
 const bundlePath = path.join(root, 'defold', 'custom', 'aethelgard-db.json');
 execFileSync('node', [path.join(__dirname, 'export-bundle.js'), bundlePath], { stdio: 'ignore' });
 const mods = ['statuses', 'equipment', 'position', 'summons', 'combat', 'crafting', 'progression', 'survival', 'inventory', 'economy', 'reputation', 'quests', 'save', 'storage', 'encyclopedia', 'device', 'input', 'quality', 'loop', 'character', 'animation', 'camera', 'environment'];
-let js = '// Gerado por scripts/build-gdevelop.js. NÃO edite: rode `npm run build-gdevelop`.\n';
+let js = '// Gerado por scripts/build-godot.js. NÃO edite: rode `npm run build-godot`.\n';
 js += '(function (root) {\nvar B = ' + fs.readFileSync(bundlePath, 'utf8') + ';\n';
 js += 'var defs = {}, cache = {};\nfunction require(n) { n = n.replace("./", ""); if (cache[n]) return cache[n].exports; var m = { exports: {} }; cache[n] = m; defs[n](m, m.exports, require); return m.exports; }\n';
 for (const m of mods) js += `defs[${JSON.stringify(m)}] = function (module, exports, require) {\n${fs.readFileSync(path.join(root, 'src', m + '.js'), 'utf8')}\n};\n`;
@@ -27,7 +26,7 @@ var data = {
 root.Aethelgard = { data: data, Combat: require('combat'), Statuses: require('statuses'), Equipment: require('equipment'), Position: require('position'), Summons: require('summons'), Crafting: require('crafting'), Progression: require('progression'), Survival: require('survival'), Inventory: require('inventory'), Economy: require('economy'), Reputation: require('reputation'), Quests: require('quests'), Save: require('save'), Storage: require('storage'), Encyclopedia: require('encyclopedia'), Device: require('device'), Input: require('input'), Quality: require('quality'), Loop: require('loop'), Character: require('character'), Animation: require('animation'), Camera: require('camera'), Environment: require('environment') };
 })(typeof window !== 'undefined' ? window : globalThis);
 `;
-fs.mkdirSync(path.join(root, 'gdevelop'), { recursive: true });
-const out = path.join(root, 'gdevelop', 'aethelgard-core.js');
+fs.mkdirSync(path.join(root, 'godot'), { recursive: true });
+const out = path.join(root, 'godot', 'aethelgard-core.js');
 fs.writeFileSync(out, js);
 console.log(`Gerado: ${out} (${js.length} bytes)`);
