@@ -155,7 +155,7 @@ function M.physicalAttack(data, attacker, target, opts)
   if prof.blocked then return miss({ blocked = prof.blocked }) end
   element = prof.element
   local att = attacker.equipment and Eq.combatStats(data, attacker) or attacker.stats
-  local tdef = targetDefense(data, target) * (1 - prof.ignoreDefensePercent)
+  local tdef = targetDefense(data, target) * (1 - prof.ignoreDefensePercent) * St.armorShredMultiplier(target, now)
   local mult = M.elementMultiplier(element, target, data.raw.elements.multiplier_scale, data)
   local reaction = nil
   if element ~= "ELEM_PHYSICAL" then reaction = M.applyElement(data, target, element, now) end
@@ -175,6 +175,7 @@ function M.physicalAttack(data, attacker, target, opts)
   })
   target.hp = target.hp - r.damage
   local effects = St.applyReactionEffects(reaction, { caster = attacker, target = target, now = now, damage = r.damage, allies = allies, nearby = nearby })
+  local propagated = M.propagateReaction(data, reaction, target, nearby, { caster = attacker, now = now, damage = r.damage })
   local bleeding = false
   if (prof.bleedChance or 0) > 0 and r.damage > 0 and (rngf or math.random)() < prof.bleedChance then
     local b = data.raw.elements.combat.bleed
@@ -182,7 +183,7 @@ function M.physicalAttack(data, attacker, target, opts)
     bleeding = true
   end
   if r.damage > 0 then St.breakStealth(attacker) end
-  return { damage = r.damage, isCrit = r.isCrit, elementMultiplier = mult, reaction = reaction, effects = effects, bleeding = bleeding }
+  return { damage = r.damage, isCrit = r.isCrit, elementMultiplier = mult, reaction = reaction, effects = effects, bleeding = bleeding, propagated = propagated }
 end
 
 local function castHeal(data, caster, spell, g, allies, cost, cs)
@@ -275,7 +276,7 @@ function M.castSpell(data, caster, spell, target, now, opts)
   if dealsDamage then
     local shatter = 1
     if spell.school == "ELEM_EARTH" then shatter = takeShatter(target, now) end
-    local defense = targetDefense(data, target) * St.magicDefenseMultiplier(target, now)
+    local defense = targetDefense(data, target) * St.magicDefenseMultiplier(target, now) * St.armorShredMultiplier(target, now)
     local bonus = caster.equipment and Eq.damageBonusFor(data, caster, spell.school) or 1
     local r = M.computeDamage(data, {
       base = cs.magic + (spell.base_power or 0), masteryMult = g.damage_multiplier, elemMult = mult,
@@ -331,7 +332,43 @@ function M.castSpell(data, caster, spell, target, now, opts)
   end
   if damage > 0 or #aoe > 0 then St.breakStealth(caster) end
   local effects = St.applyReactionEffects(reaction, { caster = caster, target = target, now = now, damage = damage, allies = allies, nearby = nearby })
-  return { ok = true, cost = cost, damage = damage, isCrit = isCrit, elementMultiplier = mult, reaction = reaction, effects = effects, lifesteal = lifesteal, aoe = aoe, teleport = teleport, summoned = summoned, cooldownUntil = caster.cooldowns[spell.id] }
+  local propagated = M.propagateReaction(data, reaction, target, nearby, { caster = caster, now = now, damage = damage })
+  return { ok = true, propagated = propagated, cost = cost, damage = damage, isCrit = isCrit, elementMultiplier = mult, reaction = reaction, effects = effects, lifesteal = lifesteal, aoe = aoe, teleport = teleport, summoned = summoned, cooldownUntil = caster.cooldowns[spell.id] }
+end
+
+-- Propagação de reação de área (paridade com src/combat.js).
+function M.propagateReaction(data, reaction, origin, entities, opts)
+  opts = opts or {}
+  local now, damage = opts.now or 0, opts.damage or 0
+  local out = {}
+  if not reaction or not origin or not origin.pos then return out end
+  local sp = (data.raw.elements.combat or {}).reaction_spread or {}
+  local radius = reaction.radius_m or 0
+  if not (radius > 0) then return out end
+  local ratio, pullDist = U.nz(sp.damage_ratio, 0.5), U.nz(sp.pull_distance_m, 2)
+  for _, e in ipairs(entities or {}) do
+    if e ~= origin and e.pos and e.stats and e.hp > 0 then
+      local d = math.sqrt((e.pos.x - origin.pos.x) ^ 2 + (e.pos.y - origin.pos.y) ^ 2)
+      if d <= radius then
+        local dmg = 0
+        if damage > 0 then dmg = math.max(1, U.round(damage * ratio)) end
+        e.hp = e.hp - dmg
+        local fx = {}
+        if reaction.effect ~= "area_shock" then
+          for _, x in ipairs(St.applyReactionEffects(reaction, { caster = opts.caster, target = e, now = now, damage = dmg, allies = {}, nearby = {} })) do fx[#fx + 1] = x.type end
+        end
+        if reaction.effect == "area_fire" then e.auras = e.auras or {}; e.auras.ELEM_FIRE = now end
+        local pulled = 0
+        if reaction.effect == "stellar_collapse" and d > 0 then
+          pulled = math.min(pullDist, d)
+          local k = pulled / d
+          e.pos = { x = e.pos.x + (origin.pos.x - e.pos.x) * k, y = e.pos.y + (origin.pos.y - e.pos.y) * k }
+        end
+        out[#out + 1] = { target = e.id, damage = dmg, pulled = pulled, effects = fx }
+      end
+    end
+  end
+  return out
 end
 
 function M.spawnMonster(data, monsterId)

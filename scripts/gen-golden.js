@@ -175,7 +175,7 @@ function runScenario(data, sc) {
       a: allies.map((a) => a.hp),
       as: allies.map((a) => Object.keys(a.statuses || {}).sort()),
       cs: Object.keys(caster.statuses || {}).sort(),
-      cp: caster.pos, tp: target.pos, sm: caster.summons, n: nearby.map((x) => x.hp),
+      cp: caster.pos, tp: target.pos, sm: caster.summons, n: nearby.map((x) => x.hp), np: nearby.map((x) => x.pos || 0), nst: nearby.map((x) => Object.keys(x.statuses || {}).sort()), nau: nearby.map((x) => Object.keys(x.auras || {}).sort()),
     };
     out.push(norm({ r, snap }));
   }
@@ -227,8 +227,20 @@ function build(data) {
       scs.push({ id: `react:${a1}:${b1}:${mid}`, caster: baseChar(7), target: { monster: mid }, rng: SEQ, ...extras, steps: [{ op: 'cast', spell: bySchool(a1), now: 0 }, { op: 'cast', spell: bySchool(b1), now: 1 }] });
     }
   }
-  // 1c) posição e invocações: Passo das Sombras, Fenda Dimensional, AoE com raio, Convocar Sombra, Legião do Abismo.
   const at = (x, y, o = {}) => ({ pos: { x, y }, ...o });
+  // 1b3) propagação de reações de área (vizinhos com posição) e redução de armadura.
+  const nb = () => [at(1, 1, { id: 'n1', hp: 500, stats: { hp: 500, defense: 5 } }), at(4, 3, { id: 'n2', hp: 500, stats: { hp: 500, defense: 5 } }),
+    at(9, 0, { id: 'n3', hp: 500, stats: { hp: 500, defense: 5 } }), at(0, 2, { id: 'n4', hp: 0, stats: { hp: 500, defense: 5 } }), { id: 'n5', hp: 100 }];
+  const spellOf = (e) => spells.find((x) => x.school === e).id;
+  for (const [a1, b1] of [['ELEM_WATER', 'ELEM_ELECTRIC'], ['ELEM_AIR', 'ELEM_FIRE'], ['ELEM_FIRE', 'ELEM_AIR'], ['ELEM_SOUND', 'ELEM_CRYSTAL'], ['ELEM_GRAVITY', 'ELEM_FIRE'], ['ELEM_VOID', 'ELEM_ARCANE'], ['ELEM_TIME', 'ELEM_ICE']]) {
+    for (const mid of ['MOB_001', 'BOSS_003']) {
+      scs.push({ id: `prop:${a1}:${b1}:${mid}`, caster: baseChar(7), target: { monster: mid, pos: { x: 0, y: 0 } }, rng: SEQ, nearby: nb(), steps: [
+        { op: 'cast', spell: spellOf(a1), now: 0 }, { op: 'cast', spell: spellOf(b1), now: 1 }, { op: 'cast', spell: spellOf(b1), now: 40 }, { op: 'attack', opts: { now: 41 } }] });
+      scs.push({ id: `prop-nopos:${a1}:${b1}:${mid}`, caster: baseChar(7), target: { monster: mid }, rng: SEQ, nearby: nb(), steps: [
+        { op: 'cast', spell: spellOf(a1), now: 0 }, { op: 'cast', spell: spellOf(b1), now: 1 }] });
+    }
+  }
+  // 1c) posição e invocações: Passo das Sombras, Fenda Dimensional, AoE com raio, Convocar Sombra, Legião do Abismo.
   for (const mid of ['MOB_001', 'BOSS_003']) {
     const tgt = { monster: mid, pos: { x: 6, y: 8 } };
     const withPos = (c) => ({ ...c, pos: { x: 0, y: 0 } });

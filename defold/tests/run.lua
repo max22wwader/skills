@@ -144,7 +144,10 @@ local function runScenario(sc)
         as = (function() local o = {}; for i, x in ipairs(allies) do o[i] = sortedKeys(x.statuses) end; return o end)(),
         cs = sortedKeys(caster.statuses),
         cp = caster.pos, tp = target.pos, sm = caster.summons,
-        n = (function() local o = {}; for i, x in ipairs(nearby) do o[i] = x.hp end; return o end)() },
+        n = (function() local o = {}; for i, x in ipairs(nearby) do o[i] = x.hp end; return o end)(),
+        np = (function() local o = {}; for i, x in ipairs(nearby) do o[i] = x.pos or 0 end; return o end)(),
+        nst = (function() local o = {}; for i, x in ipairs(nearby) do o[i] = sortedKeys(x.statuses) end; return o end)(),
+        nau = (function() local o = {}; for i, x in ipairs(nearby) do o[i] = sortedKeys(x.auras) end; return o end)() },
     })
   end
   return out

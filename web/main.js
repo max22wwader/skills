@@ -30,8 +30,8 @@
     if (weaponId) { const r = Eq.equip(data, hero, weaponId); if (!r.ok) log('Não foi possível equipar: ' + r.reason, 'bad'); }
   }
   function spawn() { mon = Combat.spawnMonster(data, $('monster').value); log('— ' + mon.name + ' aparece! —', 'dim'); render(); }
-  function log(msg, cls) {
-    const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = msg;
+  function log(msg, cls, color) {
+    const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = msg; if (color) d.style.color = color;
     const l = $('log'); l.appendChild(d); l.scrollTop = l.scrollHeight;
   }
   const fx = (r) => (r.effects || []).map((e) => e.type).join(', ');
@@ -45,7 +45,12 @@
     const m = r.elementMultiplier;
     log(s, r.isCrit ? 'crit' : m > 1 ? 'fraco' : m !== undefined && m < 1 ? 'resiste' : '');
     if (r.damage > 0) shake();
-    if (r.reaction) log(`   Reação: ${r.reaction.name}${fx(r) ? ' [' + fx(r) + ']' : ''}`, 'react');
+    if (r.reaction) {
+      const v = r.reaction.vfx || {};
+      log(`   Reação: ${r.reaction.name}${fx(r) ? ' [' + fx(r) + ']' : ''}`, 'react', v.color);
+      if (v.screen_shake) { const a = $('alvo'); a.style.setProperty('--sh', String(v.screen_shake)); shake(); }
+    }
+    if (r.propagated && r.propagated.length) log(`   A reação se espalhou por ${r.propagated.length} inimigo(s)`, 'react');
     if (r.bleeding) log('   Alvo sangrando', 'react');
     if (r.summoned) log(`   Invocou ${r.summoned.created.length} sombra(s)${r.summoned.dismissed ? ' (dissipou a mais antiga)' : ''}`, 'react');
     if (r.teleport) log(r.teleport.ok ? '   Você se teletransportou' : `   Sem teletransporte (${r.teleport.reason})`, 'react');

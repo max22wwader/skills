@@ -34,7 +34,8 @@ Inventário e economia já foram portados para Lua. Falta portar progressão e s
 - FEITO: sistema de invocação e posição (ver CHANGELOG).
 - FEITO: 7 escolas novas (matriz, 6 reações, 1 magia cada). Falta: categorias (invocação, encantamento, ilusão etc.), depois do salvamento.
 - FEITO: categorias de magia (dados + filtro no web); faltam magias para Transmutação, Adivinhação, Runologia e Alquimia e regras próprias por categoria.
-- Texto colado pelo usuário (plano multiplataforma e reações estilo aura+gatilho com `vfx`): NÃO iniciado. Fases: DeviceManager/entrada, UI responsiva, personagem/câmera, ambiente, qualidade, persistência, exportação real; reações: propagação em área, `vfx` por reação, armadura reduzida e puxão no cálculo.
+- FEITO: reações com `vfx`, propagação em área, armadura reduzida e puxão. Falta: intensidade/ícone de aura, objetos do cenário (água, árvores, fogueiras) como alvo de reação.
+- Texto colado pelo usuário (plano multiplataforma): NÃO iniciado. Fases: DeviceManager/entrada, UI responsiva, personagem/câmera, ambiente, qualidade, persistência, exportação real.
 - FEITO: salvamento (src/save.js). Ports Lua de quests/reputation/save CANCELADOS (engine agora é GDevelop).
 - FEITO: módulos de jogo e save no gdevelop/aethelgard-core.js. Pendente: limpeza de godot/ e defold/ (sem apagar sem confirmar).
 - Enciclopédia alimentada pelo próprio banco, encantamentos, focos mágicos, salvamento com versão, abas de interface.

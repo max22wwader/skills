@@ -88,7 +88,17 @@ function validateRefs(raw, maps, errors) {
     check(`elements.matrix.${atk}`, 'elements', atk);
     for (const def of Object.keys(row)) check(`elements.matrix.${atk}`, 'elements', def);
   }
-  for (const r of ELEM.reactions || []) checkElems(`elements.reactions.${r.id}`, r.elements);
+  for (const r of ELEM.reactions || []) {
+    checkElems(`elements.reactions.${r.id}`, r.elements);
+    const v = r.vfx, w = `elements.reactions.${r.id}.vfx`;
+    if (!v) errors.push(`${w}: ausente`);
+    else {
+      if (!/^#[0-9a-fA-F]{6}$/.test(v.color || '')) errors.push(`${w}: color inválida`);
+      if (!v.particle || !v.label) errors.push(`${w}: particle e label são obrigatórios`);
+      if (!(v.screen_shake >= 0 && v.screen_shake <= 1)) errors.push(`${w}: screen_shake deve estar em [0,1]`);
+    }
+  }
+  for (const e of ELEM.elements || []) if (!/^#[0-9a-fA-F]{6}$/.test(e.color || '') || !e.aura_name) errors.push(`elements.${e.id}: color e aura_name são obrigatórios`);
 
   // items
   const wclasses = (raw.items || {}).weapon_classes || {};

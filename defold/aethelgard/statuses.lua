@@ -41,6 +41,12 @@ function M.moveSpeedMultiplier(e, now)
   return 1
 end
 
+function M.armorShredMultiplier(e, now)
+  local s = M.getStatus(e, "armor_shred", now)
+  if s then return 1 - s.armorShred end
+  return 1
+end
+
 function M.magicDefenseMultiplier(e, now)
   local s = M.getStatus(e, "corrupted", now)
   if s then return 1 - s.magicDefenseReduction end
@@ -71,9 +77,14 @@ function M.applyReactionEffects(reaction, ctx)
   local out = {}
   local eff = reaction.effect
   if eff == "area_shock" then
+    -- Vizinhos com posição só são atingidos dentro do raio; sem posição, comportamento antigo (todos).
+    local hit = {}
+    for _, o in ipairs(nearby) do
+      if not (o.pos and target.pos) or math.sqrt((o.pos.x - target.pos.x) ^ 2 + (o.pos.y - target.pos.y) ^ 2) <= (reaction.radius_m or math.huge) then hit[#hit + 1] = o end
+    end
     M.addStatus(target, "shocked", { expires = untilT, debuff = true })
-    for _, t in ipairs(nearby) do M.addStatus(t, "shocked", { expires = untilT, debuff = true }) end
-    out[#out + 1] = { type = "area_shock", radius_m = reaction.radius_m, targets = 1 + #nearby }
+    for _, t in ipairs(hit) do M.addStatus(t, "shocked", { expires = untilT, debuff = true }) end
+    out[#out + 1] = { type = "area_shock", radius_m = reaction.radius_m, targets = 1 + #hit }
   elseif eff == "freeze" then
     M.addStatus(target, "frozen", { expires = untilT, debuff = true, shatterAvailable = true, shatterBonus = reaction.shatter_bonus })
     out[#out + 1] = { type = "freeze", seconds = reaction.duration_seconds }

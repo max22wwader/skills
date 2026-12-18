@@ -25,6 +25,7 @@ function moveSpeedMultiplier(e, now) {
   const s = getStatus(e, 'slowed', now);
   return s ? 1 - s.slowPercent : 1;
 }
+const armorShredMultiplier = (e, now) => { const s = getStatus(e, 'armor_shred', now); return s ? 1 - s.armorShred : 1; };
 const magicDefenseMultiplier = (e, now) => {
   const s = getStatus(e, 'corrupted', now);
   return s ? 1 - s.magicDefenseReduction : 1;
@@ -49,8 +50,10 @@ function applyReactionEffects(reaction, ctx) {
   const out = [];
   switch (reaction.effect) {
     case 'area_shock':
-      for (const t of [target, ...nearby]) addStatus(t, 'shocked', { until, debuff: true });
-      out.push({ type: 'area_shock', radius_m: reaction.radius_m, targets: 1 + nearby.length });
+      // Vizinhos com posição só são atingidos dentro do raio; sem posição, comportamento antigo (todos).
+      const hit = nearby.filter((o) => !(o.pos && target.pos) || Math.hypot(o.pos.x - target.pos.x, o.pos.y - target.pos.y) <= (reaction.radius_m || Infinity));
+      for (const t of [target, ...hit]) addStatus(t, 'shocked', { until, debuff: true });
+      out.push({ type: 'area_shock', radius_m: reaction.radius_m, targets: 1 + hit.length });
       break;
     case 'freeze':
       addStatus(target, 'frozen', { until, debuff: true, shatterAvailable: true, shatterBonus: reaction.shatter_bonus });
@@ -111,4 +114,4 @@ function applyReactionEffects(reaction, ctx) {
   return out;
 }
 
-module.exports = { isStealthed, breakStealth, addStatus, getStatus, cleanseDebuffs, isImmobilized, canDodge, canHitAtRange, moveSpeedMultiplier, magicDefenseMultiplier, tick, applyReactionEffects };
+module.exports = { isStealthed, breakStealth, addStatus, getStatus, cleanseDebuffs, isImmobilized, canDodge, canHitAtRange, moveSpeedMultiplier, magicDefenseMultiplier, armorShredMultiplier, tick, applyReactionEffects };
