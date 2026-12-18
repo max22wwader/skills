@@ -1,5 +1,11 @@
 // Aetherion 3D (identificadores internos mantêm o nome Aethelgard): protótipo jogável (three.js + motor de src/). Tudo procedural: sem texturas, sem sombras por padrão.
 // Convenção: o motor é 2D (x, y em metros); no mundo 3D, y do motor = eixo z do three. Altura (y do three) vem do terreno.
+// REGRA PROVISÓRIA DAS MAGIAS (a confirmar): o herói começa com APENAS 3 magias básicas de grau 1 (as únicas de grau 1 em data/spells.json, de elementos diferentes):
+//   SPELL_001 Lança Solar (fogo), SPELL_002 Maré Cortante (água) e SPELL_006 Corte de Vácuo (ar). Não existe magia de Natureza/Terra de grau 1 (as mais baixas são de grau 2).
+//   Cada magia exige nível mínimo = 3 x grau (grau 2 = nível 6, 3 = 9, 4 = 12, 5 = 15, 6 = 18, 7 = 21). Ao subir de nível, as que passam a valer são destravadas, ganham toast e entram na hotbar (teclas 1-9, máx. 9);
+//   as destravadas além do 9º slot ficam no Grimório (aba do painel I). Magias bloqueadas aparecem só no Grimório, com o nível exigido. O domínio (maestria) do elemento sobe para o grau da magia destravada, se maior que 5.
+//   Salvo em `discovered` do save (SPELL_*), junto com locais conhecidos (STRUCT_*), regiões visitadas (REGION_*) e áreas exploradas do mapa (EXPL:<linha>:<a>-<b>,...); src/save.js só guarda strings ali.
+// Notificações (toasts): sem registro de ações na tela; só item ganho/coletado, erros, nível, magia destravada e missão aceita/concluída; cada uma fica 2 s e some com fade curto (máx. 3 empilhadas).
 (function () {
   'use strict';
   const W = window;
@@ -31,12 +37,41 @@
     return h >= 5 && h < 12 ? 'manha' : h >= 12 && h < 18 ? 'tarde' : 'noite';
   }
   const isDay = (hour) => hour >= 6 && hour < 19;
+  // Magias iniciais e destravamento por nível (ver cabeçalho). spells: lista de { id, grade }.
+  const STARTER_SPELLS = ['SPELL_001', 'SPELL_002', 'SPELL_006'], LEVEL_PER_GRADE = 3, HOTBAR_MAX = 9;
+  const spellMinLevel = (sp) => LEVEL_PER_GRADE * sp.grade;
+  function unlockedSpellIds(level, spells, have) { // mantém a ordem de `have` (iniciais primeiro) e acrescenta as novas por grau, depois id
+    const out = []; const seen = new Set();
+    for (const id of STARTER_SPELLS.concat(have || [])) if (!seen.has(id) && spells.some((s) => s.id === id)) { seen.add(id); out.push(id); }
+    const more = spells.filter((s) => !seen.has(s.id) && level >= spellMinLevel(s)).sort((a, b) => a.grade - b.grade || (a.id < b.id ? -1 : 1));
+    for (const s of more) out.push(s.id);
+    return out;
+  }
+  // Mapa: células de 16 m guardadas como inteiros; salvas como linhas de texto "EXPL:<iz>:<a>-<b>,<a>-<b>" (cada par é uma faixa de ix).
+  const EXP_CELL = 16, EXP_OFF = 32768, ekey = (ix, iz) => (iz + EXP_OFF) * 65536 + (ix + EXP_OFF), ekx = (k) => (k % 65536) - EXP_OFF, ekz = (k) => Math.floor(k / 65536) - EXP_OFF;
+  function packExplored(keys) {
+    const rows = new Map();
+    for (const k of keys) { const z = ekz(k); (rows.get(z) || rows.set(z, []).get(z)).push(ekx(k)); }
+    const out = [];
+    for (const [z, xs] of [...rows.entries()].sort((a, b) => a[0] - b[0])) {
+      xs.sort((a, b) => a - b); const runs = []; let a = xs[0], b = xs[0];
+      for (let i = 1; i < xs.length; i++) { if (xs[i] === b + 1) b = xs[i]; else { runs.push(a + '-' + b); a = b = xs[i]; } }
+      runs.push(a + '-' + b); out.push('EXPL:' + z + ':' + runs.join(','));
+    }
+    return out;
+  }
+  function unpackExplored(lines, cb) {
+    for (const ln of lines || []) {
+      const m = /^EXPL:(-?\d+):(.+)$/.exec(String(ln)); if (!m) continue; const z = Number(m[1]);
+      for (const r of m[2].split(',')) { const p = /^(-?\d+)-(-?\d+)$/.exec(r); if (!p) continue; const a = Number(p[1]), b = Number(p[2]); for (let x = a; x <= b && x - a < 4096; x++) cb(x, z); }
+    }
+  }
   // Preço de loja em cobre (data/npcs.json: price em moeda de items.json).
   const coinCopper = (cur) => (cur === 'ITEM_COIN_GOLD' ? Econ.COPPER_PER_GOLD : cur === 'ITEM_COIN_SILVER' ? Econ.COPPER_PER_SILVER : 1);
   const shopPrice = (e) => Math.max(1, Math.round(e.price * coinCopper(e.currency)));
   // Módulos do motor expostos (testes sem WebGL e depuração).
   W.AETH_ENGINE = { Combat, Statuses: St, Summons: Sm, Animation: Anim, Camera: Cam, Input, Device, Quality, Environment: Env, Character: Chr, Save, Storage: Store, Position: Pos,
-    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, Wind, Targeting: Tgt, Game: { heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE } };
+    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, Wind, Targeting: Tgt, Game: { heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE, STARTER_SPELLS, HOTBAR_MAX, spellMinLevel, unlockedSpellIds, packExplored, unpackExplored, ekey } };
   if (W.AETH_TEST || typeof document === 'undefined') return;
 
   const $ = (id) => document.getElementById(id);
@@ -81,7 +116,10 @@
   const device = Device.detectDevice(devInfo());
   const capAuto = (s) => (s.auto && s.profile === 'high' ? { ...s, profile: 'medium' } : s); // automático nunca passa de média (PC fraco primeiro)
   let qState = capAuto(Quality.autoProfile(device));
-  let qParams = Quality.params(qState.profile);
+  // 'verylow' (Muito baixa) só existe aqui: src/quality.js não a conhece (params cai em 'medium'), então os parâmetros vêm de 'low' reduzidos.
+  const qpar = (pf) => (pf === 'verylow' ? { ...Quality.params('low'), maxParticles: 40, vegetationDensity: 0.15, drawDistance: 30 } : Quality.params(pf));
+  const lowish = () => qState.profile === 'low' || qState.profile === 'verylow';
+  let qParams = qpar(qState.profile);
   const canvas = $('aeth3d-canvas');
   let renderer;
   function showNoGL(msg) {
@@ -102,7 +140,9 @@
   renderer.shadowMap.enabled = false; renderer.shadowMap.type = THREE.PCFSoftShadowMap; // sombras só no perfil alto (ver applyShadows)
 
   // Perfis visuais (complementam src/quality.js). radius = raio de chunks (32 m); pr = [mín, máx, inicial] do pixel ratio da resolução dinâmica.
+  // verylow: sem grama/flores/folhas/capa de tecido/criaturas com esqueleto, árvores só como props mesclados, terreno com malha mais grossa (seg), chunks raio 1, só FogExp2 barato, sem chuva desenhada.
   const PROF = {
+    verylow: { radius: 1, pr: [0.35, 0.75, 0.5], tex: 64, grass: 0, flowers: 0, trees: 0.4, shadows: false, light: false, seg: 10 },
     low: { radius: 1, pr: [0.5, 1, 0.75], tex: 128, grass: 100, flowers: 8, trees: 0.55, shadows: false, light: false },
     medium: { radius: 2, pr: [0.6, 1, 1], tex: 256, grass: 160, flowers: 14, trees: 0.8, shadows: false, light: false },
     high: { radius: 3, pr: [0.6, 1.5, 1], tex: 256, grass: 240, flowers: 24, trees: 1, shadows: true, light: true },
@@ -453,6 +493,7 @@
   fwind.external = { sample(x, y, z, t) { const v = windMgr.sample(x, z, y, t); return { x: v.x, y: v.z, z: v.y }; } };
   // Orçamento por qualidade. grassD = lâminas por m² | trees = árvores por partes vivas ao mesmo tempo (as demais continuam como props mescladas) | treeLod = distâncias dos LODs.
   const FQ = {
+    verylow: { grassD: 0, grassSeg: 1, grassDist: 8, flowers: 0, trees: 0, treeNear: 0, treeLod: [5, 10], leaves: 0, pollen: 0, none: true },
     low: { grassD: 1.7, grassSeg: 2, grassDist: 30, flowers: 26, trees: 3, treeNear: 18, treeLod: [5, 10], leaves: 0, pollen: 0 },
     medium: { grassD: 2.6, grassSeg: 3, grassDist: 44, flowers: 44, trees: 8, treeNear: 32, treeLod: [11, 26], leaves: 50, pollen: 80 },
     high: { grassD: 6.5, grassSeg: 5, grassDist: 64, flowers: 90, trees: 14, treeNear: 50, treeLod: [20, 44], leaves: 120, pollen: 180 },
@@ -470,10 +511,10 @@
   function setupVegetation() {
     if (VG) disposeVegetation();
     const fq = FQ[qState.profile], q = qState.profile;
-    const grass = new AF.Grass(THREE, fwind, { quality: q, density: fq.grassD, segments: fq.grassSeg, chunkSize: 16, maxDist: fq.grassDist, heightAt: groundY,
+    const grass = new AF.Grass(THREE, fwind, { quality: q === 'verylow' ? 'low' : q, density: fq.grassD, segments: fq.grassSeg, chunkSize: 16, maxDist: fq.grassDist, heightAt: groundY,
       maskAt: (x, z) => vegMask(x, z, groundY(x, z)), biomeAt: grassBiome, seed: SEED & 0xffff });
     scene.add(grass.group);
-    const flowers = new AF.Flowers(THREE, fwind, { quality: q, maxDist: fq.grassDist + 10 }); scene.add(flowers.group);
+    const flowers = new AF.Flowers(THREE, fwind, { quality: q === 'verylow' ? 'low' : q, maxDist: fq.grassDist + 10 }); scene.add(flowers.group);
     const particles = fq.leaves ? new AF.Particles(THREE, fwind, { radius: 22, leaves: fq.leaves, pollen: fq.pollen, groundAt: groundY, seed: 7 }) : null;
     if (particles) scene.add(particles.group);
     VG = { grass, flowers, particles, fq, trees: setupTreePool(fq), tT: 0 };
@@ -490,6 +531,7 @@
   const FLOWER_BY = [['daisy', 'bluebell'], ['daisy', 'lily'], ['arcane', 'daisy']]; // [espécie barata, espécie detalhada (só em qualidade alta)]
   function addVegChunk(ch) {
     if (!VG || ch.gm) return;
+    if (VG.fq.none) { ch.gm = []; ch.fm = []; return; } // Muito baixa: sem grama nem flores
     const cs = CS, x0 = ch.cx * cs, z0 = ch.cz * cs;
     ch.gm = [];
     for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) ch.gm.push(VG.grass._buildChunk(ch.cx * 2 + i, ch.cz * 2 + j));
@@ -565,7 +607,7 @@
   const _tv = new THREE.Vector3();
   const pushList = [];
   function updateVegetation(dt) {
-    if (!VG) return;
+    if (!VG || VG.fq.none) return;
     const hy = groundY(chr.pos.x, chr.pos.y);
     windBiome = hy > 7 ? 'montanha' : 'campo'; syncWind();
     // grama e flores se curvam ao herói e aos 3 seres vivos mais próximos
@@ -596,7 +638,7 @@
 
   function buildChunk(cx, cz) {
     const P = PROF[qState.profile];
-    const geo = new THREE.PlaneGeometry(CS, CS, SEG, SEG);
+    const geo = new THREE.PlaneGeometry(CS, CS, P.seg || SEG, P.seg || SEG);
     geo.rotateX(-Math.PI / 2);
     const p = geo.attributes.position, cols = new Float32Array(p.count * 3), uv = geo.attributes.uv.array;
     for (let i = 0; i < p.count; i++) {
@@ -998,6 +1040,10 @@
   const capeWindFn = (x, y, z, t) => { const k = 0.8 + 0.35 * Math.sin(t * 2.1 + x * 1.7 + z * 1.3); return [capeW[0] * k, capeW[1] + Math.sin(t * 3.1 + z) * 0.25 * capeW[2], capeW[2] * k]; };
   function setupCape() {
     const q = qState.profile;
+    if (q === 'verylow') { // sem capa de tecido: volta a capa simples em tiras
+      if (cape) { scene.remove(cape.mesh); cape.dispose(); cape = null; }
+      capeQ = q; if (kael.cape) kael.cape.visible = true; return;
+    }
     if (cape && capeQ === q) return;
     if (cape) { scene.remove(cape.mesh); cape.dispose(); cape = null; }
     cape = AL.clothCape.createCape({ anchors: [kael.shL, kael.shR], width: 0.54, length: 1.18, quality: q }); capeQ = q;
@@ -1189,32 +1235,64 @@
   let now = 0, dead = false, lastHit = -99, camYaw = -Math.PI / 2, pitchScale = 1, paused = true, timeLock = null, forcedWeather = null;
   const cam = Cam.createCamera({ yaw: camYaw, focus: { x: chr.pos.x, y: chr.pos.y }, pos: { x: chr.pos.x, y: chr.pos.y + 8 } });
   let focus = null;
-  const HOT = ['SPELL_001', 'SPELL_002', 'SPELL_004', 'SPELL_015', 'SPELL_007', 'SPELL_006', 'SPELL_017', 'SPELL_008', 'SPELL_013'];
   const later = [];
   const after = (dt, fn) => later.push({ t: now + dt, fn });
 
-  // ---------- log e HUD ----------
-  const logEl = $('log');
-  function log(msg, cls) {
-    const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = msg; logEl.appendChild(d);
-    while (logEl.children.length > 5) logEl.removeChild(logEl.firstChild);
+  // ---------- notificações (toasts) e HUD ----------
+  // Sem registro de ações na tela: só toasts de item ganho, erro, nível, magia destravada e missão. Cada um dura TOAST_MS e some com fade curto; no máximo TOAST_MAX empilhados.
+  const toastsEl = $('toasts'), TOAST_MS = 2000, TOAST_MAX = 3, FADE_MS = 180, newItems = new Set();
+  function dropToast(el) { clearTimeout(el._t); if (el.parentNode) el.parentNode.removeChild(el); }
+  function armToast(el) {
+    clearTimeout(el._t); el.classList.remove('out');
+    el._t = setTimeout(() => { if (RM) { dropToast(el); return; } el.classList.add('out'); el._t = setTimeout(() => dropToast(el), FADE_MS); }, TOAST_MS);
   }
-  const hotbar = $('hotbar'), slots = [];
-  HOT.forEach((id, i) => {
-    const sp = data.maps.spells.get(id), b = document.createElement('button');
-    b.type = 'button'; b.className = 'slot'; b.style.setProperty('--ec', ecolor(sp.school)); b.dataset.i = i; b.dataset.key = 'btn_spell_' + (i + 1);
-    const cost = Combat.spellCost(data, sp, mastery[sp.school]);
-    b.setAttribute('aria-label', `${sp.name}, tecla ${i + 1}, custo ${cost.type === 'mana' ? cost.amount + ' de mana' : 'vida'}, elemento ${ename(sp.school)}`);
-    b.title = `${sp.name} (${i + 1}): ${sp.description}`;
-    b.innerHTML = `<span class="k">${i + 1}</span>${glyph(sp.school)}<span class="c">${cost.type === 'mana' ? cost.amount : '-'}</span><span class="cd"></span><span class="t"></span>`;
-    hotbar.appendChild(b); slots.push({ b, sp, cost, cd: b.querySelector('.cd'), t: b.querySelector('.t') });
-  });
+  function toast(msg, cls, key) { // mensagem igual (ou mesma chave) ainda visível: reaproveita o toast e reinicia o tempo
+    let el = null;
+    for (const c of toastsEl.children) if (c._key === (key || msg)) el = c;
+    if (el) { el.textContent = msg; armToast(el); return el; }
+    el = document.createElement('div'); el._key = key || msg; el.className = 'toast' + (cls ? ' ' + cls : ''); el.textContent = msg; toastsEl.appendChild(el);
+    while (toastsEl.children.length > TOAST_MAX) dropToast(toastsEl.firstChild);
+    armToast(el); return el;
+  }
+  const toastBad = (msg) => toast(msg, 'bad');
+  function toastItem(id, qty, how) { // item ganho/coletado: soma quantidades repetidas enquanto o toast está visível; marca como novo na bolsa
+    const name = itemName(id), key = 'i:' + id, q = qty || 1; let tot = q;
+    for (const c of toastsEl.children) if (c._key === key) tot += c._qty || 0;
+    const el = toast('+' + tot + ' ' + name + (how ? ' (' + how + ')' : ''), '', key); el._qty = tot; newItems.add(id);
+  }
+  const hotbar = $('hotbar'), slotsEl = $('slots'), slots = [];
+  let unlocked = STARTER_SPELLS.slice(), hotIds = STARTER_SPELLS.slice();
+  const spellList = [...data.maps.spells.values()];
+  function rebuildHotbar() { // slots = magias destravadas (até 9), na ordem em que foram destravadas
+    hotIds = unlocked.slice(0, HOTBAR_MAX); slots.length = 0; slotsEl.textContent = '';
+    slotsEl.style.setProperty('--n', Math.max(3, hotIds.length));
+    hotIds.forEach((id, i) => {
+      const sp = data.maps.spells.get(id), b = document.createElement('button');
+      b.type = 'button'; b.className = 'slot'; b.style.setProperty('--ec', ecolor(sp.school)); b.dataset.i = i; b.dataset.key = 'btn_spell_' + (i + 1);
+      const cost = Combat.spellCost(data, sp, mastery[sp.school]);
+      b.setAttribute('aria-label', `${sp.name}, tecla ${i + 1}, custo ${cost.type === 'mana' ? cost.amount + ' de mana' : 'vida'}, elemento ${ename(sp.school)}`);
+      b.title = `${sp.name} (${i + 1}): ${sp.description}`;
+      b.innerHTML = `<span class="k">${i + 1}</span>${glyph(sp.school)}<span class="c">${cost.type === 'mana' ? cost.amount : '-'}</span><span class="cd"></span><span class="t"></span>`;
+      slotsEl.appendChild(b); slots.push({ b, sp, cost, cd: b.querySelector('.cd'), t: b.querySelector('.t') });
+    });
+  }
+  // Destrava (regra no cabeçalho): sobe o domínio do elemento ao grau da magia, atualiza a barra e avisa.
+  function applyUnlocks(announce) {
+    const before = new Set(unlocked); unlocked = unlockedSpellIds(prog.level, spellList, unlocked);
+    for (const id of unlocked) { const sp = data.maps.spells.get(id); if (sp && sp.grade > mastery[sp.school]) mastery[sp.school] = sp.grade; }
+    const fresh = unlocked.filter((id) => !before.has(id));
+    if (fresh.length || !slots.length) rebuildHotbar();
+    if (announce) for (const id of fresh) { const sp = data.maps.spells.get(id); toast('Magia destravada: ' + sp.name + (unlocked.indexOf(id) < HOTBAR_MAX ? ' (tecla ' + (unlocked.indexOf(id) + 1) + ')' : ' (Grimório)')); }
+    return fresh;
+  }
+  let vlBad = 0; const VL_SECONDS = 6;
+  const PNAME = { verylow: 'Muito baixa', low: 'Baixa', medium: 'Média', high: 'Alta' };
   const STN = { shocked: 'Eletrocutado', frozen: 'Congelado', slowed: 'Lento', blinded: 'Cego', corrupted: 'Corrompido', silenced: 'Silenciado', armor_shred: 'Armadura rasgada', mud_locked: 'Preso na lama', stealth: 'Furtivo', bleeding: 'Sangrando', regen: 'Regeneração' };
   const fmtClock = (h) => String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor((h % 1) * 60)).padStart(2, '0');
   const WXN = { clear: 'Céu limpo', cloudy: 'Nublado', rain: 'Chuva', storm: 'Tempestade', fog: 'Neblina' };
   let camDebug = null; // câmera livre para testes/capturas (AETH3D.camDebug = {x,y,z,lx,ly,lz})
   const touchUI = !!(W.matchMedia && W.matchMedia('(pointer:coarse)').matches);
-  let lvTxt = '', hudT = 0, fpsAcc = 0, fpsN = 0, fpsShown = 0, fpsTimer = 0, qAcc = 0, qN = 0;
+  let lvTxt = '', badgeTxt = '', hudT = 0, fpsAcc = 0, fpsN = 0, fpsShown = 0, fpsTimer = 0, qAcc = 0, qN = 0;
   function updateHud(dt) {
     $('hpFill').style.width = (100 * clamp(hero.hp / hero.stats.hp, 0, 1)).toFixed(1) + '%';
     $('mpFill').style.width = (100 * clamp(hero.mana / hero.stats.mana, 0, 1)).toFixed(1) + '%';
@@ -1222,7 +1300,9 @@
     hudT += dt; if (hudT < 0.1) return; hudT = 0;
     const need = Prog.xpForNextLevel(prog.level), xpP = need ? clamp(prog.xp / need, 0, 1) : 1;
     $('xpFill').style.width = (100 * xpP).toFixed(1) + '%'; $('xpTxt').textContent = need ? `XP ${prog.xp} / ${need}` : 'Nível máximo'; $('xpBar').setAttribute('aria-valuenow', Math.round(100 * xpP));
-    const lv = `Nv ${prog.level}` + (prog.attributePoints > 0 ? ` +${prog.attributePoints} pts` : ''); if (lv !== lvTxt) { lvTxt = lv; $('lvl').textContent = lvTxt; const dot = $('ptsDot'); dot.hidden = prog.attributePoints <= 0; dot.textContent = prog.attributePoints; }
+    const lv = `Nv ${prog.level}` + (prog.attributePoints > 0 ? ` +${prog.attributePoints} pts` : ''); if (lv !== lvTxt) { lvTxt = lv; $('lvl').textContent = lvTxt; }
+    const nb = newItems.size, bt = nb > 0 ? String(Math.min(nb, 9)) + (nb > 9 ? '+' : '') : prog.attributePoints > 0 ? '!' : '';
+    if (bt !== badgeTxt) { badgeTxt = bt; const bd = $('invBadge'); bd.hidden = !bt; bd.textContent = bt; $('invBtn').title = nb > 0 ? 'Inventário (I): ' + nb + ' item(ns) novo(s)' : prog.attributePoints > 0 ? 'Inventário (I): pontos de atributo disponíveis' : 'Inventário (I)'; }
     $('hpTxt').textContent = `${Math.max(0, Math.round(hero.hp))} / ${hero.stats.hp}`; $('mpTxt').textContent = `${Math.round(hero.mana)} / ${hero.stats.mana}`;
     $('hpBar').setAttribute('aria-valuenow', Math.round((100 * hero.hp) / hero.stats.hp)); $('mpBar').setAttribute('aria-valuenow', Math.round((100 * hero.mana) / hero.stats.mana));
     for (const s of slots) {
@@ -1244,8 +1324,8 @@
     } else tg.hidden = true;
     $('clock').textContent = fmtClock(env.hour);
     $('wx').textContent = WXN[env.weather] || env.weather;
-    const fe = $('fps'); fe.textContent = fpsShown + ' FPS'; fe.className = fpsShown >= 40 ? '' : fpsShown >= 24 ? 'mid' : 'bad';
-    $('perf').textContent = `${qState.profile} · res ${Math.round(prCur * 100)}%`;
+    const fe = $('fps'), fcls = fpsShown >= 40 ? '' : fpsShown >= 24 ? 'mid' : 'bad'; fe.textContent = fpsShown + ' FPS'; if (fe.className !== fcls) fe.className = fcls;
+    if (menuOpen()) $('mPerf').textContent = `${fpsShown} FPS · perfil ${PNAME[qState.profile]} · resolução ${Math.round(prCur * 100)}%` + (fpsShown < 24 && qState.profile !== 'verylow' ? ' · FPS baixo: tente \u201cMuito baixa\u201d' : '');
   }
 
   // ---------- combate: alvo, magias, ataque ----------
@@ -1281,8 +1361,8 @@
     if (paused || dead) return;
     updateTargeting(0);
     const c = tm.cycle(chr.pos, camFwd(), dir);
-    if (!c) { tm.clear(); updateTargeting(0); log('Nenhum alvo à vista.', 'dim'); return; }
-    updateTargeting(0); log('Alvo: ' + c.ref.def.name + '.', 'dim');
+    if (!c) { tm.clear(); updateTargeting(0); toastBad('Nenhum alvo à vista.'); return; }
+    updateTargeting(0);
   }
   // Mira livre (sem alvo): o primeiro ser vivo no caminho de uma linha reta saindo do herói, na direção da câmera.
   function freeAimHit(dir) {
@@ -1316,8 +1396,8 @@
       const a = updateTargeting(0); // mira assistida: aimDir/interceptação do TargetingManager quando há alvo
       if (a.target) {
         tgt = a.target.ref; aimDir = a.aimDir; icp = a.interceptPoint || null;
-        if (Math.hypot(tgt.pos.x - chr.pos.x, tgt.pos.y - chr.pos.y) > 28 || a.reason === 'fora_de_alcance') { log('Alvo longe demais.', 'bad'); return; }
-        if (a.reason === 'bloqueado') { log('Sem linha de visão para ' + tgt.def.name + '.', 'bad'); return; }
+        if (Math.hypot(tgt.pos.x - chr.pos.x, tgt.pos.y - chr.pos.y) > 28 || a.reason === 'fora_de_alcance') { toastBad('Alvo longe demais.'); return; }
+        if (a.reason === 'bloqueado') { toastBad('Sem linha de visão para ' + tgt.def.name + '.'); return; }
       } else { // sem alvo: mira livre na direção da câmera; acerta o primeiro ser vivo no caminho
         const f = camFwd(); aimDir = { x: f.x, y: f.y }; tgt = freeAimHit(aimDir);
         if (tgt) { const ip = Tgt.interceptPoint(chr.pos, tgt.pos, tgtVel(tgt), tm.projectileSpeed); if (ip) { aimDir = ip.dir; icp = ip.point; } } else freeBolt = true;
@@ -1329,14 +1409,14 @@
       const col = ecolor(sp.school), hp0 = handPos(); kael.orbTarget.set(col); kael.pulse = 1;
       fxBurst(hp0.x, hp0.y, hp0.z, col, 'spark', 8, 0.4);
       projectiles.push({ x0: hp0.x, y0: hp0.y, z0: hp0.z, tgt: null, free: { x: aimDir.x, z: aimDir.y }, t0: now + 0.12, dur: 0.55, color: col, pattern: 'spark', last: 0 });
-      log('Sem alvo: ' + sp.name + ' dispara em linha reta.', 'dim');
+      toastBad('Sem alvo: o feitiço se dissipa.');
       return;
     }
     const alive = combatants();
     const before = new Map(alive.map((m) => [m, m.def.hp]));
     const hpHero = hero.hp;
     const res = Combat.castSpell(data, hero, sp, tgt ? tgt.def : hero, now, { allies: [], nearby: alive.filter((m) => m !== tgt).map((m) => m.def) });
-    if (!res.ok) { const s = slots[i]; if (res.reason !== 'em_recarga') log(`${sp.name}: ${REASON[res.reason] || res.reason}.`, 'bad'); s.b.animate && !RM && s.b.animate([{ transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'none' }], { duration: 160 }); return; }
+    if (!res.ok) { const s = slots[i]; toastBad(`${sp.name}: ${REASON[res.reason] || res.reason}.`); s.b.animate && !RM && s.b.animate([{ transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'none' }], { duration: 160 }); return; }
     if (tgt) { chr.facing = { x: aimDir.x, y: aimDir.y }; focus = tgt; }
     beginState('cast');
     const col = ecolor(sp.school), el = sp.school.replace('ELEM_', '').toLowerCase(), hp0 = handPos();
@@ -1344,13 +1424,11 @@
     fxBurst(hp0.x, hp0.y, hp0.z, col, 'spark', 12, 0.5); fxRing(hp0.x, hp0.y - 0.3, hp0.z, col, 0.35, 10);
     if (heal) {
       after(0.2, () => { const gy = groundY(chr.pos.x, chr.pos.y); fxBurst(chr.pos.x, gy, chr.pos.y, col, 'up', 36, 1); fxRing(chr.pos.x, gy, chr.pos.y, col, 1.4, 22); const gain = Math.round(hero.hp - hpHero); floatText(gain > 0 ? '+' + gain : 'Vida cheia', chr.pos.x, gy + 2.2, chr.pos.y, 'good', '#9be07a'); });
-      log(`Você conjura ${sp.name}.`, 'good');
       return;
     }
     const dist = Math.hypot(tgt.pos.x - chr.pos.x, tgt.pos.y - chr.pos.y), delay = clamp(0.18 + dist / 38, 0.2, 0.9);
     projectiles.push({ x0: hp0.x, y0: hp0.y, z0: hp0.z, tgt, ix: icp ? icp.x : tgt.pos.x, iz: icp ? icp.y : tgt.pos.y, t0: now + 0.15, dur: delay, color: col, pattern: ELEM_PATTERN[el] || 'burst', last: 0 });
     for (const m of alive) m.impactAt = Math.max(m.impactAt, now + 0.15 + delay);
-    log(`${sp.name} (${ename(sp.school)}) em ${tgt.def.name}.`);
     const aoeEff = (sp.effects || []).find((e) => e.type === 'damage_aoe');
     after(0.15 + delay, () => {
       const ty = groundY(tgt.pos.x, tgt.pos.y) + tgt.M.height * 0.45;
@@ -1371,7 +1449,6 @@
         fxBurst(tgt.pos.x, ty, tgt.pos.y, rc, PATTERN[v.particle] || 'burst', 54, 1.2);
         fxRing(tgt.pos.x, groundY(tgt.pos.x, tgt.pos.y), tgt.pos.y, rc, Math.max(1.5, Math.min(reaction.radius_m || 3, 6)), 32);
         Cam.shake(cam, v.screen_shake || 0.1);
-        log(`Reação: ${reaction.name}! (x${reaction.damage_multiplier})`, 'good');
       } else if (aoeEff) Cam.shake(cam, 0.12);
     });
   }
@@ -1389,22 +1466,20 @@
       fxBurst(tt.pos.x, groundY(tt.pos.x, tt.pos.y) + tt.M.height * 0.5, tt.pos.y, '#e8e2d0', 'spark', 14, 0.8);
       floatText(String(d) + (r.isCrit ? '!' : ''), tt.pos.x, groundY(tt.pos.x, tt.pos.y) + tt.M.height * 0.9, tt.pos.y, r.isCrit ? 'big' : '', r.isCrit ? '#ffd45a' : '#fff');
       Cam.shake(cam, 0.05);
-      log(`Golpe em ${tt.def.name}: ${d}.`);
     });
   }
   function hurtHero(dmg, from) {
     hero.hp -= dmg; lastHit = now; kael.flash = 1;
     floatText('-' + dmg, chr.pos.x, groundY(chr.pos.x, chr.pos.y) + 2.2, chr.pos.y, 'hurt');
     if (!RM) Cam.shake(cam, 0.18);
-    if (hero.hp <= 0) { hero.hp = 0; dead = true; Anim.requestState(anim, 'death'); $('dead').hidden = false; $('mRespawn').focus(); log('Kael caiu.', 'bad'); return; }
+    if (hero.hp <= 0) { hero.hp = 0; dead = true; Anim.requestState(anim, 'death'); $('dead').hidden = false; $('mRespawn').focus(); return; }
     Anim.requestState(anim, 'hurt');
   }
   function killMonster(m) {
     m.dying = true; m.deathT = 0;
     if (m.key) killed.set(m.key, now);
     Sm.recordDefeat(hero, m.id);
-    const got = rollDrops(m.def.drops, m.pos.x, m.pos.y); // itens viram gemas no chão (tecla E para coletar)
-    log(`${m.def.name} foi derrotado.${got.length ? ' Deixou: ' + got.slice(0, 3).join(', ') + '.' : ''}`, 'good');
+    rollDrops(m.def.drops, m.pos.x, m.pos.y); // itens viram gemas no chão (tecla E para coletar)
     grantXp(Prog.monsterXp(m.def.level, m.def.rarity, prog.level) * XP_RATE, m.def.name);
     fxBurst(m.pos.x, groundY(m.pos.x, m.pos.y) + 0.8, m.pos.y, '#cfae6a', 'up', 24, 0.8);
   }
@@ -1464,7 +1539,7 @@
     M.mat.emissive.setRGB(m.flash * 0.55, m.flash * 0.08, m.flash * 0.05);
     M.mat.color.set(frozen ? '#9fd3ff' : '#ffffff');
     // barra, auras
-    const showBar = d.hp < d.stats.hp || focus === m || dist < (qState.profile === 'low' ? 9 : 18);
+    const showBar = d.hp < d.stats.hp || focus === m || dist < (lowish() ? 9 : 18);
     m.bar.visible = showBar;
     if (showBar) {
       m.bar.quaternion.copy(camera.quaternion);
@@ -1480,7 +1555,7 @@
       }
     }
     let ringN = 0;
-    const ringsOn = qState.profile !== 'low' || focus === m; // anéis de aura: só no alvo em qualidade baixa
+    const ringsOn = !lowish() || focus === m; // anéis de aura: só no alvo em qualidade baixa
     for (const el in d.auras) {
       const t0 = d.auras[el], left = AURA_WINDOW - (now - t0); let v = m.auraViz[el];
       if (!v) continue;
@@ -1555,8 +1630,8 @@
     water.material.color.copy(W_DAY).lerp(horCol, 0.22).multiplyScalar(0.3 + 0.7 * lightK);
     // chuva
     const raining = env.weather === 'rain' || env.weather === 'storm';
-    rain.visible = raining;
-    if (raining) {
+    rain.visible = raining && qState.profile !== 'verylow';
+    if (rain.visible) {
       const p = rain.geometry.attributes.position.array, fall = (env.weather === 'storm' ? 26 : 18) * dt;
       for (let i = 0; i < RAIN_N; i++) {
         const o = i * 6; p[o + 1] -= fall; if (p[o + 1] < -2) { p[o] = rnd(-18, 18); p[o + 1] = 14; p[o + 2] = rnd(-18, 18); }
@@ -1571,12 +1646,13 @@
   bindings.attack = { keyboard: ['f'], gamepad: ['button_b'], touch: ['btn_attack'] };
   bindings.inventory = { keyboard: ['i'], gamepad: [], touch: ['btn_inventory'] };
   bindings.quests = { keyboard: ['j'], gamepad: [], touch: ['btn_quests'] };
+  bindings.map = { keyboard: ['m'], gamepad: [], touch: ['btn_map'] };
   bindings.target = { keyboard: ['Tab'], gamepad: ['button_y'], touch: ['btn_target'] }; // trocar alvo (Shift+Tab: anterior)
   const imap = Input.createInputMap(bindings), held = new Set(), raw = [];
   const stick = { on: false, id: null, dx: 0, dy: 0 };
   let walkSlow = false;
   const keyOf = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
-  const HANDLED = new Set(['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'f', 'e', 'i', 'j', 'Escape', 'Tab', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+  const HANDLED = new Set(['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'f', 'e', 'i', 'j', 'm', 'Escape', 'Tab', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
   W.addEventListener('keydown', (e) => {
     if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     if (e.key === 'Shift') walkSlow = true;
@@ -1610,8 +1686,9 @@
   const stickEnd = (e) => { if (e.pointerId !== stick.id) return; stick.on = false; stick.dx = stick.dy = 0; knob.style.transform = ''; };
   stickEl.addEventListener('pointerup', stickEnd); stickEl.addEventListener('pointercancel', stickEnd);
   // botões de toque e barra de magias
-  for (const b of document.querySelectorAll('[data-key]')) b.addEventListener('pointerdown', (e) => { e.preventDefault(); raw.push({ source: 'touch', key: b.dataset.key, pressed: true }); });
-  for (const b of document.querySelectorAll('[data-key]')) b.addEventListener('keydown', (e) => { if (e.key === 'Enter') raw.push({ source: 'touch', key: b.dataset.key, pressed: true }); });
+  // delegação: os slots da hotbar são recriados quando uma magia é destravada
+  document.addEventListener('pointerdown', (e) => { const b = e.target.closest && e.target.closest('[data-key]'); if (!b) return; e.preventDefault(); raw.push({ source: 'touch', key: b.dataset.key, pressed: true }); });
+  document.addEventListener('keydown', (e) => { const b = e.target.closest && e.target.closest('[data-key]'); if (b && e.key === 'Enter') raw.push({ source: 'touch', key: b.dataset.key, pressed: true }); });
 
   // ---------- menu, salvar/carregar ----------
   const adapter = (() => { try { const ls = W.localStorage; ls.setItem('aeth3d:t', '1'); ls.removeItem('aeth3d:t'); return { getItem: (k) => ls.getItem(k), setItem: (k, v) => ls.setItem(k, v), removeItem: (k) => ls.removeItem(k) }; } catch (_) { return Store.memoryAdapter(); } })();
@@ -1628,31 +1705,37 @@
     st.defeated = hero.defeated.slice(-5); st.cooldowns = { ...hero.cooldowns }; st.position = { x: chr.pos.x, y: chr.pos.y };
     st.progression = JSON.parse(JSON.stringify(prog)); st.inventory = JSON.parse(JSON.stringify(inv)); st.wallet = { copper: wallet.copper };
     st.quests = JSON.parse(JSON.stringify(qlog)); st.reputation = JSON.parse(JSON.stringify(rep));
+    st.discovered = [...unlocked, ...knownStructs, ...visitedRegions, ...packExplored(explored.keys())]; // src/save.js só guarda strings em `discovered`
     return st;
   };
   function saveNow() {
     const r = Store.saveGame(adapter, SLOT, toState(), data, { gameTime: now });
     const msg = r.ok ? 'Jogo salvo neste navegador.' : 'Não foi possível salvar (' + r.reason + ').';
-    $('menuMsg').textContent = msg; log(msg, r.ok ? 'good' : 'bad'); return r.ok;
+    $('menuMsg').textContent = msg; return r.ok;
   }
   function loadNow() {
     const r = Store.loadGame(adapter, SLOT, data, { now });
-    if (!r.ok) { const msg = r.reason === 'sem_save' ? 'Nenhum jogo salvo ainda.' : 'Save inválido (' + r.reason + ').'; $('menuMsg').textContent = msg; log(msg, 'bad'); return false; }
+    if (!r.ok) { const msg = r.reason === 'sem_save' ? 'Nenhum jogo salvo ainda.' : 'Save inválido (' + r.reason + ').'; $('menuMsg').textContent = msg; return false; }
     const s = r.state;
     chr.pos = { x: s.position.x, y: s.position.y }; chr.vel = { x: 0, y: 0 }; hero.pos = chr.pos; cam.focus = { ...chr.pos };
     prog = s.progression; inv = s.inventory; wallet = s.wallet; qlog = s.quests; rep = s.reputation; hbuff.left = 0; recalcHero(true);
     hero.hp = Math.min(hero.stats.hp, Math.max(1, s.survival.hp)); hero.mana = Math.min(hero.stats.mana, s.survival.mana); hero.cooldowns = { ...s.cooldowns }; hero.defeated = (s.defeated || []).slice();
     dead = false; $('dead').hidden = true; anim.state = 'idle'; anim.time = 0; anim.progress = 0; kael.root.rotation.x = 0;
+    const dis = s.discovered || [];
+    unlocked = unlockedSpellIds(prog.level, spellList, dis.filter((x) => data.maps.spells.has(x))); applyUnlocks(false); rebuildHotbar(); newItems.clear();
+    knownStructs.clear(); visitedRegions.clear(); explored.clear(); lastExKey = -1;
+    for (const x of dis) { if (STRUCT_BY_ID.has(x)) knownStructs.add(x); else if (tb.regions[x]) visitedRegions.add(x); }
+    unpackExplored(dis, exploreCell); revealAround(true);
     killed.clear(); mons.slice().forEach(removeMonster); drops.length = 0; dropsDirty = true; for (const e of npcs.slice()) removeNpc(e); closePanel(); resetWorld();
-    const msg = 'Jogo carregado.' + (r.recovered ? ' (cópia de segurança)' : ''); $('menuMsg').textContent = msg; log(msg, 'good'); return true;
+    const msg = 'Jogo carregado.' + (r.recovered ? ' (cópia de segurança)' : ''); $('menuMsg').textContent = msg; return true;
   }
   function respawn() {
     dead = false; $('dead').hidden = true; hero.hp = hero.stats.hp; hero.mana = hero.stats.mana; chr.pos = { x: 0, y: 4 }; chr.vel = { x: 0, y: 0 }; hero.pos = chr.pos; cam.focus = { ...chr.pos };
-    anim.state = 'idle'; anim.time = 0; anim.progress = 0; kael.root.rotation.x = 0; paused = menuOpen(); mons.slice().forEach(removeMonster); resetWorld(); log('Kael renasce no acampamento.', 'good');
+    anim.state = 'idle'; anim.time = 0; anim.progress = 0; kael.root.rotation.x = 0; paused = menuOpen(); mons.slice().forEach(removeMonster); resetWorld();
   }
   function applyQuality(rebuild) {
     const P = PROF[qState.profile];
-    qParams = Quality.params(qState.profile); chunkRadius = P.radius; particles.cap = Math.min(PMAX, qParams.maxParticles); particles.next = 0;
+    qParams = qpar(qState.profile); chunkRadius = P.radius; particles.cap = Math.min(PMAX, qParams.maxParticles); particles.next = 0;
     if (rebuild || !VG) {
       for (const ch of [...chunks.values()]) disposeChunk(ch);
       mons.slice().forEach(removeMonster);
@@ -1670,8 +1753,8 @@
   $('mRespawn').addEventListener('click', respawn);
   $('mQuality').addEventListener('change', (e) => {
     const v = e.target.value, prev = qState.profile;
-    qState = v === 'auto' ? capAuto(Quality.autoProfile(device)) : Quality.setManual(qState, v);
-    $('menuMsg').textContent = 'Qualidade: ' + (v === 'auto' ? 'automática (' + qState.profile + ')' : v) + '.';
+    qState = v === 'auto' ? capAuto(Quality.autoProfile(device)) : v === 'verylow' ? { ...qState, profile: 'verylow', auto: false, bad: 0, good: 0 } : Quality.setManual(qState, v);
+    vlBad = 0; $('menuMsg').textContent = 'Qualidade: ' + (v === 'auto' ? 'automática (' + PNAME[qState.profile] + ')' : PNAME[v]) + '.';
     applyQuality(qState.profile !== prev);
   });
   $('mTime').addEventListener('change', (e) => { timeLock = e.target.value === '' ? null : Number(e.target.value); $('menuMsg').textContent = timeLock === null ? 'Ciclo de dia e noite ativo.' : 'Hora fixada em ' + fmtClock(timeLock) + '.'; });
@@ -1682,9 +1765,9 @@
   function ambientFx(dt) {
     if (RM) return;
     emberT -= dt; if (emberT > 0 || particles.n > particles.cap * 0.6) return;
-    emberT = qState.profile === 'low' ? 0.28 : 0.12;
+    emberT = lowish() ? 0.28 : 0.12;
     if (Math.hypot(chr.pos.x - CAMP.x, chr.pos.y - CAMP.z) < 36) particles.spawn(CAMP.x + rnd(-0.3, 0.3), camp.gy + 0.6, CAMP.z + rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(1.2, 2.4), rnd(-0.3, 0.3), rnd(0.8, 1.6), 0.22, Math.random() < 0.5 ? '#ff9a3a' : '#ffcf6a', -0.2, -0.3, 0.2);
-    if (qState.profile !== 'low' && Math.random() < 0.5) particles.spawn(chr.pos.x + rnd(-0.25, 0.25), groundY(chr.pos.x, chr.pos.y) + chr.z + rnd(0.7, 1.4), chr.pos.y + rnd(-0.25, 0.25), rnd(-0.1, 0.1), rnd(0.4, 0.9), rnd(-0.1, 0.1), rnd(0.7, 1.2), 0.12, '#ff8a3a', 0, -0.2, 0.3);
+    if (!lowish() && Math.random() < 0.5) particles.spawn(chr.pos.x + rnd(-0.25, 0.25), groundY(chr.pos.x, chr.pos.y) + chr.z + rnd(0.7, 1.4), chr.pos.y + rnd(-0.25, 0.25), rnd(-0.1, 0.1), rnd(0.4, 0.9), rnd(-0.1, 0.1), rnd(0.7, 1.2), 0.12, '#ff8a3a', 0, -0.2, 0.3);
   }
 
   // ---------- laço principal ----------
@@ -1705,6 +1788,7 @@
       else if (a.action === 'menu') { if (panel) closePanel(); else setMenu(!menuOpen()); }
       else if (a.action === 'inventory') togglePanel('inv');
       else if (a.action === 'quests') togglePanel('quest');
+      else if (a.action === 'map') togglePanel('map');
       else if (a.action === 'jump') jump = true;
       else if (a.action === 'attack') attack();
       else if (a.action === 'target') cycleTarget(walkSlow ? -1 : 1);
@@ -1761,13 +1845,18 @@
     if (fpsTimer >= 0.5) { fpsShown = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; fpsTimer = 0; }
     if (qAcc >= 1) { // perfil de qualidade (src/quality.js): só desce se a resolução dinâmica já está no mínimo; só sobe se já está no máximo
       const sample = Math.round(qN / qAcc); qAcc = 0; qN = 0;
-      if (!paused) {
+      if (!paused && qState.profile !== 'verylow') { // 'verylow' fica fora de src/quality.js (LEVELS): não sobe nem desce sozinha
         const r = prRange(), atMin = prCur <= r[0] + 0.01, atMax = prCur >= r[1] - 0.01, before = qState.profile;
         qState = capAuto(Quality.adjustForFps(qState, [sample < 24 && !atMin ? 40 : sample >= 55 && !atMax ? 40 : sample]));
-        if (qState.profile !== before) { applyQuality(true); log('Qualidade ajustada automaticamente: ' + qState.profile + '.', 'dim'); }
+        if (qState.profile !== before) { applyQuality(true); $('menuMsg').textContent = 'Qualidade ajustada automaticamente: ' + PNAME[qState.profile] + '.'; }
       }
     }
     if (!paused && rawDt < 0.25) dynamicRes(rawDt);
+    // Automática em 'low' na resolução mínima com FPS < 24 por 6 s seguidos: passa para 'Muito baixa'.
+    if (qState.auto && qState.profile === 'low' && !paused && prCur <= prRange()[0] + 0.01 && fpsShown < 24) {
+      vlBad += rawDt;
+      if (vlBad >= VL_SECONDS) { vlBad = 0; qState = { ...qState, profile: 'verylow', bad: 0, good: 0 }; applyQuality(true); $('menuMsg').textContent = 'FPS baixo na qualidade Baixa: usando Muito baixa.'; }
+    } else vlBad = 0;
     const nSteps = Math.max(1, Math.ceil(dt / MAXSTEP)), h = dt / nSteps;
     for (let i = 0; i < nSteps; i++) simulate(h);
     updateTargeting(dt);
@@ -1804,6 +1893,7 @@
     particles.update(Math.min(dt, 0.05));
     updateFloaters(dt);
     updateHud(dt);
+    if (!paused) { revealAround(false); drawMinimap(rawDt); } if (mapDirty && panel === 'map') drawMap();
     const t2 = performance.now();
     renderer.render(scene, camera);
     const t3 = performance.now();
@@ -1841,14 +1931,13 @@
   function grantXp(amount, src) {
     amount = Math.max(1, Math.round(amount));
     const r = Prog.addXp(prog, amount);
-    log(`+${amount} XP${src ? ' (' + src + ')' : ''}.`, 'good');
     if (r.ok && r.levelsGained > 0) {
       recalcHero(true);
       const gy = groundY(chr.pos.x, chr.pos.y);
       banner('Nível ' + prog.level + '!', `+${r.levelsGained * Prog.POINTS_PER_LEVEL} pontos de atributo (tecla I)`);
       floatText('Nível ' + prog.level, chr.pos.x, gy + 2.7, chr.pos.y, 'big', '#ffd45a');
       fxRing(chr.pos.x, gy, chr.pos.y, '#ffd45a', 1.6, 26); fxBurst(chr.pos.x, gy, chr.pos.y, '#ffd45a', 'up', 30, 1);
-      log(`Subiu para o nível ${prog.level}! Vida e mana restauradas; ${prog.attributePoints} ponto(s) de atributo disponível(is).`, 'good');
+      toast(`Nível ${prog.level}! +${r.levelsGained * Prog.POINTS_PER_LEVEL} pontos de atributo`); applyUnlocks(true);
     }
   }
 
@@ -1886,11 +1975,11 @@
   }
   function pickDrop(d) {
     let ok = true;
-    if (d.coin) { wallet.copper += d.qty * coinCopper(d.id); log(`Coletou ${d.qty}x ${itemName(d.id)}.`, 'good'); }
+    if (d.coin) { wallet.copper += d.qty * coinCopper(d.id); toastItem(d.id, d.qty); }
     else {
       const r = Inv.addItem(inv, d.id, d.qty, data);
-      if (!r.ok) { ok = false; log({ peso_excedido: 'Você não aguenta mais peso.', sem_espaco: 'Inventário cheio.', item_unico: 'Você já possui este item único.' }[r.reason] || 'Não foi possível coletar (' + r.reason + ').', 'bad'); }
-      else log(`Coletou ${itemName(d.id)} x${d.qty}.`, 'good');
+      if (!r.ok) { ok = false; toastBad({ peso_excedido: 'Você não aguenta mais peso.', sem_espaco: 'Inventário cheio.', item_unico: 'Você já possui este item único.' }[r.reason] || 'Não foi possível coletar (' + r.reason + ').'); }
+      else toastItem(d.id, d.qty);
     }
     if (!ok) return;
     const i = drops.indexOf(d); if (i >= 0) drops.splice(i, 1); dropsDirty = true;
@@ -1919,7 +2008,7 @@
   for (const f of data.maps.fauna.values()) (FAUNA_BY_BIOME[f.biome] = FAUNA_BY_BIOME[f.biome] || []).push(f);
   // Espécies que têm esqueleto na lib (cervo, raposa, javali/búfalo) também aparecem nos bosques e campos do protótipo (nos dados elas moram em biomas que ainda não existem aqui).
   for (const [b, id] of [['BIOME_BOSQUE', 'FAUNA_CERVO_DE_LUZ'], ['BIOME_BOSQUE', 'FAUNA_BUFALO_DE_YSMARA'], ['BIOME_CAMPO', 'FAUNA_RAPOSA_DO_DESERTO']]) { const d = data.maps.fauna.get(id); if (d && !(FAUNA_BY_BIOME[b] || []).includes(d)) (FAUNA_BY_BIOME[b] = FAUNA_BY_BIOME[b] || []).push(d); }
-  const FPROF = { low: { min: 1, max: 2, vis: 38 }, medium: { min: 1, max: 3, vis: 56 }, high: { min: 1, max: 3, vis: 72 } };
+  const FPROF = { verylow: { min: 0, max: 1, vis: 26 }, low: { min: 1, max: 2, vis: 38 }, medium: { min: 1, max: 3, vis: 56 }, high: { min: 1, max: 3, vis: 72 } };
   function faunaSpec(def) {
     if (SPECIES[def.id]) return SPECIES[def.id];
     const h = strHash(def.id), c = new THREE.Color().setHSL((h % 360) / 360, 0.35, 0.5);
@@ -1993,8 +2082,7 @@
   }
   function killFauna(f) {
     f.dying = true; f.deathT = 0; if (f.key) killed.set(f.key, now);
-    const got = rollDrops(f.def.drops, f.pos.x, f.pos.y);
-    log(`${f.def.name} foi abatido.${got.length ? ' Deixou: ' + got.slice(0, 3).join(', ') + '.' : ''}`, 'good');
+    rollDrops(f.def.drops, f.pos.x, f.pos.y);
     grantXp(Prog.monsterXp(f.def.level, 'comum', prog.level) * XP_RATE, f.def.name);
     fxBurst(f.pos.x, groundY(f.pos.x, f.pos.y) + 0.4, f.pos.y, '#cfae6a', 'up', 10, 0.6);
   }
@@ -2060,7 +2148,7 @@
   const CR_FAUNA = { FAUNA_RAPOSA_DO_DESERTO: ['raposa', 1], FAUNA_CERVO_DE_LUZ: ['cervo', 1], FAUNA_COELHO_DE_CAMPO: ['coelho', 1], FAUNA_CORVO_DE_CINZA: ['ave', 1], FAUNA_BUFALO_DE_YSMARA: ['javali', 1.5] };
   const CR_MON = { MOB_001: ['lobo', 1.3], MOB_008: ['lobo', 1.1, '#e0b26a'] };
   AL.creatureSpecies.applyData({ fauna: [...data.maps.fauna.values()], monsters: [...data.maps.monsters.values()] });
-  const CR_CFG = { low: { max: 3, near: 15 }, medium: { max: 6, near: 28 }, high: { max: 10, near: 46 } };
+  const CR_CFG = { verylow: { max: 0, near: 0 }, low: { max: 3, near: 15 }, medium: { max: 6, near: 28 }, high: { max: 10, near: 46 } };
   const crPool = new Map(), crMats = new Set(); let crT = 0, crSeed = 100;
   const crInfo = (e) => (e.fa ? CR_FAUNA[e.id] : CR_MON[e.id]);
   function crAcquire(info, rarity) {
@@ -2209,13 +2297,13 @@
   }
   function doInteract() {
     if (dead || paused) return;
-    if (!itx) { log('Nada para interagir aqui.'); return; }
+    if (!itx) { toastBad('Nada para interagir aqui.'); return; }
     if (itx.kind === 'npc') openNpc(itx.npc); else pickDrop(itx.drop);
   }
 
   // ---------- painéis (inventário/personagem, missões, NPC): pausam o jogo e voltam o foco ao fechar ----------
   let panel = null, invTab = 'items', questTab = 'main', npcCur = null, npcMode = 'talk', npcLine = '';
-  const PANELS = { inv: 'invPanel', quest: 'questPanel', npc: 'npcPanel' };
+  const PANELS = { inv: 'invPanel', quest: 'questPanel', npc: 'npcPanel', map: 'mapPanel' };
   const syncPaused = () => { paused = menuOpen() || panel !== null; };
   function openPanel(name) {
     if (dead || menuOpen()) return;
@@ -2227,13 +2315,13 @@
     $(PANELS[panel]).hidden = true; panel = null; npcCur = null; if (!keep) { syncPaused(); canvas.focus({ preventScroll: true }); }
   }
   const togglePanel = (name) => (panel === name ? closePanel() : openPanel(name));
-  function renderPanel() { if (panel === 'inv') renderInv(); else if (panel === 'quest') renderQuests(); else if (panel === 'npc') renderNpc(); }
+  function renderPanel() { if (panel === 'inv') { newItems.clear(); renderInv(); } else if (panel === 'quest') renderQuests(); else if (panel === 'npc') renderNpc(); else if (panel === 'map') openMapView(); }
   function setTabs(root, cur) { for (const b of root.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', String(b.dataset.tab === cur)); }
   const ATTR = { strength: ['Força', '+1 ataque'], vitality: ['Vitalidade', '+10 vida'], resistance: ['Resistência', '+0,5 defesa'], agility: ['Agilidade', '+0,1 velocidade'], dexterity: ['Destreza', 'sem efeito ainda'], intelligence: ['Inteligência', '+1 magia'], wisdom: ['Sabedoria', '+5 mana'], perception: ['Percepção', 'sem efeito ainda'], spirit: ['Espírito', 'sem efeito ainda'], luck: ['Sorte', 'sem efeito ainda'] };
   const usableFx = (e) => !!(e && (e.restore_hp || e.restore_mana || e.hunger_restore_percent || e.thirst_restore_percent || e.hp_regen_per_sec));
   function renderInv() {
     const root = $('invPanel'), body = $('invBody'); setTabs(root, invTab);
-    $('invTitle').textContent = invTab === 'char' ? 'Personagem' : invTab === 'magic' ? 'Construções mágicas' : 'Inventário';
+    $('invTitle').textContent = invTab === 'char' ? 'Personagem' : invTab === 'spells' ? 'Grimório' : invTab === 'magic' ? 'Construções mágicas' : 'Inventário';
     let h = '';
     if (invTab === 'items') {
       h += `<p class="sm">Moedas: <b>${esc(money(wallet.copper))}</b> &middot; Peso ${Inv.getTotalWeight(inv, data).toFixed(1)} / ${inv.maxWeight} &middot; Espaços ${inv.slots.length} / ${inv.maxSlots}</p>`;
@@ -2248,6 +2336,12 @@
       h += `<p class="sm">Vida ${st.hp} &middot; Mana ${st.mana} &middot; Ataque ${st.attack} &middot; Magia ${st.magic} &middot; Defesa ${st.defense} &middot; Velocidade ${st.speed}</p>`;
       h += `<p>Pontos de atributo disponíveis: <b>${prog.attributePoints}</b></p><div class="list">` + Prog.ATTRIBUTES.map((a) => `<div class="it"><div class="tx"><b>${ATTR[a][0]}</b><span>${ATTR[a][1]} por ponto</span></div><span class="q">${prog.attributes[a]}</span>${prog.attributePoints > 0 ? `<button class="btn" type="button" data-attr="${a}" aria-label="Aumentar ${ATTR[a][0]}">+1</button>` : ''}</div>`).join('') + '</div>';
       h += '<p class="sm">Fórmula provisória dos atributos do protótipo: ver comentário em web3d/main3d.js.</p>';
+    } else if (invTab === 'spells') {
+      h += `<p class="sm">Você começa com 3 magias básicas de grau 1. Cada magia exige nível mínimo = ${LEVEL_PER_GRADE} x grau (regra provisória); ao subir de nível ela é destravada e entra na barra (até ${HOTBAR_MAX}). Seu nível: <b>${prog.level}</b>.</p><div class="list">`;
+      h += spellList.slice().sort((a, b) => (unlocked.includes(a.id) ? 0 : 1) - (unlocked.includes(b.id) ? 0 : 1) || a.grade - b.grade || (a.id < b.id ? -1 : 1)).map((sp) => {
+        const ix = unlocked.indexOf(sp.id), ok = ix >= 0, st = ok ? (ix < HOTBAR_MAX ? `<span class="q">Tecla ${ix + 1}</span>` : '<span class="soon">Sem espaço na barra</span>') : `<span class="soon">Requer nível ${spellMinLevel(sp)}</span>`;
+        return `<div class="it${ok ? '' : ' locked'}" style="--rc:${ecolor(sp.school)}"><div class="tx"><b>${esc(sp.name)}</b><span>${esc(ename(sp.school))} &middot; grau ${sp.grade} &middot; ${sp.cost_type === 'hp_percent' ? Math.round(sp.cost * 100) + '% da vida' : sp.cost + ' mana'} &middot; recarga ${sp.cooldown_seconds}s${ok ? ' &middot; ' + esc(sp.description || '') : ''}</span></div>${st}</div>`;
+      }).join('') + '</div>';
     } else {
       h += '<p class="sm">Conjurar estruturas com magia (data/structures.json) ainda não é executado pelo motor.</p><div class="list">' + [...data.maps.magic.values()].map((m) => `<div class="it locked"><div class="tx"><b>${esc(m.name)}</b><span>${esc(m.type)} &middot; ${esc(ename(m.school))} grau ${m.min_grade} &middot; ${m.mana_cost} mana &middot; ${esc(m.note || '')}</span></div><span class="soon">Em breve</span></div>`).join('') + '</div>';
     }
@@ -2257,19 +2351,18 @@
     const def = itemDef(id), sv = Surv.createSurvival({ maxHp: hero.stats.hp, maxMana: hero.stats.mana });
     sv.hp = hero.hp; sv.mana = hero.mana; sv.hunger = 40; sv.thirst = 40;
     const r = Surv.consumeFoodOrPotion(sv, id, data);
-    if (!r.ok) { log(`${itemName(id)}: sem efeito no protótipo.`, 'bad'); return; }
+    if (!r.ok) { toastBad(`${itemName(id)}: sem efeito no protótipo.`); return; }
     if (!Inv.removeItem(inv, id, 1).ok) return;
     hero.hp = sv.hp; hero.mana = sv.mana;
     const b = sv.buffs[0]; if (b) { hbuff.rate = b.hpRegenPerSec; hbuff.left = b.remaining; }
     const parts = []; if (r.applied.hp) parts.push(`+${Math.round(r.applied.hp)} vida`); if (r.applied.mana) parts.push(`+${Math.round(r.applied.mana)} mana`); if (b) parts.push(`regeneração ${b.hpRegenPerSec}/s`);
-    log(`Usou ${def.name}${parts.length ? ': ' + parts.join(', ') : ''}.`, 'good');
     renderInv(); const nb = $('invBody').querySelector(`[data-use="${id}"]`) || $('invPanel').querySelector('[data-close]'); nb.focus();
   }
   $('invPanel').addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.tab) { invTab = t.dataset.tab; renderInv(); }
     else if (t.dataset.use) useItem(t.dataset.use);
-    else if (t.dataset.attr) { const r = Prog.allocateAttributePoint(prog, t.dataset.attr, 1); if (r.ok) { recalcHero(false); log(`${ATTR[t.dataset.attr][0]} agora é ${r.value}.`, 'good'); } renderInv(); const nb = $('invBody').querySelector(`[data-attr="${t.dataset.attr}"]`) || $('invPanel').querySelector('[data-close]'); nb.focus(); }
+    else if (t.dataset.attr) { const r = Prog.allocateAttributePoint(prog, t.dataset.attr, 1); if (r.ok) recalcHero(false); renderInv(); const nb = $('invBody').querySelector(`[data-attr="${t.dataset.attr}"]`) || $('invPanel').querySelector('[data-close]'); nb.focus(); }
   });
 
   // ---------- missões ----------
@@ -2277,11 +2370,11 @@
   function applyRewards(rw, qname) {
     if (!rw) return;
     const parts = [];
-    if (rw.copper) { wallet.copper += rw.copper; parts.push(money(rw.copper)); }
-    for (const it of rw.items || []) { const r = Inv.addItem(inv, it.item_id, it.qty || 1, data); parts.push(`${itemName(it.item_id)} x${it.qty || 1}${r.ok ? '' : ' (bolsa cheia: perdido)'}`); }
+    if (rw.copper) { wallet.copper += rw.copper; toast('+' + money(rw.copper)); }
+    for (const it of rw.items || []) { const r = Inv.addItem(inv, it.item_id, it.qty || 1, data); if (r.ok) toastItem(it.item_id, it.qty || 1); else toastBad(`Bolsa cheia: ${itemName(it.item_id)} perdido.`); }
     if (rw.unlock) parts.push(`desbloqueio "${rw.unlock}" (ainda não aplicado)`);
     if (rw.mana_cost_reduction) parts.push('redução de custo de mana (ainda não aplicada)');
-    log(`Missão "${qname}" concluída! Recompensa: ${parts.join(', ') || 'nenhuma'}.`, 'good');
+    toast(`Missão concluída: ${qname}`);
     banner('Missão concluída', qname);
   }
   function renderQuests() {
@@ -2312,7 +2405,7 @@
     const t = e.target.closest('button'); if (!t) return;
     let keep = null;
     if (t.dataset.tab) questTab = t.dataset.tab;
-    else if (t.dataset.qstart) { const r = Q.startQuest(qlog, t.dataset.qstart, data, { level: prog.level }); const q = data.maps.quests.get(t.dataset.qstart); log(r.ok ? `Missão iniciada: ${q.name}.` : `Não foi possível iniciar (${r.reason === 'nivel_insuficiente' ? 'requer nível ' + r.required : r.reason}).`, r.ok ? 'good' : 'bad'); keep = '[data-qobj]'; }
+    else if (t.dataset.qstart) { const r = Q.startQuest(qlog, t.dataset.qstart, data, { level: prog.level }); const q = data.maps.quests.get(t.dataset.qstart); if (r.ok) toast(`Missão aceita: ${q.name}`); else toastBad(`Não foi possível iniciar (${r.reason === 'nivel_insuficiente' ? 'requer nível ' + r.required : r.reason}).`); keep = '[data-qobj]'; }
     else if (t.dataset.qobj) { const [id, i] = t.dataset.qobj.split(':'), r = Q.completeObjective(qlog, id, Number(i), data, rep); if (r.ok && r.completed) applyRewards(r.rewards, data.maps.quests.get(id).name); keep = '[data-qobj]'; }
     else if (t.dataset.qchoice) { const [id, c] = t.dataset.qchoice.split(':'), r = Q.applyQuestChoice(qlog, rep, id, c, data); if (r.ok && r.completed) applyRewards(r.rewards, data.maps.quests.get(id).name); }
     renderQuests(); const nb = keep && $('questBody').querySelector(keep); (nb || $('questPanel').querySelector('[data-close]')).focus();
@@ -2344,18 +2437,18 @@
   $('npcPanel').addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t || !npcCur) return;
     const n = npcCur.def; let keep = null;
-    if (t.hasAttribute('data-close')) { log(`${n.name}: "${n.dialogue.despedida}"`); closePanel(); return; }
+    if (t.hasAttribute('data-close')) { closePanel(); return; }
     if (t.dataset.say) npcLine = n.dialogue[t.dataset.say];
     else if (t.dataset.mode) npcMode = t.dataset.mode;
-    else if (t.dataset.qstart) { const r = Q.startQuest(qlog, t.dataset.qstart, data, { level: prog.level }); const q = data.maps.quests.get(t.dataset.qstart); log(r.ok ? `Missão iniciada: ${q.name}.` : `Não foi possível iniciar (${r.reason === 'nivel_insuficiente' ? 'requer nível ' + r.required : r.reason}).`, r.ok ? 'good' : 'bad'); if (!r.ok) npcLine = r.reason === 'nivel_insuficiente' ? `Volte quando tiver mais experiência (nível ${r.required}).` : npcLine; }
+    else if (t.dataset.qstart) { const r = Q.startQuest(qlog, t.dataset.qstart, data, { level: prog.level }); const q = data.maps.quests.get(t.dataset.qstart); if (r.ok) toast(`Missão aceita: ${q.name}`); else toastBad(`Não foi possível iniciar (${r.reason === 'nivel_insuficiente' ? 'requer nível ' + r.required : r.reason}).`); if (!r.ok) npcLine = r.reason === 'nivel_insuficiente' ? `Volte quando tiver mais experiência (nível ${r.required}).` : npcLine; }
     else if (t.dataset.buy) {
       const s = n.shop.sells.find((x) => x.item_id === t.dataset.buy), p = shopPrice(s);
-      if (wallet.copper < p) log('Moedas insuficientes.', 'bad');
-      else { const r = Inv.addItem(inv, s.item_id, 1, data); if (r.ok) { wallet.copper -= p; log(`Comprou ${itemName(s.item_id)} por ${money(p)}.`, 'good'); } else log({ peso_excedido: 'Peso excedido.', sem_espaco: 'Inventário cheio.', item_unico: 'Item único já possuído.' }[r.reason] || 'Compra impossível (' + r.reason + ').', 'bad'); }
+      if (wallet.copper < p) toastBad('Moedas insuficientes.');
+      else { const r = Inv.addItem(inv, s.item_id, 1, data); if (r.ok) { wallet.copper -= p; toastItem(s.item_id, 1, 'comprado'); } else toastBad({ peso_excedido: 'Peso excedido.', sem_espaco: 'Inventário cheio.', item_unico: 'Item único já possuído.' }[r.reason] || 'Compra impossível (' + r.reason + ').'); }
       keep = `[data-buy="${s.item_id}"]`;
     } else if (t.dataset.sell) {
       const d = itemDef(t.dataset.sell), p = Math.max(1, Math.floor(d.value_copper * n.shop.buys_percent));
-      if (Inv.removeItem(inv, t.dataset.sell, 1).ok) { wallet.copper += p; log(`Vendeu ${d.name} por ${money(p)}.`, 'good'); }
+      if (Inv.removeItem(inv, t.dataset.sell, 1).ok) wallet.copper += p;
       keep = `[data-sell="${t.dataset.sell}"]`;
     }
     renderNpc(); const nb = keep && $('npcBody').querySelector(keep); (nb || $('npcBody').querySelector('button') || $('npcPanel').querySelector('[data-close]')).focus();
@@ -2363,6 +2456,105 @@
   for (const id of Object.values(PANELS)) $(id).addEventListener('click', (e) => { if (e.target.closest('[data-close]') && id !== 'npcPanel') closePanel(); else if (e.target === $(id) && id !== 'npcPanel') closePanel(); });
   $('invBtn').addEventListener('click', () => togglePanel('inv'));
   $('questBtn').addEventListener('click', () => togglePanel('quest'));
+  $('mapBtn').addEventListener('click', () => togglePanel('map'));
+  $('minimap').addEventListener('click', () => togglePanel('map'));
+
+  // ---------- mapa e minimapa (canvas 2D) ----------
+  // Névoa de guerra: células de 16 m reveladas num raio de 56 m ao redor de Kael (cor do terreno calculada uma vez ao revelar). Locais (STRUCT_*) viram "conhecidos" a até 70 m; a até 150 m aparecem como "?".
+  // Persistência: `discovered` do save (ver cabeçalho). O minimapa redesenha a ~5 fps sem alocar (cores em cache, sem arrays/strings novas por quadro).
+  const EXP_R = 56, STRUCT_KNOW = 70, STRUCT_NEAR = 150, MM_R = 90;
+  const explored = new Map(), knownStructs = new Set(), visitedRegions = new Set();
+  let lastExKey = -1;
+  const REG_BANDS = [[112, 'REGION_VALE_DOURADO'], [205, 'REGION_ENCOSTA_DAS_CINZAS'], [315, 'REGION_FERROPROFUNDO'], [400, 'REGION_PANTANO_DAS_VOZES_ESQUECIDAS'], [480, 'REGION_AURORA_PARTIDA'], [570, 'REGION_CORACAO_DE_NYXALIA'], [660, 'REGION_SAVANA_DE_YSMARA'], [1e9, 'REGION_DESERTO_DE_MALAKOR']];
+  const regionAt = (x, z) => { const d = Math.hypot(x, z); for (let i = 0; i < REG_BANDS.length; i++) if (d <= REG_BANDS[i][0]) return REG_BANDS[i][1]; return REG_BANDS[REG_BANDS.length - 1][1]; };
+  function biomeName(x, z) {
+    const h = groundY(x, z), b = biomeAt(x, z);
+    if (h < WATER) return 'Águas rasas'; if (h > 13) return 'Picos nevados'; if (h > 7.2) return 'Montanha';
+    if (b < 0.33) return 'Terras de cinzas'; if (b > 0.66) return 'Vale dourado';
+    return vnoise(x / 55, z / 55, SEED + 5) > 0.55 ? 'Bosque' : 'Campos verdes';
+  }
+  function exploreCell(ix, iz) {
+    const k = ekey(ix, iz); if (explored.has(k)) return;
+    const x = (ix + 0.5) * EXP_CELL, z = (iz + 0.5) * EXP_CELL, h = groundY(x, z);
+    if (h < WATER) { explored.set(k, '#2b6f93'); return; }
+    terrainColor(x, z, h, cTmp); explored.set(k, '#' + cTmp.getHexString());
+  }
+  function revealAround(force) {
+    const ix0 = Math.floor(chr.pos.x / EXP_CELL), iz0 = Math.floor(chr.pos.y / EXP_CELL), k0 = ekey(ix0, iz0);
+    if (!force && k0 === lastExKey) return; lastExKey = k0;
+    const r = Math.ceil(EXP_R / EXP_CELL);
+    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const dx = (ix0 + i + 0.5) * EXP_CELL - chr.pos.x, dz = (iz0 + j + 0.5) * EXP_CELL - chr.pos.y; if (dx * dx + dz * dz <= EXP_R * EXP_R) exploreCell(ix0 + i, iz0 + j); }
+    for (const st of STRUCTS) if (!knownStructs.has(st.id) && Math.hypot(st.x - chr.pos.x, st.z - chr.pos.y) < STRUCT_KNOW) knownStructs.add(st.id);
+    visitedRegions.add(regionAt(chr.pos.x, chr.pos.y));
+  }
+  // desenha uma vista centrada em (cx, cz) metros; ppm = pixels por metro. full: mapa grande (rótulos, anéis das regiões); senão minimapa.
+  function drawView(g, w, h, cx, cz, ppm, full) {
+    g.fillStyle = '#0b0c0e'; g.fillRect(0, 0, w, h);
+    const ox = w / 2 - cx * ppm, oz = h / 2 - cz * ppm, cp = EXP_CELL * ppm;
+    const i0 = Math.floor((cx - w / 2 / ppm) / EXP_CELL), i1 = Math.floor((cx + w / 2 / ppm) / EXP_CELL), j0 = Math.floor((cz - h / 2 / ppm) / EXP_CELL), j1 = Math.floor((cz + h / 2 / ppm) / EXP_CELL);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = explored.get(ekey(i, j)); if (c !== undefined) { g.fillStyle = c; g.fillRect(Math.floor(i * cp + ox), Math.floor(j * cp + oz), Math.ceil(cp) + 1, Math.ceil(cp) + 1); } }
+    if (full) { // anéis das regiões (tracejados) e nomes das regiões já visitadas
+      g.save(); g.strokeStyle = 'rgba(207,174,106,.22)'; g.lineWidth = 1; g.setLineDash([6, 6]);
+      for (let i = 0; i < REG_BANDS.length - 1; i++) { g.beginPath(); g.arc(ox, oz, REG_BANDS[i][0] * ppm, 0, 6.2832); g.stroke(); }
+      g.restore(); g.fillStyle = 'rgba(224,218,203,.75)'; g.font = '600 11px system-ui,sans-serif'; g.textAlign = 'center';
+      for (let i = 0; i < REG_BANDS.length; i++) { const r0 = i ? REG_BANDS[i - 1][0] : 0, r1 = Math.min(REG_BANDS[i][0], r0 + 110), id = REG_BANDS[i][1]; if (visitedRegions.has(id)) g.fillText(regionName(id).toUpperCase(), ox, oz - r1 * ppm + 12); }
+    }
+    for (let n = 0; n < STRUCTS.length; n++) {
+      const st = STRUCTS[n], sx = st.x * ppm + ox, sz = st.z * ppm + oz;
+      if (sx < -20 || sz < -20 || sx > w + 20 || sz > h + 20) continue;
+      if (knownStructs.has(st.id)) {
+        g.fillStyle = '#cfae6a'; g.strokeStyle = '#0b0c0e'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(sx, sz - 6); g.lineTo(sx + 5, sz); g.lineTo(sx, sz + 6); g.lineTo(sx - 5, sz); g.closePath(); g.fill(); g.stroke();
+        if (full && ppm >= 0.45) { g.fillStyle = '#e0dacb'; g.font = '600 11px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(st.def.name, sx, sz + 18); }
+      } else if (Math.hypot(st.x - chr.pos.x, st.z - chr.pos.y) < STRUCT_NEAR) { g.fillStyle = 'rgba(207,174,106,.55)'; g.font = '700 13px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('?', sx, sz + 4); }
+    }
+    const lim = full ? 110 : MM_R;
+    for (let n = 0; n < npcs.length; n++) { const e = npcs[n]; if (Math.abs(e.pos.x - chr.pos.x) > lim || Math.abs(e.pos.y - chr.pos.y) > lim) continue; g.fillStyle = '#ffd45a'; g.fillRect(e.pos.x * ppm + ox - 2, e.pos.y * ppm + oz - 2, 4, 4); }
+    for (let n = 0; n < mons.length; n++) { const e = mons[n]; if (e.dying || Math.abs(e.pos.x - chr.pos.x) > lim || Math.abs(e.pos.y - chr.pos.y) > lim) continue; g.fillStyle = '#e0554b'; g.fillRect(e.pos.x * ppm + ox - 2, e.pos.y * ppm + oz - 2, 4, 4); }
+    // Kael: triângulo apontando para onde ele olha
+    const hx = chr.pos.x * ppm + ox, hz = chr.pos.y * ppm + oz, fx = chr.facing.x, fz = chr.facing.y, sz2 = full ? 8 : 7;
+    g.fillStyle = '#e8663a'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath();
+    g.moveTo(hx + fx * sz2 * 1.3, hz + fz * sz2 * 1.3); g.lineTo(hx - fx * sz2 * 0.8 - fz * sz2 * 0.7, hz - fz * sz2 * 0.8 + fx * sz2 * 0.7); g.lineTo(hx - fx * sz2 * 0.8 + fz * sz2 * 0.7, hz - fz * sz2 * 0.8 - fx * sz2 * 0.7); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(224,218,203,.9)'; g.font = '700 11px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('N', w / 2, 12);
+  }
+  const mmCv = $('minimap'), mmG = mmCv.getContext('2d'), prefs = { minimap: true, fps: true };
+  let mmT = 0, mmSized = 0;
+  function drawMinimap(dt) {
+    if (!prefs.minimap) return;
+    mmT += dt; if (mmT < 0.2) return; mmT = 0;
+    const px = Math.round(mmCv.clientWidth * Math.min(2, W.devicePixelRatio || 1));
+    if (px > 8 && px !== mmSized) { mmSized = px; mmCv.width = px; mmCv.height = px; }
+    drawView(mmG, mmCv.width, mmCv.height, chr.pos.x, chr.pos.y, mmCv.width / (2 * MM_R), false);
+  }
+  const mapCv = $('mapCanvas'), mapG = mapCv.getContext('2d'), mapView = { cx: 0, cz: 0, z: 1 }; // z = pixels CSS por metro
+  let mapDirty = false;
+  const dprK = () => Math.min(2, W.devicePixelRatio || 1);
+  function drawMap() {
+    mapDirty = false;
+    const k = dprK(), w = Math.round(mapCv.clientWidth * k), h = Math.round(mapCv.clientHeight * k);
+    if (w < 8 || h < 8) return;
+    if (mapCv.width !== w || mapCv.height !== h) { mapCv.width = w; mapCv.height = h; }
+    drawView(mapG, w, h, mapView.cx, mapView.cz, mapView.z * k, true);
+  }
+  function mapInfo() { $('mapInfo').textContent = `${regionName(regionAt(chr.pos.x, chr.pos.y))} \u00b7 ${biomeName(chr.pos.x, chr.pos.y)} \u00b7 posição ${Math.round(chr.pos.x)}, ${Math.round(chr.pos.y)} \u00b7 ${knownStructs.size} de ${STRUCTS.length} locais conhecidos`; }
+  function openMapView() { revealAround(true); mapView.cx = chr.pos.x; mapView.cz = chr.pos.y; mapInfo(); mapDirty = true; requestAnimationFrame(() => { mapDirty = true; }); }
+  const zoomMap = (f) => { mapView.z = clamp(mapView.z * f, 0.2, 5); mapDirty = true; };
+  $('mapIn').addEventListener('click', () => zoomMap(1.4)); $('mapOut').addEventListener('click', () => zoomMap(1 / 1.4));
+  $('mapCenter').addEventListener('click', () => { mapView.cx = chr.pos.x; mapView.cz = chr.pos.y; mapDirty = true; });
+  mapCv.addEventListener('wheel', (e) => { e.preventDefault(); zoomMap(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+  const mdrag = { id: null, x: 0, y: 0 };
+  mapCv.addEventListener('pointerdown', (e) => { mdrag.id = e.pointerId; mdrag.x = e.clientX; mdrag.y = e.clientY; try { mapCv.setPointerCapture(e.pointerId); } catch (_) { /* ok */ } });
+  mapCv.addEventListener('pointermove', (e) => { if (e.pointerId !== mdrag.id) return; mapView.cx -= (e.clientX - mdrag.x) / mapView.z; mapView.cz -= (e.clientY - mdrag.y) / mapView.z; mdrag.x = e.clientX; mdrag.y = e.clientY; mapDirty = true; });
+  const mapUp = (e) => { if (e.pointerId === mdrag.id) mdrag.id = null; };
+  mapCv.addEventListener('pointerup', mapUp); mapCv.addEventListener('pointercancel', mapUp);
+  mapCv.addEventListener('keydown', (e) => { const st = 60 / mapView.z; if (e.key === 'ArrowLeft') mapView.cx -= st; else if (e.key === 'ArrowRight') mapView.cx += st; else if (e.key === 'ArrowUp') mapView.cz -= st; else if (e.key === 'ArrowDown') mapView.cz += st; else if (e.key === '+' || e.key === '=') zoomMap(1.4); else if (e.key === '-') zoomMap(1 / 1.4); else return; e.preventDefault(); mapDirty = true; });
+  W.addEventListener('resize', () => { if (panel === 'map') mapDirty = true; });
+  // preferências de interface (minimapa e FPS na tela), guardadas à parte do save
+  const PREFS_KEY = 'aeth3d:prefs';
+  function applyPrefs() { $('minimap').hidden = !prefs.minimap; $('fps').hidden = !prefs.fps; $('mMini').checked = prefs.minimap; $('mFps').checked = prefs.fps; if (prefs.minimap) { mmT = 1; } }
+  try { Object.assign(prefs, JSON.parse(adapter.getItem(PREFS_KEY) || '{}')); } catch (_) { /* padrão */ }
+  const savePrefs = () => { try { adapter.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) { /* ok */ } };
+  $('mMini').addEventListener('change', (e) => { prefs.minimap = e.target.checked; applyPrefs(); savePrefs(); });
+  $('mFps').addEventListener('change', (e) => { prefs.fps = e.target.checked; applyPrefs(); savePrefs(); });
 
   // ---------- inicialização ----------
   function start() {
@@ -2372,8 +2564,7 @@
       streamChunks(true, 1e9);
       $('loading').hidden = true; $('hud').hidden = false; $('lvl').textContent = 'Nv ' + hero.level;
       Inv.addItem(inv, 'ITEM_POCAO_DE_VIDA_SIMPLES', 3, data); wallet.copper = 30; // kit inicial (provisório do protótipo)
-      log('Bem-vindo a Aetherion. WASD anda, 1-9 magias, E interage, I inventário, J missões.', 'good');
-      log('Combine elementos em até ' + AURA_WINDOW + ' s para reações.');
+      applyUnlocks(false); applyPrefs(); revealAround(true);
       paused = false; canvas.focus({ preventScroll: true });
       last = performance.now(); requestAnimationFrame(frame);
     } catch (err) {
@@ -2387,6 +2578,7 @@
   W.AETH3D = {
     ok: true, THREE, data, hero, chr, cam, env, anim, kael, mons, chunks, killed, particles, renderer, scene, camera, floaters, faunaList, npcs, drops, STRUCTS,
     get prog() { return prog; }, get inv() { return inv; }, get wallet() { return wallet; }, get qlog() { return qlog; }, get panel() { return panel; }, get itx() { return itx; },
+    get unlocked() { return unlocked; }, explored, knownStructs, visitedRegions, newItems, toast, toastItem, applyUnlocks, revealAround, regionAt, biomeName, mapView, prefs, get hotIds() { return hotIds; },
     openPanel, closePanel, doInteract, openNpc, spawnFauna, grantXp, addDrop, killMonster, structPos(id) { const s = STRUCT_BY_ID.get(id); return s ? { x: s.x, z: s.z } : null; },
     get now() { return now; }, get quality() { return qState; }, get dead() { return dead; }, get paused() { return paused; }, get focus() { return focus; },
     cast: castSlot, attack, save: saveNow, load: loadNow, setMenu, groundY, spawnNear(id, d) { const a = cam.yaw; const x = chr.pos.x + Math.cos(a) * d, z = chr.pos.y + Math.sin(a) * d; const m = spawnMonster(id, x, z, null, null); return m; },

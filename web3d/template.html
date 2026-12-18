@@ -49,23 +49,26 @@ button{font:inherit;color:inherit;cursor:pointer}
 #auras{display:flex;gap:4px;justify-content:center;margin-top:4px;min-height:18px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:9px;border:1px solid var(--c,#888);color:var(--c,#ddd);background:rgba(0,0,0,.6);font:600 11px var(--sans)}
 .chip svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-/* info */
-#env{position:absolute;right:calc(12px + var(--safe-r));top:12px;display:flex;gap:8px;align-items:flex-start}
-#envinfo{padding:6px 10px;text-align:right;font-size:12.5px;color:var(--osso);min-width:116px}
-#envinfo b{color:var(--osso);font:600 14px var(--serif)}
-#fps{font:700 13px/1.3 var(--sans);color:#a9e08a;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000}
-#fps.mid{color:#ffd45a}#fps.bad{color:#ff8a7a}
-#menuBtn{width:44px;height:44px;border-radius:6px;background:rgba(11,12,14,.78);border:1px solid var(--ferro);display:grid;place-items:center}
-#menuBtn svg{width:22px;height:22px;stroke:var(--osso);fill:none;stroke-width:2;stroke-linecap:round}
-/* log e dica */
-#log{position:absolute;left:calc(12px + var(--safe-l));bottom:calc(92px + var(--safe-b));width:min(380px,60vw);display:flex;flex-direction:column;gap:2px;font-size:12.5px;max-height:110px;overflow:hidden;justify-content:flex-end}
-#log div{padding:2px 8px;border-left:2px solid var(--ferro-2);background:rgba(11,12,14,.68);color:var(--osso);border-radius:0 3px 3px 0}
-#log .bad{border-color:var(--hp);color:#ff9a8e}#log .good{border-color:var(--cinza-ouro);color:var(--osso)}
-#hint{position:absolute;right:calc(12px + var(--safe-r));bottom:calc(96px + var(--safe-b));padding:8px 10px;font-size:12.5px;color:var(--osso);max-width:260px;line-height:1.5}
-#hint kbd,#menu kbd{font:600 11px var(--sans);padding:0 5px;border:1px solid var(--ferro-2);border-bottom-width:2px;border-radius:3px;background:var(--a2);color:var(--osso)}
-/* hotbar */
-#hotbar{position:absolute;left:50%;bottom:calc(12px + var(--safe-b));transform:translateX(-50%);display:flex;gap:6px;padding:6px;border-radius:8px}
-.slot{position:relative;width:56px;height:62px;border-radius:5px;border:1px solid var(--ec,var(--ferro));background:linear-gradient(#1b1e23,#0b0c0e);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;color:var(--ec,var(--osso));touch-action:manipulation}
+/* info e barra superior */
+#env{position:absolute;right:calc(12px + var(--safe-r));top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#btns{display:flex;gap:6px}
+#envinfo{padding:3px 8px;text-align:right;font-size:12px;color:var(--osso);line-height:1.25;white-space:nowrap}
+#envinfo b{color:var(--osso);font:600 13px var(--serif)}
+#fps{display:inline-block;margin-left:6px;font:700 11px/1.3 var(--sans);color:#a9e08a;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000}
+#fps.mid{color:#ffd45a}#fps.bad{color:#ff8a7a}#fps[hidden]{display:none}
+#menu kbd{margin:0 1px;font:600 11px var(--sans);padding:0 5px;border:1px solid var(--ferro-2);border-bottom-width:2px;border-radius:3px;background:var(--a2);color:var(--osso)}
+#minimap{display:block;width:112px;height:112px;border-radius:50%;border:2px solid var(--ferro-2);background:#0b0c0e;box-shadow:0 2px 8px #000;pointer-events:auto;cursor:pointer}
+#minimap[hidden]{display:none}
+/* notificações (toasts): 2 s e somem */
+#toasts{position:fixed;left:50%;top:112px;transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;align-items:center;gap:4px;width:min(360px,calc(100vw - 24px));pointer-events:none}
+.toast{max-width:100%;padding:6px 12px;border-radius:5px;background:rgba(11,12,14,.92);border:1px solid var(--ferro-2);border-left:3px solid var(--cinza-ouro);font:600 13px/1.3 var(--sans);color:var(--osso);text-align:center;opacity:1;transition:opacity .18s linear}
+.toast.bad{border-left-color:var(--hp);color:#ffb0a4}.toast.out{opacity:0}
+/* hotbar: magias + inventário na mesma barra */
+#hotbar{position:absolute;left:50%;bottom:calc(12px + var(--safe-b));transform:translateX(-50%);display:flex;align-items:stretch;gap:6px;padding:6px;border-radius:8px;width:max-content;max-width:calc(100vw - 8px)}
+#slots{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
+#slots::-webkit-scrollbar{display:none}
+#hotbar .sep{width:1px;background:var(--ferro);margin:2px 0;flex:0 0 auto}
+.slot{position:relative;flex:0 0 auto;width:56px;height:62px;border-radius:5px;border:1px solid var(--ec,var(--ferro));background:linear-gradient(#1b1e23,#0b0c0e);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;color:var(--ec,var(--osso));touch-action:manipulation}
 .slot svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .slot .k{position:absolute;left:4px;top:2px;font:700 11px var(--sans);color:var(--osso)}
 .slot .c{font:700 10.5px var(--sans);color:#a9c8ff;text-shadow:0 1px 1px #000}
@@ -73,6 +76,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .slot .t{position:absolute;inset:0;display:grid;place-items:center;font:700 16px var(--sans);color:#fff;text-shadow:0 1px 3px #000;opacity:0}
 .slot.off{opacity:.55}.slot.cool .t{opacity:1}
 .slot:active{transform:translateY(1px)}
+#invBtn{--ec:var(--cinza-ouro);overflow:visible}
+#invBtn .c{color:var(--osso-2)}
+.badge{position:absolute;right:-3px;top:-4px;min-width:17px;height:17px;border-radius:9px;background:var(--brasa);color:#14100d;font:700 10px/17px var(--sans);text-align:center;padding:0 4px;border:1px solid #14100d}
+.badge[hidden]{display:none}
 /* toque */
 #touch{display:none}
 #stick{position:absolute;left:calc(18px + var(--safe-l));bottom:calc(96px + var(--safe-b));width:120px;height:120px;border-radius:50%;background:rgba(224,218,203,.08);border:2px solid rgba(224,218,203,.35);touch-action:none}
@@ -83,17 +90,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 #bTarget{right:calc(28px + var(--safe-r));bottom:calc(196px + var(--safe-b));width:56px;height:56px;border-color:var(--cinza-ouro)}
 @media (pointer:coarse),(max-width:700px){
  #touch{display:block}
- #hint{display:none}
- #hotbar{gap:2px;padding:3px;width:calc(100vw - 8px);max-width:420px;justify-content:space-between}
- .slot{width:calc((100% - 16px)/9);min-width:0;height:54px}
+ #hotbar{gap:3px;padding:4px}
+ #slots{gap:3px}
+ .slot{width:clamp(33px,calc((100vw - 96px) / var(--n,3) - 3px),50px);height:54px}
+ #invBtn{width:44px}
  .slot svg{width:22px;height:22px}.slot .c{display:none}
- #log{bottom:calc(228px + var(--safe-b));width:calc(100vw - 24px - var(--safe-l));max-height:46px;font-size:12px}
  #me{width:min(200px,50vw);padding:6px 8px}
 }
 @media (max-width:700px){
- #envinfo{min-width:0;padding:4px 8px}#envinfo .opt{display:none}
+ #minimap{width:84px;height:84px}
+ #envinfo{padding:2px 6px;font-size:11.5px}
  #target{left:calc(12px + var(--safe-l));top:112px;transform:none;width:min(210px,52vw)}
- #log{width:calc(100vw - 24px);max-height:46px}
+ #toasts{top:206px;width:calc(100vw - 24px)}
+ .toast{font-size:12.5px;padding:5px 10px}
 }
 /* menu e telas */
 .screen{position:fixed;inset:0;background:rgba(5,6,8,.78);display:grid;place-items:center;z-index:10;padding:12px}
@@ -116,11 +125,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bar.xp{height:10px;margin-top:4px}.bar.xp i{background:linear-gradient(#e6c76a,#8a6d22)}
 .bar.xp b{font:600 9px/8px var(--sans)}
 #lvl em{font-style:normal;color:var(--brasa-2);margin-left:6px;font-weight:700}
-#btns{display:flex;flex-direction:column;gap:6px}
-.ib{width:44px;height:44px;border-radius:6px;background:rgba(11,12,14,.78);border:1px solid var(--ferro);display:grid;place-items:center;position:relative;touch-action:manipulation}
+.ib{width:42px;height:42px;border-radius:6px;background:rgba(11,12,14,.78);border:1px solid var(--ferro);display:grid;place-items:center;position:relative;touch-action:manipulation}
 .ib svg{width:22px;height:22px;stroke:var(--osso);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ib .dot{position:absolute;right:3px;top:3px;min-width:16px;height:16px;border-radius:8px;background:var(--brasa);color:#14100d;font:700 10px/16px var(--sans);text-align:center;padding:0 3px}
-.ib .dot[hidden]{display:none}
 #prompt{position:absolute;left:50%;bottom:calc(86px + var(--safe-b));transform:translateX(-50%);min-height:44px;max-width:min(92vw,420px);padding:8px 16px;border-radius:22px;background:rgba(11,12,14,.86);border:2px solid var(--brasa);color:var(--osso);font:600 14px var(--sans);pointer-events:auto;touch-action:manipulation;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (pointer:coarse),(max-width:700px){#prompt{bottom:calc(282px + var(--safe-b))}}
 #prompt[hidden]{display:none}
@@ -140,6 +146,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .it .btn{min-height:40px;padding:4px 12px;font-size:13px}
 .it.locked{opacity:.55}
 .sm{font-size:12.5px;color:var(--osso-3)}
+#mapCanvas{display:block;width:100%;height:min(54vh,460px);border:1px solid var(--ferro);border-radius:6px;background:#0b0c0e;touch-action:none;cursor:grab}
+#mapCanvas:active{cursor:grabbing}
+.card .chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--osso-2);text-transform:none;letter-spacing:0}
+.card .chk input{width:20px;height:20px;accent-color:var(--brasa)}
 .qd{border:1px solid var(--ferro);border-left:4px solid var(--rc,var(--ferro-2));border-radius:5px;background:var(--a2)}
 .qd summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;cursor:pointer;list-style-position:inside}
 .qd summary b{flex:1;font-weight:600;color:var(--osso)}
@@ -149,11 +159,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .say{margin:10px 0;padding:10px 12px;border-left:3px solid var(--brasa);background:var(--a2);color:var(--osso);font-style:italic}
 .rc-comum{--rc:#9a968c}.rc-incomum{--rc:#6ee06e}.rc-raro{--rc:#4aa0ff}.rc-epico{--rc:#c36bff}.rc-lendario{--rc:#ffb43a}
 @media (max-width:700px){.card{padding:14px 14px}.it{flex-wrap:wrap}}
-@media (prefers-reduced-motion:reduce){.bar i{transition:none}.ft{transition:none}#banner{transition:none}}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}.bar i{transition:none}.ft{transition:none}#banner{transition:none}}
 </style>
 </head>
 <body>
-<canvas id="aeth3d-canvas" tabindex="0" role="img" aria-label="Mundo 3D de Aetherion: Kael explora o mundo aberto. Use WASD para andar, E para interagir, I para o inventário, J para as missões e as teclas 1 a 9 para conjurar."></canvas>
+<canvas id="aeth3d-canvas" tabindex="0" role="img" aria-label="Mundo 3D de Aetherion: Kael explora o mundo aberto. Use WASD para andar, E para interagir, I para o inventário, J para as missões, M para o mapa e as teclas 1 a 9 para conjurar. Todos os comandos estão no menu (Esc)."></canvas>
 <div id="fx" aria-hidden="true"></div>
 <div id="hud" hidden>
   <section id="me" class="panel" aria-label="Estado de Kael">
@@ -169,19 +179,22 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div id="tHint" role="status" aria-live="polite"></div>
   </section>
   <div id="env">
-    <div id="envinfo" class="panel"><b id="clock">08:00</b><div id="wx">Céu limpo</div><div id="fps" aria-live="off">-- FPS</div><div class="opt" id="perf"></div></div>
     <div id="btns">
-      <button id="menuBtn" class="ib" type="button" aria-label="Abrir menu (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-      <button id="invBtn" class="ib" type="button" aria-label="Abrir inventário (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 12H5zM9 8V6a3 3 0 0 1 6 0v2M9 13h6"/></svg><span class="dot" id="ptsDot" hidden></span></button>
-      <button id="questBtn" class="ib" type="button" aria-label="Abrir missões (J)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-4 2zM9 8h6M9 12h6"/></svg></button>
+      <button id="mapBtn" class="ib" type="button" aria-label="Abrir mapa (M)" title="Mapa (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></button>
+      <button id="questBtn" class="ib" type="button" aria-label="Abrir missões (J)" title="Missões (J)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-4 2zM9 8h6M9 12h6"/></svg></button>
+      <button id="menuBtn" class="ib" type="button" aria-label="Abrir menu e comandos (Esc)" title="Menu e comandos (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
+    <canvas id="minimap" width="112" height="112" role="img" aria-label="Minimapa. Toque para abrir o mapa (M)."></canvas>
+    <div id="envinfo" class="panel"><b id="clock">08:00</b> &middot; <span id="wx">Céu limpo</span><span id="fps" aria-live="off">-- FPS</span></div>
   </div>
-  <div id="log" role="log" aria-live="polite" aria-label="Registro de eventos"></div>
-  <div id="hint" class="panel"><kbd>WASD</kbd> andar &middot; <kbd>Shift</kbd> passo lento &middot; <kbd>Espaço</kbd> pular<br><kbd>1</kbd>-<kbd>9</kbd> magias &middot; <kbd>F</kbd> ou clique atacar<br><kbd>Tab</kbd> trocar alvo (<kbd>Shift</kbd>+<kbd>Tab</kbd> volta)<br><kbd>E</kbd> interagir &middot; <kbd>I</kbd> inventário &middot; <kbd>J</kbd> missões<br>Arraste o mouse: câmera &middot; <kbd>Esc</kbd> menu</div>
+  <div id="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
   <div id="npcTag" hidden aria-hidden="true"></div>
   <button id="prompt" type="button" data-key="btn_interact" hidden></button>
   <div id="banner" role="status" aria-live="polite"></div>
-  <div id="hotbar" class="panel" role="toolbar" aria-label="Magias"></div>
+  <div id="hotbar" class="panel" role="toolbar" aria-label="Magias e inventário">
+    <div id="slots"></div><span class="sep" aria-hidden="true"></span>
+    <button id="invBtn" class="slot" type="button" aria-label="Abrir inventário (I)" title="Inventário (I)"><span class="k">I</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 12H5zM9 8V6a3 3 0 0 1 6 0v2M9 13h6"/></svg><span class="c">Bolsa</span><span class="badge" id="invBadge" hidden></span></button>
+  </div>
   <div id="touch">
     <div id="stick" role="application" aria-label="Joystick virtual de movimento"><div id="knob"></div></div>
     <button id="bAtk" class="tb" type="button" data-key="btn_attack" aria-label="Atacar">Atacar</button>
@@ -200,23 +213,30 @@ button{font:inherit;color:inherit;cursor:pointer}
     </div>
     <div id="menuMsg" role="status" aria-live="polite"></div>
     <label for="mQuality">Qualidade gráfica</label>
-    <select id="mQuality"><option value="auto">Automática</option><option value="low">Baixa (PC fraco)</option><option value="medium">Média</option><option value="high">Alta</option></select>
+    <select id="mQuality"><option value="auto">Automática</option><option value="verylow">Muito baixa (PC muito fraco)</option><option value="low">Baixa (PC fraco)</option><option value="medium">Média</option><option value="high">Alta</option></select>
+    <p class="sm" id="mPerf" aria-live="off">-- FPS</p>
     <label for="mTime">Hora do dia</label>
     <select id="mTime"><option value="">Seguir o ciclo</option><option value="8">Fixar manhã</option><option value="13">Fixar meio-dia</option><option value="18.7">Fixar entardecer</option><option value="23">Fixar noite</option></select>
-    <ul>
-      <li><kbd>WASD</kbd>/setas andar, <kbd>Shift</kbd> passo lento, <kbd>Espaço</kbd> pular</li>
-      <li>Mouse: arraste para girar a câmera, clique para atacar</li>
-      <li><kbd>1</kbd>-<kbd>9</kbd> conjuram no alvo mais próximo à frente</li>
-      <li><kbd>E</kbd> fala com NPCs e coleta itens; <kbd>I</kbd> inventário e personagem; <kbd>J</kbd> missões</li>
+    <label class="chk"><input type="checkbox" id="mMini" checked> Minimapa redondo (canto superior direito)</label>
+    <label class="chk"><input type="checkbox" id="mFps" checked> Mostrar FPS na tela</label>
+    <h3 style="margin:16px 0 0;font:600 15px var(--serif);color:var(--cinza-ouro)">Comandos</h3>
+    <ul id="cmds">
+      <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas: andar &middot; <kbd>Shift</kbd>: passo lento &middot; <kbd>Espaço</kbd>: pular</li>
+      <li>Mouse: arraste para girar a câmera; <kbd>F</kbd> ou clique: atacar</li>
+      <li><kbd>1</kbd>-<kbd>9</kbd>: conjurar magia no alvo (as 3 primeiras já estão na barra; as outras se destravam ao subir de nível)</li>
+      <li><kbd>Tab</kbd>: trocar de alvo (<kbd>Shift</kbd>+<kbd>Tab</kbd> volta)</li>
+      <li><kbd>E</kbd>: falar com NPC / coletar item</li>
+      <li><kbd>I</kbd>: inventário, personagem e grimório &middot; <kbd>J</kbd>: missões &middot; <kbd>M</kbd>: mapa</li>
+      <li><kbd>Esc</kbd>: este menu (fecha painéis abertos)</li>
       <li>Combine elementos em até 5 s para reações (vapor, congelamento, descarga...)</li>
-      <li>Toque: joystick à esquerda, arraste à direita para a câmera</li>
+      <li>Toque: joystick à esquerda, arraste à direita para a câmera; botões Atacar, Pular e Alvo; barra de magias e bolsa embaixo</li>
     </ul>
   </div>
 </div>
 <div id="invPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="invTitle">
   <div class="card wide">
     <div class="hd"><h2 id="invTitle">Inventário</h2><button class="btn" type="button" data-close aria-label="Fechar inventário">Fechar</button></div>
-    <div class="tabs" role="group" aria-label="Seções"><button class="tab" type="button" data-tab="items" aria-pressed="true">Itens</button><button class="tab" type="button" data-tab="char" aria-pressed="false">Personagem</button><button class="tab" type="button" data-tab="magic" aria-pressed="false">Construções mágicas</button></div>
+    <div class="tabs" role="group" aria-label="Seções"><button class="tab" type="button" data-tab="items" aria-pressed="true">Itens</button><button class="tab" type="button" data-tab="char" aria-pressed="false">Personagem</button><button class="tab" type="button" data-tab="spells" aria-pressed="false">Grimório</button><button class="tab" type="button" data-tab="magic" aria-pressed="false">Construções mágicas</button></div>
     <div id="invBody"></div>
   </div>
 </div>
@@ -225,6 +245,15 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="hd"><h2 id="questTitle">Missões</h2><button class="btn" type="button" data-close aria-label="Fechar missões">Fechar</button></div>
     <div class="tabs" role="group" aria-label="Tipo de missão"><button class="tab" type="button" data-tab="main" aria-pressed="true">Principais</button><button class="tab" type="button" data-tab="side" aria-pressed="false">Secundárias</button></div>
     <div id="questBody"></div>
+  </div>
+</div>
+<div id="mapPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+  <div class="card wide">
+    <div class="hd"><h2 id="mapTitle">Mapa</h2><button class="btn" type="button" data-close aria-label="Fechar mapa">Fechar</button></div>
+    <p class="sm" id="mapInfo" aria-live="polite"></p>
+    <canvas id="mapCanvas" tabindex="0" role="img" aria-label="Mapa do mundo com as áreas já exploradas. Arraste para mover, use os botões para ampliar."></canvas>
+    <div class="row"><button class="btn" type="button" id="mapIn" aria-label="Ampliar">+</button><button class="btn" type="button" id="mapOut" aria-label="Reduzir">&minus;</button><button class="btn" type="button" id="mapCenter">Centralizar</button></div>
+    <p class="sm">Arraste para mover &middot; roda do mouse ou +/&minus; para o zoom. Cinza escuro = ainda não explorado. Triângulo = Kael; losango dourado = local conhecido; &ldquo;?&rdquo; = local próximo ainda não descoberto; ponto amarelo = NPC; ponto vermelho = monstro.</p>
   </div>
 </div>
 <div id="npcPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="npcTitle">

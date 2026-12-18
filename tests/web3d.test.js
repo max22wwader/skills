@@ -218,3 +218,57 @@ test('web3d: bundle inclui vento, mira, vegetação viva, criaturas e capa', () 
   assert.ok(/target\s*=\s*\{[^}]*'Tab'/.test(js), 'Tab troca de alvo');
   assert.ok(js.includes('btn_target') && js.includes('cycleTarget'), 'botão mobile de alvo');
 });
+
+// ---------- HUD novo: magias iniciais, toasts, mapa, perfil Muito baixa ----------
+test('web3d: herói começa com 3 magias de grau 1 (elementos diferentes) e o resto destrava por nível (3 x grau)', () => {
+  const { E, B } = loadEngine(), G = E.Game, spells = Object.values(B.tables.spells);
+  assert.deepStrictEqual([...G.STARTER_SPELLS], ['SPELL_001', 'SPELL_002', 'SPELL_006']);
+  const st = G.STARTER_SPELLS.map((id) => B.tables.spells[id]);
+  assert.ok(st.every((s) => s.grade === 1), 'todas de grau 1');
+  assert.strictEqual(new Set(st.map((s) => s.school)).size, 3, 'elementos diferentes');
+  assert.deepStrictEqual([...G.unlockedSpellIds(1, spells, [])], [...G.STARTER_SPELLS], 'nível 1: só as 3 iniciais');
+  assert.strictEqual(G.spellMinLevel({ grade: 2 }), 6);
+  assert.ok(!G.unlockedSpellIds(5, spells, []).includes('SPELL_003'), 'grau 2 pede nível 6');
+  const l6 = G.unlockedSpellIds(6, spells, []);
+  assert.deepStrictEqual([...l6].slice(0, 3), [...G.STARTER_SPELLS]);
+  assert.ok(l6.includes('SPELL_003') && l6.includes('SPELL_005') && !l6.includes('SPELL_004'), 'nível 6 destrava grau 2');
+  assert.strictEqual(G.unlockedSpellIds(21, spells, []).length, spells.length, 'nível 21 destrava todas');
+  const keep = G.unlockedSpellIds(1, spells, ['SPELL_001', 'SPELL_002', 'SPELL_006', 'SPELL_010', 'SPELL_NAOEXISTE']);
+  assert.ok(keep.includes('SPELL_010') && !keep.includes('SPELL_NAOEXISTE'), 'save mantém as destravadas e ignora ids inválidos');
+  assert.strictEqual(G.HOTBAR_MAX, 9);
+});
+
+test('web3d: áreas exploradas do mapa viram texto no save (discovered) e voltam iguais', () => {
+  const { E, data } = loadEngine(), G = E.Game, keys = [];
+  for (const [x, z] of [[0, 0], [1, 0], [2, 0], [5, 0], [-3, 0], [-2, 0], [10, -4], [11, -4]]) keys.push(G.ekey(x, z));
+  const lines = G.packExplored(keys);
+  assert.deepStrictEqual([...lines], ['EXPL:-4:10-11', 'EXPL:0:-3--2,0-2,5-5']);
+  const got = [];
+  G.unpackExplored(lines, (x, z) => got.push(G.ekey(x, z)));
+  assert.deepStrictEqual(got.sort((a, b) => a - b), keys.slice().sort((a, b) => a - b));
+  const st = E.Save.defaultState(data); st.discovered = ['SPELL_001', 'STRUCT_VILAREJO_ESPIGA_DOURADA', ...lines];
+  const r = E.Save.load(E.Save.serialize(st, { gameTime: 1 }), data, { now: 1 });
+  assert.ok(r.ok);
+  assert.deepStrictEqual([...r.state.discovered], st.discovered);
+});
+
+test('web3d: HUD sem log nem quadro de comandos; toasts de 2 s; mapa, minimapa e inventário na hotbar', () => {
+  const h = build(), js = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(!h.includes('id="log"') && !h.includes('id="hint"'), 'log e quadro de atalhos removidos da tela');
+  assert.ok(!/\blog\(/.test(js.replace(/Math\.log2?\(/g, '').replace(/console\.log\(/g, '')), 'sem chamadas ao log antigo');
+  for (const id of ['toasts', 'mapPanel', 'mapCanvas', 'minimap', 'mapBtn', 'menuBtn', 'questBtn', 'invBadge', 'mPerf', 'mMini', 'mFps']) assert.ok(h.includes(`id="${id}"`), id);
+  assert.ok(/id="hotbar"[\s\S]*id="slots"[\s\S]*id="invBtn"/.test(h), 'botão de inventário na mesma barra da hotbar');
+  assert.ok(/TOAST_MS = 2000/.test(js) && /TOAST_MAX = 3/.test(js), 'toast de 2 s, no máximo 3');
+  const cmds = h.slice(h.indexOf('id="cmds"'), h.indexOf('</ul>', h.indexOf('id="cmds"')));
+  for (const k of ['W</kbd><kbd>A', 'Shift', 'Espaço', '1</kbd>-<kbd>9', 'F</kbd>', 'Tab', '>E<', '>I<', '>J<', '>M<', 'Esc']) assert.ok(cmds.includes(k), 'comando ' + k);
+  assert.ok(/bindings\.map = \{ keyboard: \['m'\]/.test(js), 'tecla M abre o mapa');
+});
+
+test('web3d: perfil Muito baixa (menu, tabela de perfis, troca automática após 6 s a < 24 FPS em Baixa)', () => {
+  const h = build(), js = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(h.includes('value="verylow"'), 'opção no menu');
+  assert.ok(/verylow:\s*\{\s*radius:\s*1,[^}]*grass:\s*0[^}]*flowers:\s*0[^}]*shadows:\s*false/.test(js), 'perfil verylow: raio 1, sem grama/flores/sombras');
+  assert.ok(/CR_CFG = \{ verylow: \{ max: 0/.test(js), 'sem criaturas com esqueleto');
+  assert.ok(/VL_SECONDS = 6/.test(js) && /fpsShown < 24/.test(js), 'gatilho automático 6 s / 24 FPS');
+  assert.ok(h.includes('id="mPerf"'), 'FPS no menu');
+});
