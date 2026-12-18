@@ -41,3 +41,5 @@ Inventário e economia já foram portados para Lua. Falta portar progressão e s
 - Enciclopédia alimentada pelo próprio banco, encantamentos, focos mágicos, salvamento com versão, abas de interface.
 - Limpeza: NÃO remover godot/ nem docs/GODOT.md. GEMINI_CONTEXT.md: preencher ou remover só com confirmação.
 Observação: são ideias de escopo grande; cada item exige confirmação de lore e balanceamento antes de virar PR.
+
+- GDScript: portar save, quests, reputation, storage, encyclopedia; testar em Godot 4.

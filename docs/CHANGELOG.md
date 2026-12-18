@@ -47,3 +47,6 @@ Não registrar credenciais ou informações secretas.
 
 ## Web
 - `scripts/build-web.js`, `web/`: HTML único com banco + src/ + interface.
+
+## Port GDScript
+- `godot/engine/` (12 módulos) com paridade vs golden JS em Godot 3.5.2 (1114 cenários); `scripts/test-gdscript.sh`. Godot 4 não testado; faltam save/quests/reputation/storage/encyclopedia.
