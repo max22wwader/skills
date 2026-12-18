@@ -272,3 +272,29 @@ test('web3d: perfil Muito baixa (menu, tabela de perfis, troca automática após
   assert.ok(/VL_SECONDS = 6/.test(js) && /fpsShown < 24/.test(js), 'gatilho automático 6 s / 24 FPS');
   assert.ok(h.includes('id="mPerf"'), 'FPS no menu');
 });
+
+test('web3d: estamina, correr (Shift) e dash (Q): HUD, botão de toque, comandos e regras puras', () => {
+  const h = build(), js = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  for (const id of ['stBar', 'stFill', 'stTxt', 'bDash']) assert.ok(h.includes(`id="${id}"`), id);
+  assert.ok(/id="bDash"[^>]*data-key="btn_dash"/.test(h), 'botão de toque do dash');
+  assert.ok(/bindings\.dash = \{ keyboard: \['q'\]/.test(js), 'tecla Q = dash');
+  assert.ok(/#bDash\{[^}]*width:56px;height:56px/.test(h), 'alvo de toque >= 48 px');
+  const cmds = h.slice(h.indexOf('id="cmds"'), h.indexOf('</ul>', h.indexOf('id="cmds"')));
+  assert.ok(cmds.includes('<kbd>Q</kbd>') && /Shift<\/kbd> \(segurar\): correr/.test(cmds), 'Shift e Q listados no menu');
+  assert.ok(!/stam[^;\n]*toState|survival\.stam/.test(js), 'estamina não vai para o save');
+  const { E } = loadEngine(), G = E.Game, ST = G.ST;
+  const s = G.createStamina(100);
+  assert.strictEqual(G.stepStamina(s, 1, true), true);
+  assert.ok(Math.abs(s.cur - 88) < 1e-9, 'correr gasta 12/s');
+  G.stepStamina(s, 0.9, false); assert.ok(Math.abs(s.cur - 88) < 1e-9, 'sem regen antes de 1 s');
+  G.stepStamina(s, 0.2, false); assert.ok(s.cur > 88, 'regen após 1 s');
+  assert.strictEqual(G.spendStamina(s, ST.DASH_COST), true); assert.ok(s.cur < 70);
+  const z = G.createStamina(100); z.cur = 5;
+  assert.strictEqual(G.stepStamina(z, 1, true), false); assert.ok(z.exhausted && z.cur === 0, 'zerar = exausto');
+  assert.strictEqual(G.stepStamina(z, 0.1, true), false, 'exausto não corre');
+  for (let i = 0; i < 40; i++) G.stepStamina(z, 0.1, false);
+  assert.ok(!z.exhausted && z.cur >= 25, 'recupera a 25%');
+  assert.strictEqual(G.spendStamina(G.createStamina(100), 8), true);
+  const lo = G.createStamina(100); lo.cur = 24; assert.strictEqual(G.spendStamina(lo, ST.DASH_COST), false, 'dash exige 25');
+  assert.strictEqual(G.staminaMax({ agility: 5 }), 100);
+});

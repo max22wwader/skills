@@ -30,6 +30,22 @@
       magic: Math.round(14 + 0.5 * e + d('intelligence')), speed: Math.round((12 + 0.1 * d('agility')) * 10) / 10,
     };
   }
+  // Estamina ("energia física") — PROVISÓRIO, só em execução (não entra no save). Base 100 (+2 por ponto de agilidade acima de 5).
+  //   correr -12/s | regen +18/s após 1 s sem gastar | zerar = exausto até 25% | pular -8 | dash -25 (mínimo 25) | dash 0,22 s, ~5 m, recarga 0,8 s, i-frames 0,2 s
+  const ST = { RUN_COST: 12, REGEN: 18, REGEN_DELAY: 1, JUMP_COST: 8, DASH_COST: 25, EXHAUST_RECOVER: 0.25, SPRINT_MULT: 1.6, DASH_TIME: 0.22, DASH_DIST: 5, DASH_CD: 0.8, DASH_IFRAMES: 0.2 };
+  const staminaMax = (attrs) => 100 + 2 * Math.round((attrs && Number.isFinite(attrs.agility) ? attrs.agility : 5) - 5);
+  function createStamina(max) { return { max: max || 100, cur: max || 100, idle: 0, exhausted: false }; }
+  function spendStamina(st, n) { if (st.cur < n) return false; st.cur -= n; st.idle = 0; return true; }
+  // wantSprint: Shift segurado E movendo. Retorna true se está correndo neste passo.
+  function stepStamina(st, dt, wantSprint) {
+    let sprinting = false;
+    if (st.exhausted && st.cur >= st.max * ST.EXHAUST_RECOVER) st.exhausted = false;
+    if (wantSprint && !st.exhausted && st.cur > 0) {
+      sprinting = true; st.cur = Math.max(0, st.cur - ST.RUN_COST * dt); st.idle = 0;
+      if (st.cur <= 0) { st.exhausted = true; sprinting = false; }
+    } else { st.idle += dt; if (st.idle >= ST.REGEN_DELAY) st.cur = Math.min(st.max, st.cur + ST.REGEN * dt); }
+    return sprinting;
+  }
   // Rotina dos NPCs (data/npcs.json): chuva tem prioridade; manhã 5-12 h, tarde 12-18 h, noite o resto.
   function routineSlot(hour, weather) {
     if (weather === 'rain' || weather === 'storm') return 'chuva';
@@ -71,7 +87,7 @@
   const shopPrice = (e) => Math.max(1, Math.round(e.price * coinCopper(e.currency)));
   // Módulos do motor expostos (testes sem WebGL e depuração).
   W.AETH_ENGINE = { Combat, Statuses: St, Summons: Sm, Animation: Anim, Camera: Cam, Input, Device, Quality, Environment: Env, Character: Chr, Save, Storage: Store, Position: Pos,
-    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, Wind, Targeting: Tgt, Game: { heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE, STARTER_SPELLS, HOTBAR_MAX, spellMinLevel, unlockedSpellIds, packExplored, unpackExplored, ekey } };
+    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, Wind, Targeting: Tgt, Game: { ST, staminaMax, createStamina, spendStamina, stepStamina, heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE, STARTER_SPELLS, HOTBAR_MAX, spellMinLevel, unlockedSpellIds, packExplored, unpackExplored, ekey } };
   if (W.AETH_TEST || typeof document === 'undefined') return;
 
   const $ = (id) => document.getElementById(id);
@@ -162,12 +178,13 @@
   let chunkRadius = PROF[qState.profile].radius;
   let prCur = PROF[qState.profile].pr[2];
   const prRange = () => { const P = PROF[qState.profile].pr, dpr = W.devicePixelRatio || 1; return [P[0], qState.profile === 'high' ? P[1] : Math.max(P[0], Math.min(P[1], dpr))]; };
+  let fovBase = 55, sprintK = 0;
   function resize() {
     const w = W.innerWidth, h = W.innerHeight, r = prRange();
     prCur = clamp(prCur, r[0], r[1]);
     renderer.setPixelRatio(prCur);
     renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.fov = w / h < 1 ? 72 : 55; camera.updateProjectionMatrix();
+    camera.aspect = w / h; fovBase = w / h < 1 ? 72 : 55; camera.fov = fovBase + 7 * sprintK; camera.updateProjectionMatrix();
     if (particles) particles.mat.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
   }
   // Resolução dinâmica: ajusta o pixel ratio por FPS médio (janelas de 0,8 s, passos de 0,05, com histerese e recuo exponencial para não oscilar).
@@ -1089,7 +1106,7 @@
   const staffTip = (out) => { kael.orb.getWorldPosition(out); return out; };
   function poseKael(R, anim, dt, speed, t, facing) {
     const st = anim.state, k = 1 - Math.exp(-(st === 'interact' || st === 'cast' ? 30 : 16) * dt);
-    R.phase += dt * (st === 'run' ? 11.5 : 7.5) * (speed > 0.1 ? 1 : 0);
+    R.phase += dt * (st === 'run' ? (speed > 5.5 ? 15.5 : 11.5) : 7.5) * (speed > 0.1 ? 1 : 0);
     const o = poseFor(st, anim.progress, R.phase, speed, t);
     R.armL.rotation.x = ease(R.armL.rotation.x, o.aL, k); R.armR.rotation.x = ease(R.armR.rotation.x, o.aR, k);
     R.armL.rotation.z = ease(R.armL.rotation.z, o.aLz, k); R.armR.rotation.z = ease(R.armR.rotation.z, o.aRz, k);
@@ -1227,6 +1244,8 @@
 
   // ---------- estado do herói ----------
   const mastery = {}; Object.keys(tb.elements).forEach((e) => (mastery[e] = 5));
+  const stam = createStamina(100), dash = { t: 0, cd: 0, until: -1, dx: 0, dy: 0, trail: 0 };
+  let shiftHeld = false, lastSprint = false;
   const hero = { id: 'HERO', stats: heroStats(1), hp: 0, mana: 0, level: 1, mastery, cooldowns: {}, defeated: [], statuses: {} };
   hero.hp = hero.stats.hp; hero.mana = hero.stats.mana;
   const chr = Chr.createCharacter({ pos: { x: 0, y: 4 }, facing: { x: 0, y: -1 } });
@@ -1296,6 +1315,7 @@
   function updateHud(dt) {
     $('hpFill').style.width = (100 * clamp(hero.hp / hero.stats.hp, 0, 1)).toFixed(1) + '%';
     $('mpFill').style.width = (100 * clamp(hero.mana / hero.stats.mana, 0, 1)).toFixed(1) + '%';
+    $('stFill').style.width = (100 * clamp(stam.cur / stam.max, 0, 1)).toFixed(1) + '%'; $('stBar').classList.toggle('exh', stam.exhausted);
     if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('on'); }
     hudT += dt; if (hudT < 0.1) return; hudT = 0;
     const need = Prog.xpForNextLevel(prog.level), xpP = need ? clamp(prog.xp / need, 0, 1) : 1;
@@ -1304,7 +1324,7 @@
     const nb = newItems.size, bt = nb > 0 ? String(Math.min(nb, 9)) + (nb > 9 ? '+' : '') : prog.attributePoints > 0 ? '!' : '';
     if (bt !== badgeTxt) { badgeTxt = bt; const bd = $('invBadge'); bd.hidden = !bt; bd.textContent = bt; $('invBtn').title = nb > 0 ? 'Inventário (I): ' + nb + ' item(ns) novo(s)' : prog.attributePoints > 0 ? 'Inventário (I): pontos de atributo disponíveis' : 'Inventário (I)'; }
     $('hpTxt').textContent = `${Math.max(0, Math.round(hero.hp))} / ${hero.stats.hp}`; $('mpTxt').textContent = `${Math.round(hero.mana)} / ${hero.stats.mana}`;
-    $('hpBar').setAttribute('aria-valuenow', Math.round((100 * hero.hp) / hero.stats.hp)); $('mpBar').setAttribute('aria-valuenow', Math.round((100 * hero.mana) / hero.stats.mana));
+    $('hpBar').setAttribute('aria-valuenow', Math.round((100 * hero.hp) / hero.stats.hp)); $('mpBar').setAttribute('aria-valuenow', Math.round((100 * hero.mana) / hero.stats.mana)); $('stTxt').textContent = `${Math.round(stam.cur)} / ${stam.max}`; $('stBar').setAttribute('aria-valuenow', Math.round((100 * stam.cur) / stam.max));
     for (const s of slots) {
       const cd = (hero.cooldowns[s.sp.id] || 0) - now, low = s.cost.type === 'mana' && hero.mana < s.cost.amount;
       s.b.classList.toggle('cool', cd > 0); s.b.classList.toggle('off', cd > 0 || low || dead);
@@ -1469,6 +1489,7 @@
     });
   }
   function hurtHero(dmg, from) {
+    if (now < dash.until) return; // i-frames do dash
     hero.hp -= dmg; lastHit = now; kael.flash = 1;
     floatText('-' + dmg, chr.pos.x, groundY(chr.pos.x, chr.pos.y) + 2.2, chr.pos.y, 'hurt');
     if (!RM) Cam.shake(cam, 0.18);
@@ -1647,23 +1668,24 @@
   bindings.inventory = { keyboard: ['i'], gamepad: [], touch: ['btn_inventory'] };
   bindings.quests = { keyboard: ['j'], gamepad: [], touch: ['btn_quests'] };
   bindings.map = { keyboard: ['m'], gamepad: [], touch: ['btn_map'] };
+  bindings.dash = { keyboard: ['q'], gamepad: ['button_x'], touch: ['btn_dash'] };
   bindings.target = { keyboard: ['Tab'], gamepad: ['button_y'], touch: ['btn_target'] }; // trocar alvo (Shift+Tab: anterior)
   const imap = Input.createInputMap(bindings), held = new Set(), raw = [];
   const stick = { on: false, id: null, dx: 0, dy: 0 };
   let walkSlow = false;
   const keyOf = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
-  const HANDLED = new Set(['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'f', 'e', 'i', 'j', 'm', 'Escape', 'Tab', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+  const HANDLED = new Set(['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'f', 'q', 'e', 'i', 'j', 'm', 'Escape', 'Tab', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
   W.addEventListener('keydown', (e) => {
     if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
-    if (e.key === 'Shift') walkSlow = true;
+    if (e.key === 'Shift') { walkSlow = true; shiftHeld = true; }
     const k = keyOf(e);
     if (!HANDLED.has(k)) return;
     if (!(menuOpen() || panel) || k === 'Escape') { if (e.target && e.target.tagName === 'BUTTON' && (k === ' ' || k === 'Enter')) return; e.preventDefault(); }
     if (e.repeat) return;
     raw.push({ source: 'keyboard', key: k, pressed: true });
   });
-  W.addEventListener('keyup', (e) => { if (e.key === 'Shift') walkSlow = false; const k = keyOf(e); if (HANDLED.has(k)) raw.push({ source: 'keyboard', key: k, pressed: false }); });
-  W.addEventListener('blur', () => { held.clear(); stick.on = false; walkSlow = false; $('knob').style.transform = ''; });
+  W.addEventListener('keyup', (e) => { if (e.key === 'Shift') { walkSlow = false; shiftHeld = false; } const k = keyOf(e); if (HANDLED.has(k)) raw.push({ source: 'keyboard', key: k, pressed: false }); });
+  W.addEventListener('blur', () => { held.clear(); stick.on = false; walkSlow = false; shiftHeld = false; $('knob').style.transform = ''; });
   // câmera: arrastar (mouse) / arrastar fora do joystick (toque); clique rápido do mouse = ataque
   const drag = { id: null, x: 0, y: 0, moved: 0, t: 0, type: '' };
   canvas.addEventListener('pointerdown', (e) => { if (paused) return; drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; drag.moved = 0; drag.t = performance.now(); drag.type = e.pointerType; try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* ok */ } canvas.focus({ preventScroll: true }); });
@@ -1730,7 +1752,7 @@
     const msg = 'Jogo carregado.' + (r.recovered ? ' (cópia de segurança)' : ''); $('menuMsg').textContent = msg; return true;
   }
   function respawn() {
-    dead = false; $('dead').hidden = true; hero.hp = hero.stats.hp; hero.mana = hero.stats.mana; chr.pos = { x: 0, y: 4 }; chr.vel = { x: 0, y: 0 }; hero.pos = chr.pos; cam.focus = { ...chr.pos };
+    dead = false; $('dead').hidden = true; hero.hp = hero.stats.hp; hero.mana = hero.stats.mana; stam.cur = stam.max; stam.exhausted = false; dash.t = 0; dash.cd = 0; chr.pos = { x: 0, y: 4 }; chr.vel = { x: 0, y: 0 }; hero.pos = chr.pos; cam.focus = { ...chr.pos };
     anim.state = 'idle'; anim.time = 0; anim.progress = 0; kael.root.rotation.x = 0; paused = menuOpen(); mons.slice().forEach(removeMonster); resetWorld();
   }
   function applyQuality(rebuild) {
@@ -1776,13 +1798,30 @@
   let last = performance.now(), yawCam = camYaw;
   const perf = { sim: 0, render: 0, chunk: 0, chunkMax: 0, frame: 0 }; // ms (média móvel)
   const cmdObj = { move: { x: 0, y: 0 }, run: true, jump: false };
-  const stepCtx = { colliders: null, terrain: (p) => (groundY(p.x, p.y) < WATER + 0.25 ? 'water' : 'normal') };
+  let sprintMult = 1;
+  const stepCtx = { colliders: null, terrain: (p) => (groundY(p.x, p.y) < WATER + 0.25 ? 0.5 : 1) * sprintMult };
+  const exhaustToast = () => toastBad('Sem fôlego');
+  function tryDash(wx, wy, moving) {
+    if (dash.cd > 0 || dash.t > 0 || paused) return;
+    if (stam.cur < ST.DASH_COST) { exhaustToast(); return; }
+    let dx = wx, dy = wy; const l = Math.hypot(dx, dy);
+    if (!moving || l < 0.1) { dx = chr.facing.x; dy = chr.facing.y; } else { dx /= l; dy /= l; }
+    const fl = Math.hypot(dx, dy) || 1; dx /= fl; dy /= fl;
+    if (groundY(chr.pos.x + dx * ST.DASH_DIST, chr.pos.y + dy * ST.DASH_DIST) < WATER + 0.25) { toastBad('Água no caminho'); return; } // não atravessa água
+    spendStamina(stam, ST.DASH_COST); dash.t = ST.DASH_TIME; dash.cd = ST.DASH_CD; dash.dx = dx; dash.dy = dy; dash.until = now + ST.DASH_IFRAMES; dash.trail = 0;
+    chr.facing = { x: dx, y: dy };
+  }
+  function dashTrail(dt) {
+    if (qState.profile === 'verylow') return;
+    dash.trail -= dt; if (dash.trail > 0) return; dash.trail = 0.04;
+    fxBurst(chr.pos.x, groundY(chr.pos.x, chr.pos.y) + 0.9, chr.pos.y, '#e8e2d0', 'spark', 3, 0.3);
+  }
   function simulate(dt) {
     // entrada -> comandos do motor
     const evs = raw.splice(0);
     if (stick.on) evs.push({ source: 'joystick', dx: stick.dx, dy: stick.dy, radius: STICK_R });
     const actions = Input.resolve(imap, evs, held);
-    let mv = { x: 0, y: 0 }, jump = false;
+    let mv = { x: 0, y: 0 }, jump = false, wantDash = false;
     for (const a of actions) {
       if (a.action === 'move') mv = a.value;
       else if (a.action === 'menu') { if (panel) closePanel(); else setMenu(!menuOpen()); }
@@ -1790,6 +1829,7 @@
       else if (a.action === 'quests') togglePanel('quest');
       else if (a.action === 'map') togglePanel('map');
       else if (a.action === 'jump') jump = true;
+      else if (a.action === 'dash') wantDash = true;
       else if (a.action === 'attack') attack();
       else if (a.action === 'target') cycleTarget(walkSlow ? -1 : 1);
       else if (a.action === 'interact') doInteract();
@@ -1802,8 +1842,19 @@
     const busy = anim.state === 'cast' || anim.state === 'interact';
     const slow = busy ? 0.35 : 1;
     if (dead || St.isImmobilized(hero, now)) { wx = 0; wy = 0; }
-    cmdObj.move.x = wx * slow; cmdObj.move.y = wy * slow; cmdObj.run = !walkSlow; cmdObj.jump = jump && !dead; stepCtx.colliders = collidersNear(chr.pos.x, chr.pos.y, 3);
+    // estamina: Shift = correr (x1,6 sobre a velocidade padrão); pular e dash gastam estamina
+    const moving = Math.hypot(wx, wy) > 0.1 && !dead;
+    if (jump && (dead || chr.z > 0 || !spendStamina(stam, ST.JUMP_COST))) { if (!dead && chr.z <= 0) exhaustToast(); jump = false; }
+    if (stam.exhausted && shiftHeld && moving && stam.cur <= 0.01) exhaustToast();
+    const sprinting = stepStamina(stam, dt, shiftHeld && moving && !busy);
+    sprintMult = sprinting ? ST.SPRINT_MULT : 1;
+    if (wantDash && !dead && !St.isImmobilized(hero, now)) tryDash(wx, wy, moving);
+    let dashEnd = false;
+    if (dash.t > 0) { dash.t -= dt; dashEnd = dash.t <= 0; wx = dash.dx; wy = dash.dy; sprintMult = ST.DASH_DIST / ST.DASH_TIME / 4.5; chr.vel.x = dash.dx * 4.5 * sprintMult; chr.vel.y = dash.dy * 4.5 * sprintMult; dashTrail(dt); }
+    if (dash.cd > 0) dash.cd -= dt;
+    cmdObj.move.x = wx * (dash.t > 0 ? 1 : slow); cmdObj.move.y = wy * (dash.t > 0 ? 1 : slow); cmdObj.run = true; cmdObj.jump = jump && !dead; stepCtx.colliders = collidersNear(chr.pos.x, chr.pos.y, 3);
     Chr.stepCharacter(chr, cmdObj, dt, stepCtx);
+    if (dashEnd) { const sp = Math.hypot(chr.vel.x, chr.vel.y); if (sp > 4.5) { chr.vel.x *= 4.5 / sp; chr.vel.y *= 4.5 / sp; } }
     hero.pos = chr.pos;
     if (!dead) {
       Anim.updateAnimation(anim, chr, dt);
@@ -1871,6 +1922,7 @@
     if (!paused || dead) poseKael(kael, anim, Math.min(dt, 0.05), Math.hypot(chr.vel.x, chr.vel.y), now, chr.facing);
     if (!paused) { const vdt = Math.min(dt, 0.05); updateVegetation(vdt); crUpdate(vdt); updateCape(vdt); }
     // câmera (src/camera.js decide posição, foco, distância e tremor)
+    { const tk = sprintMult > 1.05 && dash.t <= 0 ? 1 : 0; sprintK += (tk - sprintK) * Math.min(1, dt * 6); const nf = fovBase + (RM ? 0 : 7 * sprintK); if (Math.abs(camera.fov - nf) > 0.05) { camera.fov = nf; camera.updateProjectionMatrix(); } }
     const near = focus && Math.hypot(focus.pos.x - chr.pos.x, focus.pos.y - chr.pos.y) < 14;
     Cam.stepCamera(cam, { pos: chr.pos, facing: chr.facing }, Math.min(dt, 0.05), near ? 'combat' : 'exploration', { yaw: camYaw, colliders: collidersNear(cam.focus.x, cam.focus.y, 12), reduceMotion: RM });
     const fy = groundY(cam.focus.x, cam.focus.y), cpx = cam.pos.x + cam.offset.x, cpz = cam.pos.y + cam.offset.y;
@@ -1925,6 +1977,7 @@
     const s = heroStats(prog.level, prog.attributes), rh = hero.stats.hp > 0 ? hero.hp / hero.stats.hp : 1, rm = hero.stats.mana > 0 ? hero.mana / hero.stats.mana : 1;
     Object.assign(hero.stats, s); hero.level = prog.level;
     if (fill) { hero.hp = s.hp; hero.mana = s.mana; } else { hero.hp = Math.min(s.hp, Math.max(1, s.hp * rh)); hero.mana = Math.min(s.mana, s.mana * rm); }
+    { const m = staminaMax(prog.attributes); if (m !== stam.max) { stam.cur = Math.min(m, stam.cur * (m / stam.max)); stam.max = m; } }
   }
   let bannerT = 0;
   function banner(t1, t2) { const b = $('banner'); b.innerHTML = esc(t1) + (t2 ? '<small>' + esc(t2) + '</small>' : ''); b.classList.add('on'); bannerT = 3.4; }
@@ -2583,7 +2636,7 @@
     get now() { return now; }, get quality() { return qState; }, get dead() { return dead; }, get paused() { return paused; }, get focus() { return focus; },
     cast: castSlot, attack, save: saveNow, load: loadNow, setMenu, groundY, spawnNear(id, d) { const a = cam.yaw; const x = chr.pos.x + Math.cos(a) * d, z = chr.pos.y + Math.sin(a) * d; const m = spawnMonster(id, x, z, null, null); return m; },
     setHour(h) { timeLock = h; }, setWeather(w) { forcedWeather = w || null; }, teleport(x, z) { chr.pos = { x, y: z }; hero.pos = chr.pos; cam.focus = { x, y: z }; streamChunks(true, 1e9); }, setYaw(y) { camYaw = y; cam.yaw = y; },
-    stats() { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, chunks: chunks.size, mons: mons.length, particles: particles.n, fps: fpsShown, pr: prCur, profile: qState.profile, geoms: i.memory.geometries, tex: i.memory.textures, sim: +perf.sim.toFixed(2), render: +perf.render.toFixed(2), chunkMs: +perf.chunkMax.toFixed(1), w: canvas.width, h: canvas.height }; },
+    dashState: dash, stam, canvas, setStamina(v) { stam.cur = v; stam.idle = 0; }, stats() { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, chunks: chunks.size, mons: mons.length, particles: particles.n, fps: fpsShown, pr: prCur, profile: qState.profile, geoms: i.memory.geometries, tex: i.memory.textures, sim: +perf.sim.toFixed(2), render: +perf.render.toFixed(2), chunkMs: +perf.chunkMax.toFixed(1), w: canvas.width, h: canvas.height }; },
     set camDebug(v) { camDebug = v; }, perf, dr, get pr() { return prCur; }, setPR(v) { prCur = v; resize(); }, resetPerf() { perf.chunkMax = 0; }, applyQuality,
   };
   start();

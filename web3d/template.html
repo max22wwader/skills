@@ -87,6 +87,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tb{position:absolute;width:64px;height:64px;border-radius:50%;background:rgba(19,21,25,.8);border:2px solid var(--brasa);display:grid;place-items:center;font:700 12px var(--sans);color:var(--osso);touch-action:manipulation}
 #bAtk{right:calc(18px + var(--safe-r));bottom:calc(110px + var(--safe-b));width:72px;height:72px}
 #bJump{right:calc(100px + var(--safe-r));bottom:calc(96px + var(--safe-b));border-color:var(--cinza-ouro)}
+#bDash{right:calc(176px + var(--safe-r));bottom:calc(100px + var(--safe-b));width:56px;height:56px;border-color:var(--brasa-2)}
 #bTarget{right:calc(28px + var(--safe-r));bottom:calc(196px + var(--safe-b));width:56px;height:56px;border-color:var(--cinza-ouro)}
 @media (pointer:coarse),(max-width:700px){
  #touch{display:block}
@@ -122,6 +123,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #nogl .card{border-color:var(--hp)}
 #dead .card{text-align:center;border-color:var(--hp)}
 /* progressão, painéis, interação */
+.bar.st{height:12px}.bar.st i{background:linear-gradient(#8fcf5a,#4f8a2a)}.bar.st.exh i{background:linear-gradient(#f0b04a,#b8741c);animation:stblink .45s steps(2) infinite}.bar.st b{font:600 9px/10px var(--sans);line-height:10px}
+@keyframes stblink{50%{opacity:.35}}
 .bar.xp{height:10px;margin-top:4px}.bar.xp i{background:linear-gradient(#e6c76a,#8a6d22)}
 .bar.xp b{font:600 9px/8px var(--sans)}
 #lvl em{font-style:normal;color:var(--brasa-2);margin-left:6px;font-weight:700}
@@ -159,7 +162,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .say{margin:10px 0;padding:10px 12px;border-left:3px solid var(--brasa);background:var(--a2);color:var(--osso);font-style:italic}
 .rc-comum{--rc:#9a968c}.rc-incomum{--rc:#6ee06e}.rc-raro{--rc:#4aa0ff}.rc-epico{--rc:#c36bff}.rc-lendario{--rc:#ffb43a}
 @media (max-width:700px){.card{padding:14px 14px}.it{flex-wrap:wrap}}
-@media (prefers-reduced-motion:reduce){.toast{transition:none}.bar i{transition:none}.ft{transition:none}#banner{transition:none}}
+@media (prefers-reduced-motion:reduce){.bar.st.exh i{animation:none}.toast{transition:none}.bar i{transition:none}.ft{transition:none}#banner{transition:none}}
 </style>
 </head>
 <body>
@@ -170,6 +173,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <h1>KAEL<small id="lvl">Nv 1</small></h1>
     <div class="bar hp" role="progressbar" aria-label="Vida" aria-valuemin="0" aria-valuemax="100" id="hpBar"><i id="hpFill"></i><b id="hpTxt"></b></div>
     <div class="bar mp" role="progressbar" aria-label="Mana" aria-valuemin="0" aria-valuemax="100" id="mpBar"><i id="mpFill"></i><b id="mpTxt"></b></div>
+    <div class="bar st" role="progressbar" aria-label="Energia física (estamina)" aria-valuemin="0" aria-valuemax="100" id="stBar"><i id="stFill"></i><b id="stTxt"></b></div>
     <div class="bar xp" role="progressbar" aria-label="Experiência" aria-valuemin="0" aria-valuemax="100" id="xpBar"><i id="xpFill"></i><b id="xpTxt"></b></div>
   </section>
   <section id="target" class="panel" hidden aria-label="Alvo">
@@ -199,6 +203,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div id="stick" role="application" aria-label="Joystick virtual de movimento"><div id="knob"></div></div>
     <button id="bAtk" class="tb" type="button" data-key="btn_attack" aria-label="Atacar">Atacar</button>
     <button id="bJump" class="tb" type="button" data-key="btn_jump" aria-label="Pular">Pular</button>
+    <button id="bDash" class="tb" type="button" data-key="btn_dash" aria-label="Dash (esquiva)">Dash</button>
     <button id="bTarget" class="tb" type="button" data-key="btn_target" aria-label="Trocar alvo">Alvo</button>
   </div>
 </div>
@@ -221,7 +226,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <label class="chk"><input type="checkbox" id="mFps" checked> Mostrar FPS na tela</label>
     <h3 style="margin:16px 0 0;font:600 15px var(--serif);color:var(--cinza-ouro)">Comandos</h3>
     <ul id="cmds">
-      <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas: andar &middot; <kbd>Shift</kbd>: passo lento &middot; <kbd>Espaço</kbd>: pular</li>
+      <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas: andar &middot; <kbd>Shift</kbd> (segurar): correr, gasta estamina &middot; <kbd>Q</kbd>: dash/esquiva (25 de estamina) &middot; <kbd>Espaço</kbd>: pular (8)</li>
       <li>Mouse: arraste para girar a câmera; <kbd>F</kbd> ou clique: atacar</li>
       <li><kbd>1</kbd>-<kbd>9</kbd>: conjurar magia no alvo (as 3 primeiras já estão na barra; as outras se destravam ao subir de nível)</li>
       <li><kbd>Tab</kbd>: trocar de alvo (<kbd>Shift</kbd>+<kbd>Tab</kbd> volta)</li>
@@ -229,7 +234,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <li><kbd>I</kbd>: inventário, personagem e grimório &middot; <kbd>J</kbd>: missões &middot; <kbd>M</kbd>: mapa</li>
       <li><kbd>Esc</kbd>: este menu (fecha painéis abertos)</li>
       <li>Combine elementos em até 5 s para reações (vapor, congelamento, descarga...)</li>
-      <li>Toque: joystick à esquerda, arraste à direita para a câmera; botões Atacar, Pular e Alvo; barra de magias e bolsa embaixo</li>
+      <li>Toque: joystick à esquerda, arraste à direita para a câmera; botões Atacar, Pular, Dash e Alvo; barra de magias e bolsa embaixo</li>
     </ul>
   </div>
 </div>
