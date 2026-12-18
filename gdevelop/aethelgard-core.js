@@ -1308,7 +1308,7 @@ function defaultState(db) {
   return {
     progression: Prog.createProgression(), survival: Surv.createSurvival(), inventory: Inv.createInventory(), wallet: { copper: 0 },
     equipment: {}, reputation: Rep.createReputationState(db), quests: Q.createQuestLog(db), position: { x: 0, y: 0 },
-    summons: [], defeated: [], cooldowns: {},
+    summons: [], defeated: [], cooldowns: {}, discovered: [],
   };
 }
 
@@ -1347,6 +1347,8 @@ function load(text, db, { now = 0 } = {}) {
   // sobrevivência
   out.survival = mergeNumeric(def.survival, s.survival, warn, 'survival');
   out.survival.dead = !!(isObj(s.survival) && s.survival.dead);
+  for (const [v, m] of [['hp', 'maxHp'], ['mana', 'maxMana']]) out.survival[v] = Math.max(0, Math.min(out.survival[m], out.survival[v]));
+  for (const v of ['stamina', 'hunger', 'thirst', 'oxygen']) out.survival[v] = Math.max(0, Math.min(100, out.survival[v]));
   // inventário (descarta itens desconhecidos e quantidades inválidas)
   const inv = isObj(s.inventory) ? s.inventory : {};
   out.inventory.maxWeight = num(inv.maxWeight, def.inventory.maxWeight, 1);
@@ -1384,6 +1386,7 @@ function load(text, db, { now = 0 } = {}) {
   // posição, derrotados, recargas e invocações (tempos reajustados)
   out.position = { x: num((s.position || {}).x, 0), y: num((s.position || {}).y, 0) };
   out.defeated = (Array.isArray(s.defeated) ? s.defeated : []).filter((id) => db.maps.monsters.has(id)).slice(-5);
+  out.discovered = [...new Set((Array.isArray(s.discovered) ? s.discovered : []).filter((x) => typeof x === 'string'))];
   for (const [id, t] of Object.entries(isObj(s.cooldowns) ? s.cooldowns : {})) if (db.maps.spells.has(id) && Number.isFinite(t)) out.cooldowns[id] = t + shift;
   for (const sm of Array.isArray(s.summons) ? s.summons : []) {
     if (!isObj(sm) || !(sm.hp > 0) || !Number.isFinite(sm.expiresAt) || !db.maps.spells.has(sm.spellId)) { warn('summons: invocação inválida descartada'); continue; }
@@ -1396,6 +1399,802 @@ function load(text, db, { now = 0 } = {}) {
 module.exports = { SCHEMA_VERSION, serialize, load, defaultState };
 
 };
+defs["storage"] = function (module, exports, require) {
+'use strict';
+// Persistência independente de plataforma. Adaptador = { getItem(k), setItem(k,v), removeItem(k) } (localStorage, GDevelop, memória).
+// Gravação segura: o save anterior vira cópia (`.bak`) e só é substituído por texto que o próprio carregador aceita.
+// Se o save principal estiver corrompido, o carregamento recupera a cópia. Exportar/importar = texto JSON do save.
+const Save = require('./save');
+const PREFIX = 'aethelgard:save:';
+const key = (slot) => `${PREFIX}${slot}`;
+const validSlot = (s) => typeof s === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(s);
+
+function memoryAdapter(initial = {}) {
+  const m = new Map(Object.entries(initial));
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); }, keys: () => [...m.keys()] };
+}
+
+function saveGame(adapter, slot, state, db, { gameTime = 0, savedAt } = {}) {
+  if (!validSlot(slot)) return { ok: false, reason: 'slot_invalido' };
+  const text = Save.serialize(state, { gameTime, ...(savedAt ? { savedAt } : {}) });
+  const check = Save.load(text, db, { now: gameTime });
+  if (!check.ok) return { ok: false, reason: check.reason };
+  const prev = adapter.getItem(key(slot));
+  try {
+    if (prev && Save.load(prev, db).ok) adapter.setItem(key(slot) + '.bak', prev);
+    adapter.setItem(key(slot), text);
+  } catch (e) { return { ok: false, reason: 'falha_armazenamento' }; }
+  return { ok: true, bytes: text.length };
+}
+
+function loadGame(adapter, slot, db, { now = 0 } = {}) {
+  if (!validSlot(slot)) return { ok: false, reason: 'slot_invalido' };
+  const main = adapter.getItem(key(slot));
+  if (main === null || main === undefined) return { ok: false, reason: 'sem_save' };
+  const r = Save.load(main, db, { now });
+  if (r.ok) return r;
+  const bak = adapter.getItem(key(slot) + '.bak');
+  if (bak) { const b = Save.load(bak, db, { now }); if (b.ok) return { ...b, recovered: true, warnings: [...b.warnings, `save principal inválido (${r.reason}); usada a cópia`] }; }
+  return r;
+}
+
+function exportSave(adapter, slot) {
+  const t = adapter.getItem(key(slot));
+  return t === null || t === undefined ? { ok: false, reason: 'sem_save' } : { ok: true, text: t };
+}
+// Importa só se o texto for um save válido; não toca no slot se for inválido.
+function importSave(adapter, slot, text, db) {
+  if (!validSlot(slot)) return { ok: false, reason: 'slot_invalido' };
+  const r = Save.load(text, db);
+  if (!r.ok) return { ok: false, reason: r.reason };
+  const prev = adapter.getItem(key(slot));
+  if (prev && Save.load(prev, db).ok) adapter.setItem(key(slot) + '.bak', prev);
+  adapter.setItem(key(slot), text);
+  return { ok: true, warnings: r.warnings };
+}
+function deleteSave(adapter, slot) { adapter.removeItem(key(slot)); adapter.removeItem(key(slot) + '.bak'); return { ok: true }; }
+function listSlots(adapter) {
+  const ks = typeof adapter.keys === 'function' ? adapter.keys() : [];
+  return ks.filter((k) => k.startsWith(PREFIX) && !k.endsWith('.bak')).map((k) => k.slice(PREFIX.length)).sort();
+}
+
+module.exports = { PREFIX, memoryAdapter, saveGame, loadGame, exportSave, importSave, deleteSave, listSlots };
+
+};
+defs["encyclopedia"] = function (module, exports, require) {
+'use strict';
+// Enciclopédia alimentada pelo próprio banco (data/). Seções: elementos, magias, criaturas, itens, relíquias, facções, divindades.
+// Descoberta (PROVISÓRIO): entrada não descoberta mostra só o nome oculto ("???") e nenhum detalhe; `discovered` é uma lista de IDs
+// guardada no save (campo `discovered`). Sem lista (null), tudo aparece (modo desenvolvedor/web).
+const SECTIONS = ['elements', 'spells', 'monsters', 'items', 'relics', 'factions', 'deities'];
+const TITLES = { elements: 'Elementos', spells: 'Magias', monsters: 'Criaturas', items: 'Itens', relics: 'Relíquias', factions: 'Facções', deities: 'Divindades' };
+
+const nm = (db, id) => { for (const t of ['elements', 'items', 'relics', 'monsters', 'factions', 'deities', 'spells']) { const x = db.maps[t] && db.maps[t].get(id); if (x) return x.name; } return id; };
+const names = (db, ids) => (ids || []).map((i) => nm(db, i));
+
+function elementEntry(db, e) {
+  const m = db.raw.elements.matrix || {};
+  const row = m[e.id] || {};
+  const strong = Object.keys(row).filter((k) => row[k] > 1), weak = Object.keys(row).filter((k) => row[k] < 1);
+  const hitBy = Object.keys(m).filter((a) => (m[a][e.id] || 1) > 1);
+  return {
+    id: e.id, section: 'elements', name: e.name, color: e.color, summary: e.aura_name,
+    details: { eficiente_contra: names(db, strong), ineficiente_contra: names(db, weak), fraco_a: names(db, hitBy),
+      reacoes: db.raw.elements.reactions.filter((r) => r.elements.includes(e.id)).map((r) => ({ nome: r.name, com: names(db, r.elements.filter((x) => x !== e.id)) })) },
+  };
+}
+function spellEntry(db, s) {
+  const cat = ((db.raw.spells.categories) || []).find((c) => c.id === s.category);
+  return { id: s.id, section: 'spells', name: s.name, color: (db.maps.elements.get(s.school) || {}).color, summary: s.description,
+    details: { escola: nm(db, s.school), categoria: cat ? cat.name : null, grau: s.grade, custo: s.cost, tipo_custo: s.cost_type, recarga_s: s.cooldown_seconds, poder_base: s.base_power } };
+}
+function monsterEntry(db, m) {
+  const e = m.elements || {};
+  return { id: m.id, section: 'monsters', name: m.name, summary: `Nível ${m.level} · ${m.rarity}`,
+    details: { regioes: m.regions || [], elementos: names(db, e.primary), fraco_a: names(db, e.weak_to), resiste_a: names(db, e.resistant_to), imune_a: names(db, e.immune_to),
+      domavel: !!(m.taming && m.taming.can_tame), drops: (m.drops || []).map((d) => nm(db, d.item_id || d.id || d)) } };
+}
+function itemEntry(db, it, section) {
+  return { id: it.id, section, name: it.name, summary: it.description || it.type, details: { tipo: it.type, raridade: it.rarity, valor_cobre: it.value_copper, slot: it.slot, atributos: it.stats } };
+}
+function factionEntry(db, f) {
+  return { id: f.id, section: 'factions', name: f.name, summary: f.philosophy, details: { lider: f.leader && f.leader.name, beneficios: (f.benefits || []).map((b) => `${b.text} (${b.min_reputation})`) } };
+}
+function deityEntry(db, d) { return { id: d.id, section: 'deities', name: d.name, summary: `Domínio: ${d.domain}`, details: { dominio: d.domain } }; }
+
+function buildEncyclopedia(db) {
+  const entries = [];
+  for (const e of db.maps.elements.values()) if (e.color) entries.push(elementEntry(db, e));
+  for (const s of db.maps.spells.values()) entries.push(spellEntry(db, s));
+  for (const m of db.maps.monsters.values()) entries.push(monsterEntry(db, m));
+  for (const i of db.maps.items.values()) entries.push(itemEntry(db, i, 'items'));
+  for (const r of db.maps.relics.values()) entries.push(itemEntry(db, r, 'relics'));
+  for (const f of db.maps.factions.values()) entries.push(factionEntry(db, f));
+  for (const d of db.maps.deities.values()) entries.push(deityEntry(db, d));
+  return { sections: SECTIONS.map((id) => ({ id, title: TITLES[id] })), entries };
+}
+
+const isKnown = (discovered, id) => discovered === null || discovered === undefined || discovered.includes(id);
+// Visão do jogador: entradas não descobertas viram { hidden: true } sem nome nem detalhes.
+function view(enc, discovered = null) {
+  return enc.entries.map((e) => (isKnown(discovered, e.id) ? e : { id: e.id, section: e.section, name: '???', hidden: true }));
+}
+const sectionEntries = (enc, section, discovered = null) => view(enc, discovered).filter((e) => e.section === section);
+function search(enc, query, discovered = null) {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return [];
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const nq = norm(q);
+  return enc.entries.filter((e) => isKnown(discovered, e.id) && (norm(e.name).includes(nq) || norm(e.summary).includes(nq)));
+}
+// Registra descoberta (sem duplicar; ID desconhecido recusado).
+function discover(enc, discovered, id) {
+  if (!enc.entries.some((e) => e.id === id)) return { ok: false, reason: 'entrada_inexistente' };
+  if (discovered.includes(id)) return { ok: true, added: false };
+  discovered.push(id); return { ok: true, added: true };
+}
+
+module.exports = { SECTIONS, buildEncyclopedia, view, sectionEntries, search, discover };
+
+};
+defs["device"] = function (module, exports, require) {
+'use strict';
+// Detecção de dispositivo (módulo puro; recebe os dados por parâmetro, sem DOM).
+// VALORES PROVISÓRIOS (heurísticas minhas, a confirmar):
+//  - kind: UA com "iPad"/"Tablet" ou Android sem "Mobile" => tablet; "iPhone"/"Mobile" => phone;
+//    com toque e sem UA conclusivo, menor lado < 600 px => phone, < 1024 px => tablet; senão desktop.
+//    (iPadOS se declara Macintosh: Mac com maxTouchPoints > 1 => tablet.)
+//  - capability: pontuação por memória (>=8 GB +2, >=4 GB +1, <=2 GB -1), núcleos (>=8 +2, >=4 +1, <=2 -1),
+//    pixels físicos (> 4 MP -1). Pontos: <=0 low, 1-2 medium, >=3 high. Ausentes não pontuam.
+//  - padrão sem informação: desktop, teclado/mouse, landscape, medium, tela 1280x720.
+const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+
+function detectKind(ua, touch, minSide) {
+  const u = String(ua || '');
+  if (/iPad|Tablet/i.test(u)) return 'tablet';
+  if (/Macintosh/i.test(u) && touch > 1) return 'tablet';
+  if (/Android/i.test(u)) return /Mobile/i.test(u) ? 'phone' : 'tablet';
+  if (/iPhone|iPod|Mobile/i.test(u)) return 'phone';
+  if (touch > 0 && /Android|iPhone|iPad/i.test(u) === false && /Windows|Linux|X11/i.test(u) === false && minSide > 0) {
+    return minSide < 600 ? 'phone' : minSide < 1024 ? 'tablet' : 'desktop';
+  }
+  return 'desktop';
+}
+
+function detectDevice(info = {}) {
+  const i = info || {};
+  const touch = Math.max(0, num(i.maxTouchPoints, 0));
+  const width = num(i.width, 1280) > 0 ? num(i.width, 1280) : 1280;
+  const height = num(i.height, 720) > 0 ? num(i.height, 720) : 720;
+  const pixelRatio = num(i.pixelRatio, 1) > 0 ? num(i.pixelRatio, 1) : 1;
+  const kind = detectKind(i.userAgent, touch, Math.min(width, height));
+  const input = [];
+  if (touch > 0 || kind !== 'desktop') input.push('touch');
+  if (kind === 'desktop' || (kind === 'tablet' && !touch)) input.push('keyboard_mouse');
+  if (i.hasGamepad) input.push('gamepad');
+  if (!input.length) input.push('keyboard_mouse');
+  const order = ['touch', 'keyboard_mouse', 'gamepad'];
+  input.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+
+  let pts = 0;
+  const mem = num(i.deviceMemory, null), cores = num(i.hardwareConcurrency, null);
+  if (mem !== null) pts += mem >= 8 ? 2 : mem >= 4 ? 1 : mem <= 2 ? -1 : 0;
+  if (cores !== null) pts += cores >= 8 ? 2 : cores >= 4 ? 1 : cores <= 2 ? -1 : 0;
+  if (width * height * pixelRatio * pixelRatio > 4e6) pts -= 1;
+  const capability = mem === null && cores === null ? 'medium' : pts <= 0 ? 'low' : pts <= 2 ? 'medium' : 'high';
+
+  return { kind, input, orientation: height > width ? 'portrait' : 'landscape', capability, screen: { width, height } };
+}
+
+module.exports = { detectDevice };
+
+};
+defs["input"] = function (module, exports, require) {
+'use strict';
+// Camada de comandos comum (módulo puro). O núcleo só vê comandos { action, value }, nunca teclas.
+// VALORES PROVISÓRIOS (a confirmar): teclas padrão, nomes dos botões virtuais de gamepad/toque,
+// zona morta 0.15 e raio 50 px do joystick virtual.
+// Eventos brutos aceitos por resolve: { source:'keyboard'|'gamepad'|'touch', key, pressed? (padrão true) }
+//   e { source:'joystick', dx, dy, deadzone?, radius? } para o joystick virtual (movimento).
+const DEFAULT_BINDINGS = {
+  move_up: { keyboard: ['w', 'ArrowUp'], gamepad: ['dpad_up'], touch: [] },
+  move_down: { keyboard: ['s', 'ArrowDown'], gamepad: ['dpad_down'], touch: [] },
+  move_left: { keyboard: ['a', 'ArrowLeft'], gamepad: ['dpad_left'], touch: [] },
+  move_right: { keyboard: ['d', 'ArrowRight'], gamepad: ['dpad_right'], touch: [] },
+  interact: { keyboard: ['e'], gamepad: ['button_x'], touch: ['btn_interact'] },
+  jump: { keyboard: [' '], gamepad: ['button_a'], touch: ['btn_jump'] },
+  menu: { keyboard: ['Escape'], gamepad: ['button_start'], touch: ['btn_menu'] },
+};
+for (let n = 1; n <= 9; n++) {
+  DEFAULT_BINDINGS['spell_' + n] = { keyboard: [String(n)], gamepad: n <= 4 ? ['button_' + ['a', 'b', 'x', 'y'][n - 1] + '_alt'] : [], touch: ['btn_spell_' + n] };
+}
+const SOURCES = ['keyboard', 'gamepad', 'touch'];
+
+function createInputMap(bindings) {
+  const map = {};
+  const src = bindings || DEFAULT_BINDINGS;
+  for (const [a, b] of Object.entries(src)) {
+    map[a] = {};
+    for (const s of SOURCES) map[a][s] = [...((b && b[s]) || [])];
+  }
+  return map;
+}
+
+function rebind(map, action, source, key) {
+  if (!map[action]) return { ok: false, reason: 'acao_desconhecida' };
+  if (!SOURCES.includes(source)) return { ok: false, reason: 'fonte_invalida' };
+  for (const [a, b] of Object.entries(map)) {
+    if (a !== action && b[source].includes(key)) return { ok: false, reason: 'conflito', with: a };
+  }
+  map[action][source] = [key];
+  return { ok: true };
+}
+
+// Vetor (dx,dy) -> { x, y } com magnitude 0..1; abaixo da zona morta => 0; reescala após a zona morta.
+function joystick(dx, dy, { deadzone = 0.15, radius = 50 } = {}) {
+  const r = radius > 0 ? radius : 50;
+  const mag = Math.hypot(dx || 0, dy || 0) / r;
+  if (!(mag > deadzone)) return { x: 0, y: 0 };
+  const m = Math.min(1, mag);
+  const scaled = Math.min(1, (m - deadzone) / (1 - deadzone || 1));
+  const k = scaled / mag;
+  return { x: (dx / r) * k * 1, y: (dy / r) * k * 1 };
+}
+
+function actionFor(map, source, key) {
+  for (const [a, b] of Object.entries(map)) if (b[source] && b[source].includes(key)) return a;
+  return null;
+}
+
+// `held` (opcional): Set de ações de movimento já seguradas (persiste entre quadros; o chamador guarda e reutiliza).
+function resolve(map, rawEvents = [], held = new Set()) {
+  const out = [];
+  let stick = null;
+  for (const ev of rawEvents || []) {
+    if (!ev) continue;
+    if (ev.source === 'joystick') { stick = joystick(ev.dx, ev.dy, ev); continue; }
+    const a = actionFor(map, ev.source, ev.key);
+    if (!a) continue;
+    const down = ev.pressed !== false;
+    if (/^move_/.test(a)) { if (down) held.add(a); else held.delete(a); }
+    else if (down) out.push({ action: a, value: 1 });
+  }
+  let x = (held.has('move_right') ? 1 : 0) - (held.has('move_left') ? 1 : 0);
+  let y = (held.has('move_down') ? 1 : 0) - (held.has('move_up') ? 1 : 0);
+  const len = Math.hypot(x, y);
+  if (len > 1) { x /= len; y /= len; }
+  if (stick && (stick.x || stick.y)) { x = stick.x; y = stick.y; }
+  if (x || y) out.unshift({ action: 'move', value: { x, y } });
+  return out;
+}
+
+module.exports = { DEFAULT_BINDINGS, createInputMap, rebind, joystick, resolve };
+
+};
+defs["quality"] = function (module, exports, require) {
+'use strict';
+// Perfis de qualidade (módulo puro). VALORES PROVISÓRIOS (a confirmar): todos os números da tabela,
+// N=30 amostras ruins para descer, 120 boas para subir, FPS ruim < 24, bom >= 55.
+// Histerese: contadores de amostras consecutivas; um quadro isolado nunca troca de perfil.
+const LEVELS = ['low', 'medium', 'high'];
+const PROFILES = {
+  low: { maxParticles: 100, shadows: false, drawDistance: 40, vegetationDensity: 0.3, textureScale: 0.5, lightingEffects: false },
+  medium: { maxParticles: 400, shadows: true, drawDistance: 80, vegetationDensity: 0.65, textureScale: 0.75, lightingEffects: false },
+  high: { maxParticles: 1000, shadows: true, drawDistance: 140, vegetationDensity: 1, textureScale: 1, lightingEffects: true },
+};
+const CONFIG = { badFps: 24, goodFps: 55, badSamples: 30, goodSamples: 120 };
+
+function createState(profile = 'medium', auto = true) {
+  return { profile, auto, bad: 0, good: 0 };
+}
+function params(profile) { return { ...(PROFILES[profile] || PROFILES.medium) }; }
+function autoProfile(device) {
+  const cap = device && device.capability;
+  const profile = LEVELS.includes(cap) ? cap : 'medium';
+  return createState(profile, true);
+}
+function adjustForFps(state, fpsSamples = [], cfg = CONFIG) {
+  const s = { ...state };
+  if (!s.auto) return s;
+  for (const fps of fpsSamples) {
+    if (!(fps >= 0)) continue;
+    if (fps < cfg.badFps) { s.bad++; s.good = 0; }
+    else if (fps >= cfg.goodFps) { s.good++; s.bad = 0; }
+    else { s.bad = 0; s.good = 0; }
+    const i = LEVELS.indexOf(s.profile);
+    if (s.bad >= cfg.badSamples && i > 0) { s.profile = LEVELS[i - 1]; s.bad = 0; s.good = 0; }
+    else if (s.good >= cfg.goodSamples && i < LEVELS.length - 1) { s.profile = LEVELS[i + 1]; s.bad = 0; s.good = 0; }
+  }
+  return s;
+}
+function setManual(state, profile) {
+  if (!LEVELS.includes(profile)) return { ...state };
+  return { ...state, profile, auto: false, bad: 0, good: 0 };
+}
+
+module.exports = { LEVELS, PROFILES, CONFIG, createState, params, autoProfile, adjustForFps, setManual };
+
+};
+defs["loop"] = function (module, exports, require) {
+'use strict';
+// Passo fixo independente de FPS (módulo puro). VALORES PROVISÓRIOS: step 1/30 s, maxFrame 0.25 s
+// (dt real acima disso é cortado: evita a espiral da morte; o tempo excedente é descartado).
+function createLoop({ step = 1 / 30, maxFrame = 0.25 } = {}) {
+  return { step, maxFrame, acc: 0, paused: false };
+}
+function advance(loop, dtReal, onStep) {
+  if (loop.paused) return loop.acc / loop.step;
+  let dt = Number.isFinite(dtReal) && dtReal > 0 ? dtReal : 0;
+  if (dt > loop.maxFrame) dt = loop.maxFrame;
+  loop.acc += dt;
+  const eps = 1e-9;
+  while (loop.acc + eps >= loop.step) {
+    if (typeof onStep === 'function') onStep(loop.step);
+    loop.acc -= loop.step;
+  }
+  if (loop.acc < 0) loop.acc = 0;
+  return loop.acc / loop.step;
+}
+function pause(loop) { loop.paused = true; return loop; }
+function resume(loop) { loop.paused = false; return loop; }
+
+module.exports = { createLoop, advance, pause, resume };
+
+};
+defs["character"] = function (module, exports, require) {
+'use strict';
+// Controlador de personagem 2D (metros, passo fixo, puro, sem DOM/engine).
+// char: { pos:{x,y}, vel:{x,y}, facing:{x,y}, state, z, vz, radius }.  `facing` é compatível com src/position.js.
+// Valores PROVISÓRIOS (ajustar em playtest):
+//   WALK_SPEED 2.0 m/s | RUN_SPEED 4.5 m/s | ACCEL 18 m/s² | DECEL 14 m/s² (ao soltar o comando)
+//   JUMP_SPEED 5.0 m/s | GRAVITY 14 m/s² (eixo vertical z, independente do plano) | RADIUS 0.4 m
+//   Terreno (multiplicador de velocidade): normal 1.0, grass 1.0, mud 0.6, water 0.5, snow 0.75, sand 0.85
+const WALK_SPEED = 2.0;
+const RUN_SPEED = 4.5;
+const ACCEL = 18;
+const DECEL = 14;
+const JUMP_SPEED = 5.0;
+const GRAVITY = 14;
+const RADIUS = 0.4;
+const TERRAIN = { normal: 1, grass: 1, mud: 0.6, water: 0.5, snow: 0.75, sand: 0.85 };
+const MIN_SPEED = 0.05;
+
+function createCharacter(extra = {}) {
+  return { pos: { x: 0, y: 0 }, vel: { x: 0, y: 0 }, facing: { x: 1, y: 0 }, state: 'idle', z: 0, vz: 0, radius: RADIUS, ...extra };
+}
+
+function terrainMultiplier(terrain, pos) {
+  let t = typeof terrain === 'function' ? terrain(pos) : terrain;
+  if (t == null) return 1;
+  if (typeof t === 'number') return t >= 0 ? t : 1;
+  return TERRAIN[t] ?? 1;
+}
+
+function moveToward(v, target, maxDelta) {
+  const dx = target.x - v.x, dy = target.y - v.y;
+  const d = Math.hypot(dx, dy);
+  if (d <= maxDelta || d === 0) return { x: target.x, y: target.y };
+  return { x: v.x + (dx / d) * maxDelta, y: v.y + (dy / d) * maxDelta };
+}
+
+// Empurra o círculo (pos, r) para fora de um colisor. Retorna a nova posição.
+function pushOut(pos, r, c) {
+  if (c.type === 'circle') {
+    const dx = pos.x - c.x, dy = pos.y - c.y;
+    const d = Math.hypot(dx, dy), min = r + c.r;
+    if (d >= min) return pos;
+    if (d === 0) return { x: pos.x + min, y: pos.y };
+    return { x: c.x + (dx / d) * min, y: c.y + (dy / d) * min };
+  }
+  // rect: { x, y, w, h } (canto mínimo)
+  const nx = Math.max(c.x, Math.min(pos.x, c.x + c.w));
+  const ny = Math.max(c.y, Math.min(pos.y, c.y + c.h));
+  const dx = pos.x - nx, dy = pos.y - ny;
+  const d = Math.hypot(dx, dy);
+  if (d >= r) return pos;
+  if (d > 0) return { x: nx + (dx / d) * r, y: ny + (dy / d) * r };
+  // centro dentro do retângulo: sai pela face mais próxima
+  const left = pos.x - c.x, right = c.x + c.w - pos.x, top = pos.y - c.y, bottom = c.y + c.h - pos.y;
+  const m = Math.min(left, right, top, bottom);
+  if (m === left) return { x: c.x - r, y: pos.y };
+  if (m === right) return { x: c.x + c.w + r, y: pos.y };
+  if (m === top) return { x: pos.x, y: c.y - r };
+  return { x: pos.x, y: c.y + c.h + r };
+}
+
+// bounds: { minX, minY, maxX, maxY }
+function clampBounds(pos, r, b) {
+  if (!b) return pos;
+  return {
+    x: Math.max(b.minX + r, Math.min(b.maxX - r, pos.x)),
+    y: Math.max(b.minY + r, Math.min(b.maxY - r, pos.y)),
+  };
+}
+
+function stepCharacter(char, command = {}, dt, env = {}) {
+  const { terrain, bounds, colliders } = env;
+  const mv = command.move || { x: 0, y: 0 };
+  const len = Math.hypot(mv.x, mv.y);
+  const dir = len > 0 ? { x: mv.x / len, y: mv.y / len } : null;
+  const mult = terrainMultiplier(terrain, char.pos);
+  const top = (command.run ? RUN_SPEED : WALK_SPEED) * mult;
+  const mag = Math.min(1, len);
+  const target = dir ? { x: dir.x * top * mag, y: dir.y * top * mag } : { x: 0, y: 0 };
+  // acelera ao dar comando; desacelera (em vez de parar) ao soltar ou quando o alvo é mais lento
+  const rate = dir && Math.hypot(target.x, target.y) >= Math.hypot(char.vel.x, char.vel.y) ? ACCEL : DECEL;
+  let vel = moveToward(char.vel, target, rate * dt);
+  if (!dir && Math.hypot(vel.x, vel.y) < MIN_SPEED) vel = { x: 0, y: 0 };
+  if (dir) char.facing = { x: dir.x, y: dir.y };
+
+  let pos = { x: char.pos.x + vel.x * dt, y: char.pos.y + vel.y * dt };
+  const r = char.radius ?? RADIUS;
+  for (const c of colliders || []) pos = pushOut(pos, r, c);
+  pos = clampBounds(pos, r, bounds);
+  // velocidade efetiva: se bloqueado, remove componente perdida
+  vel = { x: (pos.x - char.pos.x) / dt, y: (pos.y - char.pos.y) / dt };
+  if (!dt) vel = { x: 0, y: 0 };
+
+  // eixo vertical (pulo)
+  let { z, vz } = char;
+  const grounded = z <= 0 && vz <= 0;
+  if (grounded && command.jump) vz = JUMP_SPEED;
+  if (z > 0 || vz > 0) {
+    vz -= GRAVITY * dt;
+    z += vz * dt;
+    if (z <= 0) { z = 0; vz = 0; }
+  }
+
+  char.pos = pos;
+  char.vel = vel;
+  char.z = z;
+  char.vz = vz;
+  const speed = Math.hypot(vel.x, vel.y);
+  char.state = z > 0 ? (vz > 0 ? 'jump' : 'fall') : speed < MIN_SPEED ? 'idle' : (command.run && speed > WALK_SPEED * 1.2 ? 'run' : 'walk');
+  return char;
+}
+
+module.exports = { WALK_SPEED, RUN_SPEED, ACCEL, DECEL, JUMP_SPEED, GRAVITY, RADIUS, TERRAIN, createCharacter, terrainMultiplier, stepCharacter };
+
+};
+defs["animation"] = function (module, exports, require) {
+'use strict';
+// Máquina de estados de animação (pura, passo fixo; separada da lógica de combate).
+// anim: { state, time (s no estado), progress 0..1, lastFacing }.
+// Valores PROVISÓRIOS (ajustar com as animações reais):
+//   duração mínima (s): turn 0.2 | jump 0.15 | land 0.15 | interact 0.6 | cast 0.5 | hurt 0.3 | death 1.0 | demais 0
+//   Estados "únicos" (turn, land, interact, cast, hurt) voltam sozinhos para idle ao fim da duração.
+//   hurt e death ignoram o tempo mínimo do estado atual (interrompem; hurt interrompe cast).
+//   Limiares de velocidade: idle < 0.05 m/s; run acima de 3.0 m/s; turn se a direção inverte (dot < -0.5) com velocidade > 1.0 m/s.
+const STATES = ['idle', 'walk', 'run', 'turn', 'jump', 'fall', 'land', 'interact', 'cast', 'hurt', 'death'];
+const MIN_TIME = { turn: 0.2, jump: 0.15, land: 0.15, interact: 0.6, cast: 0.5, hurt: 0.3, death: 1.0 };
+const ONE_SHOT = new Set(['turn', 'land', 'interact', 'cast', 'hurt']);
+const IDLE_SPEED = 0.05;
+const RUN_SPEED_MIN = 3.0;
+const TURN_SPEED_MIN = 1.0;
+const TURN_DOT = -0.5;
+
+const TRANSITIONS = {
+  idle: ['walk', 'run', 'turn', 'jump', 'fall', 'interact', 'cast', 'hurt', 'death'],
+  walk: ['idle', 'run', 'turn', 'jump', 'fall', 'interact', 'cast', 'hurt', 'death'],
+  run: ['idle', 'walk', 'turn', 'jump', 'fall', 'cast', 'hurt', 'death'],
+  turn: ['idle', 'walk', 'run', 'jump', 'fall', 'cast', 'hurt', 'death'],
+  jump: ['fall', 'land', 'hurt', 'death'],
+  fall: ['land', 'hurt', 'death'],
+  land: ['idle', 'walk', 'run', 'jump', 'hurt', 'death'],
+  interact: ['idle', 'hurt', 'death'],
+  cast: ['idle', 'hurt', 'death'],
+  hurt: ['idle', 'walk', 'run', 'hurt', 'cast', 'fall', 'death'],
+  death: [],
+};
+
+const PRIORITY = new Set(['hurt', 'death']);
+
+function createAnimation(state = 'idle') {
+  return { state, time: 0, progress: 0, lastFacing: null };
+}
+
+function canTransition(from, to) {
+  return !!TRANSITIONS[from] && TRANSITIONS[from].includes(to);
+}
+
+function requestState(anim, next) {
+  if (!STATES.includes(next)) return { ok: false, reason: 'estado_invalido' };
+  if (anim.state === 'death') return { ok: false, reason: 'terminal' };
+  if (next === anim.state && !(next === 'hurt')) return { ok: false, reason: 'mesmo_estado' };
+  if (!canTransition(anim.state, next)) return { ok: false, reason: 'transicao_proibida' };
+  const min = MIN_TIME[anim.state] || 0;
+  if (!PRIORITY.has(next) && anim.time < min) return { ok: false, reason: 'tempo_minimo' };
+  anim.state = next;
+  anim.time = 0;
+  anim.progress = 0;
+  return { ok: true };
+}
+
+function updateAnimation(anim, char, dt) {
+  if (anim.state === 'death') {
+    anim.time += dt;
+    anim.progress = Math.min(1, anim.time / MIN_TIME.death);
+    return anim;
+  }
+  anim.time += dt;
+  const dur = MIN_TIME[anim.state] || 0;
+  anim.progress = dur > 0 ? Math.min(1, anim.time / dur) : 0;
+
+  const vel = (char && char.vel) || { x: 0, y: 0 };
+  const speed = Math.hypot(vel.x, vel.y);
+  const airborne = !!char && (char.z > 0 || char.vz > 0);
+
+  // ar / queda / aterrissagem
+  if (char && airborne) {
+    if (char.vz > 0 && anim.state !== 'jump') requestState(anim, 'jump');
+    else if (char.vz <= 0 && anim.state !== 'fall') requestState(anim, 'fall');
+    if (anim.state === 'jump' && char.vz <= 0) requestState(anim, 'fall');
+    return anim;
+  }
+  if (anim.state === 'jump' || anim.state === 'fall') {
+    requestState(anim, 'land');
+    return anim;
+  }
+
+  // estados únicos terminam sozinhos
+  if (ONE_SHOT.has(anim.state)) {
+    if (anim.time >= dur) requestState(anim, 'idle');
+    else return anim;
+  }
+
+  // turn: inversão brusca de direção
+  const f = char && char.facing;
+  if (f && anim.lastFacing && speed > TURN_SPEED_MIN && ['walk', 'run'].includes(anim.state)) {
+    if (f.x * anim.lastFacing.x + f.y * anim.lastFacing.y < TURN_DOT) {
+      anim.lastFacing = { x: f.x, y: f.y };
+      requestState(anim, 'turn');
+      return anim;
+    }
+  }
+  if (f) anim.lastFacing = { x: f.x, y: f.y };
+
+  // locomoção por velocidade
+  if (['idle', 'walk', 'run', 'land', 'turn', 'hurt'].includes(anim.state)) {
+    const want = speed < IDLE_SPEED ? 'idle' : speed > RUN_SPEED_MIN ? 'run' : 'walk';
+    if (want !== anim.state) requestState(anim, want);
+  }
+  return anim;
+}
+
+module.exports = { STATES, MIN_TIME, TRANSITIONS, createAnimation, canTransition, requestState, updateAnimation };
+
+};
+defs["camera"] = function (module, exports, require) {
+'use strict';
+// Câmera (pura, passo fixo, sem DOM/engine). Estado: { focus:{x,y}, pos:{x,y}, height, distance, yaw (rad), shake 0..1, offset:{x,y}, time }.
+// Alvo: { pos:{x,y}, facing?:{x,y} }. `shake(cam, intensity)` recebe vfx.screen_shake (0..1) das reações.
+// Valores PROVISÓRIOS (ajustar em playtest):
+//   modo        distância  altura  suavização(1/s)  avanço do enquadramento (m à frente do facing)
+//   exploration    8.0      5.0        6                 1.5
+//   combat        10.0      7.0       10                 0.5
+//   narrative      4.0      2.0        3                 0
+//   Seguimento exponencial: alpha = 1 - exp(-k*dt) (independente de FPS). Rotação (yaw) com a mesma suavização.
+//   Colisão: amostra o raio foco->câmera; se há obstáculo, aproxima com margem 0.3 m (distância mínima 1.0 m);
+//   aproxima instantaneamente e afasta suavemente (rate 4/s).
+//   Tremor: amplitude máx 0.4 m x intensidade; decai 2.0 intensidade/s. Acessibilidade (reduceMotion): sem suavização e sem tremor.
+const MODES = {
+  exploration: { distance: 8, height: 5, smooth: 6, lead: 1.5 },
+  combat: { distance: 10, height: 7, smooth: 10, lead: 0.5 },
+  narrative: { distance: 4, height: 2, smooth: 3, lead: 0 },
+};
+const SHAKE_MAX = 0.4;
+const SHAKE_DECAY = 2.0;
+const MIN_DISTANCE = 1.0;
+const COLLISION_MARGIN = 0.3;
+const RECOVER_RATE = 4;
+const SAMPLES = 24;
+
+function createCamera(extra = {}) {
+  return { focus: { x: 0, y: 0 }, pos: { x: 0, y: 0 }, height: 5, distance: 8, yaw: 0, shake: 0, offset: { x: 0, y: 0 }, time: 0, mode: 'exploration', ...extra };
+}
+
+const alphaFor = (k, dt) => 1 - Math.exp(-k * dt);
+const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+
+function inside(p, c) {
+  if (c.type === 'circle') return Math.hypot(p.x - c.x, p.y - c.y) <= c.r;
+  return p.x >= c.x && p.x <= c.x + c.w && p.y >= c.y && p.y <= c.y + c.h;
+}
+
+// Maior distância livre (0..maxD) do foco ao longo de dir.
+function freeDistance(focus, dir, maxD, colliders) {
+  for (let i = 1; i <= SAMPLES; i++) {
+    const d = (maxD * i) / SAMPLES;
+    const p = { x: focus.x + dir.x * d, y: focus.y + dir.y * d };
+    if (colliders.some((c) => inside(p, c))) return Math.max(0, (maxD * (i - 1)) / SAMPLES);
+  }
+  return maxD;
+}
+
+function shake(cam, intensity) {
+  const v = Math.max(0, Math.min(1, Number(intensity) || 0));
+  cam.shake = Math.max(cam.shake || 0, v);
+  return cam;
+}
+
+// opts: { colliders, yaw (rad alvo), reduceMotion }
+function stepCamera(cam, target, dt, mode = 'exploration', opts = {}) {
+  const cfg = MODES[mode] || MODES.exploration;
+  const reduce = !!opts.reduceMotion;
+  cam.mode = MODES[mode] ? mode : 'exploration';
+  cam.time += dt;
+
+  // enquadramento: ponto de foco levemente à frente de quem se move
+  const f = target.facing || { x: 0, y: 0 };
+  const fl = Math.hypot(f.x, f.y) || 1;
+  const goal = { x: target.pos.x + (f.x / fl) * cfg.lead, y: target.pos.y + (f.y / fl) * cfg.lead };
+  const a = reduce ? 1 : alphaFor(cfg.smooth, dt);
+  cam.focus = { x: cam.focus.x + (goal.x - cam.focus.x) * a, y: cam.focus.y + (goal.y - cam.focus.y) * a };
+  cam.height += (cfg.height - cam.height) * a;
+
+  if (opts.yaw != null) cam.yaw = wrap(cam.yaw + wrap(opts.yaw - cam.yaw) * a);
+
+  // distância desejada com limite por colisão
+  const dir = { x: -Math.cos(cam.yaw), y: -Math.sin(cam.yaw) };
+  let wanted = cfg.distance;
+  if (opts.colliders && opts.colliders.length) {
+    const free = freeDistance(cam.focus, dir, cfg.distance, opts.colliders);
+    wanted = Math.max(MIN_DISTANCE, Math.min(cfg.distance, free - COLLISION_MARGIN));
+  }
+  if (wanted < cam.distance || reduce) cam.distance = wanted;
+  else cam.distance += (wanted - cam.distance) * alphaFor(RECOVER_RATE, dt);
+  cam.pos = { x: cam.focus.x + dir.x * cam.distance, y: cam.focus.y + dir.y * cam.distance };
+
+  // tremor
+  if (reduce) { cam.shake = 0; cam.offset = { x: 0, y: 0 }; }
+  else {
+    const s = cam.shake;
+    cam.offset = { x: Math.sin(cam.time * 47) * SHAKE_MAX * s, y: Math.cos(cam.time * 61) * SHAKE_MAX * s };
+    cam.shake = Math.max(0, s - SHAKE_DECAY * dt);
+  }
+  return cam;
+}
+
+module.exports = { MODES, SHAKE_MAX, createCamera, stepCamera, shake };
+
+};
+defs["environment"] = function (module, exports, require) {
+'use strict';
+// Ambiente (puro, passo fixo, sem aleatoriedade global): ciclo dia/noite, clima e vento compartilhado.
+// env: { seed, time (s), hour 0-24, phase, light 0..1, weather, wind:{direction rad, strength 0..1} }.
+// Todo sorteio usa mulberry32 com semente: mesmo seed => mesma sequência, independente do dt usado.
+// Valores PROVISÓRIOS (ajustar em playtest):
+//   Dia = 1200 s (configurável: dayLength); hora inicial 8 (startHour).
+//   Fases: dawn 5-7h | day 7-18h | dusk 18-20h | night 20-5h.
+//   Luz: night 0.15; dawn sobe 0.15->1; day 1; dusk desce 1->0.15. Clima reduz a luz (cloudy x0.85, rain x0.7, storm x0.5, fog x0.75).
+//   Clima: cadeia de Markov sorteada a cada weatherInterval = 120 s (começa em 'clear'); matriz em WEATHER_CHAIN.
+//   Vento: ruído de valor determinístico (direção muda a cada ~90 s, força a cada ~45 s) + base do clima
+//          (clear 0.2, cloudy 0.35, rain 0.5, storm 0.9, fog 0.1), força suavizada (1/s = 0.5).
+//   windHint = alinhamento (cos, só positivo) entre o vento e a direção do objetivo x força do vento.
+const PHASES = { dawn: [5, 7], day: [7, 18], dusk: [18, 20] };
+const NIGHT_LIGHT = 0.15;
+const WEATHERS = ['clear', 'cloudy', 'rain', 'storm', 'fog'];
+const WEATHER_CHAIN = {
+  clear: { clear: 0.6, cloudy: 0.25, rain: 0.05, storm: 0.0, fog: 0.1 },
+  cloudy: { clear: 0.25, cloudy: 0.35, rain: 0.25, storm: 0.05, fog: 0.1 },
+  rain: { clear: 0.1, cloudy: 0.3, rain: 0.35, storm: 0.2, fog: 0.05 },
+  storm: { clear: 0.0, cloudy: 0.3, rain: 0.5, storm: 0.2, fog: 0.0 },
+  fog: { clear: 0.3, cloudy: 0.3, rain: 0.1, storm: 0.0, fog: 0.3 },
+};
+const WEATHER_LIGHT = { clear: 1, cloudy: 0.85, rain: 0.7, storm: 0.5, fog: 0.75 };
+const WIND_BASE = { clear: 0.2, cloudy: 0.35, rain: 0.5, storm: 0.9, fog: 0.1 };
+const WEATHER_INTERVAL = 120;
+const DIR_PERIOD = 90;
+const STR_PERIOD = 45;
+const WIND_SMOOTH = 0.5;
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const hashRand = (seed, salt, i) => mulberry32((seed ^ Math.imul(salt, 0x9E3779B1) ^ Math.imul(i + 1, 0x85EBCA6B)) >>> 0)();
+function valueNoise(seed, salt, t) {
+  const i = Math.floor(t), f = t - i;
+  const s = f * f * (3 - 2 * f);
+  const a = hashRand(seed, salt, i), b = hashRand(seed, salt, i + 1);
+  return a + (b - a) * s;
+}
+
+function hourToPhase(h) {
+  for (const [name, [a, b]] of Object.entries(PHASES)) if (h >= a && h < b) return name;
+  return 'night';
+}
+
+function baseLight(h) {
+  if (h >= 7 && h < 18) return 1;
+  if (h >= 5 && h < 7) return NIGHT_LIGHT + (1 - NIGHT_LIGHT) * ((h - 5) / 2);
+  if (h >= 18 && h < 20) return 1 - (1 - NIGHT_LIGHT) * ((h - 18) / 2);
+  return NIGHT_LIGHT;
+}
+
+function nextWeather(current, rng) {
+  const row = WEATHER_CHAIN[current];
+  let r = rng(), acc = 0;
+  for (const w of WEATHERS) { acc += row[w]; if (r < acc) return w; }
+  return current;
+}
+
+// O rng é um fechamento e não sobrevive a JSON: se faltar, reconstrói pela semente repetindo os sorteios já feitos.
+function ensureRng(env) {
+  if (typeof env._weatherRng === 'function') return;
+  env._weatherRng = mulberry32((env.seed ^ 0xA5A5A5A5) >>> 0);
+  for (let i = 1; i < env._weatherSeq.length; i++) nextWeather(env._weatherSeq[i - 1], env._weatherRng);
+}
+
+function weatherAt(env, index) {
+  ensureRng(env);
+  // sequência pura: o k-ésimo estado depende só do seed (cache em env)
+  while (env._weatherSeq.length <= index) {
+    const prev = env._weatherSeq[env._weatherSeq.length - 1];
+    env._weatherSeq.push(nextWeather(prev, env._weatherRng));
+  }
+  return env._weatherSeq[index];
+}
+
+function computeWind(env, dtSmooth) {
+  const t = env.time;
+  const dir = valueNoise(env.seed, 1, t / DIR_PERIOD) * Math.PI * 2;
+  const base = WIND_BASE[env.weather];
+  const target = clamp01(base + (valueNoise(env.seed, 2, t / STR_PERIOD) - 0.5) * 0.3);
+  const k = dtSmooth == null ? 1 : 1 - Math.exp(-WIND_SMOOTH * dtSmooth);
+  env.wind = { direction: dir, strength: env.wind.strength + (target - env.wind.strength) * k };
+}
+
+function refresh(env) {
+  const day = env.dayLength;
+  env.hour = (((env.startHour + (env.time / day) * 24) % 24) + 24) % 24;
+  env.phase = hourToPhase(env.hour);
+  env.light = clamp01(baseLight(env.hour) * WEATHER_LIGHT[env.weather]);
+}
+
+function createEnvironment({ seed = 1, dayLength = 1200, startHour = 8, weatherInterval = WEATHER_INTERVAL } = {}) {
+  const env = {
+    seed: seed >>> 0, dayLength, startHour, weatherInterval, time: 0, weather: 'clear',
+    wind: { direction: 0, strength: 0 }, hour: 0, phase: 'day', light: 1,
+    _weatherRng: mulberry32((seed ^ 0xA5A5A5A5) >>> 0), _weatherSeq: ['clear'],
+  };
+  refresh(env);
+  computeWind(env, null);
+  return env;
+}
+
+function stepEnvironment(env, dt) {
+  env.time += dt;
+  env.weather = weatherAt(env, Math.floor(env.time / env.weatherInterval));
+  refresh(env);
+  computeWind(env, dt);
+  return env;
+}
+
+// 0..1: quanto o vento sopra na direção do objetivo (vento favorável = pista diegética de navegação).
+function windHint(env, from, goal) {
+  const dx = goal.x - from.x, dy = goal.y - from.y;
+  const d = Math.hypot(dx, dy);
+  if (d === 0) return 0;
+  const cos = (Math.cos(env.wind.direction) * dx + Math.sin(env.wind.direction) * dy) / d;
+  return clamp01(Math.max(0, cos) * env.wind.strength);
+}
+
+// 0..1: inclinação da vegetação em `pos` (força do vento com leve variação espacial/temporal).
+function bendFactor(env, pos) {
+  const wobble = 0.85 + 0.15 * Math.sin(env.time * 1.7 + pos.x * 0.9 + pos.y * 1.3);
+  return clamp01(env.wind.strength * wobble);
+}
+
+module.exports = { WEATHERS, WEATHER_CHAIN, mulberry32, createEnvironment, stepEnvironment, windHint, bendFactor, hourToPhase };
+
+};
 var t = B.tables, meta = B.meta;
 var asMap = function (o) { return new Map(Object.entries(o)); };
 var data = {
@@ -1406,5 +2205,5 @@ var data = {
     items: { weapon_classes: meta.weapon_classes }, factions: { reputation_scale: meta.reputation_scale }, recipes: { services: Object.keys(meta.services).map(function (k) { return meta.services[k]; }) }
   }
 };
-root.Aethelgard = { data: data, Combat: require('combat'), Statuses: require('statuses'), Equipment: require('equipment'), Position: require('position'), Summons: require('summons'), Crafting: require('crafting'), Progression: require('progression'), Survival: require('survival'), Inventory: require('inventory'), Economy: require('economy'), Reputation: require('reputation'), Quests: require('quests'), Save: require('save') };
+root.Aethelgard = { data: data, Combat: require('combat'), Statuses: require('statuses'), Equipment: require('equipment'), Position: require('position'), Summons: require('summons'), Crafting: require('crafting'), Progression: require('progression'), Survival: require('survival'), Inventory: require('inventory'), Economy: require('economy'), Reputation: require('reputation'), Quests: require('quests'), Save: require('save'), Storage: require('storage'), Encyclopedia: require('encyclopedia'), Device: require('device'), Input: require('input'), Quality: require('quality'), Loop: require('loop'), Character: require('character'), Animation: require('animation'), Camera: require('camera'), Environment: require('environment') };
 })(typeof window !== 'undefined' ? window : globalThis);

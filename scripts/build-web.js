@@ -8,7 +8,7 @@ const { execFileSync } = require('child_process');
 const root = path.join(__dirname, '..');
 const bundlePath = path.join(root, 'defold', 'custom', 'aethelgard-db.json');
 execFileSync('node', [path.join(__dirname, 'export-bundle.js'), bundlePath], { stdio: 'ignore' });
-const mods = ['statuses', 'equipment', 'position', 'summons', 'combat', 'crafting'];
+const mods = ['statuses', 'equipment', 'position', 'summons', 'combat', 'crafting', 'progression', 'survival', 'inventory', 'economy', 'reputation', 'quests', 'save', 'storage', 'encyclopedia'];
 let js = 'window.AETH_BUNDLE=' + fs.readFileSync(bundlePath, 'utf8') + ';\n';
 js += '(function(){var defs={},cache={};function require(n){n=n.replace("./","");if(cache[n])return cache[n].exports;var m={exports:{}};cache[n]=m;defs[n](m,m.exports,require);return m.exports;}\nwindow.require=require;\n';
 for (const m of mods) js += `defs[${JSON.stringify(m)}]=function(module,exports,require){\n${fs.readFileSync(path.join(root, 'src', m + '.js'), 'utf8')}\n};\n`;

@@ -35,6 +35,19 @@ test('módulos de jogo e salvamento funcionam no arquivo do GDevelop', () => {
   assert.equal(A.Economy.calculateAuctionTax(1000, 'honrado', A.data), 20);
   assert.equal(A.Quests.startQuest(r.state.quests, 'QUEST_001', A.data, r.state.progression).ok, true);
 });
+test('camada multiplataforma no arquivo do GDevelop: dispositivo, entrada, qualidade, loop, personagem, câmera, ambiente, enciclopédia, storage', () => {
+  const file = path.join(__dirname, '..', 'gdevelop', 'aethelgard-core.js');
+  const ctx = { console }; ctx.globalThis = ctx; ctx.window = ctx; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(file, 'utf8'), ctx);
+  const A = ctx.Aethelgard;
+  for (const k of ['Device', 'Input', 'Quality', 'Loop', 'Character', 'Animation', 'Camera', 'Environment', 'Encyclopedia', 'Storage']) assert.ok(A[k], k);
+  const d = A.Device.detectDevice({ userAgent: 'Mozilla/5.0 (Linux; Android 13; Pixel 7) Mobile', maxTouchPoints: 5, width: 390, height: 844, pixelRatio: 3 });
+  assert.equal(d.kind, 'phone');
+  assert.ok(A.Encyclopedia.buildEncyclopedia(A.data).entries.length > 100);
+  const mem = A.Storage.memoryAdapter();
+  assert.ok(A.Storage.saveGame(mem, 'a', A.Save.defaultState(A.data), A.data).ok);
+  assert.ok(A.Storage.loadGame(mem, 'a', A.data).ok);
+});
 test('o arquivo gerado está em dia com src/ e data/', () => {
   const { execFileSync } = require('child_process');
   const file = path.join(__dirname, '..', 'gdevelop', 'aethelgard-core.js');

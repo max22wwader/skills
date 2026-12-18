@@ -9,7 +9,7 @@ const { execFileSync } = require('child_process');
 const root = path.join(__dirname, '..');
 const bundlePath = path.join(root, 'defold', 'custom', 'aethelgard-db.json');
 execFileSync('node', [path.join(__dirname, 'export-bundle.js'), bundlePath], { stdio: 'ignore' });
-const mods = ['statuses', 'equipment', 'position', 'summons', 'combat', 'crafting', 'progression', 'survival', 'inventory', 'economy', 'reputation', 'quests', 'save'];
+const mods = ['statuses', 'equipment', 'position', 'summons', 'combat', 'crafting', 'progression', 'survival', 'inventory', 'economy', 'reputation', 'quests', 'save', 'storage', 'encyclopedia', 'device', 'input', 'quality', 'loop', 'character', 'animation', 'camera', 'environment'];
 let js = '// Gerado por scripts/build-gdevelop.js. NÃO edite: rode `npm run build-gdevelop`.\n';
 js += '(function (root) {\nvar B = ' + fs.readFileSync(bundlePath, 'utf8') + ';\n';
 js += 'var defs = {}, cache = {};\nfunction require(n) { n = n.replace("./", ""); if (cache[n]) return cache[n].exports; var m = { exports: {} }; cache[n] = m; defs[n](m, m.exports, require); return m.exports; }\n';
@@ -24,7 +24,7 @@ var data = {
     items: { weapon_classes: meta.weapon_classes }, factions: { reputation_scale: meta.reputation_scale }, recipes: { services: Object.keys(meta.services).map(function (k) { return meta.services[k]; }) }
   }
 };
-root.Aethelgard = { data: data, Combat: require('combat'), Statuses: require('statuses'), Equipment: require('equipment'), Position: require('position'), Summons: require('summons'), Crafting: require('crafting'), Progression: require('progression'), Survival: require('survival'), Inventory: require('inventory'), Economy: require('economy'), Reputation: require('reputation'), Quests: require('quests'), Save: require('save') };
+root.Aethelgard = { data: data, Combat: require('combat'), Statuses: require('statuses'), Equipment: require('equipment'), Position: require('position'), Summons: require('summons'), Crafting: require('crafting'), Progression: require('progression'), Survival: require('survival'), Inventory: require('inventory'), Economy: require('economy'), Reputation: require('reputation'), Quests: require('quests'), Save: require('save'), Storage: require('storage'), Encyclopedia: require('encyclopedia'), Device: require('device'), Input: require('input'), Quality: require('quality'), Loop: require('loop'), Character: require('character'), Animation: require('animation'), Camera: require('camera'), Environment: require('environment') };
 })(typeof window !== 'undefined' ? window : globalThis);
 `;
 fs.mkdirSync(path.join(root, 'gdevelop'), { recursive: true });

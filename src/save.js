@@ -25,7 +25,7 @@ function defaultState(db) {
   return {
     progression: Prog.createProgression(), survival: Surv.createSurvival(), inventory: Inv.createInventory(), wallet: { copper: 0 },
     equipment: {}, reputation: Rep.createReputationState(db), quests: Q.createQuestLog(db), position: { x: 0, y: 0 },
-    summons: [], defeated: [], cooldowns: {},
+    summons: [], defeated: [], cooldowns: {}, discovered: [],
   };
 }
 
@@ -64,6 +64,8 @@ function load(text, db, { now = 0 } = {}) {
   // sobrevivência
   out.survival = mergeNumeric(def.survival, s.survival, warn, 'survival');
   out.survival.dead = !!(isObj(s.survival) && s.survival.dead);
+  for (const [v, m] of [['hp', 'maxHp'], ['mana', 'maxMana']]) out.survival[v] = Math.max(0, Math.min(out.survival[m], out.survival[v]));
+  for (const v of ['stamina', 'hunger', 'thirst', 'oxygen']) out.survival[v] = Math.max(0, Math.min(100, out.survival[v]));
   // inventário (descarta itens desconhecidos e quantidades inválidas)
   const inv = isObj(s.inventory) ? s.inventory : {};
   out.inventory.maxWeight = num(inv.maxWeight, def.inventory.maxWeight, 1);
@@ -101,6 +103,7 @@ function load(text, db, { now = 0 } = {}) {
   // posição, derrotados, recargas e invocações (tempos reajustados)
   out.position = { x: num((s.position || {}).x, 0), y: num((s.position || {}).y, 0) };
   out.defeated = (Array.isArray(s.defeated) ? s.defeated : []).filter((id) => db.maps.monsters.has(id)).slice(-5);
+  out.discovered = [...new Set((Array.isArray(s.discovered) ? s.discovered : []).filter((x) => typeof x === 'string'))];
   for (const [id, t] of Object.entries(isObj(s.cooldowns) ? s.cooldowns : {})) if (db.maps.spells.has(id) && Number.isFinite(t)) out.cooldowns[id] = t + shift;
   for (const sm of Array.isArray(s.summons) ? s.summons : []) {
     if (!isObj(sm) || !(sm.hp > 0) || !Number.isFinite(sm.expiresAt) || !db.maps.spells.has(sm.spellId)) { warn('summons: invocação inválida descartada'); continue; }

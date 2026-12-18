@@ -1,14 +1,14 @@
 // Interface do protótipo (navegador). Usa os mesmos módulos de src/ (combat, statuses, equipment, crafting).
 (function () {
-  const Combat = require('./combat'), St = require('./statuses'), Eq = require('./equipment'), Sm = require('./summons');
+  const Combat = require('./combat'), St = require('./statuses'), Eq = require('./equipment'), Sm = require('./summons'), Enc = require('./encyclopedia'), Store = require('./storage'), Save = require('./save');
   const B = window.AETH_BUNDLE, t = B.tables, meta = B.meta;
   const asMap = (o) => new Map(Object.entries(o));
   const data = {
-    maps: { items: asMap(t.items), relics: asMap(t.relics), spells: asMap(t.spells), monsters: asMap(t.monsters), elements: asMap(t.elements), recipes: asMap(t.recipes), factions: asMap(t.factions) },
+    maps: { items: asMap(t.items), relics: asMap(t.relics), spells: asMap(t.spells), monsters: asMap(t.monsters), elements: asMap(t.elements), recipes: asMap(t.recipes), factions: asMap(t.factions), currencies: asMap(t.currencies), deities: asMap(t.deities), quests: asMap(t.quests), endings: asMap(t.endings) },
     raw: {
       elements: { multiplier_scale: meta.multiplier_scale, matrix: meta.matrix, reactions: meta.reactions, reaction_window_seconds: meta.reaction_window_seconds, combat: meta.combat },
       spells: { categories: meta.spell_categories || [], mastery_grades: Object.keys(t.mastery_grades).sort().map((k) => t.mastery_grades[k]) },
-      items: { weapon_classes: meta.weapon_classes }, factions: { reputation_scale: meta.reputation_scale },
+      items: { weapon_classes: meta.weapon_classes }, factions: { reputation_scale: meta.reputation_scale }, recipes: { services: Object.keys(meta.services || {}).map((k) => meta.services[k]) },
     },
   };
   const $ = (id) => document.getElementById(id);
@@ -29,7 +29,7 @@
     Object.keys(t.deities).forEach((d) => (hero.deityReputation[d] = 'hostil'));
     if (weaponId) { const r = Eq.equip(data, hero, weaponId); if (!r.ok) log('Não foi possível equipar: ' + r.reason, 'bad'); }
   }
-  function spawn() { mon = Combat.spawnMonster(data, $('monster').value); log('— ' + mon.name + ' aparece! —', 'dim'); render(); }
+  function spawn() { mon = Combat.spawnMonster(data, $('monster').value); discoverId(mon.id); log('— ' + mon.name + ' aparece! —', 'dim'); render(); }
   function log(msg, cls, color) {
     const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = msg; if (color) d.style.color = color;
     const l = $('log'); l.appendChild(d); l.scrollTop = l.scrollHeight;
@@ -57,7 +57,7 @@
     if (r.aoe && r.aoe.length) log(`   Atingiu mais ${r.aoe.length} inimigo(s) na área`, 'react');
   }
   function act(fn) { if (!mon || mon.hp <= 0) return log('Sem alvo vivo. Use "Reaparecer" para chamar outro monstro.', 'bad'); fn(); if (mon.hp <= 0 && !mon.recorded) { mon.recorded = true; log(`${mon.name} foi derrotado!`, 'morte'); Sm.recordDefeat(hero, mon.id); heroDefeated = hero.defeated; } render(); }
-  function cast(id) { const sp = data.maps.spells.get(id); act(() => report('Você', sp.name, Combat.castSpell(data, hero, sp, mon, now(), { allies: [], nearby: [] }))); }
+  function cast(id) { const sp = data.maps.spells.get(id); discoverId(sp.id); discoverId(sp.school); act(() => report('Você', sp.name, Combat.castSpell(data, hero, sp, mon, now(), { allies: [], nearby: [] }))); }
   function melee() { act(() => report('Você', 'ataque com arma', Combat.physicalAttack(data, hero, mon, { now: now() }))); }
 
   function buildActions() {
@@ -111,13 +111,46 @@
       const w = x.querySelector('.why'); w.hidden = !why; if (w.textContent !== why) w.textContent = why;
     }
   }
+  // Enciclopédia (alimentada pelo banco) e salvamento local. Descobertas: criaturas vistas, magias usadas, elementos usados.
+  const enc = Enc.buildEncyclopedia({ maps: { ...data.maps }, raw: { elements: { matrix: meta.matrix, reactions: meta.reactions }, spells: { categories: meta.spell_categories || [] } } });
+  let discovered = [], encSection = 'monsters';
+  function discoverId(id) { if (Enc.discover(enc, discovered, id).added) renderEnc(); }
+  function renderEnc() {
+    const box = $('encList'); if (!box) return;
+    const q = $('encQ').value;
+    const list = q ? Enc.search(enc, q, discovered) : Enc.sectionEntries(enc, encSection, discovered);
+    box.innerHTML = '';
+    for (const e of list) {
+      const d = document.createElement('details'); const s = document.createElement('summary');
+      s.textContent = e.name; if (e.hidden) { d.className = 'oculto'; } else if (e.color) s.style.borderLeft = '5px solid ' + e.color;
+      d.appendChild(s);
+      if (!e.hidden) { const p = document.createElement('div'); p.className = 'dim'; p.textContent = [e.summary, ...Object.entries(e.details || {}).filter(([, v]) => v !== undefined && v !== null && !(Array.isArray(v) && !v.length)).map(([k, v]) => k.replace(/_/g, ' ') + ': ' + (Array.isArray(v) ? v.map((x) => (typeof x === 'object' ? JSON.stringify(x) : x)).join(', ') : typeof v === 'object' ? JSON.stringify(v) : v))].filter(Boolean).join('\n'); p.style.whiteSpace = 'pre-line'; d.appendChild(p); }
+      box.appendChild(d);
+    }
+    if (!list.length) box.innerHTML = '<span class="vazio">Nada encontrado.</span>';
+    $('encCount').textContent = `${discovered.length}/${enc.entries.length} descobertas`;
+  }
+  const adapter = (() => { try { const ls = window.localStorage; ls.setItem('aeth:t', '1'); ls.removeItem('aeth:t'); return { getItem: (k) => ls.getItem(k), setItem: (k, v) => ls.setItem(k, v), removeItem: (k) => ls.removeItem(k) }; } catch { return Store.memoryAdapter(); } })();
+  const toState = () => { const st = Save.defaultState(data); st.survival.hp = Math.max(0, Math.round(hero.hp)); st.survival.dead = hero.hp <= 0; st.survival.mana = Math.round(hero.mana); st.survival.maxHp = hero.stats.hp; st.survival.maxMana = hero.stats.mana; st.defeated = (hero.defeated || []).slice(); st.cooldowns = { ...hero.cooldowns }; st.summons = JSON.parse(JSON.stringify(hero.summons || [])); st.discovered = discovered.slice(); st.position = { ...hero.pos }; return st; };
+  function saveNow() { const r = Store.saveGame(adapter, 'web', toState(), data, { gameTime: now() }); log(r.ok ? 'Jogo salvo neste navegador.' : 'Não foi possível salvar (' + r.reason + ')', r.ok ? 'dim' : 'bad'); }
+  function loadNow(text) {
+    const r = text ? (() => { const i = Store.importSave(adapter, 'web', text, data); return i.ok ? Store.loadGame(adapter, 'web', data, { now: now() }) : i; })() : Store.loadGame(adapter, 'web', data, { now: now() });
+    if (!r.ok) return log('Não foi possível carregar (' + r.reason + ')', 'bad');
+    const s = r.state; hero.hp = Math.min(hero.stats.hp, s.survival.hp); hero.mana = Math.min(s.survival.mana, hero.stats.mana); hero.cooldowns = s.cooldowns; hero.summons = s.summons; hero.defeated = s.defeated; heroDefeated = s.defeated; discovered = s.discovered;
+    log(r.recovered ? 'Carregado a partir da cópia de segurança.' : 'Jogo carregado.', 'dim'); renderEnc(); render();
+  }
   function init() {
+    $('saveBtn').onclick = saveNow; $('loadBtn').onclick = () => loadNow();
+    $('expBtn').onclick = () => { const e = Store.exportSave(adapter, 'web'); if (!e.ok) return log('Nada para exportar: salve primeiro.', 'bad'); $('ioText').value = e.text; log('Save exportado na caixa de texto abaixo.', 'dim'); };
+    $('impBtn').onclick = () => { const t = $('ioText').value.trim(); if (t) loadNow(t); else log('Cole o texto do save na caixa.', 'bad'); };
+    $('encSec').innerHTML = enc.sections.map((s) => `<option value="${s.id}">${s.title}</option>`).join(''); $('encSec').value = encSection;
+    $('encSec').onchange = () => { encSection = $('encSec').value; $('encQ').value = ''; renderEnc(); }; $('encQ').oninput = renderEnc;
     for (let g = 1; g <= 7; g++) { const o = document.createElement('option'); o.value = g; o.textContent = `Grau ${g}`; $('mastery').appendChild(o); }
     $('mastery').value = 3;
     const w = $('weapon'); w.innerHTML = '<option value="">Sem arma</option>';
     for (const m of [data.maps.items, data.maps.relics]) for (const it of m.values()) if (it.slot === 'main_hand') w.insertAdjacentHTML('beforeend', `<option value="${it.id}">${it.name}</option>`);
     for (const m of data.maps.monsters.values()) $('monster').insertAdjacentHTML('beforeend', `<option value="${m.id}">${m.name} (nv ${m.level})</option>`);
-    newHero(); buildActions(); spawn();
+    newHero(); buildActions(); spawn(); renderEnc();
     $('mastery').onchange = () => { const keep = { hp: hero.hp, mana: hero.mana }; newHero(); Object.assign(hero, keep); render(); };
     $('weapon').onchange = () => { weaponId = $('weapon').value; const keep = { hp: hero.hp, mana: hero.mana, cooldowns: hero.cooldowns }; newHero(); Object.assign(hero, keep); log(weaponId ? 'Arma: ' + $('weapon').selectedOptions[0].textContent : 'Sem arma', 'dim'); render(); };
     $('monster').onchange = spawn; $('respawn').onclick = () => { newHero(); spawn(); };
