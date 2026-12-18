@@ -3,12 +3,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const P = require('../src/progression');
 
-test('faixas cobrem 1..100 sem buracos nem sobreposição', () => {
-  for (let l = 1; l <= 100; l++) assert.ok(P.getLevelTier(l), `nível ${l}`);
+test('faixas cobrem 1..10000 sem buracos nem sobreposição', () => {
+  for (let l = 1; l <= 10000; l++) assert.ok(P.getLevelTier(l), `nível ${l}`);
   assert.equal(P.getLevelTier(0), null);
-  assert.equal(P.getLevelTier(101), null);
+  assert.equal(P.getLevelTier(10001), null);
   assert.equal(P.getLevelTier(1.5), null);
-  const names = [[1, 'Iniciante'], [10, 'Iniciante'], [11, 'Aprendiz'], [35, 'Experiente'], [36, 'Veterano'], [51, 'Especialista'], [66, 'Mestre'], [81, 'Lendário'], [95, 'Lendário'], [96, 'Mítico'], [100, 'Mítico']];
+  const names = [[1, 'Iniciante'], [10, 'Iniciante'], [11, 'Aprendiz'], [35, 'Experiente'], [36, 'Veterano'], [51, 'Especialista'], [66, 'Mestre'], [81, 'Lendário'], [95, 'Lendário'], [96, 'Mítico'], [100, 'Mítico'], [101, 'Ascendente'], [500, 'Ascendente'], [501, 'Celestial'], [2001, 'Primordial'], [5001, 'Arquimago'], [10000, 'Arquimago']];
   for (const [l, n] of names) assert.equal(P.getLevelTier(l).name, n, `nível ${l}`);
 });
 
@@ -28,12 +28,23 @@ test('addXp: sobe de nível, guarda o resto e dá pontos', () => {
   assert.deepEqual([r2.levelsGained, c.level, c.xp, c.attributePoints], [2, 4, 50, 9]);
 });
 
-test('addXp: nível máximo é 100 e o XP não acumula', () => {
+test('addXp: nível máximo é 10000 e o XP não acumula', () => {
   const c = P.createProgression();
-  const r = P.addXp(c, 1e9);
-  assert.deepEqual([c.level, r.capped, c.xp, c.attributePoints], [100, true, 0, 99 * P.POINTS_PER_LEVEL]);
+  const r = P.addXp(c, 1e10); // soma de 100 x nível até 9999 = ~5e9
+  assert.deepEqual([c.level, r.capped, c.xp, c.attributePoints], [10000, true, 0, 9999 * P.POINTS_PER_LEVEL]);
   assert.equal(P.addXp(c, 50).levelsGained, 0);
-  assert.equal(c.level, 100);
+  assert.equal(c.level, 10000);
+});
+
+test('monsterXp: reduzido, escala por raridade e diferença de nível', () => {
+  assert.equal(P.monsterXp(3, 'comum', 3), 3);
+  assert.equal(P.monsterXp(40, 'raro', 40), 100);
+  assert.equal(P.monsterXp(40, 'raro', 30), 150); // monstro mais forte: +10% por nível, máx. 150%
+  assert.equal(P.monsterXp(3, 'comum', 50), 1); // herói muito acima: mínimo 5%, nunca 0
+  assert.equal(P.monsterXp(98, 'chefe_final', 98), 2450);
+  assert.equal(P.monsterXp(50, 'desconhecida', 55), 50);
+  // a XP necessária (100 x nível) exige ~100 monstros comuns do mesmo nível por nível
+  assert.equal(P.xpForNextLevel(50) / P.monsterXp(50, 'comum', 50), 100);
 });
 
 test('addXp recusa quantidade inválida', () => {

@@ -90,6 +90,7 @@ local function runSurv(sc)
     elseif s.op == "addXp" then r = Prog.addXp(ch, s.amount)
     elseif s.op == "alloc" then r = Prog.allocateAttributePoint(ch, s.attr, s.amount)
     elseif s.op == "tier" then r = { tier = Prog.getLevelTier(s.level) }
+    elseif s.op == "monXp" then r = { xp = Prog.monsterXp(s.level, s.rarity, s.hero) }
     elseif s.op == "xpNext" then r = { xp = Prog.xpForNextLevel(s.level) }
     elseif s.op == "newSurv" then st = Sv.createSurvival(s.opts); r = {}
     elseif s.op == "setSurv" then for k, v in pairs(s.fields) do st[k] = clone(v) end; r = {}

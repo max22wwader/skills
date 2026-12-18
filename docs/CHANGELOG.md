@@ -50,3 +50,7 @@ Não registrar credenciais ou informações secretas.
 
 ## Port GDScript
 - `godot/engine/` (12 módulos) com paridade vs golden JS em Godot 3.5.2 (1114 cenários); `scripts/test-gdscript.sh`. Godot 4 não testado; faltam save/quests/reputation/storage/encyclopedia.
+
+## Nível máximo 10000 e XP de monstro reduzido
+- `MAX_LEVEL` 100 → 10000 (JS, Lua, GDScript, C#, save); 4 faixas novas acima de 100 (nomes provisórios: Ascendente, Celestial, Primordial, Arquimago). XP por nível segue 100 x nível (aprovado).
+- `monsterXp(nível, raridade, nível do herói)`: nível do monstro x multiplicador de raridade (comum 1 … chefe_final 25, provisório); -10% por nível do herói acima de nível+5 (mín. 5%), +10% por nível do monstro acima (máx. 150%). Equivale a ~100 monstros comuns do mesmo nível por nível. Paridade golden: JS/Lua/GDScript/C#.

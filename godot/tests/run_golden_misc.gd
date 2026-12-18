@@ -151,6 +151,8 @@ func _run_surv(sc):
 			r = Prog.allocate_attribute_point(ch, s["attr"], s.get("amount"))
 		elif op == "tier":
 			r = { "tier": Prog.get_level_tier(s["level"]) }
+		elif op == "monXp":
+			r = { "xp": Prog.monster_xp(s["level"], s["rarity"], s["hero"]) }
 		elif op == "xpNext":
 			r = { "xp": Prog.xp_for_next_level(s["level"]) }
 		elif op == "newSurv":

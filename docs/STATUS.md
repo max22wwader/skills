@@ -45,3 +45,6 @@ Atualizar somente após mudanças relevantes.
 
 ## Protótipo web
 - `web/aethelgard.html`: combate jogável em qualquer navegador (sem GPU), gerado por `npm run build-web`. Alternativa ao Defold, que não iniciou na GPU do usuário (RESULT_ADAPTER_UNSUPPORTED).
+
+- Nível máximo 10000 (decisão do usuário, 2026-12-18). Provisório: multiplicadores de XP por raridade, faixas 101-10000, 3 pontos de atributo por nível (30 mil pontos no máximo).
+- Inexistentes nos dados (ainda): animais/fauna, NPCs, estruturas/construções do mundo, XP no protótipo 3D. Há 19 missões (14 principais, 5 secundárias) e drops de itens por monstro (chance/min/max) no `data/monsters.json`.

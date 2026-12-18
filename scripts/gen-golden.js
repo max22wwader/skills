@@ -93,6 +93,7 @@ function runSurv(data, sc) {
       case 'addXp': r = Prog.addXp(ch, s.amount); break;
       case 'alloc': r = s.amount === undefined ? Prog.allocateAttributePoint(ch, s.attr) : Prog.allocateAttributePoint(ch, s.attr, s.amount); break;
       case 'tier': r = { tier: Prog.getLevelTier(s.level) }; break;
+      case 'monXp': r = { xp: Prog.monsterXp(s.level, s.rarity, s.hero) }; break;
       case 'xpNext': r = { xp: Prog.xpForNextLevel(s.level) }; break;
       case 'newSurv': st = Surv.createSurvival(s.opts); r = {}; break;
       case 'setSurv': Object.assign(st, clone(s.fields)); r = {}; break;
@@ -112,6 +113,7 @@ function buildSurv(data) {
   const attrs = Prog.ATTRIBUTES;
   T('xp', [1, 50, 99, 100, 101, 250, 300, 5050, 1e5, 1e9, 1, 0, -5, 0.5].map((amount) => ({ op: 'addXp', amount })));
   T('xp-big', [{ op: 'addXp', amount: 1e9 }, { op: 'addXp', amount: 10 }, { op: 'alloc', attr: 'luck', amount: 300 }, { op: 'alloc', attr: 'luck', amount: 1 }]);
+  T('monster-xp', [[3, 'comum', 1], [3, 'comum', 10], [3, 'comum', 50], [40, 'raro', 40], [40, 'raro', 30], [98, 'chefe_final', 98], [98, 'chefe_final', 9000], [50, 'desconhecida', 55], [1, 'comum', 1]].map(([level, rarity, hero]) => ({ op: 'monXp', level, rarity, hero })));
   T('xp-step', Array.from({ length: 40 }, () => ({ op: 'addXp', amount: 777 })));
   T('xp-from', [{ op: 'setProg', fields: { level: 99, xp: 9899 } }, { op: 'addXp', amount: 1 }, { op: 'addXp', amount: 1 }, { op: 'setProg', fields: { level: 100, xp: 5 } }, { op: 'addXp', amount: 5 }]);
   T('alloc', [{ op: 'alloc', attr: 'strength' }, { op: 'addXp', amount: 100 }, ...attrs.map((attr) => ({ op: 'alloc', attr })),

@@ -1,7 +1,7 @@
-# Progressão: níveis 1 a 100 em 8 faixas e 10 atributos. Porta de defold/aethelgard/progression.lua.
+# Progressão: níveis 1 a 10000 em 12 faixas e 10 atributos. Porta de defold/aethelgard/progression.lua.
 const U = preload("util.gd")
 
-const MAX_LEVEL = 100
+const MAX_LEVEL = 10000
 const POINTS_PER_LEVEL = 3
 const BASE_ATTRIBUTE = 5
 const ATTRIBUTES = ["strength", "vitality", "resistance", "agility", "dexterity", "intelligence", "wisdom", "perception", "spirit", "luck"]
@@ -14,7 +14,23 @@ const TIERS = [
 	{ "id": "mestre", "name": "Mestre", "min": 66, "max": 80 },
 	{ "id": "lendario", "name": "Lendário", "min": 81, "max": 95 },
 	{ "id": "mitico", "name": "Mítico", "min": 96, "max": 100 },
+	{ "id": "ascendente", "name": "Ascendente", "min": 101, "max": 500 },
+	{ "id": "celestial", "name": "Celestial", "min": 501, "max": 2000 },
+	{ "id": "primordial", "name": "Primordial", "min": 2001, "max": 5000 },
+	{ "id": "arquimago", "name": "Arquimago", "min": 5001, "max": 10000 },
 ]
+
+const RARITY_XP = { "comum": 1, "incomum": 1.5, "raro": 2.5, "elite": 4, "raro_alfa": 5, "elite_chefe": 8, "chefe_mundial": 15, "chefe_final": 25 }
+
+static func monster_xp(monster_level, rarity, hero_level):
+	var base = monster_level * U.nz(RARITY_XP.get(rarity), 1)
+	var diff = hero_level - monster_level
+	var factor = 1.0
+	if diff < 0:
+		factor = min(1.5, 1 - 0.1 * diff)
+	elif diff > 5:
+		factor = max(0.05, 1 - 0.1 * (diff - 5))
+	return max(1, U.round_js(base * factor))
 
 static func _is_num(n):
 	var t = typeof(n)

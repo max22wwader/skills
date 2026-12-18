@@ -134,6 +134,7 @@ public static class ParityRunner
             else if (op == "addXp") r = Progression.AddXp(ch, NumOrNull(Util.Get(s, "amount")));
             else if (op == "alloc") r = Progression.AllocateAttributePoint(ch, Util.Str(s, "attr"), NumOrNull(Util.Get(s, "amount")));
             else if (op == "tier") r = Util.Dict("tier", Progression.GetLevelTier(NumOrNull(Util.Get(s, "level"))));
+            else if (op == "monXp") r = Util.Dict("xp", Progression.MonsterXp(Util.Num(Util.Get(s, "level")), Util.Str(s, "rarity"), Util.Num(Util.Get(s, "hero"))));
             else if (op == "xpNext") r = Util.Dict("xp", Progression.XpForNextLevel(Util.Num(Util.Get(s, "level"))));
             else if (op == "newSurv") { st = Survival.CreateSurvival(O(Util.Get(s, "opts"))); r = new Dictionary<string, object>(); }
             else if (op == "setSurv") { foreach (var kv in O(s["fields"])) st[kv.Key] = Clone(kv.Value); r = new Dictionary<string, object>(); }

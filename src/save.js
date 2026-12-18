@@ -55,9 +55,9 @@ function load(text, db, { now = 0 } = {}) {
   const s = raw.state, def = defaultState(db), out = defaultState(db);
   const shift = now - num(raw.game_time, 0);
 
-  // progressão: nível 1..100, 10 atributos
+  // progressão: nível 1..MAX_LEVEL, 10 atributos
   const p = isObj(s.progression) ? s.progression : {};
-  out.progression.level = Math.round(num(p.level, 1, 1, 100));
+  out.progression.level = Math.round(num(p.level, 1, 1, Prog.MAX_LEVEL));
   out.progression.xp = Math.max(0, Math.round(num(p.xp, 0)));
   out.progression.attributePoints = Math.max(0, Math.round(num(p.attributePoints, 0)));
   for (const a of Object.keys(def.progression.attributes)) out.progression.attributes[a] = Math.max(0, Math.round(num((p.attributes || {})[a], def.progression.attributes[a])));

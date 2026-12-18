@@ -6,7 +6,7 @@ namespace Aethelgard
 {
     public static class Progression
     {
-        public const double MaxLevel = 100;
+        public const double MaxLevel = 10000;
         public const double PointsPerLevel = 3;
         public const double BaseAttribute = 5;
         public static readonly string[] Attributes = { "strength", "vitality", "resistance", "agility", "dexterity", "intelligence", "wisdom", "perception", "spirit", "luck" };
@@ -21,6 +21,8 @@ namespace Aethelgard
             Tier("iniciante", "Iniciante", 1, 10), Tier("aprendiz", "Aprendiz", 11, 20), Tier("experiente", "Experiente", 21, 35),
             Tier("veterano", "Veterano", 36, 50), Tier("especialista", "Especialista", 51, 65), Tier("mestre", "Mestre", 66, 80),
             Tier("lendario", "Lendário", 81, 95), Tier("mitico", "Mítico", 96, 100),
+            Tier("ascendente", "Ascendente", 101, 500), Tier("celestial", "Celestial", 501, 2000),
+            Tier("primordial", "Primordial", 2001, 5000), Tier("arquimago", "Arquimago", 5001, 10000),
         };
 
         private static bool IsInt(double? n) { return n.HasValue && n.Value == Math.Floor(n.Value) && !double.IsInfinity(n.Value); }
@@ -39,6 +41,20 @@ namespace Aethelgard
             foreach (var t in Tiers)
                 if (level.Value >= Util.Num(t["min"]) && level.Value <= Util.Num(t["max"])) return t;
             return null;
+        }
+
+        public static double MonsterXp(double monsterLevel, string rarity, double heroLevel)
+        {
+            double mult = 1;
+            switch (rarity)
+            {
+                case "comum": mult = 1; break; case "incomum": mult = 1.5; break; case "raro": mult = 2.5; break; case "elite": mult = 4; break;
+                case "raro_alfa": mult = 5; break; case "elite_chefe": mult = 8; break; case "chefe_mundial": mult = 15; break; case "chefe_final": mult = 25; break;
+            }
+            double diff = heroLevel - monsterLevel, factor = 1;
+            if (diff < 0) factor = Math.Min(1.5, 1 - 0.1 * diff);
+            else if (diff > 5) factor = Math.Max(0.05, 1 - 0.1 * (diff - 5));
+            return Math.Max(1, Math.Floor(monsterLevel * mult * factor + 0.5));
         }
 
         public static double? XpForNextLevel(double level)

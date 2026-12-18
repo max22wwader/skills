@@ -52,11 +52,11 @@ test('save antigo sem campos novos recebe os padrões', () => {
   assert.deepEqual(r.state.reputation, S.defaultState(db).reputation);
 });
 test('dados corrompidos são corrigidos ou descartados com aviso', () => {
-  const bad = { progression: { level: 9999, xp: -5, attributes: { strength: 'x' } }, survival: { hp: 'abc', dead: true }, inventory: { slots: [{ itemId: 'ITEM_FANTASMA', qty: 2 }, { itemId: [...db.maps.items.keys()][0], qty: -1 }] },
+  const bad = { progression: { level: 99999, xp: -5, attributes: { strength: 'x' } }, survival: { hp: 'abc', dead: true }, inventory: { slots: [{ itemId: 'ITEM_FANTASMA', qty: 2 }, { itemId: [...db.maps.items.keys()][0], qty: -1 }] },
     equipment: { main_hand: 'ITEM_FANTASMA' }, reputation: { factions: { FACTION_MERCHANTS: 999 } }, quests: { status: { QUEST_002: 'inventado' } }, defeated: ['MOB_FALSO', 'MOB_001'] };
   const r = S.load(JSON.stringify({ schema_version: 1, state: bad }), db);
   assert.ok(r.ok);
-  assert.equal(r.state.progression.level, 100); assert.equal(r.state.progression.xp, 0); assert.equal(r.state.progression.attributes.strength, 5);
+  assert.equal(r.state.progression.level, 10000); assert.equal(r.state.progression.xp, 0); assert.equal(r.state.progression.attributes.strength, 5);
   assert.equal(r.state.survival.hp, 100); assert.equal(r.state.survival.dead, true);
   assert.equal(r.state.inventory.slots.length, 0); assert.deepEqual(r.state.equipment, {});
   assert.equal(r.state.reputation.factions.FACTION_MERCHANTS, db.raw.factions.reputation_scale.length - 1);
