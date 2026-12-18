@@ -77,3 +77,14 @@ test('web3d: motor embutido conjura magia e anima como o de src/', () => {
   E.Animation.updateAnimation(anim, null, 1);
   assert.strictEqual(anim.state, 'idle');
 });
+
+test('web3d: desempenho e visual (FPS sempre visível, resolução dinâmica, céu/FogExp2/ACES, sombras só no alto, pools instanciados)', () => {
+  const h = build();
+  const js = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(h.includes('id="fps"'), 'contador de FPS no HUD');
+  for (const k of ['ACESFilmicToneMapping', 'FogExp2', 'PCFSoftShadowMap', 'dynamicRes', 'InstancedMesh', 'CanvasTexture', 'HemisphereLight', 'DirectionalLight', 'PointLight']) assert.ok(js.includes(k), k);
+  assert.ok(/low:\s*\{[^}]*shadows:\s*false/.test(js) && /medium:\s*\{[^}]*shadows:\s*false/.test(js) && /high:\s*\{[^}]*shadows:\s*true/.test(js), 'sombras só no perfil alto');
+  assert.ok(/mapSize\.set\(1024, 1024\)/.test(js), 'sombra direcional 1024');
+  assert.ok(/low:\s*\{\s*radius:\s*1,/.test(js), 'raio de chunks menor em low');
+  assert.ok(/antialias:\s*false/.test(js), 'sem MSAA');
+});

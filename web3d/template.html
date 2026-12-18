@@ -8,7 +8,7 @@
 <style>
 :root{
  --a0:#0b0c0e;--a1:#131519;--a2:#1b1e23;--a3:#262a31;--ferro:#3c424c;--ferro-2:#59616d;
- --osso:#e0dacb;--osso-2:#b6b1a3;--osso-3:#938f82;--brasa:#e8663a;--brasa-2:#ff9a5c;--cinza-ouro:#cfae6a;
+ --osso:#e0dacb;--osso-2:#b6b1a3;--osso-3:#aaa597;--brasa:#e8663a;--brasa-2:#ff9a5c;--cinza-ouro:#cfae6a;
  --hp:#c23a32;--hp-2:#7d1f1c;--mp:#4a86d6;--mp-2:#27487f;
  --serif:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua','URW Palladio L',Georgia,serif;
  --sans:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
@@ -23,7 +23,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--a0);color:var(--
 .ft.hurt{color:#ff6b5e}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--brasa-2);outline-offset:2px}
-.panel{background:rgba(11,12,14,.72);border:1px solid var(--ferro);border-radius:6px;backdrop-filter:blur(2px)}
+.panel{background:rgba(11,12,14,.8);border:1px solid var(--ferro);border-radius:6px;backdrop-filter:blur(2px)}
 #hud{position:fixed;inset:0;pointer-events:none}
 #hud[hidden]{display:none}
 #hud>*{pointer-events:none}
@@ -44,26 +44,28 @@ button{font:inherit;color:inherit;cursor:pointer}
 #target h2 small{font:11px var(--sans);color:var(--osso-3);margin-left:4px}
 #target .bar{height:12px}
 #auras{display:flex;gap:4px;justify-content:center;margin-top:4px;min-height:18px;flex-wrap:wrap}
-.chip{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:9px;border:1px solid var(--c,#888);color:var(--c,#ddd);background:rgba(0,0,0,.45);font:600 11px var(--sans)}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:9px;border:1px solid var(--c,#888);color:var(--c,#ddd);background:rgba(0,0,0,.6);font:600 11px var(--sans)}
 .chip svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* info */
 #env{position:absolute;right:calc(12px + var(--safe-r));top:12px;display:flex;gap:8px;align-items:flex-start}
-#envinfo{padding:6px 10px;text-align:right;font-size:12px;color:var(--osso-2);min-width:116px}
+#envinfo{padding:6px 10px;text-align:right;font-size:12.5px;color:var(--osso);min-width:116px}
 #envinfo b{color:var(--osso);font:600 14px var(--serif)}
+#fps{font:700 13px/1.3 var(--sans);color:#a9e08a;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000}
+#fps.mid{color:#ffd45a}#fps.bad{color:#ff8a7a}
 #menuBtn{width:44px;height:44px;border-radius:6px;background:rgba(11,12,14,.78);border:1px solid var(--ferro);display:grid;place-items:center}
 #menuBtn svg{width:22px;height:22px;stroke:var(--osso);fill:none;stroke-width:2;stroke-linecap:round}
 /* log e dica */
 #log{position:absolute;left:calc(12px + var(--safe-l));bottom:calc(92px + var(--safe-b));width:min(380px,60vw);display:flex;flex-direction:column;gap:2px;font-size:12.5px;max-height:110px;overflow:hidden;justify-content:flex-end}
-#log div{padding:2px 8px;border-left:2px solid var(--ferro-2);background:rgba(11,12,14,.55);color:var(--osso-2);border-radius:0 3px 3px 0}
+#log div{padding:2px 8px;border-left:2px solid var(--ferro-2);background:rgba(11,12,14,.68);color:var(--osso);border-radius:0 3px 3px 0}
 #log .bad{border-color:var(--hp);color:#ff9a8e}#log .good{border-color:var(--cinza-ouro);color:var(--osso)}
-#hint{position:absolute;right:calc(12px + var(--safe-r));bottom:calc(96px + var(--safe-b));padding:8px 10px;font-size:12px;color:var(--osso-2);max-width:260px;line-height:1.5}
+#hint{position:absolute;right:calc(12px + var(--safe-r));bottom:calc(96px + var(--safe-b));padding:8px 10px;font-size:12.5px;color:var(--osso);max-width:260px;line-height:1.5}
 #hint kbd,#menu kbd{font:600 11px var(--sans);padding:0 5px;border:1px solid var(--ferro-2);border-bottom-width:2px;border-radius:3px;background:var(--a2);color:var(--osso)}
 /* hotbar */
 #hotbar{position:absolute;left:50%;bottom:calc(12px + var(--safe-b));transform:translateX(-50%);display:flex;gap:6px;padding:6px;border-radius:8px}
 .slot{position:relative;width:56px;height:62px;border-radius:5px;border:1px solid var(--ec,var(--ferro));background:linear-gradient(#1b1e23,#0b0c0e);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;color:var(--ec,var(--osso));touch-action:manipulation}
 .slot svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .slot .k{position:absolute;left:4px;top:2px;font:700 11px var(--sans);color:var(--osso)}
-.slot .c{font:600 10px var(--sans);color:#8fb4f0}
+.slot .c{font:700 10.5px var(--sans);color:#a9c8ff;text-shadow:0 1px 1px #000}
 .slot .cd{position:absolute;inset:auto 0 0 0;height:0;background:rgba(0,0,0,.7)}
 .slot .t{position:absolute;inset:0;display:grid;place-items:center;font:700 16px var(--sans);color:#fff;text-shadow:0 1px 3px #000;opacity:0}
 .slot.off{opacity:.55}.slot.cool .t{opacity:1}
@@ -124,7 +126,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div id="auras" aria-label="Auras elementais"></div>
   </section>
   <div id="env">
-    <div id="envinfo" class="panel"><b id="clock">08:00</b><div id="wx">Céu limpo</div><div class="opt" id="perf"></div></div>
+    <div id="envinfo" class="panel"><b id="clock">08:00</b><div id="wx">Céu limpo</div><div id="fps" aria-live="off">-- FPS</div><div class="opt" id="perf"></div></div>
     <button id="menuBtn" class="panel" type="button" aria-label="Abrir menu (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
   <div id="log" role="log" aria-live="polite" aria-label="Registro de eventos"></div>
