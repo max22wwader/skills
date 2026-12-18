@@ -55,3 +55,7 @@ Não registrar credenciais ou informações secretas.
 ## Nível máximo 10000 e XP de monstro reduzido
 - `MAX_LEVEL` 100 → 10000 (JS, Lua, GDScript, C#, save); 4 faixas novas acima de 100 (nomes provisórios: Ascendente, Celestial, Primordial, Arquimago). XP por nível segue 100 x nível (aprovado).
 - `monsterXp(nível, raridade, nível do herói)`: nível do monstro x multiplicador de raridade (comum 1 … chefe_final 25, provisório); -10% por nível do herói acima de nível+5 (mín. 5%), +10% por nível do monstro acima (máx. 150%). Equivale a ~100 monstros comuns do mesmo nível por nível. Paridade golden: JS/Lua/GDScript/C#.
+
+## Mira, materiais, água, superfícies e vento (lógica pura)
+- `src/targeting.js` (TargetingManager: alcance, FOV, linha de visão, prioridade, troca por ângulo, perda com tempo, interceptação de projétil), `src/materials.js` (materiais + EnvironmentalReactionManager: fogo/água/gelo/terra/vento/relâmpago/natureza, propagação, queda de dependentes, drops de `data/items.json`), `src/water.js` (volumes, estados de nado, fôlego, congelamento de lago), `src/surfaces.js` (8 superfícies), `src/wind.js` (WindManager determinístico + amostradores).
+- Valores numéricos provisórios ficam em constantes no topo de cada módulo; testes em `tests/{targeting,materials,water,surfaces,wind}.test.js`.
