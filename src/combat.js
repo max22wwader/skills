@@ -162,6 +162,9 @@ function castHeal(data, caster, spell, g, allies, cost, cs) {
     if ((spell.effects || []).some((e) => e.type === 'cleanse' && e.target === 'curse')) {
       for (const [k, s] of Object.entries(a.statuses || {})) if (s.curse) delete a.statuses[k];
     }
+    if ((spell.effects || []).some((e) => e.type === 'cleanse' && e.target === 'poison')) {
+      for (const [k, s] of Object.entries(a.statuses || {})) if (s.poison || k === 'poison') delete a.statuses[k];
+    }
     healed.push({ target: a, amount: a.hp - before });
   }
   return { ok: true, cost, damage: 0, healed, effects: [], reaction: null, cooldownUntil: caster.cooldowns[spell.id] };
@@ -193,16 +196,33 @@ function castSpell(data, caster, spell, target, now = 0, { allies = [], nearby =
   const dealsDamage = spell.base_power !== undefined
     ? spell.base_power > 0 && !(spell.effects || []).some((e) => e.type === 'heal_allies')
     : (spell.effects || []).some((e) => e.type.startsWith('damage') || e.type === 'dot' || e.type === 'chain');
+  // Bônus da própria magia, conferidos ANTES de aplicar o elemento (que pode consumir a aura): contra alvo com aura (ex.: molhado) e contra tags (undead/demon).
+  let spellBonus = 1;
+  const win = cfg(data).reactionWindowSeconds;
+  for (const e of spell.effects || []) {
+    if (e.bonus_vs_aura && e.bonus_value && (target.auras || {})[e.bonus_vs_aura] !== undefined && now - target.auras[e.bonus_vs_aura] <= win) spellBonus *= 1 + e.bonus_value;
+    if (e.type === 'bonus_vs_tags' && (target.tags || []).some((t) => (e.tags || []).includes(t))) spellBonus *= 1 + e.value;
+  }
   const reaction = applyElement(data, target, spell.school, now);
   let damage = 0, isCrit = false;
+  const hpBefore = target.hp;
   if (dealsDamage) {
     const shatter = spell.school === 'ELEM_EARTH' ? takeShatter(target, now) : 1;
     const defense = (target.equipment ? Eq.combatStats(data, target).defense : target.stats.defense) * St.magicDefenseMultiplier(target, now);
-    ({ damage, isCrit } = computeDamage(data, { base: cs.magic + (spell.base_power || 0), masteryMult: g.damage_multiplier, elemMult: mult, reactionMult: reactionMultiplier(reaction, target) * shatter * (caster.equipment ? Eq.damageBonusFor(data, caster, spell.school) : 1), defense, rng: caster.rng }));
+    ({ damage, isCrit } = computeDamage(data, { base: cs.magic + (spell.base_power || 0), masteryMult: g.damage_multiplier, elemMult: mult, reactionMult: reactionMultiplier(reaction, target) * shatter * spellBonus * (caster.equipment ? Eq.damageBonusFor(data, caster, spell.school) : 1), defense, rng: caster.rng }));
     target.hp -= damage;
   }
+  // Dano efetivo = limitado ao HP restante do alvo (não cura sobre excesso de dano).
+  const dealt = Math.min(damage, Math.max(0, hpBefore));
+  // Dano contínuo (`dot` com duração): fração do golpe por segundo, no mesmo molde do sangramento.
+  const dotEff = (spell.effects || []).find((e) => e.type === 'dot' && e.duration && e.dps_percent_of_hit);
+  if (dotEff && damage > 0) St.addStatus(target, `dot_${dotEff.damage_type || 'generic'}`, { until: now + dotEff.duration, debuff: true, dotPerSec: Math.max(1, Math.round(damage * dotEff.dps_percent_of_hit)) });
+  // Roubo de vida: recupera parte do dano efetivo, limitado ao HP máximo.
+  let lifesteal;
+  const ls = (spell.effects || []).find((e) => e.type === 'lifesteal');
+  if (ls && damage > 0) { const before = caster.hp; caster.hp = Math.min(caster.stats.hp, caster.hp + Math.round(dealt * ls.value)); lifesteal = caster.hp - before; }
   const effects = St.applyReactionEffects(reaction, { caster, target, now, damage, allies, nearby });
-  return { ok: true, cost, damage, isCrit, elementMultiplier: mult, reaction, effects, cooldownUntil: caster.cooldowns[spell.id] };
+  return { ok: true, cost, damage, isCrit, elementMultiplier: mult, reaction, effects, lifesteal, cooldownUntil: caster.cooldowns[spell.id] };
 }
 
 // Cria a instância de combate de um monstro a partir do banco.

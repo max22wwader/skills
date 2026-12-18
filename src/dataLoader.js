@@ -110,6 +110,17 @@ function validateRefs(raw, maps, errors) {
     Object.keys(((it.special || {}).ignore_defense_percent) || {}).forEach((e) => check(`items.${it.id}.special`, 'elements', e));
   }
 
+  // spells: formato dos efeitos executados pelo combate
+  for (const s of (raw.spells || {}).spells || []) {
+    for (const e of s.effects || []) {
+      const w = `spells.${s.id}.effects`;
+      if (e.type === 'lifesteal' && !(e.value > 0 && e.value <= 1)) errors.push(`${w}: lifesteal.value deve estar em (0,1]`);
+      if (e.type === 'bonus_vs_tags' && (!Array.isArray(e.tags) || !e.tags.length || typeof e.value !== 'number')) errors.push(`${w}: bonus_vs_tags exige tags[] e value numérico`);
+      if (e.bonus_vs_aura) { check(w, 'elements', e.bonus_vs_aura); if (typeof e.bonus_value !== 'number') errors.push(`${w}: bonus_vs_aura exige bonus_value numérico`); }
+      if (e.type === 'dot' && e.duration && !(e.dps_percent_of_hit > 0)) errors.push(`${w}: dot com duration exige dps_percent_of_hit`);
+    }
+  }
+
   // relics
   for (const r of (raw.relics || {}).relics || []) {
     const w = `relics.${r.id}`;

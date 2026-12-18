@@ -145,6 +145,7 @@ function runScenario(data, sc) {
   const target = combat.spawnMonster(data, sc.target.monster);
   if (sc.target.equipment) target.equipment = clone(sc.target.equipment);
   if (sc.target.carapaceBroken) target.state.carapaceBroken = true;
+  if (sc.target.hp !== undefined) target.hp = sc.target.hp;
   const allies = clone(sc.allies || []); const nearby = clone(sc.nearby || []);
   const who = (w) => (w === 'target' ? target : caster);
   const out = [];
@@ -167,6 +168,8 @@ function runScenario(data, sc) {
       c: ['craft', 'use'].includes(s.op) ? { hp: caster.hp, mana: caster.mana, inv: caster.inventory, copper: caster.copper, hyd: caster.hydration } : { hp: caster.hp, mana: caster.mana },
       t: { hp: target.hp, st: Object.keys(target.statuses || {}).sort(), au: Object.keys(target.auras || {}).sort() },
       a: allies.map((a) => a.hp),
+      as: allies.map((a) => Object.keys(a.statuses || {}).sort()),
+      cs: Object.keys(caster.statuses || {}).sort(),
     };
     out.push(norm({ r, snap }));
   }
@@ -198,6 +201,19 @@ function build(data) {
       scs.push({ id: `cast7:${sp.id}:${mid}`, caster: baseChar(7), target: { monster: mid, carapaceBroken: true }, rng: SEQ, ...extras, steps: [{ op: 'cast', spell: sp.id, now: 0 }, { op: 'cast', spell: next.id, now: 1 }] });
     }
   });
+  // 1b) efeitos próprios das magias novas: roubo de vida, bônus contra molhado e contra tags.
+  const allMobs = [...data.maps.monsters.keys()];
+  for (const mid of allMobs) {
+    scs.push({ id: `lifesteal:${mid}`, caster: { ...baseChar(7), hp: 100 }, target: { monster: mid }, rng: SEQ, steps: [{ op: 'cast', spell: 'SPELL_024', now: 0 }, { op: 'cast', spell: 'SPELL_024', now: 20 }] });
+    scs.push({ id: `wetbonus:${mid}`, caster: baseChar(7), target: { monster: mid }, rng: SEQ, steps: [
+      { op: 'cast', spell: 'SPELL_016', now: 0 }, { op: 'cast', spell: 'SPELL_002', now: 30 }, { op: 'cast', spell: 'SPELL_016', now: 31 },
+      { op: 'cast', spell: 'SPELL_002', now: 60 }, { op: 'cast', spell: 'SPELL_016', now: 70 }] });
+    scs.push({ id: `overkill:${mid}`, caster: { ...baseChar(7), hp: 100 }, target: { monster: mid, hp: 5 }, rng: SEQ, steps: [{ op: 'cast', spell: 'SPELL_024', now: 0 }] });
+    scs.push({ id: `dot:${mid}`, caster: baseChar(7), target: { monster: mid }, rng: SEQ, steps: [{ op: 'cast', spell: 'SPELL_018', now: 0 }, { op: 'tick', who: 'target', now: 1, dt: 1 }, { op: 'tick', who: 'target', now: 3, dt: 2 }, { op: 'tick', who: 'target', now: 7, dt: 4 }] });
+    scs.push({ id: `tags:${mid}`, caster: baseChar(7), target: { monster: mid }, rng: SEQ, steps: [{ op: 'cast', spell: 'SPELL_020', now: 0 }, { op: 'cast', spell: 'SPELL_019', now: 1 }] });
+  }
+  scs.push({ id: 'cleanse-poison', caster: { ...baseChar(7), hp: 100, statuses: { poison: { until: 99, debuff: true } } }, target: { monster: 'MOB_001' }, rng: SEQ,
+    allies: [{ stats: { hp: 300 }, hp: 100, statuses: { poison: { until: 99, debuff: true }, other: { until: 99, debuff: true } } }], steps: [{ op: 'cast', spell: 'SPELL_019', now: 0 }] });
   // 2) armas/relíquias: equipar, atacar (corpo a corpo, à distância, caverna), maldições.
   const slots = {};
   for (const m of [data.maps.items, data.maps.relics]) for (const it of m.values()) if (it.slot) (slots[it.slot] = slots[it.slot] || []).push(it.id);

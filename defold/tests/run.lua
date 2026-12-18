@@ -108,6 +108,7 @@ local function runScenario(sc)
   local target = Combat.spawnMonster(data, sc.target.monster)
   if sc.target.equipment then target.equipment = clone(sc.target.equipment) end
   if sc.target.carapaceBroken then target.state.carapaceBroken = true end
+  if sc.target.hp ~= nil then target.hp = sc.target.hp end
   local allies, nearby = clone(sc.allies or {}), clone(sc.nearby or {})
   -- statuses vindos do JSON usam "until"; no Lua o campo é "expires"
   local function fix(e) for _, s in pairs(e.statuses or {}) do s.expires = s["until"]; s["until"] = nil end end
@@ -134,7 +135,9 @@ local function runScenario(sc)
     local a = {}; for i, x in ipairs(allies) do a[i] = x.hp end
     out[#out + 1] = norm({
       r = r,
-      snap = { c = c, t = { hp = target.hp, st = sortedKeys(target.statuses), au = sortedKeys(target.auras) }, a = a },
+      snap = { c = c, t = { hp = target.hp, st = sortedKeys(target.statuses), au = sortedKeys(target.auras) }, a = a,
+        as = (function() local o = {}; for i, x in ipairs(allies) do o[i] = sortedKeys(x.statuses) end; return o end)(),
+        cs = sortedKeys(caster.statuses) },
     })
   end
   return out

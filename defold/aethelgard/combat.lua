@@ -184,8 +184,11 @@ end
 
 local function castHeal(data, caster, spell, g, allies, cost, cs)
   local amount = U.round((cs.magic + spell.base_power) * g.damage_multiplier)
-  local cleanse = false
-  for _, e in ipairs(spell.effects or {}) do if e.type == "cleanse" and e.target == "curse" then cleanse = true end end
+  local cleanse, cleansePoison = false, false
+  for _, e in ipairs(spell.effects or {}) do
+    if e.type == "cleanse" and e.target == "curse" then cleanse = true end
+    if e.type == "cleanse" and e.target == "poison" then cleansePoison = true end
+  end
   local healed = {}
   local group = { caster }
   for _, a in ipairs(allies) do group[#group + 1] = a end
@@ -194,6 +197,9 @@ local function castHeal(data, caster, spell, g, allies, cost, cs)
     a.hp = math.min(a.stats.hp, a.hp + amount)
     if cleanse then
       for k, s in pairs(a.statuses or {}) do if s.curse then a.statuses[k] = nil end end
+    end
+    if cleansePoison then
+      for k, s in pairs(a.statuses or {}) do if s.poison or k == "poison" then a.statuses[k] = nil end end
     end
     healed[#healed + 1] = { target = a, amount = a.hp - before }
   end
@@ -245,8 +251,21 @@ function M.castSpell(data, caster, spell, target, now, opts)
   else
     dealsDamage = hasEffect(spell, function(e) return e.type:sub(1, 6) == "damage" or e.type == "dot" or e.type == "chain" end)
   end
+  local spellBonus = 1
+  local win = M.cfg(data).reactionWindowSeconds
+  for _, e in ipairs(spell.effects or {}) do
+    if e.bonus_vs_aura and e.bonus_value and target.auras and target.auras[e.bonus_vs_aura] ~= nil and now - target.auras[e.bonus_vs_aura] <= win then
+      spellBonus = spellBonus * (1 + e.bonus_value)
+    end
+    if e.type == "bonus_vs_tags" then
+      for _, t in ipairs(target.tags or {}) do
+        if U.contains(e.tags or {}, t) then spellBonus = spellBonus * (1 + (e.value or 0)); break end
+      end
+    end
+  end
   local reaction = M.applyElement(data, target, spell.school, now)
   local damage, isCrit = 0, false
+  local hpBefore = target.hp
   if dealsDamage then
     local shatter = 1
     if spell.school == "ELEM_EARTH" then shatter = takeShatter(target, now) end
@@ -254,13 +273,29 @@ function M.castSpell(data, caster, spell, target, now, opts)
     local bonus = caster.equipment and Eq.damageBonusFor(data, caster, spell.school) or 1
     local r = M.computeDamage(data, {
       base = cs.magic + (spell.base_power or 0), masteryMult = g.damage_multiplier, elemMult = mult,
-      reactionMult = M.reactionMultiplier(reaction, target) * shatter * bonus, defense = defense, rng = caster.rng,
+      reactionMult = M.reactionMultiplier(reaction, target) * shatter * spellBonus * bonus, defense = defense, rng = caster.rng,
     })
     damage, isCrit = r.damage, r.isCrit
     target.hp = target.hp - damage
   end
+  local dealt = math.min(damage, math.max(0, hpBefore))
+  for _, e in ipairs(spell.effects or {}) do
+    if e.type == "dot" and e.duration and e.dps_percent_of_hit and damage > 0 then
+      St.addStatus(target, "dot_" .. (e.damage_type or "generic"), { expires = now + e.duration, debuff = true, dotPerSec = math.max(1, U.round(damage * e.dps_percent_of_hit)) })
+      break
+    end
+  end
+  local lifesteal = nil
+  for _, e in ipairs(spell.effects or {}) do
+    if e.type == "lifesteal" and damage > 0 then
+      local before = caster.hp
+      caster.hp = math.min(caster.stats.hp, caster.hp + U.round(dealt * (e.value or 0)))
+      lifesteal = caster.hp - before
+      break
+    end
+  end
   local effects = St.applyReactionEffects(reaction, { caster = caster, target = target, now = now, damage = damage, allies = allies, nearby = nearby })
-  return { ok = true, cost = cost, damage = damage, isCrit = isCrit, elementMultiplier = mult, reaction = reaction, effects = effects, cooldownUntil = caster.cooldowns[spell.id] }
+  return { ok = true, cost = cost, damage = damage, isCrit = isCrit, elementMultiplier = mult, reaction = reaction, effects = effects, lifesteal = lifesteal, cooldownUntil = caster.cooldowns[spell.id] }
 end
 
 function M.spawnMonster(data, monsterId)
