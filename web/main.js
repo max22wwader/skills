@@ -13,6 +13,11 @@
   };
   const $ = (id) => document.getElementById(id);
   const ename = (id) => (t.elements[id] || {}).name || id;
+  const ecolor = (id) => `var(--e-${String(id).replace('ELEM_', '').toLowerCase()})`;
+  const elHtml = (id) => `<span class="el" style="--c:${ecolor(id)}">${ename(id)}</span>`;
+  const STN = { burn: 'Queimadura', wet: 'Molhado', freeze: 'Congelado', frozen: 'Congelado', slowed: 'Lento', bleeding: 'Sangrando', corrupted: 'Corrompido', blinded: 'Cego', mud_locked: 'Preso na lama' };
+  const stname = (k) => STN[k] || k.replace(/_/g, ' ');
+  function shake() { const a = $('alvo'); a.classList.remove('hit'); void a.offsetWidth; a.classList.add('hit'); }
   const now = () => (performance.now() - T0) / 1000;
   const T0 = performance.now();
   let hero, mon, weaponId = '';
@@ -37,20 +42,24 @@
     if (r.healed) s = `${who} usa ${what}: cura ${r.healed.map((h) => h.amount).join('/')}`;
     if (r.isCrit) s += ' CRÍTICO!';
     if (r.elementMultiplier !== undefined && r.elementMultiplier !== 1) s += r.elementMultiplier > 1 ? ' (fraqueza)' : r.elementMultiplier === 0 ? ' (imune)' : ' (resistência)';
-    log(s, r.isCrit ? 'crit' : '');
+    const m = r.elementMultiplier;
+    log(s, r.isCrit ? 'crit' : m > 1 ? 'fraco' : m !== undefined && m < 1 ? 'resiste' : '');
+    if (r.damage > 0) shake();
     if (r.reaction) log(`   Reação: ${r.reaction.name}${fx(r) ? ' [' + fx(r) + ']' : ''}`, 'react');
     if (r.bleeding) log('   Alvo sangrando', 'react');
   }
-  function act(fn) { if (!mon || mon.hp <= 0) return log('Sem alvo vivo. Use "Reaparecer".', 'bad'); fn(); if (mon.hp <= 0) log(`${mon.name} foi derrotado!`, 'crit'); render(); }
+  function act(fn) { if (!mon || mon.hp <= 0) return log('Sem alvo vivo. Use "Reaparecer" para chamar outro monstro.', 'bad'); fn(); if (mon.hp <= 0) log(`${mon.name} foi derrotado!`, 'morte'); render(); }
   function cast(id) { const sp = data.maps.spells.get(id); act(() => report('Você', sp.name, Combat.castSpell(data, hero, sp, mon, now(), { allies: [], nearby: [] }))); }
   function melee() { act(() => report('Você', 'ataque com arma', Combat.physicalAttack(data, hero, mon, { now: now() }))); }
 
   function buildActions() {
     const box = $('actions'); box.innerHTML = '';
-    const b = document.createElement('button'); b.textContent = 'Atacar (arma)'; b.onclick = melee; box.appendChild(b);
+    const b = document.createElement('button'); b.id = 'attack'; b.innerHTML = '<span class="n">Atacar com arma</span><span class="m">Sem custo</span>'; b.onclick = melee; box.appendChild(b);
     for (const sp of data.maps.spells.values()) {
       const x = document.createElement('button'); x.dataset.spell = sp.id;
-      x.textContent = `${sp.name} (${ename(sp.school)}, ${sp.cost_type === 'hp_percent' ? Math.round(sp.cost * 100) + '% HP' : sp.cost + ' mana'})`;
+      x.style.setProperty('--ec', ecolor(sp.school));
+      x.innerHTML = `<span class="n"></span><span class="m">${elHtml(sp.school)} · ${sp.cost_type === 'hp_percent' ? Math.round(sp.cost * 100) + '% da vida' : sp.cost + ' mana'} · grau ${sp.grade}</span><span class="why" hidden></span>`;
+      x.firstChild.textContent = sp.name;
       x.title = sp.description || ''; x.onclick = () => cast(sp.id); box.appendChild(x);
     }
   }
@@ -62,16 +71,20 @@
     $('mname').textContent = `${mon.name} (nv ${mon.level})`;
     $('mhp').textContent = `${Math.max(0, Math.round(mon.hp))}/${mon.stats.hp}`; bar('mhpb', mon.hp, mon.stats.hp);
     const e = mon.elements || {};
-    $('mfacts').textContent = `Fraco: ${(e.weak_to || []).map(ename).join(', ') || '—'} | Resiste: ${(e.resistant_to || []).map(ename).join(', ') || '—'} | Imune: ${(e.immune_to || []).map(ename).join(', ') || '—'}`;
+    const fl = (k, a) => `<div><span class="k">${k}</span>${(a || []).map(elHtml).join(' ') || '<span class="dim">nenhum</span>'}</div>`;
+    $('mfacts').innerHTML = fl('Fraco a', e.weak_to) + fl('Resiste a', e.resistant_to) + fl('Imune a', e.immune_to);
     const tags = [];
-    for (const [el, at] of Object.entries(mon.auras || {})) if (n - at <= meta.reaction_window_seconds) tags.push(`Aura ${ename(el)} (${(meta.reaction_window_seconds - (n - at)).toFixed(1)}s)`);
-    for (const k of Object.keys(mon.statuses || {})) if (St.getStatus(mon, k, n)) tags.push(k);
-    $('mSt').innerHTML = tags.map((x) => `<span class="tag">${x}</span>`).join('');
-    $('heroSt').textContent = Object.keys(hero.statuses || {}).filter((k) => St.getStatus(hero, k, n)).join(', ');
+    for (const [el, at] of Object.entries(mon.auras || {})) if (n - at <= meta.reaction_window_seconds) tags.push(`<span class="chip aura" style="--c:${ecolor(el)}">Aura de ${ename(el)} <b>${(meta.reaction_window_seconds - (n - at)).toFixed(1)}s</b></span>`);
+    const stChip = (ent, k) => { const s = St.getStatus(ent, k, n); return s ? `<span class="chip st">${stname(k)}${isFinite(s.until) && s.until - n < 600 ? ` <b>${Math.max(0, s.until - n).toFixed(1)}s</b>` : ''}</span>` : ''; };
+    for (const k of Object.keys(mon.statuses || {})) tags.push(stChip(mon, k));
+    $('mSt').innerHTML = tags.join('') || '<span class="vazio">Nenhuma aura ou estado ativo.</span>';
+    $('heroSt').innerHTML = Object.keys(hero.statuses || {}).map((k) => stChip(hero, k)).join('');
     for (const x of document.querySelectorAll('#actions button[data-spell]')) {
       const sp = data.maps.spells.get(x.dataset.spell), cd = (hero.cooldowns[sp.id] || 0) - n;
-      x.disabled = (+$('mastery').value < sp.grade) || cd > 0 || hero.hp <= 0;
-      x.style.opacity = ''; if (cd > 0) x.textContent = x.textContent.replace(/ \[\d+s\]$/, '') + ` [${Math.ceil(cd)}s]`; else x.textContent = x.textContent.replace(/ \[\d+s\]$/, '');
+      const sc = Combat.spellCost(data, sp, +$('mastery').value), cost = sc.type === 'mana' ? sc.amount : 0;
+      const why = hero.hp <= 0 ? 'Você caiu' : +$('mastery').value < sp.grade ? `Requer domínio grau ${sp.grade}` : cd > 0 ? `Recarga: ${Math.ceil(cd)}s` : hero.mana < cost ? `Sem mana (faltam ${Math.ceil(cost - hero.mana)})` : '';
+      x.disabled = !!why;
+      const w = x.querySelector('.why'); w.hidden = !why; if (w.textContent !== why) w.textContent = why;
     }
   }
   function init() {
