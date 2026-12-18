@@ -52,3 +52,6 @@ Já existe no motor: escolas/elementos/reações, progressão, sobrevivência (h
 - Etapa 5: construção mágica com colisão real (barreira, escada de gelo, ponte, pilares) + persistência no save.
 - Etapa 6: 8 biomas, criaturas/NPCs com rotinas e ecologia. Etapa 7: combate/boss regionais, curva de XP até 10000 (precisa confirmar: hoje o nível máximo do projeto é outro), HUD de necessidades, mapa. Etapa 8: salvar mundo alterado, LOD/otimização, testes.
 - Não prometer nada disso como pronto antes de rodar no navegador.
+
+## Rodada 2 do 3D (prompts "mundo vivo reativo" e "mira/ambiente destrutível") — nome de exibição: Aetherion
+Ordem proposta: (A) vento global + grama interativa (curva ao herói, shader) + flores/árvores por partes; (B) capa com tecido (ossos secundários/molas); (C) água: volume, natação, mergulho, fôlego; (D) mira inteligente (TargetingManager, Tab, indicador); (E) materiais (inflamável…) + fogo em árvore + coleta por partes; (F) animal com esqueleto/rig; (G) superfícies/passos/sons; (H) salvar alterações do ambiente. Cada etapa só é "pronta" após rodar no navegador. Referências visuais do usuário: imagens de grama/flores/folhas/capa/água/ervas.
