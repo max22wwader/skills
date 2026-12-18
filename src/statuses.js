@@ -86,6 +86,25 @@ function applyReactionEffects(reaction, ctx) {
       out.push({ type: 'corrupt', manaLeeched: leech });
       break;
     }
+    // Reações das escolas novas (2026-12-18). Armadura reduzida, silêncio e puxão ficam registrados como estado/efeito (ainda não aplicados no cálculo).
+    case 'shatter_resonance':
+      addStatus(target, 'armor_shred', { until, debuff: true, armorShred: reaction.armor_shred });
+      out.push({ type: 'armor_shred', percent: reaction.armor_shred });
+      break;
+    case 'stellar_collapse':
+      out.push({ type: 'pull' });
+      break;
+    case 'dimension_drain': {
+      addStatus(target, 'silenced', { until, debuff: true });
+      let burned = 0;
+      if (target.mana !== undefined && target.stats && target.stats.mana) { burned = Math.min(target.mana, Math.round(target.stats.mana * (reaction.mana_burn_percent || 0))); target.mana -= burned; }
+      out.push({ type: 'dimension_drain', manaBurned: burned });
+      break;
+    }
+    case 'nightmare':
+      addStatus(target, 'blinded', { until, debuff: true });
+      out.push({ type: 'fear_or_blind', seconds: reaction.duration_seconds });
+      break;
     default:
       break;
   }

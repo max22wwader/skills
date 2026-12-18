@@ -146,9 +146,55 @@
       "ELEM_SPIRIT": 1.5,
       "ELEM_DARK": 0.5,
       "ELEM_NATURE": 0.5
+    },
+    "ELEM_SOUND": {
+      "ELEM_CRYSTAL": 1.5,
+      "ELEM_WATER": 1.5,
+      "ELEM_AIR": 1.5,
+      "ELEM_VOID": 0.5,
+      "ELEM_EARTH": 0.5
+    },
+    "ELEM_TIME": {
+      "ELEM_PHYSICAL": 1.5,
+      "ELEM_NATURE": 1.5,
+      "ELEM_VOID": 0.5,
+      "ELEM_ASTRAL": 0.5
+    },
+    "ELEM_GRAVITY": {
+      "ELEM_AIR": 1.5,
+      "ELEM_EARTH": 1.5,
+      "ELEM_WATER": 1.5,
+      "ELEM_VOID": 0.5,
+      "ELEM_SPIRIT": 0.5
+    },
+    "ELEM_CRYSTAL": {
+      "ELEM_LIGHT": 1.5,
+      "ELEM_ELECTRIC": 1.5,
+      "ELEM_SOUND": 0.5,
+      "ELEM_EARTH": 0.5
+    },
+    "ELEM_DREAM": {
+      "ELEM_SPIRIT": 1.5,
+      "ELEM_DARK": 1.5,
+      "ELEM_LIGHT": 0.5,
+      "ELEM_CRYSTAL": 0.5
+    },
+    "ELEM_VOID": {
+      "ELEM_SOUND": 1.5,
+      "ELEM_LIGHT": 1.5,
+      "ELEM_ARCANE": 1.5,
+      "ELEM_ASTRAL": 0.5,
+      "ELEM_GRAVITY": 0.5
+    },
+    "ELEM_ASTRAL": {
+      "ELEM_DARK": 1.5,
+      "ELEM_VOID": 1.5,
+      "ELEM_TIME": 1.5,
+      "ELEM_LIGHT": 0.5,
+      "ELEM_SPIRIT": 0.5
     }
   },
-  "matrix_note": "Chave = atacante; valor = multiplicador vs defensor. Omitido = 1.0. Físico, Espírito, Arcano e Sangue são neutros por design (sem relações na lore oficial). As 7 escolas novas (Sonora, Temporal, Gravitacional, Cristalina, Sonhos, Vazio, Astral) entram NEUTRAS e sem reações até a lore definir fraquezas (PROVISÓRIO).",
+  "matrix_note": "Chave = atacante; valor = multiplicador vs defensor. Omitido = 1.0. Físico, Espírito, Arcano e Sangue são neutros por design (sem relações na lore oficial). As 7 escolas novas (Sonora, Temporal, Gravitacional, Cristalina, Sonhos, Vazio, Astral) têm relações definidas pelo usuário em 2026-12-18 (linhas só como atacante).",
   "reactions": [
     {
       "id": "REACT_001",
@@ -260,6 +306,85 @@
       "duration_seconds": 6,
       "magic_defense_reduction": 0.25,
       "mana_leech_percent": 0.1
+    },
+    {
+      "id": "REACT_009",
+      "name": "Ressonância Estilhaçante",
+      "elements": [
+        "ELEM_SOUND",
+        "ELEM_CRYSTAL"
+      ],
+      "effect": "shatter_resonance",
+      "description": "Ressonância estilhaça o cristal e reduz a armadura do alvo.",
+      "damage_multiplier": 1.4,
+      "duration_seconds": 5,
+      "armor_shred": 0.25
+    },
+    {
+      "id": "REACT_010",
+      "name": "Colapso Estelar",
+      "elements": [
+        "ELEM_GRAVITY",
+        "ELEM_FIRE"
+      ],
+      "effect": "stellar_collapse",
+      "description": "Gravidade comprime o fogo e puxa os alvos para o centro.",
+      "damage_multiplier": 1.45,
+      "duration_seconds": 3,
+      "pull": true
+    },
+    {
+      "id": "REACT_011",
+      "name": "Estase Absoluta",
+      "elements": [
+        "ELEM_TIME",
+        "ELEM_ICE"
+      ],
+      "effect": "freeze",
+      "description": "O tempo para e o gelo prende o alvo.",
+      "damage_multiplier": 1.25,
+      "duration_seconds": 5,
+      "freeze": true
+    },
+    {
+      "id": "REACT_012",
+      "name": "Dreno Dimensional",
+      "elements": [
+        "ELEM_VOID",
+        "ELEM_ARCANE"
+      ],
+      "effect": "dimension_drain",
+      "description": "O vazio engole a magia do alvo, silenciando-o.",
+      "damage_multiplier": 1.35,
+      "duration_seconds": 4,
+      "silence": true,
+      "mana_burn_percent": 0.15
+    },
+    {
+      "id": "REACT_013",
+      "name": "Pesadelo Profundo",
+      "elements": [
+        "ELEM_DREAM",
+        "ELEM_DARK"
+      ],
+      "effect": "nightmare",
+      "description": "Sonhos e trevas despertam o medo do alvo.",
+      "damage_multiplier": 1.3,
+      "duration_seconds": 4,
+      "fear_or_blind": true
+    },
+    {
+      "id": "REACT_014",
+      "name": "Alinhamento Cósmico",
+      "elements": [
+        "ELEM_ASTRAL",
+        "ELEM_LIGHT"
+      ],
+      "effect": "purify",
+      "description": "Luz estelar remove efeitos negativos.",
+      "damage_multiplier": 1.4,
+      "duration_seconds": 0,
+      "cleanses_debuffs": true
     }
   ],
   "reaction_window_seconds": 5,
@@ -277,13 +402,6 @@
     "ELEM_PHYSICAL",
     "ELEM_SPIRIT",
     "ELEM_ARCANE",
-    "ELEM_BLOOD",
-    "ELEM_SOUND",
-    "ELEM_TIME",
-    "ELEM_GRAVITY",
-    "ELEM_CRYSTAL",
-    "ELEM_DREAM",
-    "ELEM_VOID",
-    "ELEM_ASTRAL"
+    "ELEM_BLOOD"
   ]
 }

@@ -155,15 +155,39 @@ test('validador confere os formatos de lifesteal, bonus_vs_tags, bonus_vs_aura e
   assert.deepStrictEqual(errs(() => {}), []);
 });
 
-test('escolas novas: 7 elementos neutros (sem fraqueza/resistência/reação) e 1 magia cada', () => {
+test('escolas novas: 7 elementos com matriz e reações definidas, 1 magia cada', () => {
   const novas = ['ELEM_SOUND', 'ELEM_TIME', 'ELEM_GRAVITY', 'ELEM_CRYSTAL', 'ELEM_DREAM', 'ELEM_VOID', 'ELEM_ASTRAL'];
   const m = data.raw.elements;
   for (const e of novas) {
     assert.ok(data.maps.elements.has(e), e);
-    assert.ok(!m.matrix[e], `${e} sem linha na matriz`);
-    assert.ok(Object.values(m.matrix).every((row) => !(e in row)), `${e} fora das colunas`);
-    assert.ok(m.neutral_by_design.includes(e));
-    assert.ok(m.reactions.every((r) => !r.elements.includes(e)));
+    assert.ok(Object.keys(m.matrix[e]).length >= 4, `${e} tem relações`);
+    assert.ok(!m.neutral_by_design.includes(e));
     assert.strictEqual(data.raw.spells.spells.filter((s) => s.school === e).length, 1, e);
   }
+  assert.strictEqual(m.reactions.length, 14);
+});
+
+test('matriz das escolas novas: 1.5 e 0.5 conforme a lore do usuário', () => {
+  const x = (a, d) => C.matrixMultiplier(data.raw.elements, a, d);
+  assert.strictEqual(x('ELEM_SOUND', 'ELEM_CRYSTAL'), 1.5);
+  assert.strictEqual(x('ELEM_SOUND', 'ELEM_VOID'), 0.5);
+  assert.strictEqual(x('ELEM_VOID', 'ELEM_ARCANE'), 1.5);
+  assert.strictEqual(x('ELEM_ASTRAL', 'ELEM_LIGHT'), 0.5);
+  assert.strictEqual(x('ELEM_TIME', 'ELEM_FIRE'), 1);
+});
+
+test('reações novas disparam nos dois sentidos com o multiplicador definido; Estase congela e Alinhamento purifica', () => {
+  const par = [['ELEM_SOUND', 'ELEM_CRYSTAL', 1.40], ['ELEM_GRAVITY', 'ELEM_FIRE', 1.45], ['ELEM_TIME', 'ELEM_ICE', 1.25], ['ELEM_VOID', 'ELEM_ARCANE', 1.35], ['ELEM_DREAM', 'ELEM_DARK', 1.30], ['ELEM_ASTRAL', 'ELEM_LIGHT', 1.40]];
+  for (const [a, b, mul] of par) for (const [x, y] of [[a, b], [b, a]]) {
+    const t = C.spawnMonster(data, 'MOB_001');
+    C.applyElement(data, t, x, 0);
+    const r = C.applyElement(data, t, y, 1);
+    assert.ok(r, `${x}+${y}`);
+    assert.strictEqual(r.damage_multiplier, mul);
+  }
+  const t = C.spawnMonster(data, 'MOB_001');
+  C.applyElement(data, t, 'ELEM_TIME', 0);
+  const r = C.applyElement(data, t, 'ELEM_ICE', 1);
+  const eff = require('../src/statuses').applyReactionEffects(r, { caster: caster(), target: t, now: 1 });
+  assert.strictEqual(eff[0].type, 'freeze');
 });

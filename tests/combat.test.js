@@ -78,9 +78,9 @@ test('reação aplica damage_multiplier (Água+Eletricidade 1.35x) no golpe que 
   assert.strictEqual(r.reaction.radius_m, 6);
   assert.strictEqual(r.damage, 267); // (100+55)*1.30*1.35 - 5 = 267.0
 });
-test('8 reações têm multiplicador definido', () => {
+test('14 reações têm multiplicador definido', () => {
   assert.ok(data.raw.elements.reactions.every((r) => typeof r.damage_multiplier === 'number'));
-  assert.strictEqual(data.raw.elements.reactions.length, 8);
+  assert.strictEqual(data.raw.elements.reactions.length, 14);
 });
 test('BOSS_003: Fogo 1.0x com carapaça de Terra, 1.5x depois de quebrada', () => {
   const t = C.spawnMonster(data, 'BOSS_003');

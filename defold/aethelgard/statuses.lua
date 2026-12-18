@@ -101,6 +101,22 @@ function M.applyReactionEffects(reaction, ctx)
     if caster.stats and caster.stats.mana ~= nil then cap = caster.stats.mana end
     caster.mana = math.min(cap, (caster.mana or 0) + leech)
     out[#out + 1] = { type = "corrupt", manaLeeched = leech }
+  elseif eff == "shatter_resonance" then
+    M.addStatus(target, "armor_shred", { expires = untilT, debuff = true, armorShred = reaction.armor_shred })
+    out[#out + 1] = { type = "armor_shred", percent = reaction.armor_shred }
+  elseif eff == "stellar_collapse" then
+    out[#out + 1] = { type = "pull" }
+  elseif eff == "dimension_drain" then
+    M.addStatus(target, "silenced", { expires = untilT, debuff = true })
+    local burned = 0
+    if target.mana ~= nil and target.stats and target.stats.mana and target.stats.mana ~= 0 then
+      burned = math.min(target.mana, U.round(target.stats.mana * (reaction.mana_burn_percent or 0)))
+      target.mana = target.mana - burned
+    end
+    out[#out + 1] = { type = "dimension_drain", manaBurned = burned }
+  elseif eff == "nightmare" then
+    M.addStatus(target, "blinded", { expires = untilT, debuff = true })
+    out[#out + 1] = { type = "fear_or_blind", seconds = reaction.duration_seconds }
   end
   return out
 end

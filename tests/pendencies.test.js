@@ -77,7 +77,7 @@ test('comida e antídoto: Ensopado dá regeneração e saciedade; Antídoto remo
 });
 test('dados: materiais têm preço, armas têm alcance, elementos neutros por design documentados', () => {
   assert.ok(data.raw.items.items.filter((x) => x.type === 'material').every((x) => x.value_copper > 0));
-  assert.deepStrictEqual(data.raw.elements.neutral_by_design.length, 11);
+  assert.deepStrictEqual(data.raw.elements.neutral_by_design.length, 4);
 });
 
 test('beber água purificada restaura 45% de hidratação e não bloqueia a relíquia por hidratação desconhecida', () => {

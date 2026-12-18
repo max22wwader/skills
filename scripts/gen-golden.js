@@ -220,6 +220,13 @@ function build(data) {
   }
   scs.push({ id: 'cleanse-poison', caster: { ...baseChar(7), hp: 100, statuses: { poison: { until: 99, debuff: true } } }, target: { monster: 'MOB_001' }, rng: SEQ,
     allies: [{ stats: { hp: 300 }, hp: 100, statuses: { poison: { until: 99, debuff: true }, other: { until: 99, debuff: true } } }], steps: [{ op: 'cast', spell: 'SPELL_019', now: 0 }] });
+  // 1b2) reações das escolas novas (nos dois sentidos).
+  const bySchool = (e) => spells.find((x) => x.school === e).id;
+  for (const [x, y] of [['ELEM_SOUND', 'ELEM_CRYSTAL'], ['ELEM_GRAVITY', 'ELEM_FIRE'], ['ELEM_TIME', 'ELEM_ICE'], ['ELEM_VOID', 'ELEM_ARCANE'], ['ELEM_DREAM', 'ELEM_DARK'], ['ELEM_ASTRAL', 'ELEM_LIGHT']]) {
+    for (const [a1, b1] of [[x, y], [y, x]]) for (const mid of ['MOB_001', 'BOSS_003']) {
+      scs.push({ id: `react:${a1}:${b1}:${mid}`, caster: baseChar(7), target: { monster: mid }, rng: SEQ, ...extras, steps: [{ op: 'cast', spell: bySchool(a1), now: 0 }, { op: 'cast', spell: bySchool(b1), now: 1 }] });
+    }
+  }
   // 1c) posição e invocações: Passo das Sombras, Fenda Dimensional, AoE com raio, Convocar Sombra, Legião do Abismo.
   const at = (x, y, o = {}) => ({ pos: { x, y }, ...o });
   for (const mid of ['MOB_001', 'BOSS_003']) {
