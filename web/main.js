@@ -7,7 +7,7 @@
     maps: { items: asMap(t.items), relics: asMap(t.relics), spells: asMap(t.spells), monsters: asMap(t.monsters), elements: asMap(t.elements), recipes: asMap(t.recipes), factions: asMap(t.factions) },
     raw: {
       elements: { multiplier_scale: meta.multiplier_scale, matrix: meta.matrix, reactions: meta.reactions, reaction_window_seconds: meta.reaction_window_seconds, combat: meta.combat },
-      spells: { mastery_grades: Object.keys(t.mastery_grades).sort().map((k) => t.mastery_grades[k]) },
+      spells: { categories: meta.spell_categories || [], mastery_grades: Object.keys(t.mastery_grades).sort().map((k) => t.mastery_grades[k]) },
       items: { weapon_classes: meta.weapon_classes }, factions: { reputation_scale: meta.reputation_scale },
     },
   };
@@ -59,13 +59,29 @@
     const box = $('actions'); box.innerHTML = '';
     const b = document.createElement('button'); b.id = 'attack'; b.innerHTML = '<span class="n">Atacar com arma</span><span class="m">Sem custo</span>'; b.onclick = melee; box.appendChild(b);
     for (const sp of data.maps.spells.values()) {
-      const x = document.createElement('button'); x.dataset.spell = sp.id;
+      const x = document.createElement('button'); x.dataset.spell = sp.id; x.dataset.cat = sp.category || '';
       x.style.setProperty('--ec', ecolor(sp.school));
       x.innerHTML = `<span class="n"></span><span class="m">${elHtml(sp.school)} · ${sp.cost_type === 'hp_percent' ? Math.round(sp.cost * 100) + '% da vida' : sp.cost + ' mana'} · grau ${sp.grade}</span><span class="why" hidden></span>`;
       x.firstChild.textContent = sp.name;
       x.title = sp.description || ''; x.onclick = () => cast(sp.id); box.appendChild(x);
     }
+    buildCats();
   }
+  // Grimório: filtro por categoria de magia (só categorias que têm magias).
+  let catSel = '';
+  function buildCats() {
+    const bar = $('cats'); bar.innerHTML = '';
+    const used = new Set([...data.maps.spells.values()].map((s) => s.category));
+    const add = (id, name) => {
+      const b = document.createElement('button'); b.textContent = name; b.setAttribute('aria-pressed', String(catSel === id));
+      b.onclick = () => { catSel = id; applyCat(); for (const x of bar.children) x.setAttribute('aria-pressed', String(x === b)); };
+      bar.appendChild(b);
+    };
+    add('', 'Todas');
+    for (const c of data.raw.spells.categories) if (used.has(c.id)) add(c.id, c.name);
+    applyCat();
+  }
+  function applyCat() { for (const x of document.querySelectorAll('#actions button[data-spell]')) x.hidden = !!catSel && x.dataset.cat !== catSel; }
   const bar = (id, v, max) => ($(id).style.width = Math.max(0, Math.min(100, (100 * v) / max)) + '%');
   function render() {
     const n = now();

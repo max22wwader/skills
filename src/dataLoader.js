@@ -139,7 +139,9 @@ function validateRefs(raw, maps, errors) {
   }
 
   // spells
+  const catIds = new Set((((raw.spells || {}).categories) || []).map((c) => c.id));
   for (const s of (raw.spells || {}).spells || []) {
+    if (!catIds.has(s.category)) errors.push(`spells.${s.id}: categoria inexistente (${s.category})`);
     check(`spells.${s.id}`, 'elements', s.school);
     if (typeof s.base_power !== 'number' || s.base_power < 0) errors.push(`spells.${s.id}: base_power inválido`);
   }

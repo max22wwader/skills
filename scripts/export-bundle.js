@@ -19,6 +19,7 @@ bundle.meta = {
   multiplier_scale: raw.elements.multiplier_scale, matrix: raw.elements.matrix, reactions: raw.elements.reactions,
   reaction_window_seconds: raw.elements.reaction_window_seconds, combat: raw.elements.combat,
   reputation_scale: raw.factions.reputation_scale, weapon_classes: raw.items.weapon_classes, quality_levels: raw.items.quality_levels,
+  spell_categories: raw.spells.categories || [],
   services: Object.fromEntries(raw.recipes.services.map((s) => [s.id, s])),
 };
 const out = path.resolve(process.argv[2] || path.join(__dirname, '..', 'dist', 'aethelgard-db.json'));

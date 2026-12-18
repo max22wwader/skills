@@ -79,7 +79,8 @@
           "duration": 5
         }
       ],
-      "base_power": 35
+      "base_power": 35,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_002",
@@ -99,7 +100,8 @@
           "status": "wet"
         }
       ],
-      "base_power": 30
+      "base_power": 30,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_003",
@@ -118,7 +120,8 @@
           "requires_status": "wet"
         }
       ],
-      "base_power": 40
+      "base_power": 40,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_004",
@@ -136,7 +139,8 @@
           "bonus_vs_status": "wet"
         }
       ],
-      "base_power": 55
+      "base_power": 55,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_005",
@@ -154,7 +158,8 @@
           "grounds": "ELEM_ELECTRIC"
         }
       ],
-      "base_power": 0
+      "base_power": 0,
+      "category": "CAT_PROTECAO"
     },
     {
       "id": "SPELL_006",
@@ -176,7 +181,8 @@
           "type": "haste"
         }
       ],
-      "base_power": 28
+      "base_power": 28,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_007",
@@ -197,7 +203,8 @@
           "damage_type": "thorn_poison"
         }
       ],
-      "base_power": 38
+      "base_power": 38,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_008",
@@ -217,7 +224,8 @@
           "target": "curse"
         }
       ],
-      "base_power": 45
+      "base_power": 45,
+      "category": "CAT_RESTAURACAO"
     },
     {
       "id": "SPELL_009",
@@ -243,7 +251,8 @@
           "duration": 3
         }
       ],
-      "base_power": 65
+      "base_power": 65,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_010",
@@ -264,7 +273,8 @@
           "attack_interval": 2
         }
       ],
-      "base_power": 0
+      "base_power": 0,
+      "category": "CAT_INVOCACAO"
     },
     {
       "id": "SPELL_011",
@@ -282,7 +292,8 @@
           "default_retreat": 5
         }
       ],
-      "base_power": 0
+      "base_power": 0,
+      "category": "CAT_DESLOCAMENTO"
     },
     {
       "id": "SPELL_012",
@@ -301,7 +312,8 @@
           "duration": 10
         }
       ],
-      "base_power": 0
+      "base_power": 0,
+      "category": "CAT_ENCANTAMENTO"
     },
     {
       "id": "SPELL_013",
@@ -323,7 +335,8 @@
           "duration": 6
         }
       ],
-      "base_power": 95
+      "base_power": 95,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_014",
@@ -347,7 +360,8 @@
           "type": "knockback"
         }
       ],
-      "base_power": 85
+      "base_power": 85,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_015",
@@ -371,7 +385,8 @@
           "duration": 4
         }
       ],
-      "base_power": 55
+      "base_power": 55,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_016",
@@ -390,7 +405,8 @@
           "radius": 4
         }
       ],
-      "base_power": 100
+      "base_power": 100,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_017",
@@ -413,7 +429,8 @@
           "duration": 1.5
         }
       ],
-      "base_power": 75
+      "base_power": 75,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_018",
@@ -435,7 +452,8 @@
           "dps_percent_of_hit": 0.1
         }
       ],
-      "base_power": 68
+      "base_power": 68,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_019",
@@ -455,7 +473,8 @@
           "target": "poison"
         }
       ],
-      "base_power": 45
+      "base_power": 45,
+      "category": "CAT_RESTAURACAO"
     },
     {
       "id": "SPELL_020",
@@ -480,7 +499,8 @@
           "value": 0.25
         }
       ],
-      "base_power": 120
+      "base_power": 120,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_021",
@@ -504,7 +524,8 @@
           "duration": 3
         }
       ],
-      "base_power": 0
+      "base_power": 0,
+      "category": "CAT_DESLOCAMENTO"
     },
     {
       "id": "SPELL_022",
@@ -528,7 +549,8 @@
           "element": "ELEM_SPIRIT"
         }
       ],
-      "base_power": 0
+      "base_power": 0,
+      "category": "CAT_INVOCACAO"
     },
     {
       "id": "SPELL_023",
@@ -545,7 +567,8 @@
           "radius": 4
         }
       ],
-      "base_power": 150
+      "base_power": 150,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_024",
@@ -565,7 +588,8 @@
           "value": 0.4
         }
       ],
-      "base_power": 52
+      "base_power": 52,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_025",
@@ -586,7 +610,8 @@
           "duration": 1
         }
       ],
-      "base_power": 52
+      "base_power": 52,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_026",
@@ -607,7 +632,8 @@
           "duration": 4
         }
       ],
-      "base_power": 60
+      "base_power": 60,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_027",
@@ -626,7 +652,8 @@
           "type": "pull"
         }
       ],
-      "base_power": 66
+      "base_power": 66,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_028",
@@ -645,7 +672,8 @@
           "type": "pierce"
         }
       ],
-      "base_power": 50
+      "base_power": 50,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_029",
@@ -667,7 +695,8 @@
           "dps_percent_of_hit": 0.1
         }
       ],
-      "base_power": 46
+      "base_power": 46,
+      "category": "CAT_ILUSAO"
     },
     {
       "id": "SPELL_030",
@@ -684,7 +713,8 @@
           "radius": 4
         }
       ],
-      "base_power": 90
+      "base_power": 90,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_031",
@@ -700,7 +730,65 @@
           "type": "damage"
         }
       ],
-      "base_power": 70
+      "base_power": 70,
+      "category": "CAT_EVOCACAO"
+    }
+  ],
+  "categories": [
+    {
+      "id": "CAT_EVOCACAO",
+      "name": "Evocação",
+      "description": "Dano direto e controle de alvo com energia elemental."
+    },
+    {
+      "id": "CAT_INVOCACAO",
+      "name": "Invocação",
+      "description": "Criaturas e sombras que lutam ao seu lado."
+    },
+    {
+      "id": "CAT_ENCANTAMENTO",
+      "name": "Encantamento",
+      "description": "Fortalecimento de quem conjura e de equipamentos."
+    },
+    {
+      "id": "CAT_ILUSAO",
+      "name": "Ilusão",
+      "description": "Imagens, medos e distorções da percepção."
+    },
+    {
+      "id": "CAT_TRANSMUTACAO",
+      "name": "Transmutação",
+      "description": "Transformação de matéria."
+    },
+    {
+      "id": "CAT_ADIVINHACAO",
+      "name": "Adivinhação",
+      "description": "Percepção e previsão."
+    },
+    {
+      "id": "CAT_RUNOLOGIA",
+      "name": "Runologia",
+      "description": "Símbolos e inscrições."
+    },
+    {
+      "id": "CAT_ALQUIMIA",
+      "name": "Alquimia",
+      "description": "Elixires e transformações."
+    },
+    {
+      "id": "CAT_PROTECAO",
+      "name": "Proteção",
+      "description": "Escudos e barreiras."
+    },
+    {
+      "id": "CAT_RESTAURACAO",
+      "name": "Restauração",
+      "description": "Cura e purificação."
+    },
+    {
+      "id": "CAT_DESLOCAMENTO",
+      "name": "Deslocamento",
+      "description": "Teletransporte e movimento do espaço (categoria acrescentada por mim; PROVISÓRIO)."
     }
   ]
 }
