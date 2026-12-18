@@ -43,3 +43,12 @@ Inventário e economia já foram portados para Lua. Falta portar progressão e s
 Observação: são ideias de escopo grande; cada item exige confirmação de lore e balanceamento antes de virar PR.
 
 - GDScript: portar save, quests, reputation, storage, encyclopedia; testar em Godot 4.
+
+## Plano "Mundo vivo" (prompt de atualização do usuário) — alvo: web3d (navegador); nível máx. 10000 é decisão pendente
+Já existe no motor: escolas/elementos/reações, progressão, sobrevivência (hp/mana/fôlego básicos), inventário, economia, ambiente/clima (src/environment.js), animação (src/animation.js), câmera, input, qualidade, save.
+- Etapa 1 (feita): análise + backup (git). Etapa 2: movimentação (corrida/rolamento/escalada/inclinação) e física básica no web3d.
+- Etapa 3: água (profundidade, natação, mergulho, fôlego, temperatura) + congelamento de lago com colisão progressiva.
+- Etapa 4: grimório + magia livre (combinação de elementos, níveis Iniciante→Arquimago, limites de massa/duração/mana). Valores do usuário necessários.
+- Etapa 5: construção mágica com colisão real (barreira, escada de gelo, ponte, pilares) + persistência no save.
+- Etapa 6: 8 biomas, criaturas/NPCs com rotinas e ecologia. Etapa 7: combate/boss regionais, curva de XP até 10000 (precisa confirmar: hoje o nível máximo do projeto é outro), HUD de necessidades, mapa. Etapa 8: salvar mundo alterado, LOD/otimização, testes.
+- Não prometer nada disso como pronto antes de rodar no navegador.
