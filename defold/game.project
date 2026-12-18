@@ -1,0 +1,11 @@
+[project]
+title = Aethelgard
+version = 0.1
+custom_resources = /custom
+
+[bootstrap]
+main_collection = /main/main.collectionc
+
+[display]
+width = 960
+height = 540
