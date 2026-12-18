@@ -16,7 +16,7 @@ const maxed = () => ({ level: 100, attributes: Object.fromEntries(ATTRS.map((a) 
 
 test('banco válido e contagens esperadas', () => {
   assert.deepStrictEqual(data.errors, []);
-  assert.deepStrictEqual(data.counts, { elementos: 20, itens: data.counts.itens, reliquias: 5, magias: 31, monstros: 15, receitas: 7, faccoes: 8, missoes: 19 });
+  assert.deepStrictEqual(data.counts, { elementos: 20, itens: data.counts.itens, reliquias: 5, magias: 31, monstros: 15, receitas: 7, faccoes: 8, missoes: 29, biomas: 11, fauna: 25, npcs: 20, estruturas: 20, construcoes_magicas: 8 });
 });
 test('toda magia x todo monstro: sem exceção, dano finito >= 0, mana/HP consumidos', () => {
   for (const spell of data.raw.spells.spells) {

@@ -16,7 +16,7 @@ for (const m of mods) js += `defs[${JSON.stringify(m)}] = function (module, expo
 js += `var t = B.tables, meta = B.meta;
 var asMap = function (o) { return new Map(Object.entries(o)); };
 var data = {
-  maps: { items: asMap(t.items), relics: asMap(t.relics), spells: asMap(t.spells), monsters: asMap(t.monsters), elements: asMap(t.elements), recipes: asMap(t.recipes), factions: asMap(t.factions), currencies: asMap(t.currencies), deities: asMap(t.deities), quests: asMap(t.quests), endings: asMap(t.endings) },
+  maps: { items: asMap(t.items), relics: asMap(t.relics), spells: asMap(t.spells), monsters: asMap(t.monsters), elements: asMap(t.elements), recipes: asMap(t.recipes), factions: asMap(t.factions), currencies: asMap(t.currencies), deities: asMap(t.deities), quests: asMap(t.quests), endings: asMap(t.endings), fauna: asMap(t.fauna), npcs: asMap(t.npcs), structures: asMap(t.structures), magic_constructions: asMap(t.magic_constructions), biomes: asMap(t.biomes) },
   raw: {
     elements: { multiplier_scale: meta.multiplier_scale, matrix: meta.matrix, reactions: meta.reactions, reaction_window_seconds: meta.reaction_window_seconds, combat: meta.combat },
     spells: { categories: meta.spell_categories, mastery_grades: Object.keys(t.mastery_grades).sort().map(function (k) { return t.mastery_grades[k]; }) },

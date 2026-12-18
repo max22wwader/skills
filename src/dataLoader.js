@@ -1,5 +1,5 @@
 'use strict';
-// Carrega os 8 arquivos de data/ e valida IDs únicos e referências cruzadas.
+// Carrega os 11 arquivos de data/ e valida IDs únicos e referências cruzadas.
 const fs = require('fs');
 const path = require('path');
 
@@ -12,6 +12,9 @@ const FILES = {
   recipes: { file: 'recipes.json', lists: ['recipes', 'services'] },
   factions: { file: 'factions.json', lists: ['factions', 'regions', 'deities'] },
   quests: { file: 'quests.json', lists: ['quests', 'endings'] },
+  fauna: { file: 'fauna.json', lists: ['biomes', 'fauna'] },
+  npcs: { file: 'npcs.json', lists: ['npcs'] },
+  structures: { file: 'structures.json', lists: ['structures', 'magic_constructions'] },
 };
 
 function loadRaw(dataDir) {
@@ -74,6 +77,10 @@ function validateRefs(raw, maps, errors) {
   };
   const npcIds = new Set();
   for (const f of (raw.factions || {}).factions || []) if (f.leader && f.leader.id) npcIds.add(f.leader.id);
+  for (const n of (raw.npcs || {}).npcs || []) {
+    if (npcIds.has(n.id)) errors.push(`npcs.${n.id}: ID colide com líder de facção`);
+    npcIds.add(n.id);
+  }
   const checkActor = (where, id) => {
     if (!id) return;
     if (id.startsWith('MOB_') || id.startsWith('BOSS_')) check(where, 'monsters', id);
@@ -210,6 +217,9 @@ function validateRefs(raw, maps, errors) {
     for (const g of (q.rewards && q.rewards.items) || []) itemOrRelic(w, g.item_id);
     if (q.boss && q.boss.boss_id) check(w, 'monsters', q.boss.boss_id);
     (q.start_items || []).forEach((i) => itemOrRelic(w, i));
+    (q.npcs || []).forEach((n) => check(w, 'npcs', n));
+    (q.structures || []).forEach((x) => check(w, 'structures', x));
+    (q.fauna || []).forEach((x) => check(w, 'fauna', x));
     checkRepList(`${w}.reputation_effects`, q.reputation_effects);
     const seen = new Set();
     for (const c of q.choices || []) {
@@ -223,6 +233,144 @@ function validateRefs(raw, maps, errors) {
     }
   }
   for (const e of (raw.quests || {}).endings || []) check(`quests.${e.id}`, 'relics', e.relic_id);
+
+  validateWorld(raw, maps, errors, { check, checkElems });
+}
+
+// Mundo vivo (fauna.json, npcs.json, structures.json): referências cruzadas e marcação `provisional`.
+function validateWorld(raw, maps, errors, { check, checkElems }) {
+  const W = ['fauna', 'npcs', 'structures'];
+  if (!W.every((k) => raw[k])) return;
+  const has = (list, id) => maps[list] && maps[list].has(id);
+  const prov = (w, rec) => { if (rec.provisional !== true) errors.push(`${w}: provisional deve ser true`); };
+  const checkDrops = (w, drops) => {
+    for (const d of drops || []) {
+      if (!has('items', d.item_id)) errors.push(`${w}: item inexistente "${d.item_id}"`);
+      if (!(d.chance > 0 && d.chance <= 1)) errors.push(`${w} ${d.item_id}: chance fora de (0,1]`);
+      if (!(d.min >= 1 && d.min <= d.max)) errors.push(`${w} ${d.item_id}: min/max inválidos`);
+    }
+  };
+  const WEATHERS = ['clear', 'cloudy', 'rain', 'storm', 'fog'];
+  const PHASES = ['dawn', 'day', 'dusk', 'night'];
+
+  // fauna
+  const F = raw.fauna;
+  for (const b of F.biomes || []) {
+    prov(`fauna.${b.id}`, b);
+    (b.regions || []).forEach((r) => check(`fauna.${b.id}`, 'regions', r));
+  }
+  for (const f of F.fauna || []) {
+    const w = `fauna.${f.id}`;
+    prov(w, f);
+    (f.regions || []).forEach((r) => check(w, 'regions', r));
+    if (!f.regions || !f.regions.length) errors.push(`${w}: sem regiões`);
+    const biome = (maps.biomes || new Map()).get(f.biome);
+    if (!biome) errors.push(`${w}: bioma inexistente "${f.biome}"`);
+    else if (!(f.regions || []).some((r) => biome.regions.includes(r))) errors.push(`${w}: bioma ${f.biome} não existe nas regiões da fauna`);
+    if (!(F.behaviors || []).includes(f.behavior)) errors.push(`${w}: behavior inválido "${f.behavior}"`);
+    if (!(F.habits || []).includes(f.habit)) errors.push(`${w}: habit inválido "${f.habit}"`);
+    const t = f.preferred_temperature || {};
+    if (!(t.min >= 0 && t.max <= 100 && t.min <= t.max)) errors.push(`${w}: preferred_temperature inválida`);
+    if (!(f.hp > 0 && f.hp <= 200)) errors.push(`${w}: hp deve estar em (0,200]`);
+    if (!f.diet) errors.push(`${w}: diet ausente`);
+    checkDrops(`${w}.drops`, f.drops);
+    for (const r of f.reacts_to || []) {
+      const rw = `${w}.reacts_to`;
+      if (!(F.effects_vocabulary || []).includes(r.effect)) errors.push(`${rw}: effect inválido "${r.effect}"`);
+      if (r.type === 'weather') { if (!WEATHERS.includes(r.value)) errors.push(`${rw}: clima inválido "${r.value}"`); }
+      else if (r.type === 'phase') { if (!PHASES.includes(r.value)) errors.push(`${rw}: fase inválida "${r.value}"`); }
+      else if (r.type === 'element') check(rw, 'elements', r.value);
+      else if (r.type === 'spell') check(rw, 'spells', r.value);
+      else errors.push(`${rw}: type inválido "${r.type}"`);
+    }
+  }
+
+  // estruturas
+  const S = raw.structures;
+  for (const s of S.structures || []) {
+    const w = `structures.${s.id}`;
+    prov(w, s);
+    check(w, 'regions', s.region);
+    const biome = (maps.biomes || new Map()).get(s.biome);
+    if (!biome) errors.push(`${w}: bioma inexistente "${s.biome}"`);
+    else if (!biome.regions.includes(s.region)) errors.push(`${w}: bioma ${s.biome} não existe na região ${s.region}`);
+    if (!(S.kinds || []).includes(s.kind)) errors.push(`${w}: kind inválido "${s.kind}"`);
+    const pos = (o) => o && o.x > 0 && o.y > 0 && o.z > 0;
+    if (!pos(s.size)) errors.push(`${w}: size deve ter x,y,z > 0`);
+    if (!s.collision || s.collision.type !== 'box' || !pos(s.collision.size)) errors.push(`${w}: collision deve ser box com size > 0`);
+    const m = s.material || {};
+    if (!m.type || !(m.durability > 0) || typeof m.flammable !== 'boolean') errors.push(`${w}: material exige type, durability > 0 e flammable`);
+    Object.entries(m.resistances || {}).forEach(([e, v]) => { check(`${w}.material`, 'elements', e); if (!(v > 0)) errors.push(`${w}.material: multiplicador inválido ${e}`); });
+    if (s.loot) checkDrops(`${w}.loot`, s.loot.items);
+    for (const id of s.npcs || []) {
+      const n = (maps.npcs || new Map()).get(id);
+      if (!n) errors.push(`${w}: npcs inexistente "${id}"`);
+      else if (n.region !== s.region) errors.push(`${w}: NPC ${id} em outra região`);
+    }
+    for (const id of s.fauna || []) {
+      const f = (maps.fauna || new Map()).get(id);
+      if (!f) errors.push(`${w}: fauna inexistente "${id}"`);
+      else if (!f.regions.includes(s.region)) errors.push(`${w}: fauna ${id} não ocorre na região ${s.region}`);
+    }
+    for (const id of s.monsters || []) {
+      const mo = (maps.monsters || new Map()).get(id);
+      if (!mo) errors.push(`${w}: monsters inexistente "${id}"`);
+      else if (!(mo.regions || []).includes(s.region)) errors.push(`${w}: monstro ${id} não ocorre na região ${s.region}`);
+    }
+  }
+  for (const c of S.magic_constructions || []) {
+    const w = `structures.${c.id}`;
+    prov(w, c);
+    if (!(S.magic_construction_types || []).includes(c.type)) errors.push(`${w}: type inválido "${c.type}"`);
+    check(w, 'elements', c.school);
+    check(w, 'elements', c.min_school);
+    const sp = (maps.spells || new Map()).get(c.spell_id);
+    if (!sp) errors.push(`${w}: spells inexistente "${c.spell_id}"`);
+    else {
+      if (sp.school !== c.school) errors.push(`${w}: escola difere da magia ${c.spell_id}`);
+      if (!(c.min_grade >= sp.grade)) errors.push(`${w}: min_grade menor que o grau da magia ${c.spell_id}`);
+    }
+    if (!((raw.spells.mastery_grades || []).some((g) => g.grade === c.min_grade))) errors.push(`${w}: min_grade inexistente`);
+    for (const k of ['mana_cost', 'max_mass_kg', 'max_duration_s', 'cooldown_s', 'structure_hp']) if (!(c[k] > 0)) errors.push(`${w}: ${k} deve ser > 0`);
+    const sz = c.max_size_m || {};
+    if (!(sz.x > 0 && sz.y > 0 && sz.z > 0)) errors.push(`${w}: max_size_m deve ter x,y,z > 0`);
+    checkElems(`${w}.weak_to`, c.weak_to);
+  }
+
+  // NPCs
+  const N = raw.npcs;
+  for (const n of N.npcs || []) {
+    const w = `npcs.${n.id}`;
+    prov(w, n);
+    check(w, 'regions', n.region);
+    check(w, 'factions', n.faction_id);
+    check(w, 'deities', n.deity_id);
+    if (!(N.roles || []).includes(n.role)) errors.push(`${w}: role inválido "${n.role}"`);
+    const home = (maps.structures || new Map()).get(n.home_structure_id);
+    if (!home) errors.push(`${w}: structures inexistente "${n.home_structure_id}"`);
+    else {
+      if (home.region !== n.region) errors.push(`${w}: estrutura base em outra região`);
+      if (!(home.npcs || []).includes(n.id)) errors.push(`${w}: estrutura ${home.id} não lista o NPC`);
+    }
+    for (const slot of N.routine_slots || []) {
+      const r = (n.routine || {})[slot];
+      if (!r || !r.activity) { errors.push(`${w}.routine: slot "${slot}" ausente ou sem activity`); continue; }
+      const st = (maps.structures || new Map()).get(r.structure_id);
+      if (!st) errors.push(`${w}.routine.${slot}: structures inexistente "${r.structure_id}"`);
+      else if (st.region !== n.region) errors.push(`${w}.routine.${slot}: estrutura em outra região`);
+    }
+    for (const k of ['saudacao', 'rumor', 'despedida']) if (!((n.dialogue || {})[k] || '').trim()) errors.push(`${w}.dialogue: ${k} ausente`);
+    if (n.shop !== null && n.shop !== undefined) {
+      if (!Array.isArray(n.shop.sells) || !n.shop.sells.length) errors.push(`${w}.shop: sells vazio`);
+      if (!(n.shop.buys_percent >= 0 && n.shop.buys_percent <= 1)) errors.push(`${w}.shop: buys_percent fora de [0,1]`);
+      for (const s of n.shop.sells || []) {
+        if (!has('items', s.item_id)) errors.push(`${w}.shop: item inexistente "${s.item_id}"`);
+        if (!has('currencies', s.currency)) errors.push(`${w}.shop: moeda inexistente "${s.currency}"`);
+        if (!(Number.isInteger(s.price) && s.price > 0)) errors.push(`${w}.shop ${s.item_id}: price deve ser inteiro > 0`);
+      }
+    }
+    for (const sv of n.services || []) if (!has('services', sv)) errors.push(`${w}: serviço inexistente "${sv}"`);
+  }
 }
 
 function loadData(dataDir = path.join(__dirname, '..', 'data')) {
@@ -238,6 +386,11 @@ function loadData(dataDir = path.join(__dirname, '..', 'data')) {
     receitas: (maps.recipes || new Map()).size,
     faccoes: (maps.factions || new Map()).size,
     missoes: (maps.quests || new Map()).size,
+    biomas: (maps.biomes || new Map()).size,
+    fauna: (maps.fauna || new Map()).size,
+    npcs: (maps.npcs || new Map()).size,
+    estruturas: (maps.structures || new Map()).size,
+    construcoes_magicas: (maps.magic_constructions || new Map()).size,
   };
   return { raw, maps, errors, counts };
 }

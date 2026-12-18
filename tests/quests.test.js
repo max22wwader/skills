@@ -17,7 +17,7 @@ test('início: só QUEST_001 disponível; o resto bloqueado', () => {
   const { log } = fresh();
   const avail = Object.entries(log.status).filter(([, s]) => s === 'available').map(([id]) => id);
   assert.deepEqual(avail, ['QUEST_001']);
-  assert.equal(Object.keys(log.status).length, 19);
+  assert.equal(Object.keys(log.status).length, 29);
 });
 
 test('startQuest: erros e requisito de nível', () => {

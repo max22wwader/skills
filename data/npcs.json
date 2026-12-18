@@ -1,0 +1,1001 @@
+{
+  "schema_version": "1.0",
+  "_note": "NPCs do mundo (PROVISÓRIO: invenção de design; usa só facções, regiões, divindades, itens, moedas e serviços existentes; os líderes de facção da lore continuam em factions.json e não são repetidos aqui). routine: manha|tarde|noite|chuva com structure_id (STRUCT_*) e atividade. shop: sells[{item_id, price, currency}] com moedas de items.json (preço em cobre se ITEM_COIN_COPPER, prata se ITEM_COIN_SILVER); buys_percent = fração do value_copper paga ao jogador. services: ids de recipes.json/services. faction_id/deity_id podem ser nulos.",
+  "provisional": true,
+  "routine_slots": [
+    "manha",
+    "tarde",
+    "noite",
+    "chuva"
+  ],
+  "roles": [
+    "comerciante",
+    "ferreiro",
+    "guarda",
+    "curandeiro",
+    "cacador",
+    "estudioso",
+    "pastor",
+    "estalajadeiro",
+    "mineiro",
+    "pescador",
+    "informante",
+    "alquimista",
+    "barqueiro",
+    "domador",
+    "caravaneiro",
+    "sacerdote",
+    "eremita",
+    "mergulhador",
+    "contrabandista"
+  ],
+  "npcs": [
+    {
+      "id": "NPC_BERTA_PASTORA",
+      "name": "Berta, a Pastora",
+      "role": "pastor",
+      "region": "REGION_VALE_DOURADO",
+      "faction_id": null,
+      "deity_id": null,
+      "home_structure_id": "STRUCT_APRISCO_DO_REBANHO",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_APRISCO_DO_REBANHO",
+          "activity": "conduz o rebanho ao pasto"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_APRISCO_DO_REBANHO",
+          "activity": "vigia as ovelhas"
+        },
+        "noite": {
+          "structure_id": "STRUCT_APRISCO_DO_REBANHO",
+          "activity": "tranca o aprisco e acende o lampião"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_APRISCO_DO_REBANHO",
+          "activity": "abriga as ovelhas sob o telheiro"
+        }
+      },
+      "dialogue": {
+        "saudacao": "Cuidado onde pisa, forasteiro, as ovelhas se assustam fácil.",
+        "rumor": "Os lobos andam mais ousados desde que a fumaça subiu da encosta.",
+        "despedida": "Que a estrada seja leve."
+      },
+      "shop": null,
+      "services": [],
+      "note": "Pastora do Vale; apresenta QUEST_020.",
+      "provisional": true
+    },
+    {
+      "id": "NPC_OSWIN_TAVERNEIRO",
+      "name": "Oswin Pardal",
+      "role": "estalajadeiro",
+      "region": "REGION_VALE_DOURADO",
+      "faction_id": "FACTION_MERCHANTS",
+      "deity_id": null,
+      "home_structure_id": "STRUCT_ESTALAGEM_DO_CAMINHO",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_ESTALAGEM_DO_CAMINHO",
+          "activity": "prepara o café e limpa os quartos"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_ESTALAGEM_DO_CAMINHO",
+          "activity": "atende viajantes"
+        },
+        "noite": {
+          "structure_id": "STRUCT_ESTALAGEM_DO_CAMINHO",
+          "activity": "serve o jantar e ouve conversas"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_ESTALAGEM_DO_CAMINHO",
+          "activity": "recebe viajantes molhados"
+        }
+      },
+      "dialogue": {
+        "saudacao": "Uma cama quente e um prato fundo, é o que o Caminho Dourado oferece.",
+        "rumor": "Dizem que a fenda sobre o Vale ainda vai crescer.",
+        "despedida": "Volte quando o tempo fechar."
+      },
+      "shop": {
+        "sells": [
+          {
+            "item_id": "ITEM_ENSOPADO_DE_CACA",
+            "price": 15,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_AGUA_PURIFICADA",
+            "price": 25,
+            "currency": "ITEM_COIN_COPPER"
+          }
+        ],
+        "buys_percent": 0.5
+      },
+      "services": [
+        "SERVICE_INN"
+      ],
+      "note": "Pousada (10 a 35 C por noite).",
+      "provisional": true
+    },
+    {
+      "id": "NPC_HELDA_COMERCIANTE",
+      "name": "Helda Brandt",
+      "role": "comerciante",
+      "region": "REGION_VALE_DOURADO",
+      "faction_id": "FACTION_MERCHANTS",
+      "deity_id": null,
+      "home_structure_id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+          "activity": "abre a banca na praça"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+          "activity": "negocia com a caravana"
+        },
+        "noite": {
+          "structure_id": "STRUCT_ESTALAGEM_DO_CAMINHO",
+          "activity": "conta as moedas da jornada"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+          "activity": "atende dentro do depósito"
+        }
+      },
+      "dialogue": {
+        "saudacao": "Boas mercadorias, preços honestos. Pagamento em dia, claro.",
+        "rumor": "Quem viaja sem contrato de transporte perde a carga na estrada.",
+        "despedida": "Dívida paga é amizade feita."
+      },
+      "shop": {
+        "sells": [
+          {
+            "item_id": "ITEM_POCAO_DE_VIDA_SIMPLES",
+            "price": 20,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_FACA_DE_CACA_SIMPLES",
+            "price": 25,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_IRON_SWORD",
+            "price": 70,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_CAJADO_DE_MADEIRA_SIMPLES",
+            "price": 90,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_ERVA_SOLAR",
+            "price": 25,
+            "currency": "ITEM_COIN_COPPER"
+          }
+        ],
+        "buys_percent": 0.5
+      },
+      "services": [
+        "SERVICE_CARAVAN"
+      ],
+      "note": "Comerciante da Guilda dos Mercadores.",
+      "provisional": true
+    },
+    {
+      "id": "NPC_RENAN_GUARDA",
+      "name": "Cabo Renan",
+      "role": "guarda",
+      "region": "REGION_VALE_DOURADO",
+      "faction_id": "FACTION_GOLDEN_VEIL",
+      "deity_id": "DEITY_SOLARA",
+      "home_structure_id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+          "activity": "ronda as ruas"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+          "activity": "guarda o portão"
+        },
+        "noite": {
+          "structure_id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+          "activity": "troca o turno com a vigília"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+          "activity": "abriga-se sob o beiral do portão"
+        }
+      },
+      "dialogue": {
+        "saudacao": "Parado. Ah, é você. Siga em paz.",
+        "rumor": "A Ordem cobra obediência. Prefiro cobrar atenção.",
+        "despedida": "Solara guie seus passos."
+      },
+      "shop": null,
+      "services": [],
+      "note": "Guarda do Véu Dourado.",
+      "provisional": true
+    },
+    {
+      "id": "NPC_CELESTE_CURANDEIRA",
+      "name": "Irmã Celeste",
+      "role": "curandeiro",
+      "region": "REGION_VALE_DOURADO",
+      "faction_id": "FACTION_DAWN_CULT",
+      "deity_id": "DEITY_SOLARA",
+      "home_structure_id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+          "activity": "reza ao amanhecer e cuida dos doentes"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+          "activity": "atende feridos"
+        },
+        "noite": {
+          "structure_id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+          "activity": "mantém a vela de Solara acesa"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+          "activity": "atende dentro da capela"
+        }
+      },
+      "dialogue": {
+        "saudacao": "A luz cura o que a pressa fere. Está ferido?",
+        "rumor": "Não aceito sombras nem sangue em minha tenda; o resto é bem-vindo.",
+        "despedida": "Que Solara ilumine o caminho."
+      },
+      "shop": {
+        "sells": [
+          {
+            "item_id": "ITEM_POCAO_DE_VIDA_SIMPLES",
+            "price": 18,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_ERVA_SOLAR",
+            "price": 22,
+            "currency": "ITEM_COIN_COPPER"
+          }
+        ],
+        "buys_percent": 0.5
+      },
+      "services": [],
+      "note": "Culto da Aurora recusa magias de Trevas/Sangue.",
+      "provisional": true
+    },
+    {
+      "id": "NPC_TOBIAS_CACADOR",
+      "name": "Tobias Cinzeiro",
+      "role": "cacador",
+      "region": "REGION_ENCOSTA_DAS_CINZAS",
+      "faction_id": null,
+      "deity_id": null,
+      "home_structure_id": "STRUCT_ACAMPAMENTO_DO_CACADOR",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_ACAMPAMENTO_DO_CACADOR",
+          "activity": "sai para checar armadilhas"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_ACAMPAMENTO_DO_CACADOR",
+          "activity": "cura peles"
+        },
+        "noite": {
+          "structure_id": "STRUCT_FOGUEIRA_DA_ENCOSTA",
+          "activity": "cozinha a caça na fogueira"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_ACAMPAMENTO_DO_CACADOR",
+          "activity": "conserta redes sob o toldo"
+        }
+      },
+      "dialogue": {
+        "saudacao": "Fale baixo, as cabras se assustam.",
+        "rumor": "Os corvos grasnam alto quando o Oni desce a encosta.",
+        "despedida": "Boa caça."
+      },
+      "shop": {
+        "sells": [
+          {
+            "item_id": "ITEM_FACA_DE_CACA_SIMPLES",
+            "price": 22,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_ENSOPADO_DE_CACA",
+            "price": 14,
+            "currency": "ITEM_COIN_COPPER"
+          }
+        ],
+        "buys_percent": 0.6
+      },
+      "services": [],
+      "note": "Compra carne e couro por 60% do valor.",
+      "provisional": true
+    },
+    {
+      "id": "NPC_ELDA_VIGIA",
+      "name": "Elda Falcão",
+      "role": "guarda",
+      "region": "REGION_ENCOSTA_DAS_CINZAS",
+      "faction_id": "FACTION_GOLDEN_VEIL",
+      "deity_id": "DEITY_SOLARA",
+      "home_structure_id": "STRUCT_TORRE_DE_VIGIA_DA_ENCOSTA",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_TORRE_DE_VIGIA_DA_ENCOSTA",
+          "activity": "vigia o topo da torre"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_TORRE_DE_VIGIA_DA_ENCOSTA",
+          "activity": "anota movimento das fendas"
+        },
+        "noite": {
+          "structure_id": "STRUCT_TORRE_DE_VIGIA_DA_ENCOSTA",
+          "activity": "acende o farol de sinal"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_TORRE_DE_VIGIA_DA_ENCOSTA",
+          "activity": "vigia de dentro, fechada contra o vento"
+        }
+      },
+      "dialogue": {
+        "saudacao": "Identifique-se. A encosta não perdoa descuidos.",
+        "rumor": "Vejo luzes estranhas na fenda quando a noite fecha.",
+        "despedida": "Mantenha o fogo baixo à noite."
+      },
+      "shop": null,
+      "services": [],
+      "note": "Vigia do posto do Véu Dourado.",
+      "provisional": true
+    },
+    {
+      "id": "NPC_BRUNO_FERREIRO",
+      "name": "Bruno Malhador",
+      "role": "ferreiro",
+      "region": "REGION_FERROPROFUNDO",
+      "faction_id": "FACTION_FORGE",
+      "deity_id": null,
+      "home_structure_id": "STRUCT_FORJA_DO_FUNDO",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_FORJA_DO_FUNDO",
+          "activity": "acende a fornalha"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_FORJA_DO_FUNDO",
+          "activity": "forja e repara"
+        },
+        "noite": {
+          "structure_id": "STRUCT_FORJA_DO_FUNDO",
+          "activity": "apaga a fornalha e afia lâminas"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_FORJA_DO_FUNDO",
+          "activity": "trabalha dentro, longe da umidade"
+        }
+      },
+      "dialogue": {
+        "saudacao": "Ferro quente não espera. Diga logo o que precisa.",
+        "rumor": "Dorn diz que relíquia partida se reforja; eu digo que pesa menos que um erro.",
+        "despedida": "Cuide do aço."
+      },
+      "shop": {
+        "sells": [
+          {
+            "item_id": "ITEM_IRON_SWORD",
+            "price": 65,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_MACHADO_DE_GUERRA_NORDICO",
+            "price": 4,
+            "currency": "ITEM_COIN_SILVER"
+          },
+          {
+            "item_id": "ITEM_MARTELO_DE_FERROPROFUNDO",
+            "price": 11,
+            "currency": "ITEM_COIN_SILVER"
+          },
+          {
+            "item_id": "ITEM_MINERIO_DE_FERRO",
+            "price": 25,
+            "currency": "ITEM_COIN_COPPER"
+          }
+        ],
+        "buys_percent": 0.5
+      },
+      "services": [
+        "SERVICE_REPAIR"
+      ],
+      "note": "Reparo: 15% do valor base.",
+      "provisional": true
+    },
+    {
+      "id": "NPC_KORA_MINERADORA",
+      "name": "Kora Pedrasseca",
+      "role": "mineiro",
+      "region": "REGION_FERROPROFUNDO",
+      "faction_id": "FACTION_FORGE",
+      "deity_id": null,
+      "home_structure_id": "STRUCT_MINA_ABANDONADA",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_MINA_ABANDONADA",
+          "activity": "escava a galeria norte"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_FORJA_DO_FUNDO",
+          "activity": "entrega minério"
+        },
+        "noite": {
+          "structure_id": "STRUCT_FORJA_DO_FUNDO",
+          "activity": "descansa junto à fornalha"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_FORJA_DO_FUNDO",
+          "activity": "espera a chuva passar"
+        }
+      },
+      "dialogue": {
+        "saudacao": "Cuidado com o teto. As vigas já viram dias melhores.",
+        "rumor": "Ouço batidas nas paredes da mina velha, e não são minhas.",
+        "despedida": "Que o teto aguente."
+      },
+      "shop": {
+        "sells": [
+          {
+            "item_id": "ITEM_MINERIO_DE_FERRO",
+            "price": 22,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_PEDRA",
+            "price": 22,
+            "currency": "ITEM_COIN_COPPER"
+          }
+        ],
+        "buys_percent": 0.5
+      },
+      "services": [],
+      "note": "Fornece matéria-prima à Forja Errante.",
+      "provisional": true
+    },
+    {
+      "id": "NPC_GRETA_PESCADORA",
+      "name": "Greta Gelo-Fino",
+      "role": "pescador",
+      "region": "REGION_FERROPROFUNDO",
+      "faction_id": null,
+      "deity_id": null,
+      "home_structure_id": "STRUCT_LAGO_CONGELADO",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_LAGO_CONGELADO",
+          "activity": "fura o gelo e pesca"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_LAGO_CONGELADO",
+          "activity": "seca o peixe"
+        },
+        "noite": {
+          "structure_id": "STRUCT_FORJA_DO_FUNDO",
+          "activity": "vende o peixe e se aquece"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_FORJA_DO_FUNDO",
+          "activity": "espera o tempo abrir"
+        }
+      },
+      "dialogue": {
+        "saudacao": "Silêncio, ou espanta a truta.",
+        "rumor": "Se o gelo ficar fino, o lago engole um homem inteiro.",
+        "despedida": "Que a linha esteja firme."
+      },
+      "shop": {
+        "sells": [
+          {
+            "item_id": "ITEM_RAW_MEAT",
+            "price": 10,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_ENSOPADO_DE_CACA",
+            "price": 14,
+            "currency": "ITEM_COIN_COPPER"
+          }
+        ],
+        "buys_percent": 0.5
+      },
+      "services": [],
+      "note": "Apresenta QUEST_021.",
+      "provisional": true
+    },
+    {
+      "id": "NPC_ANSELMO_ESTUDIOSO",
+      "name": "Anselmo Glifo",
+      "role": "estudioso",
+      "region": "REGION_SAVANA_DE_YSMARA",
+      "faction_id": "FACTION_LIBRARY",
+      "deity_id": null,
+      "home_structure_id": "STRUCT_TEMPLO_DE_PEDRA_MAIA",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_TEMPLO_DE_PEDRA_MAIA",
+          "activity": "copia inscrições da parede leste"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_TEMPLO_DE_PEDRA_MAIA",
+          "activity": "cataloga fragmentos"
+        },
+        "noite": {
+          "structure_id": "STRUCT_ACAMPAMENTO_DOS_DOMADORES",
+          "activity": "registra descobertas à luz do fogo"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_TEMPLO_DE_PEDRA_MAIA",
+          "activity": "copia sob a laje coberta"
+        }
+      },
+      "dialogue": {
+        "saudacao": "Ah, um visitante! Veja estes glifos, nunca vi arranjo igual.",
+        "rumor": "As inscrições falam da Trama, e de uma tecelã que não foi esquecida.",
+        "despedida": "Traga-me o que a pedra disser."
+      },
+      "shop": {
+        "sells": [
+          {
+            "item_id": "ITEM_VARINHA_DE_CRISTAL_ARCANO",
+            "price": 3,
+            "currency": "ITEM_COIN_SILVER"
+          },
+          {
+            "item_id": "ITEM_PEDRA_DE_RUNAS",
+            "price": 130,
+            "currency": "ITEM_COIN_COPPER"
+          }
+        ],
+        "buys_percent": 0.5
+      },
+      "services": [],
+      "note": "Biblioteca de Pedra Viva: proteção em troca de descobertas arqueológicas.",
+      "provisional": true
+    },
+    {
+      "id": "NPC_SOMBRA_INFORMANTE",
+      "name": "Sombra",
+      "role": "informante",
+      "region": "REGION_VALE_DOURADO",
+      "faction_id": "FACTION_ASSASSINS",
+      "deity_id": null,
+      "home_structure_id": "STRUCT_ESTALAGEM_DO_CAMINHO",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+          "activity": "dorme escondido"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+          "activity": "passeia pela praça"
+        },
+        "noite": {
+          "structure_id": "STRUCT_ESTALAGEM_DO_CAMINHO",
+          "activity": "senta ao fundo e vende segredos"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_ESTALAGEM_DO_CAMINHO",
+          "activity": "fica ao canto, encapuzada"
+        }
+      },
+      "dialogue": {
+        "saudacao": "Não nos conhecemos. Se conhecêssemos, não diria.",
+        "rumor": "Um mercador paga bem para saber quem anda perguntando por contratos.",
+        "despedida": "Esqueça meu rosto."
+      },
+      "shop": null,
+      "services": [],
+      "note": "Contato da Guilda dos Assassinos Silenciosos.",
+      "provisional": true
+    },
+    {
+      "id": "NPC_JUNO_HERBOLARIO",
+      "name": "Juno Folhaverde",
+      "role": "alquimista",
+      "region": "REGION_PANTANO_DAS_VOZES_ESQUECIDAS",
+      "faction_id": null,
+      "deity_id": null,
+      "home_structure_id": "STRUCT_CABANA_DO_HERBOLARIO",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_CABANA_DO_HERBOLARIO",
+          "activity": "colhe ervas na névoa"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_CABANA_DO_HERBOLARIO",
+          "activity": "prepara tinturas"
+        },
+        "noite": {
+          "structure_id": "STRUCT_CABANA_DO_HERBOLARIO",
+          "activity": "observa os vagalumes"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_CABANA_DO_HERBOLARIO",
+          "activity": "destila poções dentro da cabana"
+        }
+      },
+      "dialogue": {
+        "saudacao": "Pise onde os vagalumes acenderem; o resto é lama traiçoeira.",
+        "rumor": "A Névoa Vermelha já tirou gente forte do Pântano.",
+        "despedida": "Leve uma erva consigo."
+      },
+      "shop": {
+        "sells": [
+          {
+            "item_id": "ITEM_ERVA_DO_PANTANO",
+            "price": 24,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_POCAO_DE_VIDA_SIMPLES",
+            "price": 18,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_ELIXIR_DE_VISAO_NOTURNA",
+            "price": 80,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_ANTIDOTO_DA_NEVOA_VERMELHA",
+            "price": 3,
+            "currency": "ITEM_COIN_SILVER"
+          }
+        ],
+        "buys_percent": 0.5
+      },
+      "services": [],
+      "note": "Antídoto raro; ligado a QUEST_016.",
+      "provisional": true
+    },
+    {
+      "id": "NPC_MARISOL_BARQUEIRA",
+      "name": "Marisol Ponte-Baixa",
+      "role": "barqueiro",
+      "region": "REGION_PANTANO_DAS_VOZES_ESQUECIDAS",
+      "faction_id": null,
+      "deity_id": null,
+      "home_structure_id": "STRUCT_PONTE_DE_CORDAS_DO_BREJO",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_PONTE_DE_CORDAS_DO_BREJO",
+          "activity": "conserta as cordas da ponte"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_PONTE_DE_CORDAS_DO_BREJO",
+          "activity": "transporta viajantes de barco"
+        },
+        "noite": {
+          "structure_id": "STRUCT_CABANA_DO_HERBOLARIO",
+          "activity": "janta com Juno"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_CABANA_DO_HERBOLARIO",
+          "activity": "recolhe o barco"
+        }
+      },
+      "dialogue": {
+        "saudacao": "A ponte aguenta dois, o barco aguenta três. Escolha.",
+        "rumor": "Vozes chamam do meio do Pântano; não responda.",
+        "despedida": "Boa travessia."
+      },
+      "shop": null,
+      "services": [
+        "SERVICE_CARAVAN"
+      ],
+      "note": "Transporte local.",
+      "provisional": true
+    },
+    {
+      "id": "NPC_NAYARA_RASTREADORA",
+      "name": "Nayara Passo-Leve",
+      "role": "domador",
+      "region": "REGION_SAVANA_DE_YSMARA",
+      "faction_id": null,
+      "deity_id": "DEITY_YSMARA",
+      "home_structure_id": "STRUCT_ACAMPAMENTO_DOS_DOMADORES",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_ACAMPAMENTO_DOS_DOMADORES",
+          "activity": "rastreia a manada"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_ACAMPAMENTO_DOS_DOMADORES",
+          "activity": "adestra animais"
+        },
+        "noite": {
+          "structure_id": "STRUCT_ACAMPAMENTO_DOS_DOMADORES",
+          "activity": "fica de vigília à fogueira"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_TEMPLO_DE_PEDRA_MAIA",
+          "activity": "abriga os animais no templo"
+        }
+      },
+      "dialogue": {
+        "saudacao": "Devagar. Os búfalos leem o seu cheiro antes de ver seu rosto.",
+        "rumor": "O Lagarto-de-Pedra ouve melhor do que parece.",
+        "despedida": "Ysmara proteja seus passos."
+      },
+      "shop": {
+        "sells": [
+          {
+            "item_id": "ITEM_RAW_MEAT",
+            "price": 10,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_CRINA",
+            "price": 25,
+            "currency": "ITEM_COIN_COPPER"
+          }
+        ],
+        "buys_percent": 0.5
+      },
+      "services": [],
+      "note": "Apresenta QUEST_025.",
+      "provisional": true
+    },
+    {
+      "id": "NPC_KAMAL_CARAVANEIRO",
+      "name": "Kamal ibn Sael",
+      "role": "caravaneiro",
+      "region": "REGION_DESERTO_DE_MALAKOR",
+      "faction_id": "FACTION_MERCHANTS",
+      "deity_id": null,
+      "home_structure_id": "STRUCT_OASIS_DO_CARAVANEIRO",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_OASIS_DO_CARAVANEIRO",
+          "activity": "carrega os camelos"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_OASIS_DO_CARAVANEIRO",
+          "activity": "negocia rotas"
+        },
+        "noite": {
+          "structure_id": "STRUCT_OASIS_DO_CARAVANEIRO",
+          "activity": "conta histórias à fogueira"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_OASIS_DO_CARAVANEIRO",
+          "activity": "cobre a carga sob a lona"
+        }
+      },
+      "dialogue": {
+        "saudacao": "Água primeiro, conversa depois.",
+        "rumor": "Rotas são segredo de caravana: o silêncio faz parte do preço.",
+        "despedida": "Que a areia seja gentil."
+      },
+      "shop": {
+        "sells": [
+          {
+            "item_id": "ITEM_AGUA_PURIFICADA",
+            "price": 30,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_ENSOPADO_DE_CACA",
+            "price": 16,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_ELIXIR_DE_VISAO_NOTURNA",
+            "price": 85,
+            "currency": "ITEM_COIN_COPPER"
+          }
+        ],
+        "buys_percent": 0.5
+      },
+      "services": [
+        "SERVICE_CARAVAN"
+      ],
+      "note": "Frete de 20 a 150 C.",
+      "provisional": true
+    },
+    {
+      "id": "NPC_AMENHET_SACERDOTE",
+      "name": "Amenhet, o Guardião",
+      "role": "sacerdote",
+      "region": "REGION_DESERTO_DE_MALAKOR",
+      "faction_id": null,
+      "deity_id": "DEITY_MALAKOR",
+      "home_structure_id": "STRUCT_TUMBA_DE_ANUBIS",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_TUMBA_DE_ANUBIS",
+          "activity": "oferece libações ao nascer do sol"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_TUMBA_DE_ANUBIS",
+          "activity": "guarda a entrada"
+        },
+        "noite": {
+          "structure_id": "STRUCT_TUMBA_DE_ANUBIS",
+          "activity": "canta ao chacal da tumba"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_TUMBA_DE_ANUBIS",
+          "activity": "reza no átrio coberto"
+        }
+      },
+      "dialogue": {
+        "saudacao": "Malakor vê quem entra e quem sai.",
+        "rumor": "Os chacais despertam mais fortes quando a lua nasce.",
+        "despedida": "Que sua passagem seja leve."
+      },
+      "shop": null,
+      "services": [],
+      "note": "Sacerdote de Malakor.",
+      "provisional": true
+    },
+    {
+      "id": "NPC_AUREN_ERMITAO",
+      "name": "Auren, o Ermitão",
+      "role": "eremita",
+      "region": "REGION_AURORA_PARTIDA",
+      "faction_id": null,
+      "deity_id": "DEITY_SOLARA",
+      "home_structure_id": "STRUCT_ERMIDA_DA_AURORA",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_ERMIDA_DA_AURORA",
+          "activity": "saúda a aurora"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_ERMIDA_DA_AURORA",
+          "activity": "medita junto ao lago suspenso"
+        },
+        "noite": {
+          "structure_id": "STRUCT_ERMIDA_DA_AURORA",
+          "activity": "observa a Trama partida"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_ERMIDA_DA_AURORA",
+          "activity": "reza dentro da ermida"
+        }
+      },
+      "dialogue": {
+        "saudacao": "Poucos chegam até aqui. Descanse.",
+        "rumor": "As borboletas brilham mais quando a Trama estremece.",
+        "despedida": "A luz o acompanhe."
+      },
+      "shop": {
+        "sells": [
+          {
+            "item_id": "ITEM_ERVA_SOLAR",
+            "price": 25,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_AGUA_PURIFICADA",
+            "price": 25,
+            "currency": "ITEM_COIN_COPPER"
+          }
+        ],
+        "buys_percent": 0.5
+      },
+      "services": [],
+      "note": "Peregrino da Aurora Partida.",
+      "provisional": true
+    },
+    {
+      "id": "NPC_THALASSA_MERGULHADORA",
+      "name": "Thalassa Fundo-Azul",
+      "role": "mergulhador",
+      "region": "REGION_CORACAO_DE_NYXALIA",
+      "faction_id": null,
+      "deity_id": "DEITY_NYXALIA",
+      "home_structure_id": "STRUCT_RECIFE_SUBMERSO",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_RECIFE_SUBMERSO",
+          "activity": "mergulha ao recife"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_RECIFE_SUBMERSO",
+          "activity": "cataloga o recife"
+        },
+        "noite": {
+          "structure_id": "STRUCT_RECIFE_SUBMERSO",
+          "activity": "descansa na gruta seca"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_RECIFE_SUBMERSO",
+          "activity": "ancorada na gruta seca"
+        }
+      },
+      "dialogue": {
+        "saudacao": "Respire fundo; lá embaixo cada fôlego conta.",
+        "rumor": "Os polvos fogem da luz, e a luz atrai coisas piores.",
+        "despedida": "Nyxalia segure o seu fôlego."
+      },
+      "shop": {
+        "sells": [
+          {
+            "item_id": "ITEM_POCAO_DE_VIDA_SIMPLES",
+            "price": 22,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_TINTA_ABISSAL",
+            "price": 28,
+            "currency": "ITEM_COIN_COPPER"
+          }
+        ],
+        "buys_percent": 0.5
+      },
+      "services": [],
+      "note": "Apresenta QUEST_029.",
+      "provisional": true
+    },
+    {
+      "id": "NPC_SILAS_CONTRABANDISTA",
+      "name": "Silas Tinta-Preta",
+      "role": "contrabandista",
+      "region": "REGION_VALE_DOURADO",
+      "faction_id": "FACTION_ASH_ORDER",
+      "deity_id": null,
+      "home_structure_id": "STRUCT_ESTALAGEM_DO_CAMINHO",
+      "routine": {
+        "manha": {
+          "structure_id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+          "activity": "finge ser mascate"
+        },
+        "tarde": {
+          "structure_id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+          "activity": "sonda comerciantes"
+        },
+        "noite": {
+          "structure_id": "STRUCT_ESTALAGEM_DO_CAMINHO",
+          "activity": "negocia no andar de cima"
+        },
+        "chuva": {
+          "structure_id": "STRUCT_ESTALAGEM_DO_CAMINHO",
+          "activity": "fica no quarto, longe da janela"
+        }
+      },
+      "dialogue": {
+        "saudacao": "Mascate honesto, ao seu dispor. Nada de perguntas.",
+        "rumor": "Dizem que algumas relíquias mudam de dono sem ninguém notar.",
+        "despedida": "Nunca me viu."
+      },
+      "shop": {
+        "sells": [
+          {
+            "item_id": "ITEM_ELIXIR_DE_VISAO_NOTURNA",
+            "price": 100,
+            "currency": "ITEM_COIN_COPPER"
+          },
+          {
+            "item_id": "ITEM_BANDAGEM_AMALDICOADA",
+            "price": 40,
+            "currency": "ITEM_COIN_COPPER"
+          }
+        ],
+        "buys_percent": 0.4
+      },
+      "services": [],
+      "note": "Agente oculto (facção secreta; reputação caída com as demais).",
+      "provisional": true,
+      "hidden_faction": true
+    }
+  ]
+}

@@ -1,0 +1,1197 @@
+{
+  "schema_version": "1.0",
+  "_note": "Fauna não hostil/neutra do mundo (PROVISÓRIO: toda a lista é invenção de design, sem fonte na Bíblia Narrativa). Não contradiz a lore: usa só regiões, itens, elementos e magias existentes. behavior: pacifico (ignora o jogador), territorial (ataca se invadido), fuga (foge). habit: diurno|noturno. preferred_temperature na escala de survival.js (0-100, 50 = confortável). reacts_to: type weather(clear|cloudy|rain|storm|fog) | phase(dawn|day|dusk|night) | element(ELEM_*) | spell(SPELL_*), effect em effects_vocabulary. hp pequeno; drops usam item_id existente (chance em (0,1], min/max).",
+  "provisional": true,
+  "behaviors": [
+    "pacifico",
+    "territorial",
+    "fuga"
+  ],
+  "habits": [
+    "diurno",
+    "noturno"
+  ],
+  "effects_vocabulary": [
+    "fuga",
+    "abrigo",
+    "atordoado",
+    "imobilizado",
+    "atraido",
+    "ativo",
+    "inativo"
+  ],
+  "biomes": [
+    {
+      "id": "BIOME_CAMPO",
+      "name": "Campo",
+      "regions": [
+        "REGION_VALE_DOURADO"
+      ],
+      "provisional": true
+    },
+    {
+      "id": "BIOME_BOSQUE",
+      "name": "Bosque",
+      "regions": [
+        "REGION_VALE_DOURADO"
+      ],
+      "provisional": true
+    },
+    {
+      "id": "BIOME_ENCOSTA_VULCANICA",
+      "name": "Encosta vulcânica",
+      "regions": [
+        "REGION_ENCOSTA_DAS_CINZAS"
+      ],
+      "provisional": true
+    },
+    {
+      "id": "BIOME_MONTANHA",
+      "name": "Montanha",
+      "regions": [
+        "REGION_FERROPROFUNDO"
+      ],
+      "provisional": true
+    },
+    {
+      "id": "BIOME_CAVERNA",
+      "name": "Caverna",
+      "regions": [
+        "REGION_FERROPROFUNDO",
+        "REGION_CORACAO_DE_NYXALIA"
+      ],
+      "provisional": true
+    },
+    {
+      "id": "BIOME_LAGO_CONGELADO",
+      "name": "Lago congelado",
+      "regions": [
+        "REGION_FERROPROFUNDO"
+      ],
+      "provisional": true
+    },
+    {
+      "id": "BIOME_PANTANO",
+      "name": "Pântano",
+      "regions": [
+        "REGION_PANTANO_DAS_VOZES_ESQUECIDAS"
+      ],
+      "provisional": true
+    },
+    {
+      "id": "BIOME_ILHA_FLUTUANTE",
+      "name": "Ilha flutuante",
+      "regions": [
+        "REGION_AURORA_PARTIDA"
+      ],
+      "provisional": true
+    },
+    {
+      "id": "BIOME_OCEANO",
+      "name": "Oceano",
+      "regions": [
+        "REGION_CORACAO_DE_NYXALIA"
+      ],
+      "provisional": true
+    },
+    {
+      "id": "BIOME_SAVANA",
+      "name": "Savana",
+      "regions": [
+        "REGION_SAVANA_DE_YSMARA"
+      ],
+      "provisional": true
+    },
+    {
+      "id": "BIOME_DESERTO",
+      "name": "Deserto",
+      "regions": [
+        "REGION_DESERTO_DE_MALAKOR"
+      ],
+      "provisional": true
+    }
+  ],
+  "fauna": [
+    {
+      "id": "FAUNA_OVELHA_DOURADA",
+      "name": "Ovelha-de-Lã-Dourada",
+      "regions": [
+        "REGION_VALE_DOURADO"
+      ],
+      "biome": "BIOME_CAMPO",
+      "behavior": "pacifico",
+      "habit": "diurno",
+      "preferred_temperature": {
+        "min": 30,
+        "max": 60
+      },
+      "diet": "herbivoro",
+      "hp": 40,
+      "speed": 3,
+      "drops": [
+        {
+          "item_id": "ITEM_RAW_MEAT",
+          "chance": 0.8,
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "weather",
+          "value": "storm",
+          "effect": "abrigo",
+          "note": "o rebanho corre para o aprisco"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_FIRE",
+          "effect": "fuga",
+          "note": "foge de chamas"
+        }
+      ],
+      "note": "Rebanho do Vale; presa fácil dos Lobos-de-Cinza (QUEST_002).",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_COELHO_DE_CAMPO",
+      "name": "Coelho-de-Campo",
+      "regions": [
+        "REGION_VALE_DOURADO"
+      ],
+      "biome": "BIOME_CAMPO",
+      "behavior": "fuga",
+      "habit": "diurno",
+      "preferred_temperature": {
+        "min": 30,
+        "max": 65
+      },
+      "diet": "herbivoro",
+      "hp": 12,
+      "speed": 6,
+      "drops": [
+        {
+          "item_id": "ITEM_RAW_MEAT",
+          "chance": 0.7,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "phase",
+          "value": "night",
+          "effect": "inativo",
+          "note": "dorme na toca"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_SOUND",
+          "effect": "fuga",
+          "note": "barulho alto o espanta"
+        }
+      ],
+      "note": "Foge ao ver o jogador a menos de 8 m.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_CORUJA_DO_BOSQUE",
+      "name": "Coruja do Bosque Sagrado",
+      "regions": [
+        "REGION_VALE_DOURADO"
+      ],
+      "biome": "BIOME_BOSQUE",
+      "behavior": "pacifico",
+      "habit": "noturno",
+      "preferred_temperature": {
+        "min": 25,
+        "max": 60
+      },
+      "diet": "carnivoro",
+      "hp": 14,
+      "speed": 5,
+      "drops": [],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_LIGHT",
+          "effect": "fuga",
+          "note": "luz forte a afasta"
+        },
+        {
+          "type": "weather",
+          "value": "fog",
+          "effect": "ativo",
+          "note": "caça com mais ousadia na neblina"
+        }
+      ],
+      "note": "Habita as árvores perto do monólito partido.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_CABRA_DE_CINZA",
+      "name": "Cabra-de-Cinza",
+      "regions": [
+        "REGION_ENCOSTA_DAS_CINZAS"
+      ],
+      "biome": "BIOME_ENCOSTA_VULCANICA",
+      "behavior": "territorial",
+      "habit": "diurno",
+      "preferred_temperature": {
+        "min": 45,
+        "max": 80
+      },
+      "diet": "herbivoro",
+      "hp": 55,
+      "speed": 4,
+      "drops": [
+        {
+          "item_id": "ITEM_RAW_MEAT",
+          "chance": 0.7,
+          "min": 1,
+          "max": 2
+        },
+        {
+          "item_id": "ITEM_SCORCHED_LEATHER",
+          "chance": 0.35,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_EARTH",
+          "effect": "atordoado",
+          "note": "tremores a desequilibram"
+        }
+      ],
+      "note": "Investe contra quem se aproxima dos filhotes.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_LAGARTIXA_DE_BRASA",
+      "name": "Lagartixa-de-Brasa",
+      "regions": [
+        "REGION_ENCOSTA_DAS_CINZAS"
+      ],
+      "biome": "BIOME_ENCOSTA_VULCANICA",
+      "behavior": "fuga",
+      "habit": "diurno",
+      "preferred_temperature": {
+        "min": 60,
+        "max": 95
+      },
+      "diet": "insetivoro",
+      "hp": 8,
+      "speed": 7,
+      "drops": [
+        {
+          "item_id": "ITEM_ESCAMA_INCANDESCENTE",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_FIRE",
+          "effect": "atraido",
+          "note": "busca calor"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_WATER",
+          "effect": "fuga",
+          "note": "água fria a assusta"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_ICE",
+          "effect": "imobilizado",
+          "note": "o frio a paralisa"
+        }
+      ],
+      "note": "Vive em fendas aquecidas pela encosta.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_CORVO_DE_CINZA",
+      "name": "Corvo-de-Cinza",
+      "regions": [
+        "REGION_ENCOSTA_DAS_CINZAS"
+      ],
+      "biome": "BIOME_ENCOSTA_VULCANICA",
+      "behavior": "fuga",
+      "habit": "diurno",
+      "preferred_temperature": {
+        "min": 35,
+        "max": 75
+      },
+      "diet": "onivoro",
+      "hp": 10,
+      "speed": 8,
+      "drops": [],
+      "reacts_to": [
+        {
+          "type": "weather",
+          "value": "storm",
+          "effect": "abrigo",
+          "note": "some antes da tempestade"
+        },
+        {
+          "type": "phase",
+          "value": "dusk",
+          "effect": "abrigo",
+          "note": "volta ao poleiro"
+        }
+      ],
+      "note": "Sinal diegético: bandos agitados indicam monstros por perto.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_TRUTA_DE_GELO",
+      "name": "Truta-de-Gelo",
+      "regions": [
+        "REGION_FERROPROFUNDO"
+      ],
+      "biome": "BIOME_LAGO_CONGELADO",
+      "behavior": "fuga",
+      "habit": "diurno",
+      "preferred_temperature": {
+        "min": 0,
+        "max": 35
+      },
+      "diet": "piscivoro",
+      "hp": 9,
+      "speed": 5,
+      "drops": [
+        {
+          "item_id": "ITEM_RAW_MEAT",
+          "chance": 0.75,
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_ICE",
+          "effect": "imobilizado",
+          "note": "lago congelado: peixes ficam presos sob o gelo"
+        },
+        {
+          "type": "spell",
+          "value": "SPELL_003",
+          "effect": "imobilizado",
+          "note": "Prisão de Geada congela a água e prende os cardumes"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_ELECTRIC",
+          "effect": "atordoado",
+          "note": "descarga atordoa os peixes"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_FIRE",
+          "effect": "fuga",
+          "note": "o gelo derrete e eles mergulham fundo"
+        }
+      ],
+      "note": "Pesca (Greta, QUEST_021): congelar o lago permite colher pelos buracos no gelo.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_CARNEIRO_DA_MONTANHA",
+      "name": "Carneiro-da-Montanha",
+      "regions": [
+        "REGION_FERROPROFUNDO"
+      ],
+      "biome": "BIOME_MONTANHA",
+      "behavior": "territorial",
+      "habit": "diurno",
+      "preferred_temperature": {
+        "min": 5,
+        "max": 40
+      },
+      "diet": "herbivoro",
+      "hp": 70,
+      "speed": 4,
+      "drops": [
+        {
+          "item_id": "ITEM_RAW_MEAT",
+          "chance": 0.7,
+          "min": 1,
+          "max": 2
+        },
+        {
+          "item_id": "ITEM_PELE_ESPESSA_DE_GELO",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_SOUND",
+          "effect": "atordoado",
+          "note": "estrondo o desorienta"
+        },
+        {
+          "type": "weather",
+          "value": "storm",
+          "effect": "abrigo",
+          "note": "desce para as saliências"
+        }
+      ],
+      "note": "Presa natural do Smilodon-de-Ferro.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_MORCEGO_DAS_GALERIAS",
+      "name": "Morcego-das-Galerias",
+      "regions": [
+        "REGION_FERROPROFUNDO"
+      ],
+      "biome": "BIOME_CAVERNA",
+      "behavior": "fuga",
+      "habit": "noturno",
+      "preferred_temperature": {
+        "min": 10,
+        "max": 50
+      },
+      "diet": "insetivoro",
+      "hp": 6,
+      "speed": 9,
+      "drops": [],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_SOUND",
+          "effect": "fuga",
+          "note": "Onda de Ressonância espalha o bando"
+        },
+        {
+          "type": "spell",
+          "value": "SPELL_025",
+          "effect": "fuga",
+          "note": "bando inteiro dispersa"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_LIGHT",
+          "effect": "fuga",
+          "note": "luz forte os afasta"
+        }
+      ],
+      "note": "Dorme no teto das minas; sinaliza galerias desabitadas.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_TOUPEIRA_DE_MINERIO",
+      "name": "Toupeira-de-Minério",
+      "regions": [
+        "REGION_FERROPROFUNDO"
+      ],
+      "biome": "BIOME_CAVERNA",
+      "behavior": "pacifico",
+      "habit": "noturno",
+      "preferred_temperature": {
+        "min": 10,
+        "max": 50
+      },
+      "diet": "onivoro",
+      "hp": 18,
+      "speed": 3,
+      "drops": [
+        {
+          "item_id": "ITEM_MINERIO_DE_FERRO",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_PEDRA",
+          "chance": 0.5,
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_EARTH",
+          "effect": "atraido",
+          "note": "cava em direção à vibração da terra"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_SOUND",
+          "effect": "fuga",
+          "note": "foge para a toca"
+        }
+      ],
+      "note": "Revela veios de minério ao cavar.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_SAPO_DE_BREJO",
+      "name": "Sapo-de-Brejo",
+      "regions": [
+        "REGION_PANTANO_DAS_VOZES_ESQUECIDAS"
+      ],
+      "biome": "BIOME_PANTANO",
+      "behavior": "pacifico",
+      "habit": "noturno",
+      "preferred_temperature": {
+        "min": 40,
+        "max": 80
+      },
+      "diet": "insetivoro",
+      "hp": 8,
+      "speed": 4,
+      "drops": [
+        {
+          "item_id": "ITEM_RAW_MEAT",
+          "chance": 0.5,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_ERVA_DO_PANTANO",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "weather",
+          "value": "rain",
+          "effect": "ativo",
+          "note": "coaxa em coro e fica mais visível"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_ELECTRIC",
+          "effect": "atordoado",
+          "note": "descarga o paralisa"
+        }
+      ],
+      "note": "O coaxar cessa quando o Boitatá se aproxima.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_VAGALUME_DO_PANTANO",
+      "name": "Vagalume-do-Pântano",
+      "regions": [
+        "REGION_PANTANO_DAS_VOZES_ESQUECIDAS"
+      ],
+      "biome": "BIOME_PANTANO",
+      "behavior": "pacifico",
+      "habit": "noturno",
+      "preferred_temperature": {
+        "min": 40,
+        "max": 85
+      },
+      "diet": "insetivoro",
+      "hp": 2,
+      "speed": 4,
+      "drops": [
+        {
+          "item_id": "ITEM_ESSENCIA_DE_FOGO_FATUO",
+          "chance": 0.15,
+          "min": 1,
+          "max": 1
+        },
+        {
+          "item_id": "ITEM_COGUMELO_LUMINOSO",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_LIGHT",
+          "effect": "atraido",
+          "note": "enxameia ao redor de luz"
+        },
+        {
+          "type": "weather",
+          "value": "rain",
+          "effect": "abrigo",
+          "note": "esconde-se sob as folhas"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_FIRE",
+          "effect": "fuga",
+          "note": "foge do fogo"
+        }
+      ],
+      "note": "Enxames marcam trilhas seguras no Pântano.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_JACARE_DO_BREJO",
+      "name": "Jacaré-do-Brejo",
+      "regions": [
+        "REGION_PANTANO_DAS_VOZES_ESQUECIDAS"
+      ],
+      "biome": "BIOME_PANTANO",
+      "behavior": "territorial",
+      "habit": "diurno",
+      "preferred_temperature": {
+        "min": 50,
+        "max": 90
+      },
+      "diet": "carnivoro",
+      "hp": 120,
+      "speed": 3,
+      "drops": [
+        {
+          "item_id": "ITEM_RAW_MEAT",
+          "chance": 0.8,
+          "min": 1,
+          "max": 3
+        },
+        {
+          "item_id": "ITEM_GARRA_AFIADA",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_ICE",
+          "effect": "imobilizado",
+          "note": "o frio o deixa lento"
+        },
+        {
+          "type": "weather",
+          "value": "rain",
+          "effect": "ativo",
+          "note": "caça mais perto da margem"
+        }
+      ],
+      "note": "Defende a margem; ignora quem fica longe da água.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_BORBOLETA_DA_AURORA",
+      "name": "Borboleta-da-Aurora",
+      "regions": [
+        "REGION_AURORA_PARTIDA"
+      ],
+      "biome": "BIOME_ILHA_FLUTUANTE",
+      "behavior": "pacifico",
+      "habit": "diurno",
+      "preferred_temperature": {
+        "min": 35,
+        "max": 65
+      },
+      "diet": "nectarivoro",
+      "hp": 3,
+      "speed": 3,
+      "drops": [
+        {
+          "item_id": "ITEM_ESSENCIA_DA_AURORA",
+          "chance": 0.04,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_LIGHT",
+          "effect": "atraido",
+          "note": "segue a luz"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_ARCANE",
+          "effect": "atraido",
+          "note": "atraída pela Trama partida"
+        },
+        {
+          "type": "weather",
+          "value": "storm",
+          "effect": "abrigo",
+          "note": "some entre as rachaduras"
+        }
+      ],
+      "note": "As asas refletem a luz da Aurora Partida.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_CERVO_DE_LUZ",
+      "name": "Cervo-de-Luz",
+      "regions": [
+        "REGION_AURORA_PARTIDA"
+      ],
+      "biome": "BIOME_ILHA_FLUTUANTE",
+      "behavior": "fuga",
+      "habit": "diurno",
+      "preferred_temperature": {
+        "min": 30,
+        "max": 60
+      },
+      "diet": "herbivoro",
+      "hp": 60,
+      "speed": 8,
+      "drops": [
+        {
+          "item_id": "ITEM_RAW_MEAT",
+          "chance": 0.5,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_DARK",
+          "effect": "fuga",
+          "note": "foge de Trevas"
+        },
+        {
+          "type": "phase",
+          "value": "night",
+          "effect": "ativo",
+          "note": "o brilho dos chifres aumenta"
+        }
+      ],
+      "note": "Só se aproxima de quem anda devagar.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_PEIXE_DE_NUVEM",
+      "name": "Peixe-de-Nuvem",
+      "regions": [
+        "REGION_AURORA_PARTIDA"
+      ],
+      "biome": "BIOME_ILHA_FLUTUANTE",
+      "behavior": "pacifico",
+      "habit": "diurno",
+      "preferred_temperature": {
+        "min": 20,
+        "max": 55
+      },
+      "diet": "planctivoro",
+      "hp": 7,
+      "speed": 4,
+      "drops": [
+        {
+          "item_id": "ITEM_RAW_MEAT",
+          "chance": 0.6,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_AIR",
+          "effect": "atraido",
+          "note": "cavalga correntes de vento"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_ICE",
+          "effect": "imobilizado",
+          "note": "a névoa congela e ele cai"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_ELECTRIC",
+          "effect": "atordoado",
+          "note": "descarga o atordoa"
+        }
+      ],
+      "note": "Nada em lagos suspensos entre as ilhas.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_CARDUME_PRATEADO",
+      "name": "Cardume Prateado",
+      "regions": [
+        "REGION_CORACAO_DE_NYXALIA"
+      ],
+      "biome": "BIOME_OCEANO",
+      "behavior": "fuga",
+      "habit": "diurno",
+      "preferred_temperature": {
+        "min": 10,
+        "max": 50
+      },
+      "diet": "planctivoro",
+      "hp": 6,
+      "speed": 7,
+      "drops": [
+        {
+          "item_id": "ITEM_RAW_MEAT",
+          "chance": 0.7,
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_ELECTRIC",
+          "effect": "atordoado",
+          "note": "flutua atordoado após descarga"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_SOUND",
+          "effect": "fuga",
+          "note": "o bando se dispersa"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_ICE",
+          "effect": "imobilizado",
+          "note": "preso em água congelada"
+        }
+      ],
+      "note": "Presença indica correntes seguras para oxigênio (QUEST_012).",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_POLVO_DE_RECIFE",
+      "name": "Polvo-de-Recife",
+      "regions": [
+        "REGION_CORACAO_DE_NYXALIA"
+      ],
+      "biome": "BIOME_OCEANO",
+      "behavior": "fuga",
+      "habit": "noturno",
+      "preferred_temperature": {
+        "min": 10,
+        "max": 50
+      },
+      "diet": "carnivoro",
+      "hp": 30,
+      "speed": 5,
+      "drops": [
+        {
+          "item_id": "ITEM_TINTA_ABISSAL",
+          "chance": 0.4,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_DARK",
+          "effect": "atraido",
+          "note": "busca a escuridão"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_LIGHT",
+          "effect": "fuga",
+          "note": "jorra tinta e some"
+        }
+      ],
+      "note": "Solta tinta quando ferido.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_MEDUSA_LUMINOSA",
+      "name": "Medusa Luminosa",
+      "regions": [
+        "REGION_CORACAO_DE_NYXALIA"
+      ],
+      "biome": "BIOME_OCEANO",
+      "behavior": "pacifico",
+      "habit": "noturno",
+      "preferred_temperature": {
+        "min": 10,
+        "max": 45
+      },
+      "diet": "planctivoro",
+      "hp": 10,
+      "speed": 2,
+      "drops": [
+        {
+          "item_id": "ITEM_PEROLA_DAS_PROFUNDEZAS",
+          "chance": 0.03,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_ELECTRIC",
+          "effect": "atordoado",
+          "note": "pulsa em cascata"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_LIGHT",
+          "effect": "atraido",
+          "note": "sobe em direção à luz"
+        }
+      ],
+      "note": "Ilumina galerias submersas.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_GAZELA_DA_SAVANA",
+      "name": "Gazela-da-Savana",
+      "regions": [
+        "REGION_SAVANA_DE_YSMARA"
+      ],
+      "biome": "BIOME_SAVANA",
+      "behavior": "fuga",
+      "habit": "diurno",
+      "preferred_temperature": {
+        "min": 45,
+        "max": 85
+      },
+      "diet": "herbivoro",
+      "hp": 35,
+      "speed": 10,
+      "drops": [
+        {
+          "item_id": "ITEM_RAW_MEAT",
+          "chance": 0.7,
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_SOUND",
+          "effect": "fuga",
+          "note": "estoura em disparada"
+        },
+        {
+          "type": "weather",
+          "value": "storm",
+          "effect": "abrigo",
+          "note": "corre para áreas abertas longe de árvores"
+        }
+      ],
+      "note": "Dispara em manada ao ver predadores.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_BUFALO_DE_YSMARA",
+      "name": "Búfalo-de-Ysmara",
+      "regions": [
+        "REGION_SAVANA_DE_YSMARA"
+      ],
+      "biome": "BIOME_SAVANA",
+      "behavior": "territorial",
+      "habit": "diurno",
+      "preferred_temperature": {
+        "min": 45,
+        "max": 85
+      },
+      "diet": "herbivoro",
+      "hp": 180,
+      "speed": 5,
+      "drops": [
+        {
+          "item_id": "ITEM_RAW_MEAT",
+          "chance": 0.85,
+          "min": 2,
+          "max": 3
+        },
+        {
+          "item_id": "ITEM_CRINA",
+          "chance": 0.4,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_FIRE",
+          "effect": "fuga",
+          "note": "debanda com fogo na relva"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_NATURE",
+          "effect": "atraido",
+          "note": "pasto viçoso o atrai"
+        }
+      ],
+      "note": "Manada pisoteia quem invade seu território.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_ARARA_PRISMATICA",
+      "name": "Arara Prismática",
+      "regions": [
+        "REGION_SAVANA_DE_YSMARA"
+      ],
+      "biome": "BIOME_SAVANA",
+      "behavior": "pacifico",
+      "habit": "diurno",
+      "preferred_temperature": {
+        "min": 50,
+        "max": 85
+      },
+      "diet": "frugivoro",
+      "hp": 9,
+      "speed": 8,
+      "drops": [
+        {
+          "item_id": "ITEM_PENA_ARCO_IRIS",
+          "chance": 0.08,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_ELECTRIC",
+          "effect": "fuga",
+          "note": "foge de relâmpagos"
+        },
+        {
+          "type": "weather",
+          "value": "storm",
+          "effect": "abrigo",
+          "note": "procura as copas das árvores"
+        }
+      ],
+      "note": "Parente distante do Quetzalcoatl Jovem.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_ESCARAVELHO_DOURADO",
+      "name": "Escaravelho Dourado",
+      "regions": [
+        "REGION_DESERTO_DE_MALAKOR"
+      ],
+      "biome": "BIOME_DESERTO",
+      "behavior": "pacifico",
+      "habit": "diurno",
+      "preferred_temperature": {
+        "min": 65,
+        "max": 100
+      },
+      "diet": "detritivoro",
+      "hp": 2,
+      "speed": 2,
+      "drops": [],
+      "reacts_to": [
+        {
+          "type": "weather",
+          "value": "rain",
+          "effect": "abrigo",
+          "note": "enterra-se na areia"
+        },
+        {
+          "type": "element",
+          "value": "ELEM_EARTH",
+          "effect": "atraido",
+          "note": "segue vibrações do solo"
+        }
+      ],
+      "note": "Presente em tumbas; ligado ao culto de Malakor.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_ESCORPIAO_DE_AREIA",
+      "name": "Escorpião-de-Areia",
+      "regions": [
+        "REGION_DESERTO_DE_MALAKOR"
+      ],
+      "biome": "BIOME_DESERTO",
+      "behavior": "territorial",
+      "habit": "noturno",
+      "preferred_temperature": {
+        "min": 55,
+        "max": 100
+      },
+      "diet": "carnivoro",
+      "hp": 25,
+      "speed": 5,
+      "drops": [
+        {
+          "item_id": "ITEM_GARRA_AFIADA",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_WATER",
+          "effect": "fuga",
+          "note": "evita água"
+        },
+        {
+          "type": "phase",
+          "value": "day",
+          "effect": "inativo",
+          "note": "enterra-se sob a areia"
+        }
+      ],
+      "note": "Ataca quem pisa perto da toca.",
+      "provisional": true
+    },
+    {
+      "id": "FAUNA_RAPOSA_DO_DESERTO",
+      "name": "Raposa-do-Deserto",
+      "regions": [
+        "REGION_DESERTO_DE_MALAKOR"
+      ],
+      "biome": "BIOME_DESERTO",
+      "behavior": "fuga",
+      "habit": "noturno",
+      "preferred_temperature": {
+        "min": 40,
+        "max": 95
+      },
+      "diet": "onivoro",
+      "hp": 14,
+      "speed": 9,
+      "drops": [
+        {
+          "item_id": "ITEM_RAW_MEAT",
+          "chance": 0.5,
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "reacts_to": [
+        {
+          "type": "element",
+          "value": "ELEM_SOUND",
+          "effect": "fuga",
+          "note": "orelhas sensíveis"
+        },
+        {
+          "type": "phase",
+          "value": "night",
+          "effect": "ativo",
+          "note": "sai para caçar"
+        }
+      ],
+      "note": "Segue caravanas atrás de sobras.",
+      "provisional": true
+    }
+  ]
+}
