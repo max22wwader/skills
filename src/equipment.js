@@ -88,12 +88,19 @@ function attackProfile(data, char, target, { environment = 'open', element } = {
     if (((target.elements || {}).primary || []).includes(e)) ignoreDefensePercent = Math.max(ignoreDefensePercent, v);
   }
   if (sp.damage_bonus_vs_dimensional && ((target && target.tags) || []).includes('dimensional')) damageMult *= 1 + sp.damage_bonus_vs_dimensional;
+  // Bônus contra alvos com certo status ou elemento primário (aplica uma vez, ex.: Martelo de Ferroprofundo vs congelado/Terra).
+  const vs = sp.damage_bonus_vs;
+  if (vs && target) {
+    const byStatus = (vs.statuses || []).some((s) => target.statuses && target.statuses[s]);
+    const byElement = (vs.elements || []).some((e) => ((target.elements || {}).primary || []).includes(e));
+    if (byStatus || byElement) damageMult *= 1 + vs.value;
+  }
   const c = curseOf(w);
   if (c && c.effect === 'damage_penalty_in_caves_or_underwater') {
     if ((char.hydration ?? 1) <= c.requires_hydration_above) return { blocked: 'hidratacao_insuficiente', element: el };
     if (environment === 'cave' || environment === 'underwater') damageMult *= 1 + c.damage_percent;
   }
-  return { element: el, damageMult, ignoreDefensePercent, bleedChance: sp.bleed_bonus || 0 };
+  return { element: el, damageMult, ignoreDefensePercent, bleedChance: sp.bleed_bonus || 0, damageType: w ? w.damage_type : undefined };
 }
 
 // Alcance (m) = alcance da classe da arma * (1 + bônus de alcance da arma, ex.: Arco de Penas +40%).

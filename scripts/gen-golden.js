@@ -204,7 +204,7 @@ function build(data) {
   const deities = [...data.maps.deities.keys()];
   const strong = (extra = {}) => ({ ...baseChar(1), equipment: {}, deityReputation: Object.fromEntries(deities.map((d) => [d, 'hostil'])), ...extra });
   for (const w of slots.main_hand) {
-    for (const mid of ['MOB_001', 'MOB_005', 'BOSS_003', 'BOSS_004']) {
+    for (const mid of ['MOB_001', 'MOB_003', 'MOB_004', 'MOB_005', 'MOB_007', 'BOSS_001', 'BOSS_002', 'BOSS_003', 'BOSS_004']) {
       scs.push({ id: `weapon:${w}:${mid}`, caster: strong(), target: { monster: mid }, rng: SEQ, steps: [
         { op: 'equip', item: w }, { op: 'stats', who: 'caster' },
         { op: 'attack', opts: { now: 0 } }, { op: 'attack', opts: { now: 1 } }, { op: 'attack', opts: { now: 2, damageType: 'blunt' } },

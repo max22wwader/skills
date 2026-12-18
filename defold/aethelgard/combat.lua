@@ -157,13 +157,18 @@ function M.physicalAttack(data, attacker, target, opts)
   local mult = M.elementMultiplier(element, target, data.raw.elements.multiplier_scale, data)
   local reaction = nil
   if element ~= "ELEM_PHYSICAL" then reaction = M.applyElement(data, target, element, now) end
+  local dtype = opts.damageType or prof.damageType
   local shatter = 1
-  if opts.damageType == "blunt" or element == "ELEM_EARTH" then shatter = takeShatter(target, now) end
+  if dtype == "blunt" or element == "ELEM_EARTH" then shatter = takeShatter(target, now) end
+  local sc = data.raw.elements.multiplier_scale
+  local typeMult = 1
+  if dtype and U.contains(target.weak_to_damage_types, dtype) then typeMult = sc.weak
+  elseif dtype and U.contains(target.resistant_to_damage_types, dtype) then typeMult = sc.resist end
   local bonus = attacker.equipment and Eq.damageBonusFor(data, attacker, element) or 1
   local rngf = opts.rng or attacker.rng
   local r = M.computeDamage(data, {
     base = att.attack, elemMult = mult,
-    reactionMult = M.reactionMultiplier(reaction, target) * shatter * prof.damageMult * bonus,
+    reactionMult = M.reactionMultiplier(reaction, target) * shatter * typeMult * prof.damageMult * bonus,
     defense = tdef, rng = rngf,
   })
   target.hp = target.hp - r.damage

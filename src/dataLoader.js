@@ -93,9 +93,19 @@ function validateRefs(raw, maps, errors) {
   // items
   const wclasses = (raw.items || {}).weapon_classes || {};
   for (const it of (raw.items || {}).items || []) {
-    if (it.type === 'weapon' && !wclasses[it.weapon_class]) errors.push(`items.${it.id}: weapon_class sem alcance em weapon_classes`);
+    if (it.type === 'weapon') {
+      if (!wclasses[it.weapon_class]) errors.push(`items.${it.id}: weapon_class sem alcance em weapon_classes`);
+      if (!it.slot) errors.push(`items.${it.id}: arma sem slot`);
+      if (!it.stats || (typeof it.stats.attack !== 'number' && typeof it.stats.magic !== 'number')) errors.push(`items.${it.id}: arma sem stats.attack ou stats.magic`);
+      if (!((raw.items || {}).damage_types || []).includes(it.damage_type)) errors.push(`items.${it.id}: damage_type inválido ou ausente`);
+    }
     if (it.type === 'material' && typeof it.value_copper !== 'number') errors.push(`items.${it.id}: material sem value_copper`);
     if (it.element) check(`items.${it.id}`, 'elements', it.element);
+    const vs = (it.special || {}).damage_bonus_vs;
+    if (vs) {
+      if (typeof vs.value !== 'number') errors.push(`items.${it.id}.special.damage_bonus_vs: value numérico obrigatório`);
+      checkElems(`items.${it.id}.special.damage_bonus_vs`, vs.elements);
+    }
     Object.keys(it.resistances || {}).forEach((e) => check(`items.${it.id}.resistances`, 'elements', e));
     Object.keys(((it.special || {}).ignore_defense_percent) || {}).forEach((e) => check(`items.${it.id}.special`, 'elements', e));
   }
@@ -104,6 +114,7 @@ function validateRefs(raw, maps, errors) {
   for (const r of (raw.relics || {}).relics || []) {
     const w = `relics.${r.id}`;
     if (r.type === 'weapon' && !(((raw.items || {}).weapon_classes || {})[r.weapon_class])) errors.push(`${w}: weapon_class sem alcance em weapon_classes`);
+    if (r.type === 'weapon' && !((raw.items || {}).damage_types || []).includes(r.damage_type)) errors.push(`${w}: damage_type inválido ou ausente`);
     checkElems(w, r.elements);
     Object.keys(((r.special || {}).resistances) || {}).forEach((e) => check(w, 'elements', e));
     checkElems(w, (r.special || {}).alternates_elements);
@@ -123,6 +134,11 @@ function validateRefs(raw, maps, errors) {
   for (const m of (raw.monsters || {}).monsters || []) {
     const w = `monsters.${m.id}`;
     for (const k of ['primary', 'weak_to', 'resistant_to', 'immune_to']) checkElems(`${w}.${k}`, (m.elements || {})[k]);
+    // Tipos de dano de monstros: os 4 de `damage_types` + 'cold_metal' (material; ainda sem arma que o use).
+    const known = [...((raw.items || {}).damage_types || []), 'cold_metal'];
+    for (const k of ['weak_to_damage_types', 'resistant_to_damage_types']) {
+      for (const t of m[k] || []) if (!known.includes(t)) errors.push(`${w}.${k}: tipo de dano desconhecido ${t}`);
+    }
     for (const d of m.drops || []) {
       itemOrRelic(`${w}.drops`, d.item_id);
       if (!(d.chance > 0 && d.chance <= 1)) errors.push(`${w}.drops ${d.item_id}: chance fora de (0,1]`);

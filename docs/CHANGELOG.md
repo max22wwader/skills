@@ -4,6 +4,7 @@ Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
 ## 2026-12-18
+- data/items.json e relics.json: `damage_type` em todas as armas, `damage_types` e 7 classes novas em `weapon_classes`, 10 armas/cajados novos. combat.js/equipment.js (e Lua): resistência e fraqueza por tipo de dano, `special.damage_bonus_vs`. dataLoader exige slot, stats e `damage_type` nas armas. tests/weapons.test.js.
 - src/reputation.js e src/quests.js (módulo 3) + testes. Valores aprovados: atributo inicial 5; `ITEM_AGUA_PURIFICADA` restaura 45% de sede (crafting.useItem e crafting.lua tratam `thirst_restore_percent` em `hydration`).
 - src/progression.js e src/survival.js (módulo 2) + tests/progression.test.js e tests/survival.test.js. Resultado de `tickSurvival` independe do tamanho do passo (integra em passos de 1 s).
 - defold/aethelgard/inventory.lua e economy.lua; bundle ganhou `meta.services`; gen-golden e run.lua com cenários `eco` (345 no total).

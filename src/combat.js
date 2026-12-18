@@ -133,8 +133,12 @@ function physicalAttack(data, attacker, target, { element: elementArg, now = 0, 
   const tdef = (target.equipment ? Eq.combatStats(data, target).defense : target.stats.defense) * (1 - prof.ignoreDefensePercent);
   const mult = elementMultiplier(element, target, data.raw.elements.multiplier_scale, data);
   const reaction = element === 'ELEM_PHYSICAL' ? null : applyElement(data, target, element, now);
-  const shatter = damageType === 'blunt' || element === 'ELEM_EARTH' ? takeShatter(target, now) : 1;
-  const r = computeDamage(data, { base: att.attack, elemMult: mult, reactionMult: reactionMultiplier(reaction, target) * shatter * prof.damageMult * (attacker.equipment ? Eq.damageBonusFor(data, attacker, element) : 1), defense: tdef, rng: rng || attacker.rng });
+  // `damageType` explícito (opção do golpe) substitui o damage_type da arma, tanto para estilhaçar quanto para fraqueza/resistência.
+  const dtype = damageType || prof.damageType;
+  const shatter = dtype === 'blunt' || element === 'ELEM_EARTH' ? takeShatter(target, now) : 1;
+  const sc = data.raw.elements.multiplier_scale;
+  const typeMult = dtype && (target.weak_to_damage_types || []).includes(dtype) ? sc.weak : dtype && (target.resistant_to_damage_types || []).includes(dtype) ? sc.resist : 1;
+  const r = computeDamage(data, { base: att.attack, elemMult: mult, reactionMult: reactionMultiplier(reaction, target) * shatter * typeMult * prof.damageMult * (attacker.equipment ? Eq.damageBonusFor(data, attacker, element) : 1), defense: tdef, rng: rng || attacker.rng });
   target.hp -= r.damage;
   const effects = St.applyReactionEffects(reaction, { caster: attacker, target, now, damage: r.damage, allies, nearby });
   let bleeding = false;

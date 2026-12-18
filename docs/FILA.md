@@ -29,7 +29,7 @@ Inventário e economia já foram portados para Lua. Falta portar progressão e s
 - Remover `godot/` e `defold/` depois que o usuário confirmar o caminho web.
 
 ## Backlog sugerido (colado pelo usuário em 2026-12-18; não iniciado, escopo a confirmar)
-- Armas e cajados: ampliar `weapon_class` (staff, wand, axe, hammer, scythe, grimoire, shield) e `damage_type`; lista de 10 itens novos (cajados por elemento, grimório, machado, martelo, foice, adagas gêmeas) com requisitos e valores.
+- (FEITO em 2026-12-18) Armas e cajados: ampliar `weapon_class` (staff, wand, axe, hammer, scythe, grimoire, shield) e `damage_type`; lista de 10 itens novos (cajados por elemento, grimório, machado, martelo, foice, adagas gêmeas) com requisitos e valores.
 - Magias: de 12 para 24 (SPELL_013 a SPELL_024, uma por escola, graus variados).
 - Novas escolas (Sonora, Temporal, Gravitacional, Cristalina, Sonhos, Vazio, Astral) e categorias (invocação, encantamento, ilusão etc.).
 - Enciclopédia alimentada pelo próprio banco, encantamentos, focos mágicos, salvamento com versão, abas de interface.
