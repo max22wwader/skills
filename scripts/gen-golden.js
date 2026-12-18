@@ -11,6 +11,8 @@ const Eq = require('../src/equipment');
 const Cr = require('../src/crafting');
 const Inv = require('../src/inventory');
 const Eco = require('../src/economy');
+const Prog = require('../src/progression');
+const Surv = require('../src/survival');
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const SEQ = [0.5, 0.05, 0.9, 0.3, 0.02, 0.7, 0.4];
@@ -76,8 +78,69 @@ function buildEco(data) {
   return scs;
 }
 
+
+// Cenários de progressão/sobrevivência (sem combate). Estado: ch (progressão) e st (sobrevivência).
+function runSurv(data, sc) {
+  let ch = Prog.createProgression();
+  let st = Surv.createSurvival();
+  const out = [];
+  for (const s of sc.steps) {
+    let r;
+    switch (s.op) {
+      case 'newProg': ch = Prog.createProgression(); r = {}; break;
+      case 'setProg': Object.assign(ch, clone(s.fields)); r = {}; break;
+      case 'addXp': r = Prog.addXp(ch, s.amount); break;
+      case 'alloc': r = s.amount === undefined ? Prog.allocateAttributePoint(ch, s.attr) : Prog.allocateAttributePoint(ch, s.attr, s.amount); break;
+      case 'tier': r = { tier: Prog.getLevelTier(s.level) }; break;
+      case 'xpNext': r = { xp: Prog.xpForNextLevel(s.level) }; break;
+      case 'newSurv': st = Surv.createSurvival(s.opts); r = {}; break;
+      case 'setSurv': Object.assign(st, clone(s.fields)); r = {}; break;
+      case 'tick': Surv.tickSurvival(st, s.dt, s.env); r = {}; break;
+      case 'pen': r = Surv.getPenalties(st); break;
+      case 'consume': r = Surv.consumeFoodOrPotion(st, s.item, data); break;
+      default: throw new Error(s.op);
+    }
+    out.push(norm({ r, ch: clone(ch), st: clone(st) }));
+  }
+  return out;
+}
+
+function buildSurv(data) {
+  const scs = [];
+  const T = (id, steps) => scs.push({ id: `surv:${id}`, kind: 'surv', steps });
+  const attrs = Prog.ATTRIBUTES;
+  T('xp', [1, 50, 99, 100, 101, 250, 300, 5050, 1e5, 1e9, 1, 0, -5, 0.5].map((amount) => ({ op: 'addXp', amount })));
+  T('xp-big', [{ op: 'addXp', amount: 1e9 }, { op: 'addXp', amount: 10 }, { op: 'alloc', attr: 'luck', amount: 300 }, { op: 'alloc', attr: 'luck', amount: 1 }]);
+  T('xp-step', Array.from({ length: 40 }, () => ({ op: 'addXp', amount: 777 })));
+  T('xp-from', [{ op: 'setProg', fields: { level: 99, xp: 9899 } }, { op: 'addXp', amount: 1 }, { op: 'addXp', amount: 1 }, { op: 'setProg', fields: { level: 100, xp: 5 } }, { op: 'addXp', amount: 5 }]);
+  T('alloc', [{ op: 'alloc', attr: 'strength' }, { op: 'addXp', amount: 100 }, ...attrs.map((attr) => ({ op: 'alloc', attr })),
+    { op: 'alloc', attr: 'strength', amount: 0 }, { op: 'alloc', attr: 'strength', amount: -1 }, { op: 'alloc', attr: 'strength', amount: 1.5 },
+    { op: 'alloc', attr: 'strength', amount: 3 }, { op: 'alloc', attr: 'foo' }, { op: 'alloc', attr: 'endurance', amount: 1 }, { op: 'alloc', attr: 'agility', amount: 2 }, { op: 'alloc', attr: 'luck', amount: 2 }]);
+  T('tier', [0, 1, 10, 11, 20, 21, 35, 36, 50, 51, 65, 66, 80, 81, 95, 96, 100, 101, -1, 5.5].map((level) => ({ op: 'tier', level })));
+  T('xpNext', [1, 2, 99, 100, 101].map((level) => ({ op: 'xpNext', level })));
+  const envs = [{}, { effort: 1 }, { effort: 0.5 }, { effort: 5 }, { effort: -1 }, { climate: 'cold' }, { climate: 'hot' }, { climate: 'cold', warm: true },
+    { warm: true }, { underwater: true }, { underwater: true, effort: 0.7 }, { climate: 'weird' }, { climate: 'hot', effort: 1, underwater: true }];
+  const dts = [0.3, 1, 60, 3600, 0, 0.0001, 2.5];
+  envs.forEach((env, i) => {
+    T(`tick:${i}`, [...dts.map((dt) => ({ op: 'tick', dt, env })), { op: 'pen' }, { op: 'tick', dt: 100000, env }, { op: 'pen' }]);
+    T(`tick-from-hot:${i}`, [{ op: 'setSurv', fields: { temperature: 95, oxygen: 0, hunger: 0, thirst: 0, stamina: 10 } }, ...dts.map((dt) => ({ op: 'tick', dt, env })), { op: 'pen' }]);
+    T(`tick-from-cold:${i}`, [{ op: 'setSurv', fields: { temperature: 5, hunger: 0, hp: 30 } }, ...dts.map((dt) => ({ op: 'tick', dt, env })), { op: 'pen' }]);
+  });
+  T('tick-invalid', [{ op: 'tick', dt: -1 }, { op: 'tick', dt: 5 }, { op: 'tick' }, { op: 'tick', dt: 5, env: {} }]);
+  T('dead', [{ op: 'setSurv', fields: { oxygen: 0, hp: 3 } }, { op: 'tick', dt: 10, env: { underwater: true } }, { op: 'pen' }, { op: 'tick', dt: 10 }, { op: 'consume', item: 'ITEM_POCAO_DE_VIDA_SIMPLES' }]);
+  T('maxes', [{ op: 'newSurv', opts: { maxHp: 250, maxMana: 40 } }, { op: 'setSurv', fields: { hp: 10, mana: 1 } }, { op: 'tick', dt: 30 }, { op: 'consume', item: 'ITEM_POCAO_DE_VIDA_SIMPLES' }]);
+  const withEffect = [...data.maps.items.values()].filter((i) => i.effect).map((i) => i.id);
+  const lowState = { hp: 10, mana: 5, hunger: 10, thirst: 5 };
+  T('consume-all-low', [{ op: 'setSurv', fields: lowState }, ...withEffect.map((item) => ({ op: 'consume', item })), { op: 'tick', dt: 30 }, { op: 'tick', dt: 700 }]);
+  T('consume-all-full', withEffect.map((item) => ({ op: 'consume', item })));
+  for (const item of withEffect) T(`consume:${item}`, [{ op: 'setSurv', fields: lowState }, { op: 'consume', item }, { op: 'consume', item }, { op: 'tick', dt: 5 }, { op: 'tick', dt: 600 }]);
+  T('consume-bad', [{ op: 'consume', item: 'NAO_EXISTE' }, { op: 'consume', item: [...data.maps.items.values()].find((i) => !i.effect).id }]);
+  return scs;
+}
+
 function runScenario(data, sc) {
   if (sc.kind === 'eco') return runEco(data, sc);
+  if (sc.kind === 'surv') return runSurv(data, sc);
   const caster = clone(sc.caster); caster.rng = seqRng(sc.rng);
   const target = combat.spawnMonster(data, sc.target.monster);
   if (sc.target.equipment) target.equipment = clone(sc.target.equipment);
@@ -101,7 +164,7 @@ function runScenario(data, sc) {
       default: throw new Error(s.op);
     }
     const snap = {
-      c: ['craft', 'use'].includes(s.op) ? { hp: caster.hp, mana: caster.mana, inv: caster.inventory, copper: caster.copper } : { hp: caster.hp, mana: caster.mana },
+      c: ['craft', 'use'].includes(s.op) ? { hp: caster.hp, mana: caster.mana, inv: caster.inventory, copper: caster.copper, hyd: caster.hydration } : { hp: caster.hp, mana: caster.mana },
       t: { hp: target.hp, st: Object.keys(target.statuses || {}).sort(), au: Object.keys(target.auras || {}).sort() },
       a: allies.map((a) => a.hp),
     };
@@ -176,6 +239,11 @@ function build(data) {
   const usable = [...data.maps.items.values()].filter((i) => i.effect).map((i) => i.id);
   scs.push({ id: 'use-items', caster: { ...baseChar(1), hp: 100, mana: 50, inventory: Object.fromEntries(usable.map((u) => [u, 1])), statuses: { fog: { until: 999, debuff: true }, 'nevoa_vermelha': { until: 999, debuff: true } } }, target: { monster: 'MOB_001' }, rng: SEQ,
     steps: [...usable.map((item) => ({ op: 'use', item, now: 0 })), { op: 'use', item: usable[0], now: 1 }, { op: 'tick', who: 'caster', now: 5, dt: 1 }] });
+  for (const [name, hyd] of [['unset', undefined], ['low', 0.2], ['full', 1]]) {
+    const c = { ...baseChar(1), inventory: { ITEM_AGUA_PURIFICADA: 3 } };
+    if (hyd === undefined) delete c.hydration; else c.hydration = hyd;
+    scs.push({ id: `use-water:${name}`, caster: c, target: { monster: 'MOB_001' }, rng: SEQ, steps: [{ op: 'use', item: 'ITEM_AGUA_PURIFICADA', now: 0 }, { op: 'use', item: 'ITEM_AGUA_PURIFICADA', now: 1 }, { op: 'use', item: 'ITEM_AGUA_PURIFICADA', now: 2 }] });
+  }
   scs.push({ id: 'use-items-cursed', caster: strong({ hp: 100, inventory: { [usable[0]]: 2 } }), target: { monster: 'MOB_001' }, rng: SEQ, steps: [...['RELIC_005'].map((item) => ({ op: 'equip', item })), { op: 'use', item: usable[0], now: 0 }] });
   return scs;
 }
@@ -183,7 +251,7 @@ function build(data) {
 function main() {
   const data = loadData();
   if (data.errors.length) throw new Error('Banco inválido');
-  const scenarios = [...build(data), ...buildEco(data)].map((sc) => ({ ...sc, expected: runScenario(data, sc) }));
+  const scenarios = [...build(data), ...buildEco(data), ...buildSurv(data)].map((sc) => ({ ...sc, expected: runScenario(data, sc) }));
   return JSON.stringify({ format_version: 1, scenarios });
 }
 module.exports = { main };

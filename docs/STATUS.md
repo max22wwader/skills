@@ -8,9 +8,10 @@ Atualizar somente após mudanças relevantes.
 - Inventário, receitas, reforja do Dorn e consumíveis (`src/crafting.js`).
 - Inventário (slots, pilhas, peso) e economia (cobre, compra/venda com NPC, taxa de leilão) em `src/inventory.js` e `src/economy.js`. Independentes de `crafting.js`, que mantém seu inventário simples.
 - Progressão (níveis 1-100, 8 faixas, 10 atributos) e sobrevivência (stamina, fome, sede, temperatura, oxigênio, penalidades) em `src/progression.js` e `src/survival.js`.
-- Port Lua de inventário e economia (`defold/aethelgard/inventory.lua`, `economy.lua`), conferido por 153 cenários extras (345 no total).
+- Missões e reputação em `src/quests.js` e `src/reputation.js`: 19 missões com estados, objetivos, escolhas (bênçãos, reputação de facções e divindades, estado de monstros, ganchos) e os 4 finais.
+- Port Lua de inventário e economia (`defold/aethelgard/inventory.lua`, `economy.lua`), conferido por cenários de paridade JS/Lua; progressão e sobrevivência também portadas (`progression.lua`, `survival.lua`). Total: 405 cenários.
 - Exportador para engines: `npm run export-bundle` (Godot 4, `docs/GODOT.md`).
-- Testes (`npm test`, 61) e CI no GitHub Actions.
+- Testes (`npm test`, 120) e CI no GitHub Actions.
 
 ## Problemas
 - Nenhum confirmado.
@@ -18,7 +19,9 @@ Atualizar somente após mudanças relevantes.
 ## Pendências
 - Godot: testar `godot/AethelgardDB.gd` dentro de um projeto Godot 4 (só o exportador foi testado).
 - Provisórios do módulo inventário/economia: os JSONs não têm `weight` nem `max_stack`; padrão peso 1 e pilha 99; só 4 de 67 itens são `stackable`; NPC vende por `value_copper` e compra por 50%; `merchantRep` ainda não altera preços; taxa de leilão arredondada para cima.
-- Provisórios do módulo 2: XP por nível = 100 x nível, 3 pontos de atributo por nível, atributo inicial 1; todas as taxas de fome, sede, temperatura, oxigênio, stamina e regeneração (`RATES` em `src/survival.js`); barras de fome/sede são saciedade (100 = cheio); sem item de bebida no JSON (suporte a `thirst_restore_percent` já existe).
+- Provisórios do módulo 3 (confirmar com a lore): nível inicial de reputação 'desconhecido'; 'up'/'down' = ±1 nível; favor divino é inteiro (0 neutro, 'hostil' se < 0); desbloqueio: principais em ordem dentro do ato e o ato N só abre com o ato N-1 concluído; missão com escolha só conclui com objetivos e escolha; regras dos finais: 001 = favor ≥ 2 com Ysmara e Nyxalia; 002 = favor ≥ 2 com Malakor + Assassinos ≥ respeitado + flag `trama_destruida`; 003 = flag `aceitou_maldicao_vhaelor`; 004 = nenhum favor ≥ 1 + Ordem das Cinzas ≥ respeitado; prioridade 003 > 002 > 001 > 004. As decisões `trama_destruida` e `aceitou_maldicao_vhaelor` ainda não têm missão própria nos dados.
+- Valores aprovados pelo usuário (2026-12-18): XP 100 x nível, 3 pontos por nível, atributo inicial 5, barras de fome/sede como saciedade e taxas atuais. `ITEM_AGUA_PURIFICADA` agora restaura 45% de sede (`ITEM_CANTIL_DE_AGUA` não foi criado: não existe na lore).
+- Provisórios do módulo 2: XP por nível = 100 x nível, 3 pontos de atributo por nível, atributo inicial 5; todas as taxas de fome, sede, temperatura, oxigênio, stamina e regeneração (`RATES` em `src/survival.js`); barras de fome/sede são saciedade (100 = cheio); água purificada restaura sede (45%); hidratação ausente conta como cheia (1), como em `equipment.js`.
 - Valores provisórios a confirmar com a lore: alcance por classe de arma, preços de materiais por raridade, parâmetros do sangramento (5s, 10% do golpe/s), tag `dimensional` (BOSS_004/BOSS_005), raridade/qualidade dos itens oficiais.
 
 ## Última atualização

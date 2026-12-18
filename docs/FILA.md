@@ -12,7 +12,7 @@ Regra: só começar um item quando o usuário pedir. Cada módulo segue o padrã
 - `src/survival.js`: hp, mana, stamina, hunger, thirst, temperature, oxygen (0 a 100). Funções: `tickSurvival`, `consumeFoodOrPotion`, penalidades por fome/sede zerada.
 - Testes: `tests/progression.test.js`, `tests/survival.test.js`.
 
-## 3. Missões e reputação
+## 3. Missões e reputação (FEITO em 2026-12-18)
 - `src/reputation.js`: 7 níveis (`inimigo_publico`, `desconhecido`, `visitante`, `conhecido`, `respeitado`, `honrado`, `heroi`). Funções: `createReputationState`, `changeReputation`, `canAccessBenefit`.
 - `src/quests.js`: estados `locked/available/active/completed`. Funções: `startQuest`, `completeObjective`, `applyQuestChoice`, `evaluateEnding` (4 finais de `data/quests.json`).
 - Testes: `tests/quests.test.js`, `tests/reputation.test.js`.
@@ -27,3 +27,11 @@ Inventário e economia já foram portados para Lua. Falta portar progressão e s
 - Os campos `weight`, `stackable` e `max_stack` existem nos JSONs? Se não, definir valores padrão e registrar em `docs/STATUS.md`.
 - A taxa de leilão (5% / 2%) e os preços vêm de qual arquivo? Confirmar com o lore.
 - Remover `godot/` e `defold/` depois que o usuário confirmar o caminho web.
+
+## Backlog sugerido (colado pelo usuário em 2026-12-18; não iniciado, escopo a confirmar)
+- Armas e cajados: ampliar `weapon_class` (staff, wand, axe, hammer, scythe, grimoire, shield) e `damage_type`; lista de 10 itens novos (cajados por elemento, grimório, machado, martelo, foice, adagas gêmeas) com requisitos e valores.
+- Magias: de 12 para 24 (SPELL_013 a SPELL_024, uma por escola, graus variados).
+- Novas escolas (Sonora, Temporal, Gravitacional, Cristalina, Sonhos, Vazio, Astral) e categorias (invocação, encantamento, ilusão etc.).
+- Enciclopédia alimentada pelo próprio banco, encantamentos, focos mágicos, salvamento com versão, abas de interface.
+- Limpeza: remover `godot/`, `docs/GODOT.md`, preencher ou remover `GEMINI_CONTEXT.md`.
+Observação: são ideias de escopo grande; cada item exige confirmação de lore e balanceamento antes de virar PR.

@@ -726,7 +726,10 @@
       "type": "material",
       "rarity": "comum",
       "quality": "normal",
-      "description": "Material de crafting.",
+      "description": "Material de crafting. Também pode ser bebida: restaura 45% de sede.",
+      "effect": {
+        "thirst_restore_percent": 0.45
+      },
       "value_copper": 20,
       "value_provisional": true
     },

@@ -85,6 +85,7 @@ function M.useItem(data, char, itemId, now)
     char.mana = math.min(char.stats.mana, char.mana + e.restore_mana)
     out.mana = char.mana - b
   end
+  if e.thirst_restore_percent then char.hydration = math.min(1, U.nz(char.hydration, 1) + e.thirst_restore_percent) end
   if e.hunger_restore_percent then char.satiety = math.min(1, (char.satiety or 0) + e.hunger_restore_percent) end
   if e.hp_regen_per_sec then St.addStatus(char, "food_regen", { expires = now + 600, regenFlatPerSec = e.hp_regen_per_sec }) end
   if e.night_vision_seconds then St.addStatus(char, "night_vision", { expires = now + e.night_vision_seconds }) end

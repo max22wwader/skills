@@ -9,6 +9,8 @@ local Eq = require("aethelgard.equipment")
 local Cr = require("aethelgard.crafting")
 local Inv = require("aethelgard.inventory")
 local Eco = require("aethelgard.economy")
+local Prog = require("aethelgard.progression")
+local Sv = require("aethelgard.survival")
 
 local function readAll(p) local f = assert(io.open(p, "rb")); local s = f:read("*a"); f:close(); return s end
 local goldenPath = arg[1] or "defold/tests/golden.json"
@@ -75,8 +77,33 @@ local function runEco(sc)
   return out
 end
 
+
+local function runSurv(sc)
+  local ch = Prog.createProgression()
+  local st = Sv.createSurvival()
+  local out = {}
+  for _, s in ipairs(sc.steps) do
+    local r
+    if s.op == "newProg" then ch = Prog.createProgression(); r = {}
+    elseif s.op == "setProg" then for k, v in pairs(s.fields) do ch[k] = clone(v) end; r = {}
+    elseif s.op == "addXp" then r = Prog.addXp(ch, s.amount)
+    elseif s.op == "alloc" then r = Prog.allocateAttributePoint(ch, s.attr, s.amount)
+    elseif s.op == "tier" then r = { tier = Prog.getLevelTier(s.level) }
+    elseif s.op == "xpNext" then r = { xp = Prog.xpForNextLevel(s.level) }
+    elseif s.op == "newSurv" then st = Sv.createSurvival(s.opts); r = {}
+    elseif s.op == "setSurv" then for k, v in pairs(s.fields) do st[k] = clone(v) end; r = {}
+    elseif s.op == "tick" then Sv.tickSurvival(st, s.dt, s.env); r = {}
+    elseif s.op == "pen" then r = Sv.getPenalties(st)
+    elseif s.op == "consume" then r = Sv.consumeFoodOrPotion(st, s.item, data)
+    else error("op desconhecida: " .. tostring(s.op)) end
+    out[#out + 1] = norm({ r = r, ch = clone(ch), st = clone(st) })
+  end
+  return out
+end
+
 local function runScenario(sc)
   if sc.kind == "eco" then return runEco(sc) end
+  if sc.kind == "surv" then return runSurv(sc) end
   local caster = clone(sc.caster); caster.rng = seqRng(sc.rng)
   local target = Combat.spawnMonster(data, sc.target.monster)
   if sc.target.equipment then target.equipment = clone(sc.target.equipment) end
@@ -103,7 +130,7 @@ local function runScenario(sc)
     elseif s.op == "use" then r = Cr.useItem(data, caster, s.item, s.now)
     else error("op desconhecida: " .. tostring(s.op)) end
     local c = { hp = caster.hp, mana = caster.mana }
-    if s.op == "craft" or s.op == "use" then c.inv = caster.inventory; c.copper = caster.copper end
+    if s.op == "craft" or s.op == "use" then c.inv = caster.inventory; c.copper = caster.copper; c.hyd = caster.hydration end
     local a = {}; for i, x in ipairs(allies) do a[i] = x.hp end
     out[#out + 1] = norm({
       r = r,

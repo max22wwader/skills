@@ -12,11 +12,11 @@ test('faixas cobrem 1..100 sem buracos nem sobreposição', () => {
   for (const [l, n] of names) assert.equal(P.getLevelTier(l).name, n, `nível ${l}`);
 });
 
-test('10 atributos primários, todos começam em 1', () => {
+test('10 atributos primários, todos começam em 5', () => {
   const c = P.createProgression();
   assert.equal(P.ATTRIBUTES.length, 10);
   assert.deepEqual(Object.keys(c.attributes).sort(), [...P.ATTRIBUTES].sort());
-  assert.ok(Object.values(c.attributes).every((v) => v === 1));
+  assert.ok(Object.values(c.attributes).every((v) => v === 5));
 });
 
 test('addXp: sobe de nível, guarda o resto e dá pontos', () => {
@@ -50,5 +50,5 @@ test('allocateAttributePoint: gasta pontos e valida', () => {
   assert.equal(P.allocateAttributePoint(c, 'luck', 0).reason, 'quantidade_invalida');
   assert.equal(P.allocateAttributePoint(c, 'luck', 4).reason, 'pontos_insuficientes');
   const r = P.allocateAttributePoint(c, 'strength', 2);
-  assert.deepEqual([r.ok, r.value, r.pointsLeft, c.attributes.strength, c.attributePoints], [true, 3, 1, 3, 1]);
+  assert.deepEqual([r.ok, r.value, r.pointsLeft, c.attributes.strength, c.attributePoints], [true, 7, 1, 7, 1]);
 });

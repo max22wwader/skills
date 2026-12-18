@@ -1,9 +1,9 @@
 'use strict';
 // Progressão: níveis 1 a 100 em 8 faixas e 10 atributos primários.
-// Provisórios (docs/STATUS.md): XP para o próximo nível = 100 x nível; 3 pontos de atributo por nível; atributo inicial 1.
+// Provisórios (docs/STATUS.md): XP para o próximo nível = 100 x nível; 3 pontos de atributo por nível; atributo inicial 5 (aprovado pelo usuário, 2026-12-18).
 const MAX_LEVEL = 100;
 const POINTS_PER_LEVEL = 3;
-const BASE_ATTRIBUTE = 1;
+const BASE_ATTRIBUTE = 5;
 const ATTRIBUTES = ['strength', 'vitality', 'resistance', 'agility', 'dexterity', 'intelligence', 'wisdom', 'perception', 'spirit', 'luck'];
 const TIERS = [
   { id: 'iniciante', name: 'Iniciante', min: 1, max: 10 },
