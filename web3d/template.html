@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b0c0e">
+<title>Aethelgard 3D — As Cinzas da Trama (protótipo)</title>
+<style>
+:root{
+ --a0:#0b0c0e;--a1:#131519;--a2:#1b1e23;--a3:#262a31;--ferro:#3c424c;--ferro-2:#59616d;
+ --osso:#e0dacb;--osso-2:#b6b1a3;--osso-3:#938f82;--brasa:#e8663a;--brasa-2:#ff9a5c;--cinza-ouro:#cfae6a;
+ --hp:#c23a32;--hp-2:#7d1f1c;--mp:#4a86d6;--mp-2:#27487f;
+ --serif:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua','URW Palladio L',Georgia,serif;
+ --sans:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+ --safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--a0);color:var(--osso);font:14px/1.35 var(--sans);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#aeth3d-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.ft{position:absolute;left:0;top:0;white-space:nowrap;font:700 18px var(--serif);color:#fff;text-shadow:0 1px 2px #000,0 0 6px #000;will-change:transform,opacity}
+.ft.big{font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.ft.hurt{color:#ff6b5e}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--brasa-2);outline-offset:2px}
+.panel{background:rgba(11,12,14,.72);border:1px solid var(--ferro);border-radius:6px;backdrop-filter:blur(2px)}
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud[hidden]{display:none}
+#hud>*{pointer-events:none}
+#hud button,#hud #stick,#menu *{pointer-events:auto}
+/* barras */
+#me{position:absolute;left:calc(12px + var(--safe-l));top:12px;width:min(280px,46vw);padding:8px 10px}
+#me h1{margin:0 0 6px;font:600 15px var(--serif);letter-spacing:.06em;color:var(--cinza-ouro)}
+#me h1 small{font:12px var(--sans);color:var(--osso-3);letter-spacing:0;margin-left:6px}
+.bar{position:relative;height:16px;border-radius:3px;background:#06070a;border:1px solid var(--ferro);overflow:hidden;margin-top:4px}
+.bar i{position:absolute;inset:0 auto 0 0;width:100%;transition:width .12s linear}
+.bar.hp i{background:linear-gradient(#e0554b,var(--hp-2))}
+.bar.mp i{background:linear-gradient(#6aa2ee,var(--mp-2))}
+.bar b{position:relative;display:block;text-align:center;font:600 11px/14px var(--sans);text-shadow:0 1px 2px #000;color:#fff}
+/* alvo */
+#target{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:min(300px,44vw);padding:6px 10px;text-align:center}
+#target[hidden]{display:none}
+#target h2{margin:0;font:600 14px var(--serif);color:var(--osso)}
+#target h2 small{font:11px var(--sans);color:var(--osso-3);margin-left:4px}
+#target .bar{height:12px}
+#auras{display:flex;gap:4px;justify-content:center;margin-top:4px;min-height:18px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:9px;border:1px solid var(--c,#888);color:var(--c,#ddd);background:rgba(0,0,0,.45);font:600 11px var(--sans)}
+.chip svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* info */
+#env{position:absolute;right:calc(12px + var(--safe-r));top:12px;display:flex;gap:8px;align-items:flex-start}
+#envinfo{padding:6px 10px;text-align:right;font-size:12px;color:var(--osso-2);min-width:116px}
+#envinfo b{color:var(--osso);font:600 14px var(--serif)}
+#menuBtn{width:44px;height:44px;border-radius:6px;background:rgba(11,12,14,.78);border:1px solid var(--ferro);display:grid;place-items:center}
+#menuBtn svg{width:22px;height:22px;stroke:var(--osso);fill:none;stroke-width:2;stroke-linecap:round}
+/* log e dica */
+#log{position:absolute;left:calc(12px + var(--safe-l));bottom:calc(92px + var(--safe-b));width:min(380px,60vw);display:flex;flex-direction:column;gap:2px;font-size:12.5px;max-height:110px;overflow:hidden;justify-content:flex-end}
+#log div{padding:2px 8px;border-left:2px solid var(--ferro-2);background:rgba(11,12,14,.55);color:var(--osso-2);border-radius:0 3px 3px 0}
+#log .bad{border-color:var(--hp);color:#ff9a8e}#log .good{border-color:var(--cinza-ouro);color:var(--osso)}
+#hint{position:absolute;right:calc(12px + var(--safe-r));bottom:calc(96px + var(--safe-b));padding:8px 10px;font-size:12px;color:var(--osso-2);max-width:260px;line-height:1.5}
+#hint kbd,#menu kbd{font:600 11px var(--sans);padding:0 5px;border:1px solid var(--ferro-2);border-bottom-width:2px;border-radius:3px;background:var(--a2);color:var(--osso)}
+/* hotbar */
+#hotbar{position:absolute;left:50%;bottom:calc(12px + var(--safe-b));transform:translateX(-50%);display:flex;gap:6px;padding:6px;border-radius:8px}
+.slot{position:relative;width:56px;height:62px;border-radius:5px;border:1px solid var(--ec,var(--ferro));background:linear-gradient(#1b1e23,#0b0c0e);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;color:var(--ec,var(--osso));touch-action:manipulation}
+.slot svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.slot .k{position:absolute;left:4px;top:2px;font:700 11px var(--sans);color:var(--osso)}
+.slot .c{font:600 10px var(--sans);color:#8fb4f0}
+.slot .cd{position:absolute;inset:auto 0 0 0;height:0;background:rgba(0,0,0,.7)}
+.slot .t{position:absolute;inset:0;display:grid;place-items:center;font:700 16px var(--sans);color:#fff;text-shadow:0 1px 3px #000;opacity:0}
+.slot.off{opacity:.55}.slot.cool .t{opacity:1}
+.slot:active{transform:translateY(1px)}
+/* toque */
+#touch{display:none}
+#stick{position:absolute;left:calc(18px + var(--safe-l));bottom:calc(96px + var(--safe-b));width:120px;height:120px;border-radius:50%;background:rgba(224,218,203,.08);border:2px solid rgba(224,218,203,.35);touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(232,102,58,.55);border:2px solid var(--brasa-2)}
+.tb{position:absolute;width:64px;height:64px;border-radius:50%;background:rgba(19,21,25,.8);border:2px solid var(--brasa);display:grid;place-items:center;font:700 12px var(--sans);color:var(--osso);touch-action:manipulation}
+#bAtk{right:calc(18px + var(--safe-r));bottom:calc(110px + var(--safe-b));width:72px;height:72px}
+#bJump{right:calc(100px + var(--safe-r));bottom:calc(96px + var(--safe-b));border-color:var(--cinza-ouro)}
+@media (pointer:coarse),(max-width:700px){
+ #touch{display:block}
+ #hint{display:none}
+ #hotbar{gap:2px;padding:3px;width:calc(100vw - 8px);max-width:420px;justify-content:space-between}
+ .slot{width:calc((100% - 16px)/9);min-width:0;height:54px}
+ .slot svg{width:22px;height:22px}.slot .c{display:none}
+ #log{bottom:calc(228px + var(--safe-b));width:calc(100vw - 24px - var(--safe-l));max-height:46px;font-size:12px}
+ #me{width:min(200px,50vw);padding:6px 8px}
+}
+@media (max-width:700px){
+ #envinfo{min-width:0;padding:4px 8px}#envinfo .opt{display:none}
+ #target{left:calc(12px + var(--safe-l));top:88px;transform:none;width:min(210px,52vw)}
+ #log{width:calc(100vw - 24px);max-height:46px}
+}
+/* menu e telas */
+.screen{position:fixed;inset:0;background:rgba(5,6,8,.78);display:grid;place-items:center;z-index:10;padding:12px}
+.screen[hidden]{display:none}
+.card{width:min(460px,100%);max-height:100%;overflow:auto;padding:20px 22px;background:var(--a1);border:1px solid var(--ferro);border-radius:8px;box-shadow:0 12px 40px #000}
+.card h2{margin:0 0 4px;font:600 22px var(--serif);letter-spacing:.05em;color:var(--cinza-ouro)}
+.card p{margin:6px 0;color:var(--osso-2)}
+.card .row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.btn{min-height:44px;padding:8px 16px;border-radius:5px;border:1px solid var(--ferro-2);background:var(--a3);color:var(--osso);font-weight:600}
+.btn.main{background:var(--brasa);border-color:var(--brasa-2);color:#14100d}
+.btn:hover{border-color:var(--brasa-2)}
+.card label{display:block;margin-top:10px;font-size:12px;color:var(--osso-3);text-transform:uppercase;letter-spacing:.08em}
+.card select{width:100%;min-height:44px;margin-top:4px;padding:0 10px;border-radius:5px;background:var(--a2);color:var(--osso);border:1px solid var(--ferro-2);font:inherit}
+.card ul{margin:8px 0;padding-left:18px;color:var(--osso-2);line-height:1.8}
+#menuMsg{min-height:20px;color:var(--cinza-ouro);font-size:13px}
+#loading{background:var(--a0)}
+#nogl .card{border-color:var(--hp)}
+#dead .card{text-align:center;border-color:var(--hp)}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}.ft{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="aeth3d-canvas" tabindex="0" role="img" aria-label="Mundo 3D de Aethelgard: Kael explora o mundo aberto. Use WASD para andar e as teclas 1 a 9 para conjurar."></canvas>
+<div id="fx" aria-hidden="true"></div>
+<div id="hud" hidden>
+  <section id="me" class="panel" aria-label="Estado de Kael">
+    <h1>KAEL<small id="lvl">Nv 99</small></h1>
+    <div class="bar hp" role="progressbar" aria-label="Vida" aria-valuemin="0" aria-valuemax="100" id="hpBar"><i id="hpFill"></i><b id="hpTxt"></b></div>
+    <div class="bar mp" role="progressbar" aria-label="Mana" aria-valuemin="0" aria-valuemax="100" id="mpBar"><i id="mpFill"></i><b id="mpTxt"></b></div>
+  </section>
+  <section id="target" class="panel" hidden aria-label="Alvo">
+    <h2><span id="tName"></span><small id="tLvl"></small></h2>
+    <div class="bar hp" id="tBar"><i id="tFill"></i><b id="tTxt"></b></div>
+    <div id="auras" aria-label="Auras elementais"></div>
+  </section>
+  <div id="env">
+    <div id="envinfo" class="panel"><b id="clock">08:00</b><div id="wx">Céu limpo</div><div class="opt" id="perf"></div></div>
+    <button id="menuBtn" class="panel" type="button" aria-label="Abrir menu (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+  <div id="log" role="log" aria-live="polite" aria-label="Registro de eventos"></div>
+  <div id="hint" class="panel"><kbd>WASD</kbd> andar &middot; <kbd>Shift</kbd> passo lento &middot; <kbd>Espaço</kbd> pular<br><kbd>1</kbd>-<kbd>9</kbd> magias &middot; <kbd>F</kbd> ou clique atacar<br>Arraste o mouse: câmera &middot; <kbd>Esc</kbd> menu</div>
+  <div id="hotbar" class="panel" role="toolbar" aria-label="Magias"></div>
+  <div id="touch">
+    <div id="stick" role="application" aria-label="Joystick virtual de movimento"><div id="knob"></div></div>
+    <button id="bAtk" class="tb" type="button" data-key="btn_attack" aria-label="Atacar">Atacar</button>
+    <button id="bJump" class="tb" type="button" data-key="btn_jump" aria-label="Pular">Pular</button>
+  </div>
+</div>
+<div id="menu" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+  <div class="card">
+    <h2 id="menuTitle">Pausa</h2>
+    <p>Aethelgard 3D &mdash; protótipo jogável. Tudo é gerado por código: sem texturas, sem instalação.</p>
+    <div class="row">
+      <button class="btn main" id="mResume" type="button">Continuar</button>
+      <button class="btn" id="mSave" type="button">Salvar</button>
+      <button class="btn" id="mLoad" type="button">Carregar</button>
+    </div>
+    <div id="menuMsg" role="status" aria-live="polite"></div>
+    <label for="mQuality">Qualidade gráfica</label>
+    <select id="mQuality"><option value="auto">Automática</option><option value="low">Baixa (PC fraco)</option><option value="medium">Média</option><option value="high">Alta</option></select>
+    <label for="mTime">Hora do dia</label>
+    <select id="mTime"><option value="">Seguir o ciclo</option><option value="8">Fixar manhã</option><option value="13">Fixar meio-dia</option><option value="18.7">Fixar entardecer</option><option value="23">Fixar noite</option></select>
+    <ul>
+      <li><kbd>WASD</kbd>/setas andar, <kbd>Shift</kbd> passo lento, <kbd>Espaço</kbd> pular</li>
+      <li>Mouse: arraste para girar a câmera, clique para atacar</li>
+      <li><kbd>1</kbd>-<kbd>9</kbd> conjuram no alvo mais próximo à frente</li>
+      <li>Combine elementos em até 5 s para reações (vapor, congelamento, descarga...)</li>
+      <li>Toque: joystick à esquerda, arraste à direita para a câmera</li>
+    </ul>
+  </div>
+</div>
+<div id="dead" class="screen" hidden role="alertdialog" aria-labelledby="deadT">
+  <div class="card"><h2 id="deadT">Kael caiu</h2><p>As cinzas da Trama o chamam de volta.</p><div class="row" style="justify-content:center"><button class="btn main" id="mRespawn" type="button">Renascer</button></div></div>
+</div>
+<div id="nogl" class="screen" hidden role="alert">
+  <div class="card"><h2>WebGL indisponível</h2><p id="noglMsg">Este navegador ou dispositivo não conseguiu iniciar gráficos 3D (WebGL).</p>
+  <ul><li>Atualize o navegador (Chrome, Edge, Firefox ou Safari recentes).</li><li>Ative a aceleração de hardware nas configurações do navegador.</li><li>Atualize os drivers de vídeo.</li></ul>
+  <p>Enquanto isso, a versão 2D <b>web/aethelgard.html</b> funciona em qualquer navegador.</p></div>
+</div>
+<div id="loading" class="screen"><div class="card"><h2>Aethelgard 3D</h2><p id="loadMsg">Tecendo o mundo...</p><noscript><p>Este protótipo precisa de JavaScript.</p></noscript></div></div>
+<script>/*__THREE__*/</script>
+<script>/*__BUNDLE__*/</script>
+</body>
+</html>
