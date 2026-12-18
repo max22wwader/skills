@@ -17,3 +17,4 @@ Regras:
 3. UI web: ids `#hp #mp #mastery #weapon #monster #respawn #log #mhp`, botões `data-spell`, `#attack`. Os testes em `tests/web.test.js` dependem deles.
 4. Valores provisórios estão em `docs/STATUS.md`; confirmar com o lore antes de fixar.
 5. O usuário faz os merges. PRs sempre como rascunho.
+6. Palavra-chave `RG`: enviar o zip do projeto com o relatório PDF atualizado (ver CLAUDE.md).

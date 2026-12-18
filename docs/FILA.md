@@ -2,7 +2,7 @@
 
 Regra: só começar um item quando o usuário pedir. Cada módulo segue o padrão de `src/equipment.js` e `src/crafting.js`, com testes e atualização de `docs/STATUS.md` e `docs/CHANGELOG.md`.
 
-## 1. Inventário e economia
+## 1. Inventário e economia (FEITO em 2026-12-18)
 - `src/inventory.js`: slots, pilhas (`stackable`, `max_stack`), peso com valor padrão seguro para item sem peso, relíquias `unique_per_server` sem empilhar. Funções: `createInventory`, `addItem`, `removeItem`, `hasItem`, `getTotalWeight`, `getItemCount`.
 - `src/economy.js`: tudo em Cobre (100 C = 1 P, 10.000 C = 1 O), `toCopper`, `formatCurrency`, `buyFromNpc`, `sellToNpc`, `calculateAuctionTax` (5%, ou 2% com reputação `honrado` em `FACTION_MERCHANTS`). Sem saldo, sem espaço ou sem o item: operação recusada.
 - Testes: `tests/inventory.test.js`, `tests/economy.test.js`.
