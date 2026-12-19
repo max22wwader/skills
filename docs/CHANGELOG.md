@@ -3,6 +3,11 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-19 (loop visual, rodada 3: mundo dessaturado)
+
+- Terreno (grama e terra) dessaturado em 30%; estruturas dessaturadas em 35% via `bake(parts, desat)`. Criaturas e NPCs não mudaram.
+- Parcial: as lâminas de grama (`src/vegetationAnim` e `web3d/lib`) têm cor própria e ainda estão verdes. Ajuste separado.
+
 ## 2026-12-19 (loop visual, rodada 2: névoa fria no ciclo inteiro)
 
 - Horizonte diurno passa a azul-acinzentado (`#b9c8d6`); noturno `#24344f`; entardecer `#d08f78` (mais dessaturado). A névoa segue o horizonte.

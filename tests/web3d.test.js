@@ -472,3 +472,10 @@ test('loop visual, rodada 2: névoa fria no ciclo inteiro (artbook: névoa #2c4e
   assert.ok(/dH: new THREE\.Color\('#b9c8d6'\)/.test(src), 'horizonte diurno deve ser frio');
   assert.ok(/nH: new THREE\.Color\('#24344f'\)/.test(src), 'horizonte noturno deve ser frio');
 });
+
+test('loop visual, rodada 3: mundo dessaturado (grama, terra e estruturas)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(/function bake\(parts, desat\)/.test(src), 'bake sem dessaturação');
+  assert.ok(/bake\(g\.P, 0\.35\)/.test(src), 'estruturas devem ser dessaturadas');
+  assert.ok(/grama e terra dessaturadas/.test(src), 'terreno deve ser dessaturado');
+});

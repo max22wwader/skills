@@ -282,6 +282,7 @@
   const nearLandmark = (x, z, m) => Math.hypot(x - CAMP.x, z - CAMP.z) < 6 + m || Math.hypot(x - RUIN.x, z - RUIN.z) < 8 + m || structNear(x, z, m);
   const cTmp = new THREE.Color();
   const C_ASH = new THREE.Color('#8f8c86'), C_GREEN = new THREE.Color('#6fa44a'), C_GREEN2 = new THREE.Color('#4d8a3e'), C_GOLD = new THREE.Color('#cdb256'), C_SAND = new THREE.Color('#d3c087'), C_WET = new THREE.Color('#6d604a'), C_ROCK = new THREE.Color('#8d8a85'), C_SNOW = new THREE.Color('#eef0f6'), C_DIRT = new THREE.Color('#a07f55');
+  const _grey = new THREE.Color(); // cinza de referência para dessaturar grama, terra e estruturas
   function terrainColor(x, z, h, out) {
     const bm = biomeAt(x, z);
     out.copy(C_GREEN).lerp(C_ASH, 1 - smooth(0.25, 0.42, bm)).lerp(C_GOLD, smooth(0.58, 0.74, bm));
@@ -294,6 +295,7 @@
     const pm = smooth(3.4, 1.4, pathD(x, z)) * (0.7 + 0.3 * vnoise(x / 5, z / 5, SEED + 31));
     if (pm > 0.01 && h > WATER + 0.9) out.lerp(C_DIRT, pm);
     out.multiplyScalar(0.94 + hash2(Math.floor(x * 0.5), Math.floor(z * 0.5), SEED + 4) * 0.12);
+    { const L = out.r * 0.3 + out.g * 0.59 + out.b * 0.11; out.lerp(_grey.setRGB(L, L, L), 0.3); } // artbook: grama e terra dessaturadas
     return out;
   }
   // Textura procedural do terreno (canvas, sem arquivos): manchas, tufos, terra e pedrinhas. Ladrilha sem emendas e é multiplicada pela cor de vértice (bioma).
@@ -328,13 +330,14 @@
 
   // ---------- geometria baked (vértices coloridos) ----------
   const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v3 = new THREE.Vector3(), _s3 = new THREE.Vector3(), _col = new THREE.Color();
-  function bake(parts) {
+  function bake(parts, desat) { // desat: 0..1, dessatura as cores das partes (estruturas)
     const P = [], C = [];
     for (const [g, col, p, s, r] of parts) {
       const gg = g.index ? g.toNonIndexed() : g.clone();
       _e.set(...(r || [0, 0, 0])); _q.setFromEuler(_e); _v3.set(...p); _s3.set(...(s || [1, 1, 1]));
       gg.applyMatrix4(_m4.compose(_v3, _q, _s3));
       const pos = gg.attributes.position.array; _col.set(col);
+      if (desat) { const L = _col.r * 0.3 + _col.g * 0.59 + _col.b * 0.11; _col.lerp(_grey.setRGB(L, L, L), desat); }
       for (let i = 0; i < pos.length; i += 3) { P.push(pos[i], pos[i + 1], pos[i + 2]); C.push(_col.r, _col.g, _col.b); }
       gg.dispose();
     }
@@ -797,7 +800,7 @@
     return ch;
   }
   function buildStructure(st, ch) {
-    const g = genStruct(st), mesh = new THREE.Mesh(bake(g.P), propMat);
+    const g = genStruct(st), mesh = new THREE.Mesh(bake(g.P, 0.35), propMat);
     mesh.position.set(st.x, st.y, st.z); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); ch.structs.push(mesh);
     if (g.G.length) { const gm = new THREE.Mesh(bake(g.G), glowMatS); gm.position.copy(mesh.position); scene.add(gm); ch.structs.push(gm); }
     for (const c of g.C) ch.colliders.push({ type: 'circle', x: st.x + c[0], y: st.z + c[1], r: c[2] });
