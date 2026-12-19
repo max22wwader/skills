@@ -12,7 +12,7 @@
   const Combat = require('./combat'), St = require('./statuses'), Sm = require('./summons'), Anim = require('./animation'), Cam = require('./camera'),
     Input = require('./input'), Device = require('./device'), Quality = require('./quality'), Env = require('./environment'), Chr = require('./character'),
     Save = require('./save'), Store = require('./storage'), Pos = require('./position'), Wind = require('./wind'), Tgt = require('./targeting'),
-    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests'), QJ = require('./questJournal'), Ui = require('./inventoryUi'), SB = require('./spellbookUi'), WM = require('./worldMap'), VA = require('./vegetationAnim'), KM = require('./kaelModel');
+    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests'), QJ = require('./questJournal'), Ui = require('./inventoryUi'), SB = require('./spellbookUi'), WM = require('./worldMap'), VA = require('./vegetationAnim'), KM = require('./kaelModel'), TM = require('./terrainMoves');
 
   // ---------- regras do jogo puras (sem DOM/WebGL; expostas em AETH_ENGINE.Game para teste) ----------
   // Fórmula PROVISÓRIA dos atributos de Kael (protótipo 3D). O nível 99 reproduz o herói fixo de antes (900 PV, 500 mana, 62 ataque/magia, 22 defesa).
@@ -218,6 +218,7 @@
     return lerp(lerp(a, b, u), lerp(c, d, u), v);
   }
   const WATER = -3.6;
+  let slideVel = { x: 0, y: 0 }; // velocidade do deslize em declive (src/terrainMoves.js)
   const SITES = []; // plataformas das estruturas: o terreno é aplainado em volta delas ({ x, z, y, r0, r1, r1sq })
   function groundY(x, z) {
     let h = rawY(x, z);
@@ -1206,13 +1207,21 @@
     }
     return o;
   }
+  // poses de terreno (nado, escalada, deslize): substituem a pose do estado de animação enquanto o terreno manda
+  function poseTerrain(m, ph) {
+    const o = { aL: 0, aR: 0, lL: 0, lR: 0, lean: 0, twist: 0, bob: 0, crouch: 0, cape: 0.2, aLz: 0.06, aRz: -0.06, tilt: 0 };
+    if (m === 'swim') { o.aL = -1.4 + Math.sin(ph) * 0.9; o.aR = -1.4 - Math.sin(ph) * 0.9; o.aLz = 0.2; o.aRz = -0.2; o.lean = 0.9; o.lL = Math.sin(ph * 0.5) * 0.4; o.lR = -o.lL; o.bob = -0.08; o.cape = 0.5; }
+    else if (m === 'climb') { o.aL = -2.2 + Math.sin(ph) * 0.35; o.aR = -2.2 - Math.sin(ph) * 0.35; o.lL = 0.25 + Math.sin(ph) * 0.5; o.lR = 0.25 - Math.sin(ph) * 0.5; o.lean = 0.3; o.aLz = 0.2; o.aRz = -0.2; o.cape = 0.35; }
+    else if (m === 'slide') { o.lean = 0.45; o.aL = -0.2; o.aR = -0.2; o.aLz = 0.9; o.aRz = -0.9; o.lL = -0.35; o.lR = -0.35; o.cape = 0.9; }
+    return o;
+  }
   const ease = (cur, tar, k) => cur + (tar - cur) * k;
   const _tip = new THREE.Vector3();
   const staffTip = (out) => { kael.orb.getWorldPosition(out); return out; };
-  function poseKael(R, anim, dt, speed, t, facing) {
+  function poseKael(R, anim, dt, speed, t, facing, terr) {
     const st = anim.state, k = 1 - Math.exp(-(st === 'interact' || st === 'cast' ? 30 : 16) * dt);
     R.phase += dt * (st === 'run' ? (speed > 5.5 ? 15.5 : 11.5) : 7.5) * (speed > 0.1 ? 1 : 0);
-    const o = poseFor(st, anim.progress, R.phase, speed, t);
+    const o = terr && terr !== 'walk' ? poseTerrain(terr, R.phase) : poseFor(st, anim.progress, R.phase, speed, t);
     R.armL.rotation.x = ease(R.armL.rotation.x, o.aL, k); R.armR.rotation.x = ease(R.armR.rotation.x, o.aR, k);
     R.armL.rotation.z = ease(R.armL.rotation.z, o.aLz, k); R.armR.rotation.z = ease(R.armR.rotation.z, o.aRz, k);
     R.legL.rotation.x = ease(R.legL.rotation.x, o.lL, k); R.legR.rotation.x = ease(R.legR.rotation.x, o.lR, k);
@@ -2003,8 +2012,21 @@
     let dashEnd = false;
     if (dash.t > 0) { dash.t -= dt; dashEnd = dash.t <= 0; wx = dash.dx; wy = dash.dy; sprintMult = ST.DASH_DIST / ST.DASH_TIME / 4.5; chr.vel.x = dash.dx * 4.5 * sprintMult; chr.vel.y = dash.dy * 4.5 * sprintMult; dashTrail(dt); }
     if (dash.cd > 0) dash.cd -= dt;
-    cmdObj.move.x = wx * (dash.t > 0 ? 1 : slow); cmdObj.move.y = wy * (dash.t > 0 ? 1 : slow); cmdObj.run = true; cmdObj.jump = jump && !dead; stepCtx.colliders = collidersNear(chr.pos.x, chr.pos.y, 3);
+    // terreno: nado (água profunda), escalada (parede íngreme, gasta estamina) e deslize (declive forte)
+    const gr = TM.gradientAt(groundY, chr.pos.x, chr.pos.y);
+    const towardUp = gr.up.x * wx + gr.up.y * wy;
+    let tmode = dead ? 'walk' : TM.terrainMode({ grade: gr.grade, groundZ: groundY(chr.pos.x, chr.pos.y), waterZ: WATER, wantsForward: moving && towardUp > 0.5, stamina: stam.cur });
+    const cl = TM.stepClimb(stam.cur, dt);
+    if (tmode === 'climb' && !(cl.ok && spendStamina(stam, cl.cost))) tmode = 'slide';
+    hero.terrain = tmode;
+    let mvx = wx * (dash.t > 0 ? 1 : slow), mvy = wy * (dash.t > 0 ? 1 : slow), mag = 1;
+    if (tmode === 'swim') mag = TM.SWIM_MULT;
+    if (tmode === 'climb') { mvx = gr.up.x; mvy = gr.up.y; mag = TM.CLIMB_SPEED / Chr.RUN_SPEED; }
+    if (tmode === 'slide') { mvx = 0; mvy = 0; }
+    cmdObj.move.x = mvx * mag; cmdObj.move.y = mvy * mag; cmdObj.run = true; cmdObj.jump = jump && !dead && tmode !== 'swim' && tmode !== 'climb'; stepCtx.colliders = collidersNear(chr.pos.x, chr.pos.y, 3);
     Chr.stepCharacter(chr, cmdObj, dt, stepCtx);
+    slideVel = TM.stepSlide(slideVel, { x: -gr.up.x, y: -gr.up.y }, tmode === 'slide' ? gr.grade : 0, dt);
+    if (slideVel.x || slideVel.y) { chr.pos.x += slideVel.x * dt; chr.pos.y += slideVel.y * dt; }
     if (dashEnd) { const sp = Math.hypot(chr.vel.x, chr.vel.y); if (sp > 4.5) { chr.vel.x *= 4.5 / sp; chr.vel.y *= 4.5 / sp; } }
     hero.pos = chr.pos;
     if (!dead) {
@@ -2069,8 +2091,8 @@
     if (ccx !== lastCC[0] || ccz !== lastCC[1] || backlog > 0) { const c0 = performance.now(); streamChunks(false, 1); const c = performance.now() - c0; perf.chunk = c; if (c > perf.chunkMax) perf.chunkMax = c; }
     // visual do herói
     const gy = groundY(chr.pos.x, chr.pos.y);
-    kael.root.position.set(chr.pos.x, gy + chr.z, chr.pos.y);
-    if (!paused || dead) poseKael(kael, anim, Math.min(dt, 0.05), Math.hypot(chr.vel.x, chr.vel.y), now, chr.facing);
+    kael.root.position.set(chr.pos.x, hero.terrain === 'swim' ? WATER - 0.6 : gy + chr.z, chr.pos.y);
+    if (!paused || dead) poseKael(kael, anim, Math.min(dt, 0.05), Math.hypot(chr.vel.x, chr.vel.y), now, chr.facing, hero.terrain);
     if (!paused) { const vdt = Math.min(dt, 0.05); updateVegetation(vdt); crUpdate(vdt); updateCape(vdt); }
     // câmera (src/camera.js decide posição, foco, distância e tremor)
     { const tk = sprintMult > 1.05 && dash.t <= 0 ? 1 : 0; sprintK += (tk - sprintK) * Math.min(1, dt * 6); const nf = fovBase + (RM ? 0 : 7 * sprintK); if (Math.abs(camera.fov - nf) > 0.05) { camera.fov = nf; camera.updateProjectionMatrix(); } }

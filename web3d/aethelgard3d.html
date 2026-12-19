@@ -680,7 +680,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
 // Painel de erro global: qualquer falha do script (inclusive ao carregar) mostra a mensagem e a versão em vez de tela vazia. Não envia nem guarda dados do jogador.
 (function () {
   var shown = false;
-  window.AETH_BUILD = '0.1.0-9da981c1';
+  window.AETH_BUILD = '0.1.0-a2e41475';
   function fatal(msg) {
     try {
       if (shown) return; shown = true;
@@ -7053,6 +7053,71 @@ void main() {
     }
     module2.exports = { GLB_MAGIC, GLB_MAX_BYTES, checkGlbFile, kaelModelStatus };
   };
+  defs["terrainMoves"] = function(module2, exports, require3) {
+    "use strict";
+    const SWIM_DEPTH = 0.9;
+    const SWIM_MULT = 0.5;
+    const SLIDE_GRADE = 0.85;
+    const SLIDE_ACCEL = 9;
+    const SLIDE_MAX = 7;
+    const SLIDE_FRICTION = 3;
+    const CLIMB_GRADE = 1.3;
+    const CLIMB_SPEED = 1.2;
+    const CLIMB_COST = 14;
+    function gradientAt(heightAt, x, y, eps = 0.4) {
+      const gx = (heightAt(x + eps, y) - heightAt(x - eps, y)) / (2 * eps);
+      const gy = (heightAt(x, y + eps) - heightAt(x, y - eps)) / (2 * eps);
+      const grade = Math.hypot(gx, gy);
+      return { gx, gy, grade, up: grade > 1e-9 ? { x: gx / grade, y: gy / grade } : { x: 0, y: 0 } };
+    }
+    const waterDepth = (groundZ, waterZ) => Math.max(0, waterZ - groundZ);
+    const isSwimming = (groundZ, waterZ) => waterDepth(groundZ, waterZ) >= SWIM_DEPTH;
+    function terrainMode({ grade, groundZ, waterZ, wantsForward, stamina }) {
+      if (isSwimming(groundZ, waterZ)) return "swim";
+      if (grade >= CLIMB_GRADE && wantsForward && stamina > 0) return "climb";
+      if (grade >= SLIDE_GRADE) return "slide";
+      return "walk";
+    }
+    function stepSlide(slideVel, down, grade, dt) {
+      let { x, y } = slideVel;
+      if (grade >= SLIDE_GRADE) {
+        x += down.x * SLIDE_ACCEL * dt;
+        y += down.y * SLIDE_ACCEL * dt;
+      } else {
+        const k = Math.max(0, 1 - SLIDE_FRICTION * dt);
+        x *= k;
+        y *= k;
+      }
+      const sp = Math.hypot(x, y);
+      if (sp > SLIDE_MAX) {
+        x *= SLIDE_MAX / sp;
+        y *= SLIDE_MAX / sp;
+      }
+      if (Math.hypot(x, y) < 0.05) return { x: 0, y: 0 };
+      return { x, y };
+    }
+    function stepClimb(stamina, dt) {
+      const cost = CLIMB_COST * dt;
+      if (stamina < cost) return { speed: 0, cost: Math.max(0, stamina), ok: false };
+      return { speed: CLIMB_SPEED, cost, ok: true };
+    }
+    module2.exports = {
+      SWIM_DEPTH,
+      SWIM_MULT,
+      SLIDE_GRADE,
+      SLIDE_ACCEL,
+      SLIDE_MAX,
+      CLIMB_GRADE,
+      CLIMB_SPEED,
+      CLIMB_COST,
+      gradientAt,
+      waterDepth,
+      isSwimming,
+      terrainMode,
+      stepSlide,
+      stepClimb
+    };
+  };
   defs["animation"] = function(module2, exports, require3) {
     "use strict";
     const STATES = ["idle", "walk", "run", "turn", "jump", "fall", "land", "interact", "cast", "hurt", "death"];
@@ -11610,7 +11675,7 @@ void main() {
 (function() {
   "use strict";
   const W = window;
-  const Combat = require("./combat"), St = require("./statuses"), Sm = require("./summons"), Anim = require("./animation"), Cam = require("./camera"), Input = require("./input"), Device = require("./device"), Quality = require("./quality"), Env = require("./environment"), Chr = require("./character"), Save = require("./save"), Store = require("./storage"), Pos = require("./position"), Wind = require("./wind"), Tgt = require("./targeting"), Prog = require("./progression"), Inv = require("./inventory"), Econ = require("./economy"), Surv = require("./survival"), Rep = require("./reputation"), Q = require("./quests"), QJ = require("./questJournal"), Ui = require("./inventoryUi"), SB = require("./spellbookUi"), WM = require("./worldMap"), VA = require("./vegetationAnim"), KM = require("./kaelModel");
+  const Combat = require("./combat"), St = require("./statuses"), Sm = require("./summons"), Anim = require("./animation"), Cam = require("./camera"), Input = require("./input"), Device = require("./device"), Quality = require("./quality"), Env = require("./environment"), Chr = require("./character"), Save = require("./save"), Store = require("./storage"), Pos = require("./position"), Wind = require("./wind"), Tgt = require("./targeting"), Prog = require("./progression"), Inv = require("./inventory"), Econ = require("./economy"), Surv = require("./survival"), Rep = require("./reputation"), Q = require("./quests"), QJ = require("./questJournal"), Ui = require("./inventoryUi"), SB = require("./spellbookUi"), WM = require("./worldMap"), VA = require("./vegetationAnim"), KM = require("./kaelModel"), TM = require("./terrainMoves");
   const effLevel = (L) => L <= 100 ? L - 1 : 99 + 8 * Math.log2(L / 100);
   const XP_RATE = 1;
   function heroStats(level, attrs) {
@@ -11919,6 +11984,7 @@ void main() {
     return lerp(lerp(a, b, u), lerp(c, d, u), v);
   }
   const WATER = -3.6;
+  let slideVel = { x: 0, y: 0 };
   const SITES = [];
   function groundY(x, z) {
     let h = rawY(x, z);
@@ -13611,16 +13677,49 @@ void main() {
     }
     return o;
   }
+  function poseTerrain(m, ph) {
+    const o = { aL: 0, aR: 0, lL: 0, lR: 0, lean: 0, twist: 0, bob: 0, crouch: 0, cape: 0.2, aLz: 0.06, aRz: -0.06, tilt: 0 };
+    if (m === "swim") {
+      o.aL = -1.4 + Math.sin(ph) * 0.9;
+      o.aR = -1.4 - Math.sin(ph) * 0.9;
+      o.aLz = 0.2;
+      o.aRz = -0.2;
+      o.lean = 0.9;
+      o.lL = Math.sin(ph * 0.5) * 0.4;
+      o.lR = -o.lL;
+      o.bob = -0.08;
+      o.cape = 0.5;
+    } else if (m === "climb") {
+      o.aL = -2.2 + Math.sin(ph) * 0.35;
+      o.aR = -2.2 - Math.sin(ph) * 0.35;
+      o.lL = 0.25 + Math.sin(ph) * 0.5;
+      o.lR = 0.25 - Math.sin(ph) * 0.5;
+      o.lean = 0.3;
+      o.aLz = 0.2;
+      o.aRz = -0.2;
+      o.cape = 0.35;
+    } else if (m === "slide") {
+      o.lean = 0.45;
+      o.aL = -0.2;
+      o.aR = -0.2;
+      o.aLz = 0.9;
+      o.aRz = -0.9;
+      o.lL = -0.35;
+      o.lR = -0.35;
+      o.cape = 0.9;
+    }
+    return o;
+  }
   const ease = (cur, tar, k) => cur + (tar - cur) * k;
   const _tip = new THREE.Vector3();
   const staffTip = (out) => {
     kael.orb.getWorldPosition(out);
     return out;
   };
-  function poseKael(R, anim2, dt, speed, t, facing) {
+  function poseKael(R, anim2, dt, speed, t, facing, terr) {
     const st = anim2.state, k = 1 - Math.exp(-(st === "interact" || st === "cast" ? 30 : 16) * dt);
     R.phase += dt * (st === "run" ? speed > 5.5 ? 15.5 : 11.5 : 7.5) * (speed > 0.1 ? 1 : 0);
-    const o = poseFor(st, anim2.progress, R.phase, speed, t);
+    const o = terr && terr !== "walk" ? poseTerrain(terr, R.phase) : poseFor(st, anim2.progress, R.phase, speed, t);
     R.armL.rotation.x = ease(R.armL.rotation.x, o.aL, k);
     R.armR.rotation.x = ease(R.armR.rotation.x, o.aR, k);
     R.armL.rotation.z = ease(R.armL.rotation.z, o.aLz, k);
@@ -15071,12 +15170,34 @@ void main() {
       dashTrail(dt);
     }
     if (dash.cd > 0) dash.cd -= dt;
-    cmdObj.move.x = wx * (dash.t > 0 ? 1 : slow);
-    cmdObj.move.y = wy * (dash.t > 0 ? 1 : slow);
+    const gr = TM.gradientAt(groundY, chr.pos.x, chr.pos.y);
+    const towardUp = gr.up.x * wx + gr.up.y * wy;
+    let tmode = dead ? "walk" : TM.terrainMode({ grade: gr.grade, groundZ: groundY(chr.pos.x, chr.pos.y), waterZ: WATER, wantsForward: moving && towardUp > 0.5, stamina: stam.cur });
+    const cl = TM.stepClimb(stam.cur, dt);
+    if (tmode === "climb" && !(cl.ok && spendStamina(stam, cl.cost))) tmode = "slide";
+    hero.terrain = tmode;
+    let mvx = wx * (dash.t > 0 ? 1 : slow), mvy = wy * (dash.t > 0 ? 1 : slow), mag = 1;
+    if (tmode === "swim") mag = TM.SWIM_MULT;
+    if (tmode === "climb") {
+      mvx = gr.up.x;
+      mvy = gr.up.y;
+      mag = TM.CLIMB_SPEED / Chr.RUN_SPEED;
+    }
+    if (tmode === "slide") {
+      mvx = 0;
+      mvy = 0;
+    }
+    cmdObj.move.x = mvx * mag;
+    cmdObj.move.y = mvy * mag;
     cmdObj.run = true;
-    cmdObj.jump = jump && !dead;
+    cmdObj.jump = jump && !dead && tmode !== "swim" && tmode !== "climb";
     stepCtx.colliders = collidersNear(chr.pos.x, chr.pos.y, 3);
     Chr.stepCharacter(chr, cmdObj, dt, stepCtx);
+    slideVel = TM.stepSlide(slideVel, { x: -gr.up.x, y: -gr.up.y }, tmode === "slide" ? gr.grade : 0, dt);
+    if (slideVel.x || slideVel.y) {
+      chr.pos.x += slideVel.x * dt;
+      chr.pos.y += slideVel.y * dt;
+    }
     if (dashEnd) {
       const sp = Math.hypot(chr.vel.x, chr.vel.y);
       if (sp > 4.5) {
@@ -15195,8 +15316,8 @@ void main() {
       if (c > perf.chunkMax) perf.chunkMax = c;
     }
     const gy = groundY(chr.pos.x, chr.pos.y);
-    kael.root.position.set(chr.pos.x, gy + chr.z, chr.pos.y);
-    if (!paused || dead) poseKael(kael, anim, Math.min(dt, 0.05), Math.hypot(chr.vel.x, chr.vel.y), now, chr.facing);
+    kael.root.position.set(chr.pos.x, hero.terrain === "swim" ? WATER - 0.6 : gy + chr.z, chr.pos.y);
+    if (!paused || dead) poseKael(kael, anim, Math.min(dt, 0.05), Math.hypot(chr.vel.x, chr.vel.y), now, chr.facing, hero.terrain);
     if (!paused) {
       const vdt = Math.min(dt, 0.05);
       updateVegetation(vdt);

@@ -3,6 +3,13 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-19 (fase 4 do polimento: mecânicas de terreno)
+
+- Novo `src/terrainMoves.js` (puro, testado em `tests/terrainMoves.test.js`): nado em água funda (Kael abaixo da superfície, velocidade ×0,5), escalada em parede íngreme (gasta estamina, 14 por subida) e deslize em declive forte (acelera e freia sozinho). Valores provisórios, a ajustar em teste de jogo.
+- `web3d/main3d.js`: poses próprias para nado, escalada e deslize (`poseTerrain`); sem alterar `src/animation.js`.
+- Referências usadas: BotW (escalada com roda de estamina que força a queda ao zerar; cortada a ideia de recuperar estamina subindo), ver destructoid.com, gamesradar.com e mynintendonews.com; Ghost of Yotei cortou escalada (pushsquare.com).
+- Testes: `npm test` com 396 passando.
+
 ## 2026-12-19 (fase 3 do polimento: Kael 3D)
 - Paleta do Kael 3D alinhada ao artbook: capa carvão (#2b2a30 e #1d1c21), aço (#9aa0a8, #6f7178), couro marrom (#5a3a24). Runas laranja (#ff6a1f) mantidas.
 - Teste novo em tests/web3d.test.js. Modelo, animação e carregamento de .glb não foram alterados.

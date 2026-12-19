@@ -439,3 +439,11 @@ test('Kael 3D usa a paleta do artbook (capa carvão, aço, couro, brasa)', () =>
   assert.ok(/ST = '#9aa0a8'/.test(src) && /LE = '#5a3a24'/.test(src), 'aço #9aa0a8 e couro #5a3a24');
   assert.ok(/glowMat = new THREE\.MeshBasicMaterial\(\{ color: '#ff6a1f' \}\)/.test(src), 'brasa #ff6a1f nas runas');
 });
+
+test('fase 4: mecânicas de terreno (nado, escalada, deslize) ligadas ao herói 3D', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(/TM = require\('\.\/terrainMoves'\)/.test(src), 'main3d.js deve importar terrainMoves');
+  assert.ok(/TM\.terrainMode\(/.test(src) && /TM\.stepClimb\(/.test(src) && /TM\.stepSlide\(/.test(src));
+  assert.ok(/function poseTerrain\(/.test(src), 'poseTerrain ausente');
+  assert.ok(/WATER - 0\.6/.test(src), 'Kael deve baixar ao nadar');
+});
