@@ -416,3 +416,11 @@ test('web3d: vegetação viva usa src/vegetationAnim (folhas que caem, pétalas,
   assert.ok(js.includes('const windAt = (x, y, z) =>') && js.includes('fwind.external.sample'), 'vento global reaproveitado (sem vento paralelo)');
   assert.ok(game.includes('swV.z += hA * 6.2831853') && game.includes('swV.x *= 0.8 + 0.4 * hB'), 'fase e amplitude por instância na vegetação');
 });
+
+test('WebGL1 sem criaturas esqueletadas (evita shader textureSize e tela vazia no celular)', () => {
+  const src = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(/capabilities\.isWebGL2/.test(src), 'crAssign deve checar renderer.capabilities.isWebGL2');
+  assert.ok(/CR_CFG\.verylow/.test(src), 'sem WebGL2 o limite de criaturas esqueletadas deve ser zero');
+  const tpl = fs.readFileSync(path.join(root, 'web3d', 'template.html'), 'utf8');
+  assert.ok(/\.mapdet,\.mapfilt\{flex-shrink:0\}/.test(tpl), 'painel de detalhes do mapa não pode encolher (sobreposição)');
+});

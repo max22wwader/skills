@@ -2372,7 +2372,9 @@
   }
   const crCand = [];
   function crAssign() { // reavalia quem usa esqueleto: os mais próximos dentro do alcance, até o limite do perfil (histerese de 25%)
-    const cfg = CR_CFG[qState.profile], list = crCand; list.length = 0;
+    // WebGL1 (celulares antigos): o three não compila SkinnedMesh sem WebGL2 (textureSize no shader) e a cena ficaria vazia; então sem criaturas esqueletadas.
+    const webgl2 = !!(renderer && renderer.capabilities && renderer.capabilities.isWebGL2);
+    const cfg = webgl2 ? CR_CFG[qState.profile] : CR_CFG.verylow, list = crCand; list.length = 0;
     for (const m of mons) if (CR_MON[m.id]) list.push(m);
     for (const f of faunaList) if (CR_FAUNA[f.id]) list.push(f);
     for (const e of list) e._cd = e.dying ? 1e9 : Math.hypot(e.pos.x - chr.pos.x, e.pos.y - chr.pos.y) - (e.cr ? 2 : 0);

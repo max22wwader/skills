@@ -332,6 +332,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
 .mdh{display:flex;align-items:center;gap:10px}.mdn{margin:0;font:600 18px var(--serif);color:var(--cinza-ouro)}
 .mdd{margin:8px 0 4px;color:var(--osso-2);font-size:13px;line-height:1.4}
 .mapdet .dact{margin-top:8px}.mapdet .dact .btn{min-height:40px}
+.mapdet,.mapfilt{flex-shrink:0}
 .mapfilt{padding:6px 14px 14px}
 .mapfilt h3{margin:12px 0 6px;font:600 14px var(--serif);color:var(--cinza-ouro);letter-spacing:.06em}
 .mapfilt .shclose{display:none}
@@ -666,7 +667,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
 // Painel de erro global: qualquer falha do script (inclusive ao carregar) mostra a mensagem e a versão em vez de tela vazia. Não envia nem guarda dados do jogador.
 (function () {
   var shown = false;
-  window.AETH_BUILD = '0.1.0-a1baa225';
+  window.AETH_BUILD = '0.1.0-ad1a0cfb';
   function fatal(msg) {
     try {
       if (shown) return; shown = true;
@@ -15773,7 +15774,8 @@ void main() {
   }
   const crCand = [];
   function crAssign() {
-    const cfg = CR_CFG[qState.profile], list = crCand;
+    const webgl2 = !!(renderer && renderer.capabilities && renderer.capabilities.isWebGL2);
+    const cfg = webgl2 ? CR_CFG[qState.profile] : CR_CFG.verylow, list = crCand;
     list.length = 0;
     for (const m of mons) if (CR_MON[m.id]) list.push(m);
     for (const f of faunaList) if (CR_FAUNA[f.id]) list.push(f);

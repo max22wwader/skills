@@ -3,6 +3,12 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-19 (correção: celular sem WebGL2 e painel do mapa)
+- Causa da tela vazia no celular: criaturas esqueletadas (SkinnedMesh) compilam um shader com `textureSize`, que não existe no WebGL1. Sem WebGL2, `crAssign` (web3d/main3d.js) passa a usar o limite zero: as criaturas ficam como malhas low-poly, sem esqueleto. Sem erros de shader; testado com WebGL2 bloqueado no Pixel 5 (emulado).
+- three.min.js: a versão r160 (introduzida na fase 4b, antes era r187) foi mantida; o build atual é o testado. A mudança de versão não estava descrita no commit anterior.
+- Painel de detalhes do mapa: `.mapdet` e `.mapfilt` não encolhem mais em flex (o texto de fauna/drops invadia os filtros).
+- Teste novo em tests/web3d.test.js cobre as duas correções.
+
 ## 2026-12-19 (fase 4b: Kael e tela de personagem)
 - Atributos oficiais no protótipo: `endurance`/`charisma` trocados por `resistance`/`perception` em web/aethelgard.html e web/main.js (alinhado a src/progression.js). Teste em tests/web.test.js. Golden (scripts/gen-golden.js) ainda usa os nomes antigos: pendente, exige regerar paridade Lua/Godot/Unity.
 - Kael 3D: carregamento opcional de .glb (botão "Carregar .glb" no painel Personagem; "Usar blocos" volta ao procedural). Validação em src/kaelModel.js (extensão, glTF 2.0, tamanho ≤ 25 MB, tamanho declarado) antes do GLTFLoader. O .glb troca só o corpo: capa, pose e animações continuam no modelo de blocos. Não guardado no save (reabrir a página volta ao procedural).
