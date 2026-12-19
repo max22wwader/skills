@@ -352,6 +352,20 @@ button.sl:hover{border-color:var(--ouro-vel)}
  .gslot{min-height:56px}
  .grdet .shclose{min-width:48px;min-height:48px}
 }
+/* diário de missões e rastreador */
+.qjobj li{padding:5px 0;border-bottom:1px solid rgba(143,116,64,.15)}.qjobj li:last-child{border-bottom:0}
+.qjn{margin-left:4px;font:700 12px var(--sans);color:var(--cinza-ouro);font-variant-numeric:tabular-nums}
+.qjbar{height:6px;margin:4px 0 2px;border-radius:3px;background:#06070a;border:1px solid var(--ferro);overflow:hidden}.qjbar i{display:block;height:100%;background:linear-gradient(#e6c76a,#8a6d22)}
+.qjman{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}.qjman .btn{min-height:40px}
+#qtrack{position:absolute;left:calc(12px + var(--safe-l));top:var(--qt-top,150px);width:min(280px,46vw);padding:4px 8px 6px;background:rgba(11,12,14,.62);border-color:rgba(143,116,64,.5)}
+#qtrack[hidden]{display:none}
+#qtrack .qthd{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:30px;padding:0 2px;border:0;background:transparent;color:var(--cinza-ouro);font:700 11px var(--sans);letter-spacing:.1em;text-transform:uppercase}
+#qtrack .qthd b{color:var(--osso);letter-spacing:0}.qtch{font:700 16px var(--sans);width:22px;text-align:center}
+#qtrack ul{list-style:none;margin:0;padding:0}
+#qtrack li{padding:3px 2px 4px;border-top:1px solid rgba(143,116,64,.22);font-size:12px;line-height:1.3;color:var(--osso-2)}
+#qtrack li b{display:block;font:600 12.5px var(--serif);color:var(--osso)}#qtrack li span{display:block;color:var(--osso-3)}#qtrack li em{font-style:normal;font-weight:700;color:#ffd45a;font-variant-numeric:tabular-nums}
+@media (pointer:coarse){#qtrack .qthd{min-height:40px}}
+@media (max-width:700px){#qtrack{left:auto;right:calc(12px + var(--safe-r));top:186px;width:min(166px,42vw)}#target{width:min(210px,50vw)}}
 @media (prefers-reduced-motion:reduce){.grdet{transition:none}.fwin{animation:none}.ember{animation:none}.invdet{transition:none}}
 </style>
 </head>
@@ -366,6 +380,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
     <div class="bar st" role="progressbar" aria-label="Energia física (estamina)" aria-valuemin="0" aria-valuemax="100" id="stBar"><i id="stFill"></i><b id="stTxt"></b></div>
     <div class="bar xp" role="progressbar" aria-label="Experiência" aria-valuemin="0" aria-valuemax="100" id="xpBar"><i id="xpFill"></i><b id="xpTxt"></b></div>
   </section>
+  <section id="qtrack" class="panel" hidden aria-label="Missões acompanhadas"></section>
   <section id="target" class="panel" hidden aria-label="Alvo">
     <h2><span id="tName"></span><small id="tLvl"></small></h2>
     <div class="bar hp" id="tBar"><i id="tFill"></i><b id="tTxt"></b></div>
@@ -514,11 +529,20 @@ button.sl:hover{border-color:var(--ouro-vel)}
     <div class="row"><button class="btn main" id="ttResume" type="button">Continuar partida</button><button class="btn" id="ttLoad" type="button">Carregar jogo salvo</button><button class="btn" id="ttNew" type="button">Novo jogo</button></div>
     <p class="sm">Menu principal provisório: o título definitivo virá numa próxima etapa.</p></div>
 </div>
-<div id="questPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="questTitle">
-  <div class="card wide">
-    <div class="hd"><h2 id="questTitle">Missões</h2><button class="btn" type="button" data-close aria-label="Fechar missões">Fechar</button></div>
-    <div class="tabs" role="group" aria-label="Tipo de missão"><button class="tab" type="button" data-tab="main" aria-pressed="true">Principais</button><button class="tab" type="button" data-tab="side" aria-pressed="false">Secundárias</button></div>
-    <div id="questBody"></div>
+<div id="questPanel" class="screen win" hidden role="dialog" aria-modal="true" aria-labelledby="questTitle">
+  <div class="fwin">
+    <header class="fhd">
+      <h2 id="questTitle">Diário de Missões</h2>
+      <span class="sp"></span>
+      <div class="stat" id="questStat"></div>
+      <button class="btn close" type="button" data-close aria-label="Fechar diário de missões (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>Fechar</button>
+    </header>
+    <div class="grmain qjmain">
+      <nav class="invtabs" id="qjTabs" role="tablist" aria-label="Tipo de missão" aria-orientation="vertical"></nav>
+      <section class="grcol" aria-label="Missões"><div class="grlist" id="qjList" role="listbox" aria-label="Lista de missões"></div></section>
+      <aside class="invdet" id="qjDet" aria-label="Detalhes da missão" aria-live="polite"></aside>
+    </div>
+    <div class="invhelp">&larr; &rarr;: trocar de aba &middot; &uarr; &darr;: escolher missão &middot; J ou Esc: fechar &middot; objetivos contam sozinhos ao jogar</div>
   </div>
 </div>
 <div id="mapPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="mapTitle">
@@ -527,7 +551,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
     <p class="sm" id="mapInfo" aria-live="polite"></p>
     <canvas id="mapCanvas" tabindex="0" role="img" aria-label="Mapa do mundo com as áreas já exploradas. Arraste para mover, use os botões para ampliar."></canvas>
     <div class="row"><button class="btn" type="button" id="mapIn" aria-label="Ampliar">+</button><button class="btn" type="button" id="mapOut" aria-label="Reduzir">&minus;</button><button class="btn" type="button" id="mapCenter">Centralizar</button></div>
-    <p class="sm">Arraste para mover &middot; roda do mouse ou +/&minus; para o zoom. Cinza escuro = ainda não explorado. Triângulo = Kael; losango dourado = local conhecido; &ldquo;?&rdquo; = local próximo ainda não descoberto; ponto amarelo = NPC; ponto vermelho = monstro.</p>
+    <p class="sm">Arraste para mover &middot; roda do mouse ou +/&minus; para o zoom. Cinza escuro = ainda não explorado. Triângulo = Kael; losango dourado = local conhecido; estrela dourada = missão acompanhada; &ldquo;?&rdquo; = local próximo ainda não descoberto; ponto amarelo = NPC; ponto vermelho = monstro.</p>
   </div>
 </div>
 <div id="npcPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="npcTitle">
@@ -6510,6 +6534,270 @@ module.exports = {
 };
 
 };
+defs["questJournal"]=function(module,exports,require){
+'use strict';
+// Diário de missões (sem DOM): classificação em abas, progresso automático por eventos do jogo, rastreio e serialização.
+// Reutiliza src/quests.js (estados, objetivos, escolhas, desbloqueio de dependentes); aqui só há o que o diário acrescenta.
+// O estado do diário fica em `questLog.journal` = { tracked: [ids], progress: { [questId]: { [objIdx]: { [targetId]: n } } }, rewarded: [ids] }.
+//
+// OS OBJETIVOS DE data/quests.json SÃO TEXTO LIVRE. Cada um vira uma "especificação" (provisório, regras abaixo, por texto + dados do banco):
+//   gather  : verbo coletar/colher/recuperar/reunir + itens que existem em data/items.json ("10x Madeira Temperada e 8x Pedra" = 2 alvos; todos precisam existir, senão é manual).
+//             Evento: item coletado do chão (tecla E). Conta só o coletado depois de aceitar a missão.
+//   hunt    : verbo derrotar/enfrentar/expulsar/espantar/matar/abater + nome de monstro de data/monsters.json contido no texto. Evento: monstro derrotado.
+//   npc     : verbo falar/conversar/dialogar/visitar/procurar + NPC de data/npcs.json (nome completo ou primeiro nome). Evento: abrir o diálogo com ele.
+//   explore : verbo de deslocamento (chegar, subir, entrar, encontrar, cruzar, mergulhar, seguir, visitar...) + estrutura de data/structures.json (nome completo ou >= 60% das palavras).
+//             Evento: estrutura descoberta (no mapa). Estruturas já conhecidas contam ao aceitar a missão.
+//   region  : verbo investigar/explorar/chegar/descobrir/alcançar + região de data/factions.json (regions). Evento: região visitada.
+//   manual  : o resto (construir, beber, escolher, proteger, sobreviver...): o jogo ainda não tem evento para isso; o jogador confirma no diário (provisório).
+// ABAS (Concluídas só tem missões concluídas; as demais, só as não concluídas): missão principal -> Principais; secundária -> pela espécie DOMINANTE de objetivos
+// automáticos (hunt -> Caçadas, gather -> Coleta, explore/region/npc -> Exploração); sem dominante claro (empate ou só manuais) -> Secundárias.
+// Recompensas: data/quests.json (rewards.copper, rewards.items; rewards.xp se existir — hoje nenhuma missão tem XP nos dados). Entregues UMA vez (`rewarded`).
+// Marcador de local: objetivo atual em estrutura/NPC com coordenadas reais, senão NPC que dá a missão (disponível), senão primeira estrutura da missão; senão nenhum.
+const Q = require('./quests');
+
+const TABS = [
+  { id: 'main', name: 'Principais' }, { id: 'side', name: 'Secundárias' }, { id: 'explore', name: 'Exploração' },
+  { id: 'hunt', name: 'Caçadas' }, { id: 'gather', name: 'Coleta' }, { id: 'done', name: 'Concluídas' },
+];
+const MAX_TRACKED = 3;
+const STATE_NAME = { locked: 'Bloqueada', available: 'Disponível', active: 'Ativa', completed: 'Concluída' };
+
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/-/g, ' ').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const sing = (s) => norm(s).split(' ').map((w) => (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w)).join(' ');
+const V_GATHER = /^(coletar|colher|recuperar|reunir)\b/, V_HUNT = /^(derrotar|enfrentar|expulsar|espantar|matar|abater)\b/, V_NPC = /^(falar|conversar|dialogar|visitar|procurar)\b/;
+const V_PLACE = /^(chegar|subir|entrar|encontrar|mergulhar|cruzar|seguir|visitar|descer|alcancar|explorar|investigar|ir)\b/, V_REGION = /^(investigar|explorar|chegar|descobrir|alcancar)\b/;
+const STOP = new Set(['de', 'da', 'do', 'das', 'dos', 'a', 'o', 'e', 'em', 'no', 'na']);
+
+const mapOf = (x) => (x instanceof Map ? x : new Map(Object.entries(x || {})));
+
+// catálogo: especificações por missão (calculadas uma vez a partir dos dados)
+function createCatalog(db, regions) {
+  const items = mapOf(db.maps.items), mons = mapOf(db.maps.monsters), npcs = mapOf(db.maps.npcs), structs = mapOf(db.maps.structures), regs = mapOf(regions || db.maps.regions);
+  const itemBy = new Map([...items.values()].map((d) => [sing(d.name), d]));
+  const cat = { specs: {}, items, mons, npcs, structs, regs, quests: db.maps.quests };
+  for (const q of db.maps.quests.values()) {
+    const list = q.objectives && q.objectives.length ? q.objectives : ['Concluir a missão'];
+    cat.specs[q.id] = list.map((text) => parseObjective(text, { itemBy, mons, npcs, structs, regs }));
+  }
+  return cat;
+}
+
+function parseObjective(text, k) {
+  const n = norm(text.replace(/\([^)]*\)/g, ' '));
+  const manual = { kind: 'manual', targets: [], text };
+  if (V_GATHER.test(n)) {
+    const rest = n.replace(V_GATHER, '').trim(), parts = rest.split(/\s+e\s+|,\s*/).map((p) => p.trim()).filter(Boolean), targets = [];
+    for (const p of parts) {
+      const m = /^(?:(\d+)\s*x?\s+)?(.+)$/.exec(p), qty = m && m[1] ? Number(m[1]) : 1, d = m && k.itemBy.get(sing(m[2]));
+      if (!d) return manual;
+      targets.push({ id: d.id, name: d.name, need: qty });
+    }
+    return targets.length ? { kind: 'gather', targets, text } : manual;
+  }
+  const ns = ' ' + sing(n) + ' ';
+  if (V_HUNT.test(n)) {
+    const targets = [];
+    for (const m of k.mons.values()) { const nm = sing(String(m.name).split(',')[0]); if (nm && ns.includes(' ' + nm + ' ')) targets.push({ id: m.id, name: m.name, need: 1 }); }
+    return targets.length ? { kind: 'hunt', targets, text } : manual;
+  }
+  if (V_NPC.test(n)) {
+    for (const d of k.npcs.values()) {
+      const full = sing(d.name), first = sing(String(d.name).split(/[ ,]/)[0]);
+      if (ns.includes(' ' + full + ' ') || (first.length >= 4 && ns.includes(' ' + first + ' '))) return { kind: 'npc', targets: [{ id: d.id, name: d.name, need: 1 }], text };
+    }
+  }
+  if (V_PLACE.test(n)) {
+    let best = null, bs = 0;
+    for (const s of k.structs.values()) {
+      const nm = sing(s.name), toks = nm.split(' ').filter((w) => w.length > 3 && !STOP.has(w));
+      const sc = ns.includes(' ' + nm + ' ') ? 1 : (toks.length >= 2 ? toks.filter((w) => ns.includes(' ' + w + ' ')).length / toks.length : 0);
+      if (sc >= 0.6 && sc > bs) { best = s; bs = sc; }
+    }
+    if (best) return { kind: 'explore', targets: [{ id: best.id, name: best.name, need: 1 }], text };
+  }
+  if (V_REGION.test(n)) for (const r of k.regs.values()) if (ns.includes(' ' + sing(r.name) + ' ')) return { kind: 'region', targets: [{ id: r.id, name: r.name, need: 1 }], text };
+  return manual;
+}
+
+// ---- estado ----
+function ensure(log) {
+  const j = log.journal && typeof log.journal === 'object' ? log.journal : (log.journal = {});
+  if (!Array.isArray(j.tracked)) j.tracked = [];
+  if (!j.progress || typeof j.progress !== 'object') j.progress = {};
+  if (!Array.isArray(j.rewarded)) j.rewarded = [];
+  return j;
+}
+// saneia um diário vindo do save (ids desconhecidos, tipos errados, rastreio fora do limite); compatível com saves sem `journal`
+function restore(log, cat) {
+  const raw = log.journal && typeof log.journal === 'object' ? log.journal : {};
+  const j = { tracked: [], progress: {}, rewarded: [] };
+  for (const id of Array.isArray(raw.rewarded) ? raw.rewarded : []) if (cat.quests.has(id) && !j.rewarded.includes(id)) j.rewarded.push(id);
+  for (const [id, objs] of Object.entries(raw.progress && typeof raw.progress === 'object' ? raw.progress : {})) {
+    if (!cat.quests.has(id) || !objs || typeof objs !== 'object') continue;
+    const o = {};
+    for (const [i, t] of Object.entries(objs)) {
+      const spec = cat.specs[id][Number(i)]; if (!spec || !t || typeof t !== 'object') continue;
+      const c = {}; for (const tg of spec.targets) if (Number.isFinite(t[tg.id]) && t[tg.id] > 0) c[tg.id] = Math.min(Math.floor(t[tg.id]), tg.need);
+      if (Object.keys(c).length) o[i] = c;
+    }
+    if (Object.keys(o).length) j.progress[id] = o;
+  }
+  for (const id of Array.isArray(raw.tracked) ? raw.tracked : []) if (log.status[id] === 'active' && !j.tracked.includes(id) && j.tracked.length < MAX_TRACKED) j.tracked.push(id);
+  log.journal = j;
+  return j;
+}
+const serialize = (log) => JSON.parse(JSON.stringify(ensure(log)));
+
+// ---- consulta ----
+const specsOf = (cat, qid) => cat.specs[qid] || [];
+const countOf = (log, qid, i, tid) => { const o = ensure(log).progress[qid]; return o && o[i] && o[i][tid] ? o[i][tid] : 0; };
+function objectiveProgress(log, cat, qid, i) {
+  const spec = specsOf(cat, qid)[i], objs = log.objectives[qid] || [];
+  if (!spec) return { have: 0, need: 1, done: false, kind: 'manual' };
+  const need = spec.targets.reduce((a, t) => a + t.need, 0) || 1, done = log.status[qid] === 'completed' || !!objs[i];
+  const have = done ? need : spec.targets.reduce((a, t) => a + Math.min(t.need, countOf(log, qid, i, t.id)), 0);
+  return { have, need, done, kind: spec.kind };
+}
+function currentObjective(log, cat, qid) {
+  const specs = specsOf(cat, qid);
+  for (let i = 0; i < specs.length; i++) { const p = objectiveProgress(log, cat, qid, i); if (!p.done) return { index: i, text: specs[i].text, ...p }; }
+  return null;
+}
+function tabOf(log, cat, qid) {
+  const q = cat.quests.get(qid);
+  if (log.status[qid] === 'completed') return 'done';
+  if (q.type === 'main') return 'main';
+  const c = { hunt: 0, gather: 0, explore: 0 };
+  for (const s of specsOf(cat, qid)) { if (s.kind === 'hunt') c.hunt++; else if (s.kind === 'gather') c.gather++; else if (s.kind !== 'manual') c.explore++; }
+  const top = Object.entries(c).sort((a, b) => b[1] - a[1]);
+  return top[0][1] > 0 && top[0][1] > top[1][1] ? top[0][0] : 'side';
+}
+const questsInTab = (log, cat, tab) => [...cat.quests.values()].filter((q) => tabOf(log, cat, q.id) === tab);
+const tabCounts = (log, cat) => { const c = {}; for (const t of TABS) c[t.id] = 0; for (const q of cat.quests.values()) c[tabOf(log, cat, q.id)]++; return c; };
+function rewardList(q) {
+  const r = q.rewards || {}, out = [];
+  if (r.xp) out.push({ kind: 'xp', amount: r.xp });
+  if (r.copper) out.push({ kind: 'copper', amount: r.copper });
+  for (const it of r.items || []) out.push({ kind: 'item', id: it.item_id, qty: it.qty || 1 });
+  if (r.unlock) out.push({ kind: 'unlock', text: r.unlock });
+  if (r.mana_cost_reduction) out.push({ kind: 'mana_cost_reduction', value: r.mana_cost_reduction });
+  return out;
+}
+
+// marcador no mapa: resolve = { structPos(id) -> {x,z}|null, npcPos(id) -> {x,z}|null }; só devolve coordenada real
+function markerFor(log, cat, qid, resolve) {
+  const q = cat.quests.get(qid), st = log.status[qid]; if (!q || st === 'completed' || st === 'locked') return null;
+  const at = (kind, id, label) => { const p = kind === 'struct' ? resolve.structPos(id) : resolve.npcPos(id); return p ? { x: p.x, z: p.z, label, kind, targetId: id } : null; };
+  if (st === 'active') {
+    const cur = currentObjective(log, cat, qid), s = cur && specsOf(cat, qid)[cur.index];
+    if (s && s.kind === 'explore') { const m = at('struct', s.targets[0].id, s.targets[0].name); if (m) return m; }
+    if (s && s.kind === 'npc') { const m = at('npc', s.targets[0].id, s.targets[0].name); if (m) return m; }
+  }
+  if (st === 'available' && q.giver && cat.npcs.has(q.giver)) { const m = at('npc', q.giver, cat.npcs.get(q.giver).name); if (m) return m; }
+  for (const sid of q.structures || []) { const m = at('struct', sid, (cat.structs.get(sid) || {}).name || sid); if (m) return m; }
+  return null;
+}
+
+// ---- rastreio ----
+function track(log, qid) {
+  const j = ensure(log);
+  if (log.status[qid] !== 'active') return { ok: false, reason: 'nao_ativa' };
+  if (j.tracked.includes(qid)) return { ok: false, reason: 'ja_rastreada' };
+  if (j.tracked.length >= MAX_TRACKED) return { ok: false, reason: 'limite' };
+  j.tracked.push(qid); return { ok: true };
+}
+function untrack(log, qid) { const j = ensure(log), i = j.tracked.indexOf(qid); if (i < 0) return { ok: false, reason: 'nao_rastreada' }; j.tracked.splice(i, 1); return { ok: true }; }
+const trackedList = (log) => ensure(log).tracked.filter((id) => log.status[id] === 'active');
+
+// ---- progresso ----
+// Recompensa entregue uma única vez: devolve a lista só na primeira chamada para uma missão concluída.
+function claimRewards(log, cat, qid) {
+  const j = ensure(log);
+  if (log.status[qid] !== 'completed' || j.rewarded.includes(qid)) return null;
+  j.rewarded.push(qid); untrack(log, qid);
+  return rewardList(cat.quests.get(qid));
+}
+function finishObjective(log, cat, db, rep, qid, i, out) {
+  const r = Q.completeObjective(log, qid, i, db, rep);
+  if (!r.ok) return;
+  out.done.push({ questId: qid, index: i });
+  if (r.completed) { const rw = claimRewards(log, cat, qid); out.completed.push({ questId: qid, rewards: rw || [] }); }
+}
+function newOut() { return { changed: [], done: [], completed: [], unlocked: [] }; }
+function withUnlockDiff(log, out, fn) {
+  const before = new Set(Object.keys(log.status).filter((id) => log.status[id] === 'available'));
+  fn();
+  for (const id of Object.keys(log.status)) if (log.status[id] === 'available' && !before.has(id)) out.unlocked.push(id);
+  return out;
+}
+// ev: { type: 'item'|'kill'|'struct'|'region'|'npc', id, qty? }
+const KIND_OF = { item: 'gather', kill: 'hunt', struct: 'explore', region: 'region', npc: 'npc' };
+function applyEvent(log, cat, db, rep, ev) {
+  const out = newOut(), kind = KIND_OF[ev.type], qty = Math.max(1, Math.floor(ev.qty || 1)), j = ensure(log);
+  if (!kind) return out;
+  return withUnlockDiff(log, out, () => {
+    for (const qid of Object.keys(log.status)) {
+      if (log.status[qid] !== 'active') continue;
+      const specs = specsOf(cat, qid);
+      for (let i = 0; i < specs.length; i++) {
+        const s = specs[i], t = s.kind === kind && s.targets.find((x) => x.id === ev.id);
+        if (!t || (log.objectives[qid] || [])[i] || log.status[qid] !== 'active') continue;
+        const o = (j.progress[qid] = j.progress[qid] || {}), c = (o[i] = o[i] || {});
+        c[t.id] = Math.min(t.need, (c[t.id] || 0) + qty);
+        out.changed.push({ questId: qid, index: i, ...objectiveProgress(log, cat, qid, i) });
+        if (s.targets.every((x) => (c[x.id] || 0) >= x.need)) finishObjective(log, cat, db, rep, qid, i, out);
+      }
+    }
+  });
+}
+// Descobertas que já existiam ao aceitar a missão (ou carregadas do save): known = { structs: Set|array, regions: Set|array }
+function syncDiscoveries(log, cat, db, rep, known) {
+  const out = newOut(), ss = new Set(known.structs || []), rs = new Set(known.regions || []);
+  return withUnlockDiff(log, out, () => {
+    for (const qid of Object.keys(log.status)) {
+      if (log.status[qid] !== 'active') continue;
+      specsOf(cat, qid).forEach((s, i) => {
+        if (log.status[qid] !== 'active' || (log.objectives[qid] || [])[i]) return;
+        if ((s.kind === 'explore' && ss.has(s.targets[0].id)) || (s.kind === 'region' && rs.has(s.targets[0].id))) {
+          const j = ensure(log), o = (j.progress[qid] = j.progress[qid] || {}); o[i] = { [s.targets[0].id]: 1 };
+          out.changed.push({ questId: qid, index: i, ...objectiveProgress(log, cat, qid, i) });
+          finishObjective(log, cat, db, rep, qid, i, out);
+        }
+      });
+    }
+  });
+}
+// Objetivo sem evento no jogo (spec 'manual'): confirmação explícita do jogador. Objetivos com evento NÃO podem ser marcados à mão.
+function confirmManual(log, cat, db, rep, qid, i) {
+  const s = specsOf(cat, qid)[i];
+  if (!s) return { ok: false, reason: 'objetivo_invalido' };
+  if (s.kind !== 'manual') return { ok: false, reason: 'tem_evento' };
+  const out = newOut();
+  withUnlockDiff(log, out, () => finishObjective(log, cat, db, rep, qid, i, out));
+  return out.done.length ? { ok: true, ...out } : { ok: false, reason: 'nao_ativa' };
+}
+// Conclusão por escolha (missões com `choices`): reaproveita Q.applyQuestChoice e entrega a recompensa uma vez.
+function chooseAndFinish(log, cat, db, rep, qid, choiceId) {
+  const out = newOut(); let res;
+  withUnlockDiff(log, out, () => { res = Q.applyQuestChoice(log, rep, qid, choiceId, db); if (res.ok && res.completed) out.completed.push({ questId: qid, rewards: claimRewards(log, cat, qid) || [] }); });
+  return res.ok ? { ok: true, ...out } : res;
+}
+// Aceitar: reaproveita Q.startQuest; rastreia sozinha se houver vaga; conta descobertas já feitas.
+function accept(log, cat, db, rep, qid, character, known) {
+  const r = Q.startQuest(log, qid, db, character);
+  if (!r.ok) return r;
+  track(log, qid);
+  return { ok: true, ...syncDiscoveries(log, cat, db, rep, known || {}) };
+}
+// Confere se TODOS os objetivos da missão estão cumpridos de verdade (progresso completo ou confirmação manual registrada pelo log).
+function allObjectivesMet(log, cat, qid) { return specsOf(cat, qid).every((_, i) => objectiveProgress(log, cat, qid, i).done); }
+
+module.exports = {
+  TABS, MAX_TRACKED, STATE_NAME, createCatalog, parseObjective, ensure, restore, serialize, objectiveProgress, currentObjective, tabOf, questsInTab, tabCounts, rewardList,
+  markerFor, track, untrack, trackedList, claimRewards, applyEvent, syncDiscoveries, confirmManual, chooseAndFinish, accept, allObjectivesMet,
+};
+
+};
 defs["save"]=function(module,exports,require){
 'use strict';
 // Salvamento com versão. save = { schema_version, saved_at, game_time, state }.
@@ -6612,6 +6900,7 @@ function load(text, db, { now = 0 } = {}) {
   }
   for (const k of ['objectives', 'choices', 'monsterStates', 'flags']) if (isObj(q[k])) out.quests[k] = clone(q[k]);
   for (const k of ['blessings', 'hooks', 'knowledge', 'rewardFlags', 'help']) if (Array.isArray(q[k])) out.quests[k] = clone(q[k]);
+  if (isObj(q.journal)) out.quests.journal = clone(q.journal); // diário (src/questJournal.js): rastreadas, progresso por objetivo, recompensas entregues; saves antigos não têm
   Q.refreshAvailability(out.quests, db);
   // posição, derrotados, recargas e invocações (tempos reajustados)
   out.position = { x: num((s.position || {}).x, 0), y: num((s.position || {}).y, 0) };
@@ -10281,7 +10570,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
   const Combat = require('./combat'), St = require('./statuses'), Sm = require('./summons'), Anim = require('./animation'), Cam = require('./camera'),
     Input = require('./input'), Device = require('./device'), Quality = require('./quality'), Env = require('./environment'), Chr = require('./character'),
     Save = require('./save'), Store = require('./storage'), Pos = require('./position'), Wind = require('./wind'), Tgt = require('./targeting'),
-    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests'), Ui = require('./inventoryUi'), SB = require('./spellbookUi');
+    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests'), QJ = require('./questJournal'), Ui = require('./inventoryUi'), SB = require('./spellbookUi');
 
   // ---------- regras do jogo puras (sem DOM/WebGL; expostas em AETH_ENGINE.Game para teste) ----------
   // Fórmula PROVISÓRIA dos atributos de Kael (protótipo 3D). O nível 99 reproduz o herói fixo de antes (900 PV, 500 mana, 62 ataque/magia, 22 defesa).
@@ -10356,7 +10645,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
   const shopPrice = (e) => Math.max(1, Math.round(e.price * coinCopper(e.currency)));
   // Módulos do motor expostos (testes sem WebGL e depuração).
   W.AETH_ENGINE = { Combat, Statuses: St, Summons: Sm, Animation: Anim, Camera: Cam, Input, Device, Quality, Environment: Env, Character: Chr, Save, Storage: Store, Position: Pos,
-    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, InventoryUi: Ui, SpellbookUi: SB, Wind, Targeting: Tgt, Game: { ST, staminaMax, createStamina, spendStamina, stepStamina, heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE, STARTER_SPELLS, HOTBAR_MAX, spellMinLevel, unlockedSpellIds, packExplored, unpackExplored, ekey } };
+    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, QuestJournal: QJ, InventoryUi: Ui, SpellbookUi: SB, Wind, Targeting: Tgt, Game: { ST, staminaMax, createStamina, spendStamina, stepStamina, heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE, STARTER_SPELLS, HOTBAR_MAX, spellMinLevel, unlockedSpellIds, packExplored, unpackExplored, ekey } };
   if (W.AETH_TEST || typeof document === 'undefined') return;
 
   const $ = (id) => document.getElementById(id);
@@ -11784,6 +12073,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
     Sm.recordDefeat(hero, m.id);
     rollDrops(m.def.drops, m.pos.x, m.pos.y); // itens viram gemas no chão (tecla E para coletar)
     grantXp(Prog.monsterXp(m.def.level, m.def.rarity, prog.level) * XP_RATE, m.def.name);
+    journalEvent({ type: 'kill', id: m.id });
     fxBurst(m.pos.x, groundY(m.pos.x, m.pos.y) + 0.8, m.pos.y, '#cfae6a', 'up', 24, 0.8);
   }
 
@@ -12044,14 +12334,14 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
     if (!r.ok) { const msg = r.reason === 'sem_save' ? 'Nenhum jogo salvo ainda.' : 'Save inválido (' + r.reason + ').'; $('menuMsg').textContent = msg; return false; }
     const s = r.state;
     chr.pos = { x: s.position.x, y: s.position.y }; chr.vel = { x: 0, y: 0 }; hero.pos = chr.pos; cam.focus = { ...chr.pos };
-    prog = s.progression; inv = s.inventory; for (const k of Object.keys(equipment)) delete equipment[k]; Object.assign(equipment, Ui.sanitizeEquipment(data, s.equipment)); wallet = s.wallet; qlog = s.quests; rep = s.reputation; hbuff.left = 0; recalcHero(true);
+    prog = s.progression; inv = s.inventory; for (const k of Object.keys(equipment)) delete equipment[k]; Object.assign(equipment, Ui.sanitizeEquipment(data, s.equipment)); wallet = s.wallet; qlog = s.quests; QJ.restore(qlog, jcat); rep = s.reputation; hbuff.left = 0; recalcHero(true);
     hero.hp = Math.min(hero.stats.hp, Math.max(1, s.survival.hp)); hero.mana = Math.min(hero.stats.mana, s.survival.mana); hero.cooldowns = { ...s.cooldowns }; hero.defeated = (s.defeated || []).slice();
     dead = false; $('dead').hidden = true; anim.state = 'idle'; anim.time = 0; anim.progress = 0; kael.root.rotation.x = 0;
     const dis = s.discovered || [];
     unlocked = unlockedSpellIds(prog.level, spellList, dis.filter((x) => data.maps.spells.has(x))); loadout = SB.restore(dis, unlocked) || SB.createLoadout(unlocked); applyUnlocks(false); rebuildHotbar(); newItems.clear(); // save antigo sem HOT: => ordem padrão
     knownStructs.clear(); visitedRegions.clear(); explored.clear(); lastExKey = -1;
     for (const x of dis) { if (STRUCT_BY_ID.has(x)) knownStructs.add(x); else if (tb.regions[x]) visitedRegions.add(x); }
-    unpackExplored(dis, exploreCell); revealAround(true);
+    unpackExplored(dis, exploreCell); revealAround(true); updateTracker(); journalSync();
     killed.clear(); mons.slice().forEach(removeMonster); drops.length = 0; dropsDirty = true; for (const e of npcs.slice()) removeNpc(e); closePanel(); resetWorld();
     const msg = 'Jogo carregado.' + (r.recovered ? ' (cópia de segurança)' : ''); $('menuMsg').textContent = msg; savedSig = stateSig(); return true;
   }
@@ -12346,7 +12636,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
     else {
       const r = Inv.addItem(inv, d.id, d.qty, data);
       if (!r.ok) { ok = false; toastBad({ peso_excedido: 'Você não aguenta mais peso.', sem_espaco: 'Inventário cheio.', item_unico: 'Você já possui este item único.' }[r.reason] || 'Não foi possível coletar (' + r.reason + ').'); }
-      else toastItem(d.id, d.qty);
+      else { toastItem(d.id, d.qty); journalEvent({ type: 'item', id: d.id, qty: d.qty }); }
     }
     if (!ok) return;
     const i = drops.indexOf(d); if (i >= 0) drops.splice(i, 1); dropsDirty = true;
@@ -12451,6 +12741,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
     f.dying = true; f.deathT = 0; if (f.key) killed.set(f.key, now);
     rollDrops(f.def.drops, f.pos.x, f.pos.y);
     grantXp(Prog.monsterXp(f.def.level, 'comum', prog.level) * XP_RATE, f.def.name);
+    journalEvent({ type: 'kill', id: f.id });
     fxBurst(f.pos.x, groundY(f.pos.x, f.pos.y) + 0.4, f.pos.y, '#cfae6a', 'up', 10, 0.6);
   }
   let dayNow = true;
@@ -12670,7 +12961,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
 
   // ---------- painéis (inventário, personagem, missões, NPC, mapa): pausam o jogo e voltam o foco ao fechar ----------
   // Painéis abertos pelo menu de pausa (Mapa, Inventário, Personagem, Grimório, Missões) voltam para o menu ao fechar (Esc ou Fechar).
-  let panel = null, panelFromMenu = false, invCat = 'armas', questTab = 'main', npcCur = null, npcMode = 'talk', npcLine = '';
+  let panel = null, panelFromMenu = false, invCat = 'armas', npcCur = null, npcMode = 'talk', npcLine = '';
   const PANELS = { inv: 'invPanel', char: 'charPanel', quest: 'questPanel', npc: 'npcPanel', map: 'mapPanel', spell: 'spellPanel' };
   const titleOpen = () => !$('title').hidden, confirmOpen = () => !$('confirm').hidden;
   const syncPaused = () => { paused = menuOpen() || panel !== null || titleOpen(); };
@@ -12701,6 +12992,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
     helm: '<path d="M5 13a7 7 0 0 1 14 0v6h-4v-4H9v4H5zM12 6v6"/>', boots: '<path d="M8 3h6v8l5 3v5H6v-5l2-2zM6 17h13"/>', cloak: '<path d="M8 4h8l3 14-7 3-7-3zM12 4v17M8 4c0 3 8 3 8 0"/>',
     shield: '<path d="M12 3l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V6zM12 7v10"/>', ring: '<circle cx="12" cy="15.5" r="5.5"/><path d="M9 8l1.5-3h3L15 8l-3 2z"/>',
     flask: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M8 15h8"/>', meat: '<path d="M14 4a6 6 0 0 1 6 6c0 4-4 6-6 6l-3 3-3-3 3-3c0-2 2-9 3-9zM8 17l-4 4"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     leaf: '<path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15zM5 19l9-9"/>', gem: '<path d="M6 4h12l4 6-10 11L2 10zM2 10h20M9 4l3 6 3-6M12 10v11"/>',
     fang: '<path d="M6 4c0 8 3 14 6 17 3-3 6-9 6-17-4 2-8 2-12 0z"/>', scroll: '<path d="M6 4h11a2 2 0 0 1 2 2v13H8a2 2 0 0 1-2-2zM6 4a2 2 0 0 0 0 4h2M10 10h6M10 14h6"/>',
     star: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>',
@@ -13000,54 +13292,130 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
   });
   $('spellPanel').addEventListener('dragend', () => { grimDrag = null; });
 
-  // ---------- missões ----------
-  const QST = { locked: 'Bloqueada', available: 'Disponível', active: 'Em andamento', completed: 'Concluída' };
-  function applyRewards(rw, qname) {
-    if (!rw) return;
-    const parts = [];
-    if (rw.copper) { wallet.copper += rw.copper; toast('+' + money(rw.copper)); }
-    for (const it of rw.items || []) { const r = Inv.addItem(inv, it.item_id, it.qty || 1, data); if (r.ok) toastItem(it.item_id, it.qty || 1); else toastBad(`Bolsa cheia: ${itemName(it.item_id)} perdido.`); }
-    if (rw.unlock) parts.push(`desbloqueio "${rw.unlock}" (ainda não aplicado)`);
-    if (rw.mana_cost_reduction) parts.push('redução de custo de mana (ainda não aplicada)');
-    toast(`Missão concluída: ${qname}`);
-    banner('Missão concluída', qname);
+  // ---------- diário de missões (lógica em src/questJournal.js: abas, progresso por eventos, rastreio; regras documentadas no cabeçalho do módulo) ----------
+  const jcat = QJ.createCatalog(data, asMap(tb.regions));
+  QJ.restore(qlog, jcat);
+  let qjTab = 'main', qjSel = null;
+  const TAB_META = { main: ['scroll', 'Principais', 'Princ.'], side: ['book', 'Secundárias', 'Secund.'], explore: ['compass', 'Exploração', 'Explor.'], hunt: ['fang', 'Caçadas', 'Caças'], gather: ['leaf', 'Coleta', 'Coleta'], done: ['check', 'Concluídas', 'Feitas'] };
+  const QST_COL = { active: '#e8663a', available: '#cfae6a', completed: '#8fd38a', locked: '#6a655b' }, QST_ORDER = { active: 0, available: 1, locked: 2, completed: 3 };
+  const jResolver = {
+    structPos: (id) => { const s = STRUCT_BY_ID.get(id); return s ? { x: s.x, z: s.z } : null; },
+    npcPos: (id) => { const n = data.maps.npcs.get(id), t = n && npcTarget(n); return t ? { x: t.spot.x, z: t.spot.z } : null; },
+  };
+  let qMarkers = [];
+  function refreshMarkers() { qMarkers = QJ.trackedList(qlog).map((id) => { const m = QJ.markerFor(qlog, jcat, id, jResolver); return m && { ...m, questId: id }; }).filter(Boolean); mapDirty = true; }
+  function deliverRewards(list, qname) { // recompensas reais (src/questJournal.js garante uma única entrega por missão)
+    for (const r of list) {
+      if (r.kind === 'xp') grantXp(r.amount, qname);
+      else if (r.kind === 'copper') { wallet.copper += r.amount; toast('+' + money(r.amount)); }
+      else if (r.kind === 'item') { const a = Inv.addItem(inv, r.id, r.qty, data); if (a.ok) toastItem(r.id, r.qty); else { addDrop(r.id, r.qty, chr.pos.x + 0.8, chr.pos.y + 0.8); toastBad(`Bolsa cheia: ${itemName(r.id)} caiu no chão (tecla E).`); } }
+    }
+    toast(`Missão concluída: ${qname}`); banner('Missão concluída', qname);
+  }
+  function journalApply(res) {
+    if (!res) return;
+    for (const c of res.completed) deliverRewards(c.rewards, data.maps.quests.get(c.questId).name);
+    if (res.completed.length || res.done.length || res.changed.length) { updateTracker(); if (panel === 'quest') renderQuests(); }
+  }
+  const journalEvent = (ev) => journalApply(QJ.applyEvent(qlog, jcat, data, rep, ev));
+  const journalSync = () => journalApply(QJ.syncDiscoveries(qlog, jcat, data, rep, { structs: knownStructs, regions: visitedRegions }));
+  function journalAccept(id) {
+    const q = data.maps.quests.get(id), r = QJ.accept(qlog, jcat, data, rep, id, { level: prog.level }, { structs: knownStructs, regions: visitedRegions });
+    if (!r.ok) { toastBad(`Não foi possível iniciar (${r.reason === 'nivel_insuficiente' ? 'requer nível ' + r.required : r.reason === 'bloqueada' ? 'missão bloqueada' : r.reason}).`); return r; }
+    toast(`Missão aceita: ${q.name}`); updateTracker(); journalApply(r); return r;
+  }
+  function journalTrack(id, on) {
+    const r = on ? QJ.track(qlog, id) : QJ.untrack(qlog, id);
+    if (!r.ok && r.reason === 'limite') toastBad(`Limite de ${QJ.MAX_TRACKED} missões acompanhadas.`);
+    updateTracker(); return r;
+  }
+  // rastreador na HUD (sob as barras do herói; no celular fica à direita, abaixo do minimapa)
+  const qtEl = $('qtrack'), qtColl = () => (prefs.qtCollapsed === undefined ? !!(W.matchMedia && W.matchMedia('(max-width:700px)').matches) : !!prefs.qtCollapsed);
+  const objLine = (id) => { const c = QJ.currentObjective(qlog, jcat, id); return c ? { text: c.text, prog: jcat.specs[id][c.index].kind === 'manual' ? '' : ` (${c.have}/${c.need})` } : { text: 'Concluir a missão', prog: '' }; };
+  function layoutTracker() { const me = $('me'); qtEl.style.setProperty('--qt-top', (me.offsetTop + me.offsetHeight + 6) + 'px'); }
+  function updateTracker() {
+    refreshMarkers();
+    const ids = QJ.trackedList(qlog); qtEl.hidden = ids.length === 0; if (!ids.length) { qtEl.textContent = ''; return; }
+    const col = qtColl();
+    let h = `<button type="button" class="qthd" id="qtToggle" aria-expanded="${!col}" aria-controls="qtList" aria-label="${col ? 'Expandir' : 'Recolher'} missões acompanhadas"><span>Missões <b>${ids.length}/${QJ.MAX_TRACKED}</b></span><span class="qtch" aria-hidden="true">${col ? '+' : '&minus;'}</span></button>`;
+    if (!col) h += '<ul id="qtList">' + ids.map((id) => { const o = objLine(id); return `<li><b>${esc(data.maps.quests.get(id).name)}</b><span>${esc(o.text)}<em>${o.prog}</em></span></li>`; }).join('') + '</ul>';
+    qtEl.innerHTML = h; layoutTracker();
+  }
+  qtEl.addEventListener('click', (e) => { if (e.target.closest('#qtToggle')) { prefs.qtCollapsed = !qtColl(); savePrefs(); updateTracker(); const b = $('qtToggle'); if (b) b.focus(); } });
+  W.addEventListener('resize', () => { if (!qtEl.hidden) layoutTracker(); });
+
+  const qjStateTxt = (id) => QJ.STATE_NAME[qlog.status[id]] || qlog.status[id];
+  function qjList() { return QJ.questsInTab(qlog, jcat, qjTab).sort((a, b) => QST_ORDER[qlog.status[a.id]] - QST_ORDER[qlog.status[b.id]] || (a.id < b.id ? -1 : 1)); }
+  function rewardTxt(r) {
+    if (r.kind === 'xp') return `+${r.amount} XP`; if (r.kind === 'copper') return money(r.amount);
+    if (r.kind === 'item') return `${itemName(r.id)} x${r.qty}`; if (r.kind === 'unlock') return `Desbloqueio: ${r.text} (ainda não aplicado)`;
+    return 'Redução de custo de mana (ainda não aplicada)';
   }
   function renderQuests() {
-    const body = $('questBody'); setTabs($('questPanel'), questTab);
-    const all = [...data.maps.quests.values()].filter((q) => (questTab === 'main') === (q.type === 'main'));
-    const done = all.filter((q) => qlog.status[q.id] === 'completed').length;
-    let h = `<p class="sm">${all.length} missões &middot; ${done} concluída(s). Os objetivos são texto livre: nesta versão você os marca manualmente ao cumpri-los.</p><div class="list">`;
-    for (const q of all) {
-      const st = qlog.status[q.id], objs = qlog.objectives[q.id] || [], lr = q.level_range || [1, 1];
-      h += `<details class="qd rc-${st === 'completed' ? 'incomum' : st === 'active' ? 'raro' : 'comum'}"${st === 'active' || st === 'available' ? ' open' : ''}><summary><b>${esc(q.name)}</b><span class="soon">${QST[st] || st}</span></summary><div class="qb">`;
-      h += `<p>${esc(q.summary || '')}</p><p class="sm">Ato ${q.act} &middot; nível ${lr[0]}-${lr[1]} (o seu: ${prog.level}) &middot; ${esc((q.regions || []).map(regionName).join(', '))}</p>`;
-      if (q.type === 'side') {
-        const who = q.giver ? npcName(q.giver) : '', npcL = (q.npcs || []).map(npcName), stL = (q.structures || []).map(structName);
-        h += `<p class="sm">${who ? 'Quem pede: <b>' + esc(who) + '</b>. ' : 'Sem quem peça: surge durante a exploração. '}${npcL.length ? 'NPCs: ' + esc(npcL.join(', ')) + '. ' : ''}${stL.length ? 'Locais: ' + esc(stL.join(', ')) + '.' : ''}</p>`;
-      }
-      const list = q.objectives && q.objectives.length ? q.objectives : ['Concluir a missão'];
-      h += '<ul>' + list.map((o, i) => `<li>${st === 'completed' || objs[i] ? '&#10003; ' : st === 'active' ? '&#9675; ' : ''}${esc(o)}${st === 'active' && !objs[i] ? ` <button class="btn" type="button" data-qobj="${q.id}:${i}" aria-label="Marcar objetivo como cumprido: ${esc(o)}">Marcar cumprido</button>` : ''}</li>`).join('') + '</ul>';
-      if (st === 'active' && (q.choices || []).length && objs.every(Boolean) && !(q.id in qlog.choices)) h += '<p><b>Escolha:</b></p>' + q.choices.map((c) => `<p><button class="btn" type="button" data-qchoice="${q.id}:${c.id}">${esc(c.id)}. ${esc(c.text)}</button></p>`).join('');
-      else if (q.id in qlog.choices) h += `<p class="sm">Escolha feita: ${esc(qlog.choices[q.id])}.</p>`;
-      if (st === 'available') h += `<p><button class="btn main" type="button" data-qstart="${q.id}">Iniciar missão</button></p>`;
-      else if (st === 'locked') h += '<p class="sm">Bloqueada: conclua as missões principais do ato anterior (e as anteriores do ato).</p>';
-      if (q.rewards) h += `<p class="sm">Recompensa: ${esc([q.rewards.copper ? money(q.rewards.copper) : '', ...(q.rewards.items || []).map((i) => itemName(i.item_id) + ' x' + (i.qty || 1)), q.rewards.unlock ? 'desbloqueio' : '', q.rewards.mana_cost_reduction ? 'redução de mana' : ''].filter(Boolean).join(', '))}</p>`;
-      h += '</div></details>';
-    }
-    body.innerHTML = h + '</div>';
+    const counts = QJ.tabCounts(qlog, jcat), act = Object.values(qlog.status).filter((s) => s === 'active').length;
+    $('questStat').innerHTML = `<span>Ativas <b>${act}</b></span><span>Concluídas <b>${counts.done} / ${jcat.quests.size}</b></span><span>Acompanhadas <b>${QJ.trackedList(qlog).length} / ${QJ.MAX_TRACKED}</b></span>`;
+    $('qjTabs').innerHTML = QJ.TABS.map((t) => `<button class="itab" type="button" role="tab" data-qtab="${t.id}" aria-selected="${t.id === qjTab}" tabindex="${t.id === qjTab ? 0 : -1}">${svgIcon(TAB_META[t.id][0])}<span class="tl">${esc(t.name)}</span><span class="ts">${esc(TAB_META[t.id][2])}</span><span class="n" aria-hidden="true">${counts[t.id]}</span></button>`).join('');
+    const list = qjList();
+    if (qjSel && !list.some((q) => q.id === qjSel)) qjSel = null;
+    if (!qjSel && list.length && !sheetMode()) qjSel = list[0].id;
+    $('qjList').innerHTML = list.length ? list.map((q) => {
+      const st = qlog.status[q.id], cur = st === 'active' ? QJ.currentObjective(qlog, jcat, q.id) : null, tr = QJ.trackedList(qlog).includes(q.id);
+      const ob = qlog.objectives[q.id] || [], sub = [qjStateTxt(q.id), regionName((q.regions || [])[0]), cur ? `${ob.filter(Boolean).length}/${ob.length} objetivos` : ''].filter(Boolean).join(' \u00b7 ');
+      return `<button type="button" class="gsp${st === 'locked' ? ' locked' : ''}${q.id === qjSel ? ' sel' : ''}" role="option" aria-selected="${q.id === qjSel}" data-qj="${q.id}" style="--ec:${QST_COL[st]}" aria-label="${esc(q.name)}, ${esc(qjStateTxt(q.id))}${tr ? ', acompanhada' : ''}"><span class="gi">${svgIcon(TAB_META[QJ.tabOf(qlog, jcat, q.id)][0])}</span><span class="gt"><b>${esc(q.name)}</b><small>${esc(sub)}</small></span>${tr ? '<span class="gbadge on" title="Acompanhada">&#9733;</span>' : ''}</button>`;
+    }).join('') : '<div class="empty">Nenhuma missão nesta aba.</div>';
+    renderQjDet();
   }
+  function renderQjDet() {
+    const det = $('qjDet'), q = qjSel && data.maps.quests.get(qjSel);
+    det.classList.toggle('open', !!q && sheetMode());
+    if (!q) { det.innerHTML = '<div class="none">Selecione uma missão para ver objetivos, recompensas e local.</div>'; return; }
+    const id = q.id, st = qlog.status[id], specs = jcat.specs[id], objs = qlog.objectives[id] || [], lr = q.level_range || [1, 1], tr = QJ.trackedList(qlog).includes(id);
+    let h = '<button class="btn shclose" type="button" data-qsheet-close aria-label="Fechar detalhes"><svg viewBox="0 0 24 24" style="width:22px;height:22px;margin:0" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>';
+    h += `<div class="dhead" style="--rc:${QST_COL[st]}"><div class="big">${svgIcon(TAB_META[QJ.tabOf(qlog, jcat, id)][0])}</div><div><h3>${esc(q.name)}</h3><div class="chips"><span class="pill">${esc(qjStateTxt(id))}</span><span class="pill" style="--rc:var(--osso-2)">${q.type === 'main' ? 'Principal' : 'Secundária'}</span><span class="pill" style="--rc:var(--osso-2)">Ato ${q.act}</span>${tr ? '<span class="pill eqp">&#9733; Acompanhada</span>' : ''}</div></div></div>`;
+    h += `<p class="ddesc">${esc(q.summary || '')}</p>`;
+    h += `<dl class="dgrid"><dt>Região</dt><dd>${esc((q.regions || []).map(regionName).join(', ') || '-')}</dd><dt>Nível</dt><dd>${lr[0]}-${lr[1]} <span class="sm">(o seu: ${prog.level})</span></dd><dt>Quem pede</dt><dd>${esc(q.giver ? npcName(q.giver) : 'Ninguém: surge na exploração')}</dd></dl>`;
+    h += '<div class="dsec">Objetivos</div><ul class="dlist qjobj">' + specs.map((s, i) => {
+      const p = QJ.objectiveProgress(qlog, jcat, id, i), done = p.done, pct = Math.round(100 * p.have / p.need);
+      let r = `<li class="${done ? 'ok' : ''}"><div>${done ? '\u2713' : '\u25cb'} ${esc(s.text)}${s.kind !== 'manual' ? ` <b class="qjn">${p.have}/${p.need}</b>` : ''}</div>`;
+      if (s.kind !== 'manual' && st === 'active' && !done) r += `<div class="qjbar" role="progressbar" aria-label="Progresso do objetivo" aria-valuemin="0" aria-valuemax="${p.need}" aria-valuenow="${p.have}"><i style="width:${pct}%"></i></div>`;
+      if (s.kind === 'manual' && st === 'active' && !done) r += `<div class="qjman"><button class="btn sm" type="button" data-qconfirm="${id}:${i}">Confirmar cumprido</button><span class="sm">O jogo ainda não detecta este objetivo (provisório).</span></div>`;
+      else if (s.kind !== 'manual' && st === 'active' && !done) r += '<div class="sm">Automático: conta ao jogar.</div>';
+      return r + '</li>';
+    }).join('') + '</ul>';
+    if (st === 'active' && (q.choices || []).length && objs.every(Boolean) && !(id in qlog.choices)) h += '<div class="dsec">Escolha</div>' + q.choices.map((c) => `<p><button class="btn" type="button" data-qchoice="${id}:${c.id}">${esc(c.id)}. ${esc(c.text)}</button></p>`).join('');
+    else if (id in qlog.choices) h += `<p class="sm">Escolha feita: ${esc(qlog.choices[id])}.</p>`;
+    const rw = QJ.rewardList(q), given = qlog.journal && qlog.journal.rewarded.includes(id);
+    h += `<div class="dsec">Recompensas${given ? ' <span class="sm">(entregues)</span>' : ''}</div>` + (rw.length ? '<ul class="dlist">' + rw.map((r) => `<li>${esc(rewardTxt(r))}</li>`).join('') + '</ul>' : '<p class="sm">Nenhuma recompensa nos dados desta missão.</p>');
+    const mk = QJ.markerFor(qlog, jcat, id, jResolver);
+    h += '<div class="dsec">Local</div>' + (mk ? `<p class="sm">${esc(mk.label)} (${Math.round(mk.x)}, ${Math.round(mk.z)})${tr ? ' &mdash; marcado no minimapa e no mapa' : '. Acompanhe a missão para marcar no mapa.'}</p>` : '<p class="sm">Sem marcador: os dados não indicam um local com coordenadas.</p>');
+    h += '<div class="dact">';
+    if (st === 'available') h += '<button class="btn main" type="button" data-qaccept="' + id + '">Aceitar missão</button>';
+    else if (st === 'active') h += `<button class="btn${tr ? '' : ' main'}" type="button" data-qtrack="${id}">${tr ? 'Deixar de acompanhar' : 'Acompanhar'}</button>`;
+    else if (st === 'locked') h += '<p class="sm">Bloqueada: conclua as missões principais do ato anterior (e as anteriores do ato).</p>';
+    det.innerHTML = h + '</div>';
+  }
+  function qjSelect(id) { qjSel = id; $('qjDet').scrollTop = 0; renderQuests(); const b = $('qjList').querySelector('.gsp.sel'); if (b && !sheetMode()) b.focus({ preventScroll: true }); }
   $('questPanel').addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return;
     let keep = null;
-    if (t.dataset.tab) questTab = t.dataset.tab;
-    else if (t.dataset.qstart) { const r = Q.startQuest(qlog, t.dataset.qstart, data, { level: prog.level }); const q = data.maps.quests.get(t.dataset.qstart); if (r.ok) toast(`Missão aceita: ${q.name}`); else toastBad(`Não foi possível iniciar (${r.reason === 'nivel_insuficiente' ? 'requer nível ' + r.required : r.reason}).`); keep = '[data-qobj]'; }
-    else if (t.dataset.qobj) { const [id, i] = t.dataset.qobj.split(':'), r = Q.completeObjective(qlog, id, Number(i), data, rep); if (r.ok && r.completed) applyRewards(r.rewards, data.maps.quests.get(id).name); keep = '[data-qobj]'; }
-    else if (t.dataset.qchoice) { const [id, c] = t.dataset.qchoice.split(':'), r = Q.applyQuestChoice(qlog, rep, id, c, data); if (r.ok && r.completed) applyRewards(r.rewards, data.maps.quests.get(id).name); }
-    renderQuests(); const nb = keep && $('questBody').querySelector(keep); (nb || $('questPanel').querySelector('[data-close]')).focus();
+    if (t.dataset.qtab) { qjTab = t.dataset.qtab; qjSel = null; renderQuests(); const b = $('qjTabs').querySelector('[aria-selected=true]'); if (b) { b.focus(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } return; }
+    if (t.dataset.qj) { if (sheetMode() && qjSel === t.dataset.qj && $('qjDet').classList.contains('open')) { qjSel = null; renderQuests(); } else qjSelect(t.dataset.qj); return; }
+    if (t.hasAttribute('data-qsheet-close')) { qjSel = null; renderQuests(); return; }
+    if (t.dataset.qaccept) { journalAccept(t.dataset.qaccept); keep = '[data-qtrack]'; }
+    else if (t.dataset.qtrack) { journalTrack(t.dataset.qtrack, !QJ.trackedList(qlog).includes(t.dataset.qtrack)); keep = '[data-qtrack]'; }
+    else if (t.dataset.qconfirm) { const [id, i] = t.dataset.qconfirm.split(':'); journalApply(QJ.confirmManual(qlog, jcat, data, rep, id, Number(i))); keep = '[data-qconfirm]'; }
+    else if (t.dataset.qchoice) { const [id, c] = t.dataset.qchoice.split(':'); const r = QJ.chooseAndFinish(qlog, jcat, data, rep, id, c); journalApply(r.ok ? r : null); }
+    else return;
+    renderQuests(); const nb = keep && $('qjDet').querySelector(keep); (nb || $('questPanel').querySelector('[data-close]')).focus({ preventScroll: true });
+  });
+  $('questPanel').addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (k === 'ArrowLeft' || k === 'ArrowRight') { if (e.target.closest('#qjTabs')) { e.preventDefault(); e.stopPropagation(); const ids = QJ.TABS.map((x) => x.id), i = (ids.indexOf(qjTab) + (k === 'ArrowLeft' ? -1 : 1) + ids.length) % ids.length; qjTab = ids[i]; qjSel = null; renderQuests(); const b = $('qjTabs').querySelector('[aria-selected=true]'); if (b) { b.focus(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } } }
+    else if (k === 'ArrowUp' || k === 'ArrowDown') { if (e.target.closest('#qjList')) { e.preventDefault(); e.stopPropagation(); const l = qjList(), i = l.findIndex((x) => x.id === qjSel), n = l[Math.max(0, Math.min(l.length - 1, (i < 0 ? 0 : i) + (k === 'ArrowUp' ? -1 : 1)))]; if (n) qjSelect(n.id); } }
   });
 
   // ---------- diálogo e loja do NPC ----------
-  function openNpc(e) { npcCur = e; npcMode = 'talk'; npcLine = e.def.dialogue.saudacao; openPanel('npc'); }
+  function openNpc(e) { npcCur = e; npcMode = 'talk'; npcLine = e.def.dialogue.saudacao; openPanel('npc'); journalEvent({ type: 'npc', id: e.def.id }); }
   function renderNpc() {
     const n = npcCur.def, body = $('npcBody'); $('npcTitle').textContent = n.name;
     let h = `<p class="sm">${esc(n.role)} &middot; ${esc(factionName(n.faction_id))} &middot; ${esc(regionName(n.region))}</p>`;
@@ -13075,7 +13443,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
     if (t.hasAttribute('data-close')) { closePanel(); return; }
     if (t.dataset.say) npcLine = n.dialogue[t.dataset.say];
     else if (t.dataset.mode) npcMode = t.dataset.mode;
-    else if (t.dataset.qstart) { const r = Q.startQuest(qlog, t.dataset.qstart, data, { level: prog.level }); const q = data.maps.quests.get(t.dataset.qstart); if (r.ok) toast(`Missão aceita: ${q.name}`); else toastBad(`Não foi possível iniciar (${r.reason === 'nivel_insuficiente' ? 'requer nível ' + r.required : r.reason}).`); if (!r.ok) npcLine = r.reason === 'nivel_insuficiente' ? `Volte quando tiver mais experiência (nível ${r.required}).` : npcLine; }
+    else if (t.dataset.qstart) { const r = journalAccept(t.dataset.qstart); if (!r.ok) npcLine = r.reason === 'nivel_insuficiente' ? `Volte quando tiver mais experiência (nível ${r.required}).` : npcLine; }
     else if (t.dataset.buy) {
       const s = n.shop.sells.find((x) => x.item_id === t.dataset.buy), p = shopPrice(s);
       if (wallet.copper < p) toastBad('Moedas insuficientes.');
@@ -13101,7 +13469,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
   // Persistência: `discovered` do save (ver cabeçalho). O minimapa redesenha a ~5 fps sem alocar (cores em cache, sem arrays/strings novas por quadro).
   const EXP_R = 56, STRUCT_KNOW = 70, STRUCT_NEAR = 150, MM_R = 90;
   const explored = new Map(), knownStructs = new Set(), visitedRegions = new Set();
-  let lastExKey = -1;
+  let lastExKey = -1, lastKS = 0, lastVR = 0;
   const REG_BANDS = [[112, 'REGION_VALE_DOURADO'], [205, 'REGION_ENCOSTA_DAS_CINZAS'], [315, 'REGION_FERROPROFUNDO'], [400, 'REGION_PANTANO_DAS_VOZES_ESQUECIDAS'], [480, 'REGION_AURORA_PARTIDA'], [570, 'REGION_CORACAO_DE_NYXALIA'], [660, 'REGION_SAVANA_DE_YSMARA'], [1e9, 'REGION_DESERTO_DE_MALAKOR']];
   const regionAt = (x, z) => { const d = Math.hypot(x, z); for (let i = 0; i < REG_BANDS.length; i++) if (d <= REG_BANDS[i][0]) return REG_BANDS[i][1]; return REG_BANDS[REG_BANDS.length - 1][1]; };
   function biomeName(x, z) {
@@ -13123,6 +13491,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
     for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const dx = (ix0 + i + 0.5) * EXP_CELL - chr.pos.x, dz = (iz0 + j + 0.5) * EXP_CELL - chr.pos.y; if (dx * dx + dz * dz <= EXP_R * EXP_R) exploreCell(ix0 + i, iz0 + j); }
     for (const st of STRUCTS) if (!knownStructs.has(st.id) && Math.hypot(st.x - chr.pos.x, st.z - chr.pos.y) < STRUCT_KNOW) knownStructs.add(st.id);
     visitedRegions.add(regionAt(chr.pos.x, chr.pos.y));
+    if (knownStructs.size !== lastKS || visitedRegions.size !== lastVR) { lastKS = knownStructs.size; lastVR = visitedRegions.size; journalSync(); }
   }
   // desenha uma vista centrada em (cx, cz) metros; ppm = pixels por metro. full: mapa grande (rótulos, anéis das regiões); senão minimapa.
   function drawView(g, w, h, cx, cz, ppm, full) {
@@ -13147,6 +13516,15 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
     const lim = full ? 110 : MM_R;
     for (let n = 0; n < npcs.length; n++) { const e = npcs[n]; if (Math.abs(e.pos.x - chr.pos.x) > lim || Math.abs(e.pos.y - chr.pos.y) > lim) continue; g.fillStyle = '#ffd45a'; g.fillRect(e.pos.x * ppm + ox - 2, e.pos.y * ppm + oz - 2, 4, 4); }
     for (let n = 0; n < mons.length; n++) { const e = mons[n]; if (e.dying || Math.abs(e.pos.x - chr.pos.x) > lim || Math.abs(e.pos.y - chr.pos.y) > lim) continue; g.fillStyle = '#e0554b'; g.fillRect(e.pos.x * ppm + ox - 2, e.pos.y * ppm + oz - 2, 4, 4); }
+    for (let n = 0; n < qMarkers.length; n++) { // missões acompanhadas: estrela dourada (no minimapa, presa à borda quando fora do alcance)
+      const m = qMarkers[n]; let mx = m.x * ppm + ox, mz = m.z * ppm + oz, edge = false;
+      if (!full) { const dx = mx - w / 2, dz = mz - h / 2, r = w / 2 - 9, d = Math.hypot(dx, dz); if (d > r) { mx = w / 2 + dx / d * r; mz = h / 2 + dz / d * r; edge = true; } }
+      else if (mx < -20 || mz < -20 || mx > w + 20 || mz > h + 20) continue;
+      const R0 = edge ? 5.5 : (full ? 9 : 7); g.beginPath();
+      for (let k = 0; k < 10; k++) { const a = -1.5708 + k * 0.62832, rr = k % 2 ? R0 * 0.45 : R0; if (k) g.lineTo(mx + Math.cos(a) * rr, mz + Math.sin(a) * rr); else g.moveTo(mx + Math.cos(a) * rr, mz + Math.sin(a) * rr); }
+      g.closePath(); g.fillStyle = '#ffd45a'; g.strokeStyle = '#3a2a08'; g.lineWidth = 1.5; g.fill(); g.stroke();
+      if (full && ppm >= 0.3) { g.fillStyle = '#ffd45a'; g.font = '700 11px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(m.label, mx, mz - R0 - 4); }
+    }
     // Kael: triângulo apontando para onde ele olha
     const hx = chr.pos.x * ppm + ox, hz = chr.pos.y * ppm + oz, fx = chr.facing.x, fz = chr.facing.y, sz2 = full ? 8 : 7;
     g.fillStyle = '#e8663a'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath();
@@ -13203,7 +13581,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
       Ui.applyStackDefaults(data); // poção/comida/material empilham no jogo 3D (data/items.json só marca 4 itens; regra em src/inventoryUi.js)
       Inv.addItem(inv, 'ITEM_POCAO_DE_VIDA_SIMPLES', 3, data); Inv.addItem(inv, 'ITEM_RUSTY_KNIFE', 1, data); wallet.copper = 30; // kit inicial (provisório do protótipo): 3 poções, Faca Enferrujada (sem requisito; equipe pelo inventário) e 30 de cobre
       buildInvTabs(); savedSig = stateSig();
-      applyUnlocks(false); applyPrefs(); revealAround(true);
+      applyUnlocks(false); applyPrefs(); revealAround(true); updateTracker();
       paused = false; canvas.focus({ preventScroll: true });
       last = performance.now(); requestAnimationFrame(frame);
     } catch (err) {
@@ -13217,7 +13595,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
   W.AETH3D = {
     ok: true, THREE, data, hero, chr, cam, env, anim, kael, mons, chunks, killed, particles, renderer, scene, camera, floaters, faunaList, npcs, drops, STRUCTS,
     get prog() { return prog; }, get inv() { return inv; }, equipment, Ui, heroDef, stateSig, isDirty, showTitle, requestExit, invAct, setCat, selectCell, get invCat() { return invCat; }, get wallet() { return wallet; }, get qlog() { return qlog; }, get panel() { return panel; }, get itx() { return itx; },
-    get unlocked() { return unlocked; }, explored, knownStructs, visitedRegions, newItems, toast, toastItem, applyUnlocks, revealAround, regionAt, biomeName, mapView, prefs, get hotIds() { return hotIds; }, get loadout() { return loadout; }, openGrimorio: () => openPanel('spell'),
+    get unlocked() { return unlocked; }, explored, knownStructs, visitedRegions, newItems, toast, toastItem, applyUnlocks, revealAround, regionAt, biomeName, mapView, prefs, get hotIds() { return hotIds; }, get loadout() { return loadout; }, openGrimorio: () => openPanel('spell'), QJ, jcat, journalEvent, journalAccept, journalTrack, journalSync, updateTracker, get qMarkers() { return qMarkers; },
     openPanel, closePanel, doInteract, openNpc, spawnFauna, grantXp, addDrop, killMonster, structPos(id) { const s = STRUCT_BY_ID.get(id); return s ? { x: s.x, z: s.z } : null; },
     get now() { return now; }, get quality() { return qState; }, get dead() { return dead; }, get paused() { return paused; }, get focus() { return focus; },
     cast: castSlot, attack, save: saveNow, load: loadNow, setMenu, groundY, spawnNear(id, d) { const a = cam.yaw; const x = chr.pos.x + Math.cos(a) * d, z = chr.pos.y + Math.sin(a) * d; const m = spawnMonster(id, x, z, null, null); return m; },

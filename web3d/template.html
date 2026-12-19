@@ -352,6 +352,20 @@ button.sl:hover{border-color:var(--ouro-vel)}
  .gslot{min-height:56px}
  .grdet .shclose{min-width:48px;min-height:48px}
 }
+/* diário de missões e rastreador */
+.qjobj li{padding:5px 0;border-bottom:1px solid rgba(143,116,64,.15)}.qjobj li:last-child{border-bottom:0}
+.qjn{margin-left:4px;font:700 12px var(--sans);color:var(--cinza-ouro);font-variant-numeric:tabular-nums}
+.qjbar{height:6px;margin:4px 0 2px;border-radius:3px;background:#06070a;border:1px solid var(--ferro);overflow:hidden}.qjbar i{display:block;height:100%;background:linear-gradient(#e6c76a,#8a6d22)}
+.qjman{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}.qjman .btn{min-height:40px}
+#qtrack{position:absolute;left:calc(12px + var(--safe-l));top:var(--qt-top,150px);width:min(280px,46vw);padding:4px 8px 6px;background:rgba(11,12,14,.62);border-color:rgba(143,116,64,.5)}
+#qtrack[hidden]{display:none}
+#qtrack .qthd{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:30px;padding:0 2px;border:0;background:transparent;color:var(--cinza-ouro);font:700 11px var(--sans);letter-spacing:.1em;text-transform:uppercase}
+#qtrack .qthd b{color:var(--osso);letter-spacing:0}.qtch{font:700 16px var(--sans);width:22px;text-align:center}
+#qtrack ul{list-style:none;margin:0;padding:0}
+#qtrack li{padding:3px 2px 4px;border-top:1px solid rgba(143,116,64,.22);font-size:12px;line-height:1.3;color:var(--osso-2)}
+#qtrack li b{display:block;font:600 12.5px var(--serif);color:var(--osso)}#qtrack li span{display:block;color:var(--osso-3)}#qtrack li em{font-style:normal;font-weight:700;color:#ffd45a;font-variant-numeric:tabular-nums}
+@media (pointer:coarse){#qtrack .qthd{min-height:40px}}
+@media (max-width:700px){#qtrack{left:auto;right:calc(12px + var(--safe-r));top:186px;width:min(166px,42vw)}#target{width:min(210px,50vw)}}
 @media (prefers-reduced-motion:reduce){.grdet{transition:none}.fwin{animation:none}.ember{animation:none}.invdet{transition:none}}
 </style>
 </head>
@@ -366,6 +380,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
     <div class="bar st" role="progressbar" aria-label="Energia física (estamina)" aria-valuemin="0" aria-valuemax="100" id="stBar"><i id="stFill"></i><b id="stTxt"></b></div>
     <div class="bar xp" role="progressbar" aria-label="Experiência" aria-valuemin="0" aria-valuemax="100" id="xpBar"><i id="xpFill"></i><b id="xpTxt"></b></div>
   </section>
+  <section id="qtrack" class="panel" hidden aria-label="Missões acompanhadas"></section>
   <section id="target" class="panel" hidden aria-label="Alvo">
     <h2><span id="tName"></span><small id="tLvl"></small></h2>
     <div class="bar hp" id="tBar"><i id="tFill"></i><b id="tTxt"></b></div>
@@ -514,11 +529,20 @@ button.sl:hover{border-color:var(--ouro-vel)}
     <div class="row"><button class="btn main" id="ttResume" type="button">Continuar partida</button><button class="btn" id="ttLoad" type="button">Carregar jogo salvo</button><button class="btn" id="ttNew" type="button">Novo jogo</button></div>
     <p class="sm">Menu principal provisório: o título definitivo virá numa próxima etapa.</p></div>
 </div>
-<div id="questPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="questTitle">
-  <div class="card wide">
-    <div class="hd"><h2 id="questTitle">Missões</h2><button class="btn" type="button" data-close aria-label="Fechar missões">Fechar</button></div>
-    <div class="tabs" role="group" aria-label="Tipo de missão"><button class="tab" type="button" data-tab="main" aria-pressed="true">Principais</button><button class="tab" type="button" data-tab="side" aria-pressed="false">Secundárias</button></div>
-    <div id="questBody"></div>
+<div id="questPanel" class="screen win" hidden role="dialog" aria-modal="true" aria-labelledby="questTitle">
+  <div class="fwin">
+    <header class="fhd">
+      <h2 id="questTitle">Diário de Missões</h2>
+      <span class="sp"></span>
+      <div class="stat" id="questStat"></div>
+      <button class="btn close" type="button" data-close aria-label="Fechar diário de missões (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>Fechar</button>
+    </header>
+    <div class="grmain qjmain">
+      <nav class="invtabs" id="qjTabs" role="tablist" aria-label="Tipo de missão" aria-orientation="vertical"></nav>
+      <section class="grcol" aria-label="Missões"><div class="grlist" id="qjList" role="listbox" aria-label="Lista de missões"></div></section>
+      <aside class="invdet" id="qjDet" aria-label="Detalhes da missão" aria-live="polite"></aside>
+    </div>
+    <div class="invhelp">&larr; &rarr;: trocar de aba &middot; &uarr; &darr;: escolher missão &middot; J ou Esc: fechar &middot; objetivos contam sozinhos ao jogar</div>
   </div>
 </div>
 <div id="mapPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="mapTitle">
@@ -527,7 +551,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
     <p class="sm" id="mapInfo" aria-live="polite"></p>
     <canvas id="mapCanvas" tabindex="0" role="img" aria-label="Mapa do mundo com as áreas já exploradas. Arraste para mover, use os botões para ampliar."></canvas>
     <div class="row"><button class="btn" type="button" id="mapIn" aria-label="Ampliar">+</button><button class="btn" type="button" id="mapOut" aria-label="Reduzir">&minus;</button><button class="btn" type="button" id="mapCenter">Centralizar</button></div>
-    <p class="sm">Arraste para mover &middot; roda do mouse ou +/&minus; para o zoom. Cinza escuro = ainda não explorado. Triângulo = Kael; losango dourado = local conhecido; &ldquo;?&rdquo; = local próximo ainda não descoberto; ponto amarelo = NPC; ponto vermelho = monstro.</p>
+    <p class="sm">Arraste para mover &middot; roda do mouse ou +/&minus; para o zoom. Cinza escuro = ainda não explorado. Triângulo = Kael; losango dourado = local conhecido; estrela dourada = missão acompanhada; &ldquo;?&rdquo; = local próximo ainda não descoberto; ponto amarelo = NPC; ponto vermelho = monstro.</p>
   </div>
 </div>
 <div id="npcPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="npcTitle">

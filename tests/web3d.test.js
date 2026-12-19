@@ -332,3 +332,15 @@ test('web3d: Grimório (tela própria, tecla G, botão na barra, menu de pausa) 
   assert.ok(src.includes('castSlot(Number(a.action.slice(6)) - 1)'), 'lançamento continua em castSlot');
   assert.ok(h.includes('defs["spellbookUi"]'), 'módulo embutido no bundle');
 });
+
+test('web3d: diário de missões (abas, rastreador na HUD, marcador no mapa, eventos reais, save) usa src/questJournal', () => {
+  const h = build(), src = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  for (const id of ['questPanel', 'qjTabs', 'qjList', 'qjDet', 'qtrack', 'questBtn']) assert.ok(h.includes('id="' + id + '"'), id);
+  assert.ok(h.includes('defs["questJournal"]'), 'módulo embutido no bundle');
+  assert.ok(/data-go="quest"/.test(h) && /keyboard: \['j'\]/.test(src), 'menu de pausa e tecla J continuam');
+  for (const ev of ["type: 'item'", "type: 'kill', id: m.id", "type: 'kill', id: f.id", "type: 'npc'"]) assert.ok(src.includes(ev), 'evento ' + ev);
+  assert.ok(src.includes('journalSync()') && src.includes('QJ.restore(qlog, jcat)') && src.includes('qMarkers'), 'descoberta, restauração do save e marcadores');
+  assert.ok(!/data-qobj/.test(src), 'sem botão "marcar cumprido" genérico: só confirmação de objetivos sem evento');
+  const [, game] = scripts(h), sandbox = { AETH_TEST: true, console }; sandbox.window = sandbox; vm.createContext(sandbox); vm.runInContext(game, sandbox);
+  const E = sandbox.AETH_ENGINE; assert.ok(E.QuestJournal && typeof E.QuestJournal.applyEvent === 'function');
+});

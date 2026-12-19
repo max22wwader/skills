@@ -1398,6 +1398,7 @@ function load(text, db, { now = 0 } = {}) {
   }
   for (const k of ['objectives', 'choices', 'monsterStates', 'flags']) if (isObj(q[k])) out.quests[k] = clone(q[k]);
   for (const k of ['blessings', 'hooks', 'knowledge', 'rewardFlags', 'help']) if (Array.isArray(q[k])) out.quests[k] = clone(q[k]);
+  if (isObj(q.journal)) out.quests.journal = clone(q.journal); // diário (src/questJournal.js): rastreadas, progresso por objetivo, recompensas entregues; saves antigos não têm
   Q.refreshAvailability(out.quests, db);
   // posição, derrotados, recargas e invocações (tempos reajustados)
   out.position = { x: num((s.position || {}).x, 0), y: num((s.position || {}).y, 0) };
