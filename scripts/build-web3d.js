@@ -15,7 +15,7 @@ const root = path.join(__dirname, '..');
 const dir = path.join(root, 'web3d');
 const bundlePath = path.join(root, 'defold', 'custom', 'aethelgard-db.json');
 execFileSync(process.execPath, [path.join(__dirname, 'export-bundle.js'), bundlePath], { stdio: 'ignore' });
-const mods = ['statuses', 'equipment', 'position', 'summons', 'combat', 'crafting', 'progression', 'survival', 'inventory', 'inventoryUi', 'spellbookUi', 'economy', 'reputation', 'quests', 'questJournal', 'save', 'storage', 'encyclopedia', 'worldMap',
+const mods = ['statuses', 'equipment', 'position', 'summons', 'combat', 'crafting', 'progression', 'survival', 'inventory', 'inventoryUi', 'spellbookUi', 'economy', 'reputation', 'quests', 'questJournal', 'save', 'storage', 'encyclopedia', 'worldMap', 'kaelModel',
   'animation', 'camera', 'input', 'device', 'quality', 'environment', 'character', 'wind', 'targeting', 'vegetationAnim'];
 // Bibliotecas de web3d/lib (scripts clássicos UMD, na ordem de dependência): criaturas com esqueleto + capa de tecido e vegetação viva.
 const libs = ['creature-math', 'cloth-math', 'creature-species', 'creature-rig', 'creature-mesh', 'creature', 'cloth-cape',

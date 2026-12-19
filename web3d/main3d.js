@@ -12,7 +12,7 @@
   const Combat = require('./combat'), St = require('./statuses'), Sm = require('./summons'), Anim = require('./animation'), Cam = require('./camera'),
     Input = require('./input'), Device = require('./device'), Quality = require('./quality'), Env = require('./environment'), Chr = require('./character'),
     Save = require('./save'), Store = require('./storage'), Pos = require('./position'), Wind = require('./wind'), Tgt = require('./targeting'),
-    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests'), QJ = require('./questJournal'), Ui = require('./inventoryUi'), SB = require('./spellbookUi'), WM = require('./worldMap'), VA = require('./vegetationAnim');
+    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests'), QJ = require('./questJournal'), Ui = require('./inventoryUi'), SB = require('./spellbookUi'), WM = require('./worldMap'), VA = require('./vegetationAnim'), KM = require('./kaelModel');
 
   // ---------- regras do jogo puras (sem DOM/WebGL; expostas em AETH_ENGINE.Game para teste) ----------
   // Fórmula PROVISÓRIA dos atributos de Kael (protótipo 3D). O nível 99 reproduz o herói fixo de antes (900 PV, 500 mana, 62 ataque/magia, 22 defesa).
@@ -1141,6 +1141,37 @@
     if (kael.cape) kael.cape.visible = false;
   }
   const cLocal = [[kael.upper, [0, -0.2, 0], [0, 0.55, 0], 0.17], [kael.legL, [0, -0.05, 0], [0, -0.8, 0], 0.1], [kael.legR, [0, -0.05, 0], [0, -0.8, 0], 0.1], [kael.armL, [0, -0.05, 0], [0, -0.45, 0], 0.075], [kael.armR, [0, -0.05, 0], [0, -0.45, 0], 0.075]];
+  // Modelo .glb opcional de Kael: troca só a aparência do corpo. Pose, capa e animações continuam no modelo de blocos (não aplicadas ao .glb).
+  let kaelGlb = null; // { scene, name } quando um .glb está em uso
+  function setKaelStatus(msg, bad) { const el = $('charModelStatus'); if (el) { el.textContent = msg; el.style.color = bad ? '#ff8a6a' : ''; } }
+  function setKaelBodyVisible(v) { kael.root.children.forEach((c) => { if (c !== kael.blob && (!kaelGlb || c !== kaelGlb.scene)) c.visible = v; }); }
+  function clearKaelGlb() {
+    const old = kaelGlb; kaelGlb = null;
+    if (old) { kael.root.remove(old.scene); old.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose()); }); }
+    setKaelBodyVisible(true);
+  }
+  function loadKaelFile(file) {
+    const fr = new FileReader();
+    fr.onerror = () => setKaelStatus('Não foi possível ler o arquivo.', true);
+    fr.onload = () => {
+      const buf = fr.result;
+      const chk = KM.checkGlbFile({ name: file.name, size: file.size, header: buf.slice(0, 12) });
+      if (!chk.ok) { setKaelStatus(chk.reason, true); return; }
+      new THREE.GLTFLoader().parse(buf, '', (gltf) => {
+        clearKaelGlb();
+        const sc = gltf.scene;
+        sc.updateMatrixWorld(true);
+        const b = new THREE.Box3().setFromObject(sc), h = (b.max.y - b.min.y) || 1;
+        sc.scale.setScalar(1.85 / h); sc.updateMatrixWorld(true); // altura de referência ~1,85 m
+        sc.position.y -= new THREE.Box3().setFromObject(sc).min.y; // pés no chão
+        sc.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+        kael.root.add(sc); kaelGlb = { scene: sc, name: file.name };
+        setKaelBodyVisible(false);
+        setKaelStatus(KM.kaelModelStatus({ source: 'glb', name: file.name }).text, false);
+      }, () => setKaelStatus('O .glb não pôde ser lido (arquivo corrompido ou com recursos externos).', true));
+    };
+    fr.readAsArrayBuffer(file);
+  }
   const capeColsUsed = [], capeLast = { x: 0, y: 4 };
   function updateCape(dt) {
     if (!cape || dt <= 0) return;
@@ -2693,6 +2724,9 @@
     h += '<p class="sm">Fórmula provisória dos atributos do protótipo: ver comentário em web3d/main3d.js. A velocidade dos itens aparece aqui, mas ainda não altera o movimento.</p>';
     $('charStats').innerHTML = h;
   }
+  if ($('kaelPick')) $('kaelPick').addEventListener('click', () => $('kaelFile').click());
+  if ($('kaelFile')) $('kaelFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) loadKaelFile(f); });
+  if ($('kaelReset')) $('kaelReset').addEventListener('click', () => { clearKaelGlb(); setKaelStatus(KM.kaelModelStatus({ source: 'procedural' }).text, false); });
   $('charPanel').addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.goto) openPanel(t.dataset.goto, panelFromMenu);

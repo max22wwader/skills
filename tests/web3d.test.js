@@ -303,7 +303,13 @@ test('web3d: inventário grande (11 abas, painéis, equipamento ligado ao combat
   const h = build(), js = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
   for (const id of ['invPanel', 'invTabs', 'invGrid', 'invDet', 'charPanel', 'charSlots', 'charModel', 'itip', 'confirm', 'title', 'mResume', 'mSave', 'mLoad', 'mQuality', 'mRes', 'mMini', 'mFps', 'cmds']) assert.ok(h.includes(`id="${id}"`), id);
   for (const g of ['map', 'inv', 'char', 'spells', 'quest', 'settings', 'exit']) assert.ok(h.includes(`data-go="${g}"`), 'menu: ' + g);
-  assert.ok(/placeholder/i.test(h.slice(h.indexOf('id="charPanel"'))), 'modelo 3D identificado como placeholder');
+  assert.ok(!/placeholder/i.test(h.slice(h.indexOf('id="charPanel"'), h.indexOf('id="itip"'))), 'painel do personagem sem texto de placeholder');
+  for (const id of ['charModelStatus', 'kaelPick', 'kaelReset', 'kaelFile']) assert.ok(h.includes(`id="${id}"`), 'fase 4b: ' + id);
+  assert.ok(/accept="\.glb"/.test(h), 'carregamento aceita apenas .glb');
+  assert.ok(/GLTFLoader/.test(fs.readFileSync(path.join(root, 'web3d', 'vendor', 'three.min.js'), 'utf8')), 'bundle do three inclui GLTFLoader');
+  const jsm = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(/KM\.checkGlbFile/.test(jsm) && /new THREE\.GLTFLoader\(\)\.parse/.test(jsm), 'carregamento .glb valida antes de ler');
+  assert.ok(/kael\.root\.children\.forEach/.test(jsm), 'modelo .glb troca só o corpo, mantendo a capa e a pose'); 
   assert.ok(/hero\.equipment = equipment/.test(js) && /combatStats\(data, hero\)\.defense/.test(js), 'equipamento do herói alimenta o combate (ataque e defesa)');
   assert.ok(/st\.equipment = \{ \.\.\.equipment \}/.test(js) && /sanitizeEquipment/.test(js), 'equipamento no save (compatível com saves antigos)');
   assert.ok(/applyStackDefaults/.test(js), 'pilhas por tipo');

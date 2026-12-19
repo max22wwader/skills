@@ -82,7 +82,7 @@
 
   function newHero() {
     const mastery = {}; Object.keys(t.elements).forEach((e) => (mastery[e] = +$('mastery').value));
-    const attrs = {}; ['strength', 'dexterity', 'vitality', 'intelligence', 'wisdom', 'spirit', 'luck', 'agility', 'endurance', 'charisma'].forEach((a) => (attrs[a] = 99));
+    const attrs = {}; ['strength', 'dexterity', 'vitality', 'intelligence', 'wisdom', 'spirit', 'luck', 'agility', 'resistance', 'perception'].forEach((a) => (attrs[a] = 99));
     hero = { pos: { x: 0, y: 0 }, defeated: heroDefeated, stats: { hp: 600, mana: 400, attack: 35, defense: 20, magic: 60, speed: 12 }, hp: 600, mana: 400, level: 99, attributes: attrs, mastery, cooldowns: {}, equipment: {}, deityReputation: {}, factionReputation: {} };
     Object.keys(t.deities).forEach((d) => (hero.deityReputation[d] = 'hostil'));
     if (weaponId) { const r = Eq.equip(data, hero, weaponId); if (!r.ok) log('Não foi possível equipar: ' + r.reason, 'bad'); }

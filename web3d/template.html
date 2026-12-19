@@ -569,9 +569,11 @@ button.sl:hover{border-color:var(--ouro-vel)}
       <button class="btn close" type="button" data-close aria-label="Fechar personagem (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>Fechar</button>
     </header>
     <div class="charmain">
-      <section class="charmodel" aria-label="Modelo do personagem (placeholder)">
-        <div class="ph" id="charModel" role="img" aria-label="Espaço reservado para o modelo 3D de Kael"><svg viewBox="0 0 60 130" aria-hidden="true"><circle cx="30" cy="14" r="10"/><path d="M18 30h24l6 40-8 2-2 56H22l-2-56-8-2zM22 126h-4M42 126h-4"/></svg></div>
-        <p>Modelo 3D de Kael<br><b>(placeholder: virá numa próxima etapa)</b></p>
+      <section class="charmodel" aria-label="Modelo do personagem">
+        <div class="ph" id="charModel" role="img" aria-label="Silhueta do modelo de Kael"><svg viewBox="0 0 60 130" aria-hidden="true"><circle cx="30" cy="14" r="10"/><path d="M18 30h24l6 40-8 2-2 56H22l-2-56-8-2zM22 126h-4M42 126h-4"/></svg></div>
+        <p id="charModelStatus" role="status">Modelo de blocos (procedural). Você pode carregar um .glb.</p>
+        <div class="row"><button class="btn sm" type="button" id="kaelPick">Carregar .glb</button><button class="btn sm" type="button" id="kaelReset">Usar blocos</button></div>
+        <input type="file" id="kaelFile" accept=".glb" hidden>
       </section>
       <section aria-label="Equipamento"><div class="dsec" style="margin-top:0">Equipamento</div><div class="slotgrid" id="charSlots"></div><p class="sm" id="charSlotNote"></p></section>
       <section aria-label="Atributos" id="charStats"></section>

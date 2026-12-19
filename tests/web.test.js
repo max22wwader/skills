@@ -149,3 +149,14 @@ test('regressão web: ataque/magia contra monstro morto avisa "Sem alvo vivo"', 
     await page.waitForFunction(() => document.querySelector('#log').textContent.includes('Sem alvo vivo'));
   });
 });
+
+test('atributos oficiais no protótipo 2D e no 3D (resistance/perception, sem endurance/charisma)', () => {
+  const fs = require('fs'), path = require('path');
+  const { ATTRIBUTES } = require('../src/progression');
+  for (const f of ['web/aethelgard.html', 'web/main.js', 'web3d/main3d.js']) {
+    const src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    assert.ok(!/endurance|charisma/.test(src), f + ' ainda tem endurance/charisma');
+    if (f.startsWith('web/')) assert.ok(src.includes("'resistance', 'perception'"), f + ' usa resistance/perception');
+  }
+  assert.ok(ATTRIBUTES.includes('resistance') && ATTRIBUTES.includes('perception'));
+});

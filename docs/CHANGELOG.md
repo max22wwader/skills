@@ -3,6 +3,14 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-19 (fase 4b: Kael e tela de personagem)
+- Atributos oficiais no protótipo: `endurance`/`charisma` trocados por `resistance`/`perception` em web/aethelgard.html e web/main.js (alinhado a src/progression.js). Teste em tests/web.test.js. Golden (scripts/gen-golden.js) ainda usa os nomes antigos: pendente, exige regerar paridade Lua/Godot/Unity.
+- Kael 3D: carregamento opcional de .glb (botão "Carregar .glb" no painel Personagem; "Usar blocos" volta ao procedural). Validação em src/kaelModel.js (extensão, glTF 2.0, tamanho ≤ 25 MB, tamanho declarado) antes do GLTFLoader. O .glb troca só o corpo: capa, pose e animações continuam no modelo de blocos. Não guardado no save (reabrir a página volta ao procedural).
+- Bundle do three (web3d/vendor): GLTFLoader e Box3 adicionados (≈ +9 KB). Versão de origem: three 0.160.1 (npm), para o build do esbuild.
+- Painel Personagem: placeholder substituído por status real do modelo. Nível, XP, 10 atributos, equipamento e resumo de combate já existiam e foram mantidos.
+- Testes: tests/kaelModel.test.js (7); web3d/web.test.js ajustados. npm test: 385 passando. Verificado no Chromium: .glb válido carrega, inválido é recusado com mensagem, sem erro de JS.
+- Pendente da fase 4b: refinamento visual do Kael (ombreiras, runas e animações de conjuração) não foi feito nesta passagem; é trabalho de arte separado.
+
 ## 2026-12-19
 - 3D, etapa 1 da UI: inventário grande (tecla I/Bolsa) com 11 abas por categoria, grade com ícones SVG, raridade, selo de equipado, tooltip, painel de detalhes/comparação e ações (equipar/desequipar, usar, separar, combinar, organizar, descartar com confirmação); layout próprio no celular (abas roláveis, folha inferior, fechar 48 px). Regras puras em `src/inventoryUi.js` (+ `tests/inventoryUi.test.js`); o equipamento do herói (`hero.equipment`) alimenta o combate via `src/equipment.js` e vai no save (`equipment`, compatível com saves antigos). Painel Personagem (slots + totais; modelo 3D = placeholder). Menu de pausa novo (Continuar, Mapa, Inventário, Personagem, Grimório, Missões, Configurações, Salvar/Carregar, Voltar ao menu principal com confirmação e tela de título provisória). Provisório: kit inicial com Faca Enferrujada; velocidade de itens só exibida; sem áudio/volume; categoria derivada por regra (ver cabeçalho de src/inventoryUi.js).
 

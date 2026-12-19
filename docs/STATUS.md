@@ -26,6 +26,8 @@ Atualizar somente após mudanças relevantes.
 - Nenhum confirmado.
 
 ## Pendências
+- Fase 4b: refinamento visual do Kael (ombreiras, runas, animações de conjuração) não feito; .glb carregado não recebe pose nem animação; o arquivo não é guardado no save.
+- scripts/gen-golden.js e defold/tests/golden.json ainda usam endurance/charisma; corrigir exige regerar a paridade (Lua/Godot/Unity).
 - Godot: testar `godot/AethelgardDB.gd` dentro de um projeto Godot 4 (só o exportador foi testado).
 - Provisórios do módulo inventário/economia: os JSONs não têm `weight` nem `max_stack`; padrão peso 1 e pilha 99; só 4 de 67 itens são `stackable`; NPC vende por `value_copper` e compra por 50%; `merchantRep` ainda não altera preços; taxa de leilão arredondada para cima.
 - Provisórios das magias novas: valores de custo/recarga/poder/grau vêm do plano do usuário; durações (queimadura 6s, lentidão 4s, atordoamento 1,5s, dano contínuo 6s, furtividade 3s), o +25% de Tempestade de Raios e do Julgamento, `max_active` 2 e as descrições são meus; magias de área ainda atingem só o alvo principal.
@@ -36,6 +38,7 @@ Atualizar somente após mudanças relevantes.
 - Valores provisórios a confirmar com a lore: alcance por classe de arma, preços de materiais por raridade, parâmetros do sangramento (5s, 10% do golpe/s), tag `dimensional` (BOSS_004/BOSS_005), raridade/qualidade dos itens oficiais.
 
 ## Última atualização
+- 2026-12-19: fase 4b (Kael .glb opcional com validação, atributos resistance/perception no 2D, status do modelo no painel Personagem; 385 testes). Pendente: refinamento visual de Kael (ombreiras, runas, animações de conjuração); golden ainda com endurance/charisma.
 - 2026-12-18: módulos 1 e 2 da fila, port Lua de inventário/economia, UI web redesenhada, testes da UI (101 testes).
 
 ## Defold (port Lua)
