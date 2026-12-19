@@ -680,7 +680,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
 // Painel de erro global: qualquer falha do script (inclusive ao carregar) mostra a mensagem e a versão em vez de tela vazia. Não envia nem guarda dados do jogador.
 (function () {
   var shown = false;
-  window.AETH_BUILD = '0.1.0-5e91786b';
+  window.AETH_BUILD = '0.1.0-0c492501';
   function fatal(msg) {
     try {
       if (shown) return; shown = true;
@@ -14617,7 +14617,7 @@ void main() {
     scene.add(l);
     return l;
   })();
-  const SK = { dT: new THREE.Color("#3b76cf"), dH: new THREE.Color("#f3dfb2"), kT: new THREE.Color("#4a4a98"), kH: new THREE.Color("#ff9560"), nT: new THREE.Color("#060b26"), nH: new THREE.Color("#1b2650"), gT: new THREE.Color("#66707c"), gH: new THREE.Color("#a4abb2") };
+  const SK = { dT: new THREE.Color("#3b76cf"), dH: new THREE.Color("#b9c8d6"), kT: new THREE.Color("#4a4a98"), kH: new THREE.Color("#d08f78"), nT: new THREE.Color("#060b26"), nH: new THREE.Color("#24344f"), gT: new THREE.Color("#66707c"), gH: new THREE.Color("#a4abb2") };
   const SUN_LO = new THREE.Color("#ff9a55"), SUN_HI = new THREE.Color("#ffe2a2"), SUN_NIGHT = new THREE.Color("#8fa4ff"), G_DAY = new THREE.Color("#9a7a52"), G_NIGHT = new THREE.Color("#12141f"), C_WHITE = new THREE.Color("#ffffff"), W_DAY = new THREE.Color("#2e86ad");
   const _g1 = new THREE.Color(), _g2 = new THREE.Color(), sdir = new THREE.Vector3();
   const WEATHER_GREY = { clear: 0, cloudy: 0.35, rain: 0.6, storm: 0.8, fog: 0.5 }, WEATHER_FOG = { clear: 1, cloudy: 0.9, rain: 0.7, storm: 0.55, fog: 0.4 };

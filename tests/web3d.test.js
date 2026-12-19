@@ -466,3 +466,9 @@ test('loop visual, rodada 1: capa com veios rúnicos laranja (artbook, close-up 
   assert.ok(/veios rúnicos laranja na barra da capa/.test(src), 'veios da capa ausentes');
   assert.ok(/for \(const \[x0, ph\] of \[\[-0\.2, 0\]/.test(src));
 });
+
+test('loop visual, rodada 2: névoa fria no ciclo inteiro (artbook: névoa #2c4e70)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(/dH: new THREE\.Color\('#b9c8d6'\)/.test(src), 'horizonte diurno deve ser frio');
+  assert.ok(/nH: new THREE\.Color\('#24344f'\)/.test(src), 'horizonte noturno deve ser frio');
+});

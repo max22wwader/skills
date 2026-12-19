@@ -170,7 +170,7 @@
   scene.add(hemi, sun, sun.target);
   sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -22; sun.shadow.camera.right = 22; sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22; sun.shadow.camera.near = 1; sun.shadow.camera.far = 150; sun.shadow.bias = -0.0008;
   const horCol = new THREE.Color('#ffe2a8'), topCol = new THREE.Color('#3d78cf');
-  scene.fog = new THREE.FogExp2(horCol, 0.03);
+  scene.fog = new THREE.FogExp2(horCol, 0.03); // névoa fria do artbook: horizonte azul-acinzentado no dia, quente só no entardecer
   renderer.setClearColor(horCol);
   const litMats = []; // materiais iluminados: recompilam quando sombras/luz do cajado ligam ou desligam
   const lit = (m) => { litMats.push(m); return m; };
@@ -1760,7 +1760,7 @@
     g.setAttribute('position', new THREE.BufferAttribute(p, 3).setUsage(35048));
     const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#9fb4d0', transparent: true, opacity: 0.55 })); l.frustumCulled = false; l.visible = false; scene.add(l); return l;
   })();
-  const SK = { dT: new THREE.Color('#3b76cf'), dH: new THREE.Color('#f3dfb2'), kT: new THREE.Color('#4a4a98'), kH: new THREE.Color('#ff9560'), nT: new THREE.Color('#060b26'), nH: new THREE.Color('#1b2650'), gT: new THREE.Color('#66707c'), gH: new THREE.Color('#a4abb2') };
+  const SK = { dT: new THREE.Color('#3b76cf'), dH: new THREE.Color('#b9c8d6'), kT: new THREE.Color('#4a4a98'), kH: new THREE.Color('#d08f78'), nT: new THREE.Color('#060b26'), nH: new THREE.Color('#24344f'), gT: new THREE.Color('#66707c'), gH: new THREE.Color('#a4abb2') };
   const SUN_LO = new THREE.Color('#ff9a55'), SUN_HI = new THREE.Color('#ffe2a2'), SUN_NIGHT = new THREE.Color('#8fa4ff'), G_DAY = new THREE.Color('#9a7a52'), G_NIGHT = new THREE.Color('#12141f'), C_WHITE = new THREE.Color('#ffffff'), W_DAY = new THREE.Color('#2e86ad');
   const _g1 = new THREE.Color(), _g2 = new THREE.Color(), sdir = new THREE.Vector3();
   const WEATHER_GREY = { clear: 0, cloudy: 0.35, rain: 0.6, storm: 0.8, fog: 0.5 }, WEATHER_FOG = { clear: 1, cloudy: 0.9, rain: 0.7, storm: 0.55, fog: 0.4 };

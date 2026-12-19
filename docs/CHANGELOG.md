@@ -3,6 +3,11 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-19 (loop visual, rodada 2: névoa fria no ciclo inteiro)
+
+- Horizonte diurno passa a azul-acinzentado (`#b9c8d6`); noturno `#24344f`; entardecer `#d08f78` (mais dessaturado). A névoa segue o horizonte.
+- Resolvido: névoa fria (item 3 do laudo). Pendentes: barra da capa (parcial), relevo e cor do mundo, água e grama, estruturas em blocos.
+
 ## 2026-12-19 (loop visual, rodada 1: veios rúnicos na capa)
 
 - Capa do Kael com faixas emissivas laranja (cor de runas) na barra inferior, na face de fora. Parcial: são faixas retas, sem os veios ramificados do artbook.
