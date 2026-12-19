@@ -163,6 +163,148 @@ button{font:inherit;color:inherit;cursor:pointer}
 .rc-comum{--rc:#9a968c}.rc-incomum{--rc:#6ee06e}.rc-raro{--rc:#4aa0ff}.rc-epico{--rc:#c36bff}.rc-lendario{--rc:#ffb43a}
 @media (max-width:700px){.card{padding:14px 14px}.it{flex-wrap:wrap}}
 @media (prefers-reduced-motion:reduce){.bar.st.exh i{animation:none}.toast{transition:none}.bar i{transition:none}.ft{transition:none}#banner{transition:none}}
+/* ===== interface fantasia sombria (inventário, personagem, pausa): painéis translúcidos, bordas douradas envelhecidas, brasa ===== */
+:root{--ouro-vel:#8f7440;--ouro-esc:#5a4727;--brasa-gl:rgba(232,102,58,.28)}
+.btn{background:linear-gradient(#2b251d,#171310);border:1px solid var(--ouro-vel);color:var(--osso);letter-spacing:.03em;box-shadow:inset 0 1px 0 rgba(255,235,190,.07);transition:border-color .12s,box-shadow .12s,background .12s}
+.btn:hover{border-color:var(--brasa-2);box-shadow:inset 0 1px 0 rgba(255,235,190,.1),0 0 12px var(--brasa-gl)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none;border-color:var(--ferro)}
+.btn.main{background:linear-gradient(#f07a47,#b84a22);border-color:var(--brasa-2);color:#16100b}
+.btn.danger{border-color:#8d3a32;color:#ffb0a4}.btn.danger:hover{border-color:#e0554b;box-shadow:0 0 12px rgba(194,58,50,.35)}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:13px}
+.btn svg{width:18px;height:18px;vertical-align:-4px;margin-right:6px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.win{background:radial-gradient(ellipse at 50% 0,rgba(232,102,58,.1),transparent 62%),rgba(5,5,7,.86)}
+.fwin{position:relative;display:flex;flex-direction:column;width:min(1120px,100%);height:min(760px,100%);background:linear-gradient(180deg,rgba(28,22,17,.97),rgba(10,9,9,.98));border:1px solid var(--ouro-vel);border-radius:6px;box-shadow:0 0 0 1px #000,inset 0 0 0 1px rgba(207,174,106,.13),inset 0 0 70px rgba(0,0,0,.55),0 18px 60px #000,0 0 46px rgba(232,102,58,.08);overflow:hidden;animation:winIn .18s ease-out}
+.fwin::before,.fwin::after{content:"";position:absolute;left:10px;right:10px;height:1px;background:linear-gradient(90deg,transparent,var(--ouro-vel),transparent);pointer-events:none}
+.fwin::before{top:4px}.fwin::after{bottom:4px}
+@keyframes winIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+.fhd{display:flex;align-items:center;gap:10px;flex:0 0 auto;padding:10px 14px;border-bottom:1px solid rgba(143,116,64,.5);background:linear-gradient(rgba(143,116,64,.14),transparent)}
+.fhd h2{margin:0;font:600 22px var(--serif);letter-spacing:.08em;color:var(--cinza-ouro);text-shadow:0 0 14px rgba(232,102,58,.4)}
+.fhd .sp{flex:1}
+.fhd .stat{font-size:12.5px;color:var(--osso-2);display:flex;gap:12px;flex-wrap:wrap}.fhd .stat b{color:var(--osso)}
+.fhd .close{min-width:48px;min-height:48px}
+.fhd .hint{display:none}
+/* inventário */
+.invmain{flex:1;min-height:0;display:grid;grid-template-columns:176px minmax(0,1fr) 330px}
+.invmain.nodet{grid-template-columns:176px minmax(0,1fr)}.invmain.nodet .invdet{display:none}
+.invtabs{display:flex;flex-direction:column;gap:3px;padding:8px;overflow-y:auto;border-right:1px solid rgba(143,116,64,.35);background:rgba(0,0,0,.28)}
+.itab{display:flex;align-items:center;gap:9px;min-height:42px;padding:4px 9px;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--osso-2);text-align:left;font:600 13px var(--sans)}
+.itab svg{flex:0 0 auto;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.itab .n{margin-left:auto;min-width:20px;padding:0 5px;border-radius:9px;background:rgba(0,0,0,.45);font:700 11px/18px var(--sans);text-align:center;color:var(--osso-3)}
+.itab:hover{color:var(--osso);border-color:var(--ouro-esc)}
+.itab[aria-selected=true]{background:linear-gradient(90deg,rgba(232,102,58,.24),rgba(232,102,58,.04));border-color:var(--ouro-vel);color:var(--osso)}
+.itab[aria-selected=true] svg{color:var(--brasa-2)}
+.invcol{display:flex;flex-direction:column;min-width:0;min-height:0}
+.invtool{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;border-bottom:1px solid rgba(143,116,64,.25);font-size:12.5px;color:var(--osso-3)}
+.invtool .btn{min-height:34px;padding:2px 10px;font-size:12.5px}.invtool .lbl{margin-right:2px}
+.igrid{flex:1;min-height:0;overflow:auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;align-content:start;scrollbar-color:var(--ouro-esc) transparent}
+.igrid .empty{grid-column:1/-1;padding:24px 8px;text-align:center;color:var(--osso-3)}
+.cell{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;height:108px;padding:8px 4px 6px;border-radius:5px;border:1px solid #3a3226;background:linear-gradient(#241f19,#100e0c);box-shadow:inset 0 -3px 0 var(--rc,var(--ferro-2)),inset 0 0 14px rgba(0,0,0,.5);color:var(--osso);text-align:center;touch-action:manipulation}
+.cell:hover{border-color:var(--ouro-vel)}
+.cell.sel{border-color:var(--brasa-2);outline:2px solid var(--brasa);outline-offset:1px;box-shadow:inset 0 -3px 0 var(--rc,var(--ferro-2)),0 0 14px var(--brasa-gl)}
+.cell .ico{display:grid;place-items:center;width:44px;height:40px;color:var(--rc,var(--osso-2))}
+.cell .ico svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px rgba(0,0,0,.8))}
+.cell .nm{font:600 11.5px/1.15 var(--sans);color:var(--osso);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-height:27px}
+.cell .mt{margin-top:auto;display:flex;gap:8px;font:700 11px var(--sans);color:var(--cinza-ouro)}.cell .mt .w{color:var(--osso-3);font-weight:600}
+.cell .seal{position:absolute;left:4px;top:4px;width:18px;height:18px;border-radius:50%;background:radial-gradient(#f3d28a,#8f7440);color:#1a130a;font:800 11px/18px var(--sans);box-shadow:0 0 6px rgba(207,174,106,.5)}
+.cell.locked{opacity:.5}
+.rc-comum{--rc:#8d897f}.rc-incomum{--rc:#5dbb5d}.rc-raro{--rc:#4a8fe0}.rc-epico{--rc:#a864e0}.rc-lendario{--rc:#e8a238}
+.invdet{display:flex;flex-direction:column;min-height:0;overflow:auto;padding:12px 14px;border-left:1px solid rgba(143,116,64,.35);background:rgba(0,0,0,.28);scrollbar-color:var(--ouro-esc) transparent}
+.invdet .none{margin:auto;text-align:center;color:var(--osso-3);padding:20px}
+.dhead{display:flex;gap:12px;align-items:center}
+.dhead .big{flex:0 0 auto;width:64px;height:64px;display:grid;place-items:center;border:1px solid var(--ouro-vel);border-radius:6px;background:linear-gradient(#241f19,#100e0c);box-shadow:inset 0 -3px 0 var(--rc,var(--ferro-2));color:var(--rc,var(--osso))}
+.dhead .big svg{width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.dhead h3{margin:0;font:600 18px/1.15 var(--serif);color:var(--osso)}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.pill{display:inline-block;padding:0 8px;border-radius:9px;border:1px solid var(--rc,var(--ferro-2));color:var(--rc,var(--osso-2));font:700 11px/18px var(--sans);text-transform:uppercase;letter-spacing:.05em}
+.pill.eqp{--rc:var(--cinza-ouro)}
+.dgrid{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:12px 0 4px;font-size:13px}.dgrid dt{color:var(--osso-3)}.dgrid dd{margin:0;color:var(--osso)}
+.dsec{margin:10px 0 2px;font:700 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--cinza-ouro)}
+.ddesc{margin:8px 0;color:var(--osso-2);font-style:italic;line-height:1.4}
+.dlist{margin:2px 0;padding:0;list-style:none;font-size:13px;color:var(--osso-2)}.dlist li{padding:1px 0}
+.dlist .ok{color:#8fd38a}.dlist .no{color:#ff8a7a}
+.cmp{width:100%;border-collapse:collapse;font-size:13px;margin-top:3px}.cmp td{padding:2px 0}.cmp td:last-child{text-align:right;font-weight:700}
+.up{color:#8fd38a}.down{color:#ff8a7a}.eq0{color:var(--osso-3)}
+.dact{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:12px}
+.dact .btn{flex:1 1 auto;min-height:44px}
+.qty{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--osso-2)}
+.qty .btn{min-height:40px;min-width:40px;padding:0}.qty output{min-width:36px;text-align:center;font:700 15px var(--sans);color:var(--osso)}
+.cfm{margin-top:10px;padding:10px;border:1px solid #8d3a32;border-radius:5px;background:rgba(141,58,50,.14);color:#ffc9bf;font-size:13px}
+.cfm .row{margin:8px 0 0}
+.shclose{display:none}
+.itab .ts{display:none}
+.invhelp{padding:6px 12px;border-top:1px solid rgba(143,116,64,.3);font-size:12px;color:var(--osso-3);text-align:center}
+#itip{position:fixed;z-index:40;max-width:280px;padding:8px 10px;border-radius:5px;background:rgba(10,9,8,.96);border:1px solid var(--ouro-vel);box-shadow:0 6px 24px #000;font-size:12.5px;color:var(--osso-2);pointer-events:none}
+#itip[hidden]{display:none}#itip b{display:block;font:600 14px var(--serif);color:var(--rc,var(--osso))}#itip i{display:block;color:var(--osso-3);font-style:normal;font-size:11.5px;margin-bottom:3px}
+.spl{padding:10px 14px;overflow:auto;flex:1;min-height:0}.spl details{margin-top:12px}.spl summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--cinza-ouro);font:600 14px var(--serif)}
+/* personagem */
+.charmain{flex:1;min-height:0;display:grid;grid-template-columns:260px minmax(0,1fr) 320px;overflow:hidden}
+.charmain>section{min-height:0;overflow:auto;padding:12px 14px}
+.charmodel{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border-right:1px solid rgba(143,116,64,.3);background:radial-gradient(ellipse at 50% 70%,rgba(232,102,58,.1),transparent 70%),rgba(0,0,0,.25)}
+.charmodel .ph{width:150px;height:260px;border:1px dashed var(--ouro-vel);border-radius:8px;display:grid;place-items:center;color:var(--ouro-vel)}
+.charmodel .ph svg{width:96px;height:200px;fill:none;stroke:currentColor;stroke-width:1.2;opacity:.7}
+.charmodel p{margin:0;text-align:center;font-size:12px;color:var(--osso-3)}
+.slotgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.sl{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 8px;border:1px solid #3a3226;border-left:3px solid var(--rc,var(--ferro-2));border-radius:5px;background:linear-gradient(#211c16,#100e0c);color:var(--osso);text-align:left}
+.sl .ico{flex:0 0 auto;width:30px;height:30px;color:var(--rc,var(--osso-3))}.sl .ico svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sl .t{min-width:0;display:flex;flex-direction:column}.sl .t small{font:700 10.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--osso-3)}.sl .t span{font:600 13px/1.2 var(--sans);overflow:hidden;text-overflow:ellipsis}
+.sl.empty{opacity:.65}.sl.empty .t span{color:var(--osso-3);font-weight:500}
+button.sl:hover{border-color:var(--ouro-vel)}
+.srow{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(143,116,64,.15);font-size:13px}.srow span:first-child{color:var(--osso-3)}
+.attrrow{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:13px}.attrrow b{flex:1;font-weight:600}.attrrow .btn{min-height:36px;min-width:44px;padding:0}
+/* menu de pausa */
+.pause{width:min(860px,100%);height:min(640px,100%)}
+.pause .fhd h2{font-size:24px}
+.pause .fhd .sub{font-size:12px;color:var(--osso-3);letter-spacing:.04em}
+.pbody{flex:1;min-height:0;display:grid;grid-template-columns:260px minmax(0,1fr)}
+.pnav{display:flex;flex-direction:column;gap:6px;padding:12px;overflow-y:auto;border-right:1px solid rgba(143,116,64,.35);background:rgba(0,0,0,.28)}
+.pnav .btn{display:flex;align-items:center;justify-content:flex-start;gap:4px;min-height:46px;text-align:left}
+.pnav .btn kbd{margin-left:auto}
+.pnav .sep{height:1px;margin:4px 0;background:linear-gradient(90deg,transparent,var(--ouro-vel),transparent)}
+.pview{overflow:auto;padding:14px 18px;min-height:0}
+.pview h3{margin:0 0 6px;font:600 16px var(--serif);color:var(--cinza-ouro);letter-spacing:.05em}
+.pview h3:not(:first-child){margin-top:16px}
+.ember{height:2px;margin:6px 0 10px;background:linear-gradient(90deg,transparent,var(--brasa),var(--brasa-2),var(--brasa),transparent);background-size:200% 100%;animation:emberRun 3.2s linear infinite;opacity:.8}
+@keyframes emberRun{to{background-position:-200% 0}}
+#cmds{padding-left:18px;margin:6px 0}
+.pview select{width:100%;min-height:44px;margin-top:4px;padding:0 10px;border-radius:5px;background:#17130f;color:var(--osso);border:1px solid var(--ouro-vel);font:inherit}
+.pview label{display:block;margin-top:10px;font-size:12px;color:var(--osso-3);text-transform:uppercase;letter-spacing:.08em}
+.pview .chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--osso-2);text-transform:none;letter-spacing:0;min-height:36px}
+.pview .chk input{width:20px;height:20px;accent-color:var(--brasa)}
+#confirm,#title{z-index:20}
+#title{z-index:16;background:radial-gradient(ellipse at 50% 80%,rgba(232,102,58,.22),transparent 60%),#07070a}
+#title .card,#confirm .card{background:linear-gradient(180deg,rgba(28,22,17,.98),rgba(10,9,9,.99));border-color:var(--ouro-vel);text-align:center}
+#title h1{margin:0;font:600 34px var(--serif);letter-spacing:.12em;color:var(--cinza-ouro);text-shadow:0 0 22px rgba(232,102,58,.55)}
+#title .row,#confirm .row{justify-content:center;flex-direction:column}
+#title .btn,#confirm .btn{min-height:48px}
+/* painéis antigos (missões, NPC, mapa) com o mesmo acabamento */
+.card.wide{border-color:var(--ouro-vel);background:linear-gradient(180deg,rgba(28,22,17,.97),rgba(10,9,9,.98));box-shadow:inset 0 0 0 1px rgba(207,174,106,.12),0 14px 50px #000}
+.tab{border-color:var(--ouro-esc)}.tab[aria-pressed=true]{border-color:var(--brasa-2);background:linear-gradient(90deg,rgba(232,102,58,.24),rgba(232,102,58,.05))}
+@media (max-width:1000px) and (min-width:761px){.invmain{grid-template-columns:150px minmax(0,1fr) 280px}.charmain{grid-template-columns:200px minmax(0,1fr) 280px}}
+@media (max-width:760px),(max-height:560px) and (pointer:coarse){
+ .win{padding:0}.fwin{width:100%;height:100%;border-radius:0;border-width:0}
+ .fhd{padding:8px 10px;gap:8px}.fhd h2{font-size:18px}.fhd .stat{display:none}.fhd .btn:not(.close){min-height:48px}
+ .invmain,.invmain.nodet{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .invtabs{flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:4px;padding:6px;border-right:0;border-bottom:1px solid rgba(143,116,64,.35);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .invtabs::-webkit-scrollbar{display:none}
+ .itab .tl{display:none}.itab .ts{display:inline}
+ .itab{flex:0 0 auto;flex-direction:column;justify-content:center;gap:2px;min-width:66px;min-height:54px;padding:4px 6px;font-size:10.5px;text-align:center}
+ .itab .n{position:absolute;margin:0;transform:translate(16px,-14px)}.itab{position:relative}
+ .igrid{grid-template-columns:repeat(3,minmax(0,1fr));padding:8px;gap:7px}
+ .cell{height:106px}
+ .invdet{position:fixed;left:0;right:0;bottom:0;z-index:14;max-height:64vh;border:0;border-top:2px solid var(--ouro-vel);border-radius:14px 14px 0 0;background:rgba(18,15,12,.985);box-shadow:0 -10px 40px #000;transform:translateY(110%);transition:transform .2s ease-out;padding-bottom:calc(12px + var(--safe-b))}
+ .invdet.open{transform:none}
+ .shclose{display:flex;align-self:flex-end;margin:-4px -6px 4px 0;min-width:48px;min-height:48px;align-items:center;justify-content:center}
+ .dact .btn{min-height:48px}
+ .invhelp{display:none}
+ .charmain{grid-template-columns:1fr;overflow:auto;display:block}.charmain>section{overflow:visible;padding:10px}
+ .charmodel{flex-direction:row;border-right:0;border-bottom:1px solid rgba(143,116,64,.3)}.charmodel .ph{width:90px;height:140px}.charmodel .ph svg{width:56px;height:110px}
+ .slotgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pbody{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);overflow:auto;display:block}
+ .pnav{border-right:0;border-bottom:1px solid rgba(143,116,64,.35);display:grid;grid-template-columns:1fr 1fr;gap:6px}.pnav .sep{display:none}.pnav .btn{min-height:48px;padding:6px 10px;font-size:13.5px}.pnav kbd{display:none}.pnav .wide2{grid-column:1/-1}
+ .pview{overflow:visible;padding:12px}
+}
+@media (prefers-reduced-motion:reduce){.fwin{animation:none}.ember{animation:none}.invdet{transition:none}}
 </style>
 </head>
 <body>
@@ -207,43 +349,104 @@ button{font:inherit;color:inherit;cursor:pointer}
     <button id="bTarget" class="tb" type="button" data-key="btn_target" aria-label="Trocar alvo">Alvo</button>
   </div>
 </div>
-<div id="menu" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="menuTitle">
-  <div class="card">
-    <h2 id="menuTitle">Pausa</h2>
-    <p>Aetherion: As Cinzas da Trama &mdash; protótipo 3D jogável. Tudo é gerado por código: sem texturas, sem instalação.</p>
-    <div class="row">
-      <button class="btn main" id="mResume" type="button">Continuar</button>
-      <button class="btn" id="mSave" type="button">Salvar</button>
-      <button class="btn" id="mLoad" type="button">Carregar</button>
+<div id="menu" class="screen win" hidden role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+  <div class="fwin pause">
+    <header class="fhd"><h2 id="menuTitle">Pausa</h2><span class="sub">Aetherion &mdash; As Cinzas da Trama</span><span class="sp"></span></header>
+    <div class="pbody">
+      <nav class="pnav" aria-label="Menu de pausa">
+        <button class="btn main" id="mResume" type="button">Continuar</button>
+        <button class="btn" type="button" data-go="map">Mapa <kbd>M</kbd></button>
+        <button class="btn" type="button" data-go="inv">Inventário <kbd>I</kbd></button>
+        <button class="btn" type="button" data-go="char">Personagem</button>
+        <button class="btn" type="button" data-go="spells">Grimório</button>
+        <button class="btn" type="button" data-go="quest">Missões <kbd>J</kbd></button>
+        <button class="btn" type="button" data-go="settings" id="mSettings" aria-pressed="false">Configurações</button>
+        <span class="sep" aria-hidden="true"></span>
+        <button class="btn" id="mSave" type="button">Salvar</button>
+        <button class="btn" id="mLoad" type="button">Carregar</button>
+        <button class="btn danger wide2" type="button" data-go="exit">Voltar ao menu principal</button>
+      </nav>
+      <section class="pview" aria-live="polite">
+        <div id="menuMsg" role="status" aria-live="polite" style="min-height:20px;color:var(--cinza-ouro);font-size:13px"></div>
+        <div id="pvCmds">
+          <h3>Comandos</h3><div class="ember" aria-hidden="true"></div>
+          <ul id="cmds">
+            <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas: andar &middot; <kbd>Shift</kbd> (segurar): correr, gasta estamina &middot; <kbd>Q</kbd>: dash/esquiva (25 de estamina) &middot; <kbd>Espaço</kbd>: pular (8)</li>
+            <li>Mouse: arraste para girar a câmera; <kbd>F</kbd> ou clique: atacar</li>
+            <li><kbd>1</kbd>-<kbd>9</kbd>: conjurar magia no alvo (as 3 primeiras já estão na barra; as outras se destravam ao subir de nível)</li>
+            <li><kbd>Tab</kbd>: trocar de alvo (<kbd>Shift</kbd>+<kbd>Tab</kbd> volta)</li>
+            <li><kbd>E</kbd>: falar com NPC / coletar item</li>
+            <li><kbd>I</kbd>: inventário (<kbd>&larr;</kbd><kbd>&rarr;</kbd> ou <kbd>Tab</kbd> trocam de aba) &middot; <kbd>J</kbd>: missões &middot; <kbd>M</kbd>: mapa</li>
+            <li><kbd>Esc</kbd>: este menu (fecha painéis abertos)</li>
+            <li>Combine elementos em até 5 s para reações (vapor, congelamento, descarga...)</li>
+            <li>Toque: joystick à esquerda, arraste à direita para a câmera; botões Atacar, Pular, Dash e Alvo; barra de magias e bolsa embaixo</li>
+          </ul>
+        </div>
+        <div id="pvSet" hidden>
+          <h3>Configurações</h3><div class="ember" aria-hidden="true"></div>
+          <label for="mQuality">Qualidade gráfica</label>
+          <select id="mQuality"><option value="auto">Automática</option><option value="verylow">Muito baixa (PC muito fraco)</option><option value="low">Baixa (PC fraco)</option><option value="medium">Média</option><option value="high">Alta</option></select>
+          <label for="mRes">Resolução de renderização</label>
+          <select id="mRes"><option value="auto">Automática (dinâmica)</option><option value="1">Máxima do aparelho</option><option value="0.75">75%</option><option value="0.5">50%</option></select>
+          <p class="sm" id="mPerf" aria-live="off">-- FPS</p>
+          <label for="mTime">Hora do dia</label>
+          <select id="mTime"><option value="">Seguir o ciclo</option><option value="8">Fixar manhã</option><option value="13">Fixar meio-dia</option><option value="18.7">Fixar entardecer</option><option value="23">Fixar noite</option></select>
+          <label class="chk"><input type="checkbox" id="mMini" checked> Minimapa redondo (canto superior direito)</label>
+          <label class="chk"><input type="checkbox" id="mFps" checked> Mostrar FPS na tela</label>
+          <p class="sm">Volume: o protótipo ainda não tem áudio (controle de volume virá com os sons).</p>
+        </div>
+      </section>
     </div>
-    <div id="menuMsg" role="status" aria-live="polite"></div>
-    <label for="mQuality">Qualidade gráfica</label>
-    <select id="mQuality"><option value="auto">Automática</option><option value="verylow">Muito baixa (PC muito fraco)</option><option value="low">Baixa (PC fraco)</option><option value="medium">Média</option><option value="high">Alta</option></select>
-    <p class="sm" id="mPerf" aria-live="off">-- FPS</p>
-    <label for="mTime">Hora do dia</label>
-    <select id="mTime"><option value="">Seguir o ciclo</option><option value="8">Fixar manhã</option><option value="13">Fixar meio-dia</option><option value="18.7">Fixar entardecer</option><option value="23">Fixar noite</option></select>
-    <label class="chk"><input type="checkbox" id="mMini" checked> Minimapa redondo (canto superior direito)</label>
-    <label class="chk"><input type="checkbox" id="mFps" checked> Mostrar FPS na tela</label>
-    <h3 style="margin:16px 0 0;font:600 15px var(--serif);color:var(--cinza-ouro)">Comandos</h3>
-    <ul id="cmds">
-      <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas: andar &middot; <kbd>Shift</kbd> (segurar): correr, gasta estamina &middot; <kbd>Q</kbd>: dash/esquiva (25 de estamina) &middot; <kbd>Espaço</kbd>: pular (8)</li>
-      <li>Mouse: arraste para girar a câmera; <kbd>F</kbd> ou clique: atacar</li>
-      <li><kbd>1</kbd>-<kbd>9</kbd>: conjurar magia no alvo (as 3 primeiras já estão na barra; as outras se destravam ao subir de nível)</li>
-      <li><kbd>Tab</kbd>: trocar de alvo (<kbd>Shift</kbd>+<kbd>Tab</kbd> volta)</li>
-      <li><kbd>E</kbd>: falar com NPC / coletar item</li>
-      <li><kbd>I</kbd>: inventário, personagem e grimório &middot; <kbd>J</kbd>: missões &middot; <kbd>M</kbd>: mapa</li>
-      <li><kbd>Esc</kbd>: este menu (fecha painéis abertos)</li>
-      <li>Combine elementos em até 5 s para reações (vapor, congelamento, descarga...)</li>
-      <li>Toque: joystick à esquerda, arraste à direita para a câmera; botões Atacar, Pular, Dash e Alvo; barra de magias e bolsa embaixo</li>
-    </ul>
   </div>
 </div>
-<div id="invPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="invTitle">
-  <div class="card wide">
-    <div class="hd"><h2 id="invTitle">Inventário</h2><button class="btn" type="button" data-close aria-label="Fechar inventário">Fechar</button></div>
-    <div class="tabs" role="group" aria-label="Seções"><button class="tab" type="button" data-tab="items" aria-pressed="true">Itens</button><button class="tab" type="button" data-tab="char" aria-pressed="false">Personagem</button><button class="tab" type="button" data-tab="spells" aria-pressed="false">Grimório</button><button class="tab" type="button" data-tab="magic" aria-pressed="false">Construções mágicas</button></div>
-    <div id="invBody"></div>
+<div id="invPanel" class="screen win" hidden role="dialog" aria-modal="true" aria-labelledby="invTitle">
+  <div class="fwin">
+    <header class="fhd">
+      <h2 id="invTitle">Inventário</h2>
+      <span class="sp"></span>
+      <div class="stat" id="invStat"></div>
+      <button class="btn sm" type="button" data-goto="char">Personagem</button>
+      <button class="btn close" type="button" data-close aria-label="Fechar inventário (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>Fechar</button>
+    </header>
+    <div class="invmain" id="invMain">
+      <nav class="invtabs" id="invTabs" role="tablist" aria-label="Categorias do inventário" aria-orientation="vertical"></nav>
+      <section class="invcol" aria-label="Itens">
+        <div class="invtool" id="invTool"><span class="lbl">Organizar:</span>
+          <button class="btn" type="button" data-sort="name">Nome</button><button class="btn" type="button" data-sort="rarity">Raridade</button><button class="btn" type="button" data-sort="qty">Quantidade</button>
+          <button class="btn" type="button" data-merge-all>Combinar pilhas</button></div>
+        <div class="igrid" id="invGrid" role="listbox" aria-label="Itens da categoria"></div>
+        <div class="spl" id="invSpells" hidden></div>
+      </section>
+      <aside class="invdet" id="invDet" aria-label="Detalhes do item" aria-live="polite"></aside>
+    </div>
+    <div class="invhelp">&larr; &rarr; ou Tab: trocar de aba &middot; &uarr; &darr;: escolher item &middot; Enter: selecionar &middot; I ou Esc: fechar</div>
   </div>
+</div>
+<div id="charPanel" class="screen win" hidden role="dialog" aria-modal="true" aria-labelledby="charTitle">
+  <div class="fwin">
+    <header class="fhd">
+      <h2 id="charTitle">Personagem</h2><span class="sp"></span>
+      <button class="btn sm" type="button" data-goto="inv">Inventário</button>
+      <button class="btn close" type="button" data-close aria-label="Fechar personagem (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>Fechar</button>
+    </header>
+    <div class="charmain">
+      <section class="charmodel" aria-label="Modelo do personagem (placeholder)">
+        <div class="ph" id="charModel" role="img" aria-label="Espaço reservado para o modelo 3D de Kael"><svg viewBox="0 0 60 130" aria-hidden="true"><circle cx="30" cy="14" r="10"/><path d="M18 30h24l6 40-8 2-2 56H22l-2-56-8-2zM22 126h-4M42 126h-4"/></svg></div>
+        <p>Modelo 3D de Kael<br><b>(placeholder: virá numa próxima etapa)</b></p>
+      </section>
+      <section aria-label="Equipamento"><div class="dsec" style="margin-top:0">Equipamento</div><div class="slotgrid" id="charSlots"></div><p class="sm" id="charSlotNote"></p></section>
+      <section aria-label="Atributos" id="charStats"></section>
+    </div>
+  </div>
+</div>
+<div id="itip" role="tooltip" hidden></div>
+<div id="confirm" class="screen" hidden role="alertdialog" aria-modal="true" aria-labelledby="cfTitle" aria-describedby="cfText">
+  <div class="card"><h2 id="cfTitle">Confirmar</h2><p id="cfText"></p><div class="row" id="cfBtns"></div></div>
+</div>
+<div id="title" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="ttTitle">
+  <div class="card"><h1 id="ttTitle">AETHERION</h1><p>As Cinzas da Trama</p><div class="ember" aria-hidden="true"></div><div id="ttMsg" role="status" style="min-height:20px;color:var(--cinza-ouro);font-size:13px"></div>
+    <div class="row"><button class="btn main" id="ttResume" type="button">Continuar partida</button><button class="btn" id="ttLoad" type="button">Carregar jogo salvo</button><button class="btn" id="ttNew" type="button">Novo jogo</button></div>
+    <p class="sm">Menu principal provisório: o título definitivo virá numa próxima etapa.</p></div>
 </div>
 <div id="questPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="questTitle">
   <div class="card wide">

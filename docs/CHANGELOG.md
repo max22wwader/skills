@@ -3,6 +3,9 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-19
+- 3D, etapa 1 da UI: inventário grande (tecla I/Bolsa) com 11 abas por categoria, grade com ícones SVG, raridade, selo de equipado, tooltip, painel de detalhes/comparação e ações (equipar/desequipar, usar, separar, combinar, organizar, descartar com confirmação); layout próprio no celular (abas roláveis, folha inferior, fechar 48 px). Regras puras em `src/inventoryUi.js` (+ `tests/inventoryUi.test.js`); o equipamento do herói (`hero.equipment`) alimenta o combate via `src/equipment.js` e vai no save (`equipment`, compatível com saves antigos). Painel Personagem (slots + totais; modelo 3D = placeholder). Menu de pausa novo (Continuar, Mapa, Inventário, Personagem, Grimório, Missões, Configurações, Salvar/Carregar, Voltar ao menu principal com confirmação e tela de título provisória). Provisório: kit inicial com Faca Enferrujada; velocidade de itens só exibida; sem áudio/volume; categoria derivada por regra (ver cabeçalho de src/inventoryUi.js).
+
 ## 2026-12-18
 - Mundo vivo (dados): fauna.json, npcs.json, structures.json (estruturas + construções mágicas) e QUEST_020-029 (secundárias), tudo `provisional`; dataLoader com referências cruzadas; export-bundle grava também a cópia da Unity e as novas tabelas; tests/world-data.test.js (254 testes).
 - Engine voltou a ser Godot 4 (Web), por decisão do usuário: gdevelop/ movida para godot/ (`aethelgard-core.js`, `WEB.md`), `npm run build-godot`, tests/godot.test.js, novo godot/AethelgardCore.gd (autoload via JavaScriptBridge; AethelgardDB.gd intocado). Nada do Godot foi apagado.

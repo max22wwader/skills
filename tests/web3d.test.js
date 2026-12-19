@@ -298,3 +298,26 @@ test('web3d: estamina, correr (Shift) e dash (Q): HUD, botão de toque, comandos
   const lo = G.createStamina(100); lo.cur = 24; assert.strictEqual(G.spendStamina(lo, ST.DASH_COST), false, 'dash exige 25');
   assert.strictEqual(G.staminaMax({ agility: 5 }), 100);
 });
+
+test('web3d: inventário grande (11 abas, painéis, equipamento ligado ao combate e ao save) e menu de pausa novo', () => {
+  const h = build(), js = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  for (const id of ['invPanel', 'invTabs', 'invGrid', 'invDet', 'charPanel', 'charSlots', 'charModel', 'itip', 'confirm', 'title', 'mResume', 'mSave', 'mLoad', 'mQuality', 'mRes', 'mMini', 'mFps', 'cmds']) assert.ok(h.includes(`id="${id}"`), id);
+  for (const g of ['map', 'inv', 'char', 'spells', 'quest', 'settings', 'exit']) assert.ok(h.includes(`data-go="${g}"`), 'menu: ' + g);
+  assert.ok(/placeholder/i.test(h.slice(h.indexOf('id="charPanel"'))), 'modelo 3D identificado como placeholder');
+  assert.ok(/hero\.equipment = equipment/.test(js) && /combatStats\(data, hero\)\.defense/.test(js), 'equipamento do herói alimenta o combate (ataque e defesa)');
+  assert.ok(/st\.equipment = \{ \.\.\.equipment \}/.test(js) && /sanitizeEquipment/.test(js), 'equipamento no save (compatível com saves antigos)');
+  assert.ok(/applyStackDefaults/.test(js), 'pilhas por tipo');
+  const kh = js.slice(js.indexOf("$('invPanel').addEventListener('keydown'"), js.indexOf('// Personagem: atributos'));
+  assert.ok(/ArrowLeft/.test(kh) && /'Tab'/.test(kh) && !/'[qe]'/i.test(kh), 'setas/Tab trocam de aba; Q/E não');
+  assert.ok(/#invPanel \.close|\.fhd \.close\{min-width:48px;min-height:48px\}/.test(h), 'botão fechar >= 48 px');
+  const { E, data } = loadEngine(), U = E.InventoryUi;
+  assert.strictEqual(U.CATEGORIES.length, 11);
+  const st = { inv: E.Inventory.createInventory(100, 30), equipment: {} };
+  E.Inventory.addItem(st.inv, 'ITEM_IRON_SWORD', 1, data);
+  assert.ok(U.equipItem(st, data, { level: 1, attributes: { strength: 5 } }, 'ITEM_IRON_SWORD').ok);
+  const sv = E.Save.defaultState(data); sv.equipment = { ...st.equipment };
+  const r = E.Save.load(E.Save.serialize(sv, { gameTime: 1 }), data, { now: 1 });
+  assert.strictEqual(r.state.equipment.main_hand, 'ITEM_IRON_SWORD');
+  const old = E.Save.defaultState(data); delete old.equipment;
+  assert.strictEqual(JSON.stringify(E.Save.load(E.Save.serialize(old, { gameTime: 1 }), data, { now: 1 }).state.equipment), '{}', 'save antigo sem equipamento');
+});

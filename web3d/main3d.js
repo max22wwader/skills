@@ -12,7 +12,7 @@
   const Combat = require('./combat'), St = require('./statuses'), Sm = require('./summons'), Anim = require('./animation'), Cam = require('./camera'),
     Input = require('./input'), Device = require('./device'), Quality = require('./quality'), Env = require('./environment'), Chr = require('./character'),
     Save = require('./save'), Store = require('./storage'), Pos = require('./position'), Wind = require('./wind'), Tgt = require('./targeting'),
-    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests');
+    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests'), Ui = require('./inventoryUi');
 
   // ---------- regras do jogo puras (sem DOM/WebGL; expostas em AETH_ENGINE.Game para teste) ----------
   // Fórmula PROVISÓRIA dos atributos de Kael (protótipo 3D). O nível 99 reproduz o herói fixo de antes (900 PV, 500 mana, 62 ataque/magia, 22 defesa).
@@ -87,7 +87,7 @@
   const shopPrice = (e) => Math.max(1, Math.round(e.price * coinCopper(e.currency)));
   // Módulos do motor expostos (testes sem WebGL e depuração).
   W.AETH_ENGINE = { Combat, Statuses: St, Summons: Sm, Animation: Anim, Camera: Cam, Input, Device, Quality, Environment: Env, Character: Chr, Save, Storage: Store, Position: Pos,
-    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, Wind, Targeting: Tgt, Game: { ST, staminaMax, createStamina, spendStamina, stepStamina, heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE, STARTER_SPELLS, HOTBAR_MAX, spellMinLevel, unlockedSpellIds, packExplored, unpackExplored, ekey } };
+    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, InventoryUi: Ui, Wind, Targeting: Tgt, Game: { ST, staminaMax, createStamina, spendStamina, stepStamina, heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE, STARTER_SPELLS, HOTBAR_MAX, spellMinLevel, unlockedSpellIds, packExplored, unpackExplored, ekey } };
   if (W.AETH_TEST || typeof document === 'undefined') return;
 
   const $ = (id) => document.getElementById(id);
@@ -177,7 +177,8 @@
 
   let chunkRadius = PROF[qState.profile].radius;
   let prCur = PROF[qState.profile].pr[2];
-  const prRange = () => { const P = PROF[qState.profile].pr, dpr = W.devicePixelRatio || 1; return [P[0], qState.profile === 'high' ? P[1] : Math.max(P[0], Math.min(P[1], dpr))]; };
+  let resScale = null; // configuração 'Resolução' do menu: null = dinâmica; número = fração fixa do máximo do aparelho
+  const prRange = () => { const P = PROF[qState.profile].pr, dpr = W.devicePixelRatio || 1, mx = qState.profile === 'high' ? P[1] : Math.max(P[0], Math.min(P[1], dpr)); if (resScale !== null) { const v = Math.max(0.35, Math.round(mx * resScale * 20) / 20); return [v, v]; } return [P[0], mx]; };
   let fovBase = 55, sprintK = 0;
   function resize() {
     const w = W.innerWidth, h = W.innerHeight, r = prRange();
@@ -1248,6 +1249,8 @@
   let shiftHeld = false, lastSprint = false;
   const hero = { id: 'HERO', stats: heroStats(1), hp: 0, mana: 0, level: 1, mastery, cooldowns: {}, defeated: [], statuses: {} };
   hero.hp = hero.stats.hp; hero.mana = hero.stats.mana;
+  const equipment = {}; hero.equipment = equipment; // slot -> itemId; o motor de combate (src/equipment.js) soma ataque/defesa/magia dos itens equipados quando `hero.equipment` existe
+  const heroDef = () => Combat.equipment.combatStats(data, hero).defense; // defesa base + equipamentos (dano recebido)
   const chr = Chr.createCharacter({ pos: { x: 0, y: 4 }, facing: { x: 0, y: -1 } });
   hero.pos = chr.pos;
   const anim = Anim.createAnimation('idle');
@@ -1537,7 +1540,7 @@
       m.atkT -= dt; spd = 0; want = null;
       if (m.atkT <= 0) {
         if (!dead && dist < reach + 0.9 && !frozen) {
-          const r = Combat.computeDamage(data, { base: Math.round(d.stats.attack * 0.5), defense: hero.stats.defense });
+          const r = Combat.computeDamage(data, { base: Math.round(d.stats.attack * 0.5), defense: heroDef() });
           hurtHero(r.damage, m);
         }
       }
@@ -1716,16 +1719,37 @@
   const adapter = (() => { try { const ls = W.localStorage; ls.setItem('aeth3d:t', '1'); ls.removeItem('aeth3d:t'); return { getItem: (k) => ls.getItem(k), setItem: (k, v) => ls.setItem(k, v), removeItem: (k) => ls.removeItem(k) }; } catch (_) { return Store.memoryAdapter(); } })();
   const SLOT = 'web3d';
   const menuOpen = () => !$('menu').hidden;
+  let menuView = 'cmds';
+  function setMenuView(v) { menuView = v; $('pvCmds').hidden = v !== 'cmds'; $('pvSet').hidden = v !== 'set'; $('mSettings').setAttribute('aria-pressed', String(v === 'set')); }
   function setMenu(open) {
     if (open && panel) closePanel(true);
+    if (open) panelFromMenu = false;
     $('menu').hidden = !open; syncPaused();
-    if (open) { $('mResume').focus(); $('menuMsg').textContent = ''; $('mQuality').value = qState.auto ? 'auto' : qState.profile; } else canvas.focus({ preventScroll: true });
+    if (open) { setMenuView('cmds'); $('mResume').focus(); $('menuMsg').textContent = ''; $('mQuality').value = qState.auto ? 'auto' : qState.profile; $('mRes').value = resScale === null ? 'auto' : String(resScale); } else canvas.focus({ preventScroll: true });
   }
+  // "Salvou?": assinatura do que o save guarda (sem posição, que muda o tempo todo)
+  const stateSig = () => JSON.stringify([inv, equipment, prog, wallet.copper, qlog, rep, unlocked]);
+  let savedSig = '';
+  const isDirty = () => stateSig() !== savedSig;
+  function askConfirm(title, text, buttons) { // buttons: [{ label, cls, fn }]; Esc ou clique fora cancela
+    $('cfTitle').textContent = title; $('cfText').textContent = text; const box = $('cfBtns'); box.textContent = '';
+    for (const b of buttons) { const el = document.createElement('button'); el.type = 'button'; el.className = 'btn ' + (b.cls || ''); el.textContent = b.label; el.addEventListener('click', () => { $('confirm').hidden = true; if (b.fn) b.fn(); }); box.appendChild(el); }
+    $('confirm').hidden = false; box.firstChild.focus();
+  }
+  function showTitle() { setMenu(false); closePanel(true); $('title').hidden = false; syncPaused(); $('ttMsg').textContent = ''; $('ttLoad').disabled = !Store.exportSave(adapter, SLOT).ok; $('ttResume').focus(); }
+  function hideTitle() { $('title').hidden = true; syncPaused(); canvas.focus({ preventScroll: true }); }
+  function requestExit() {
+    if (!isDirty()) { showTitle(); return; }
+    askConfirm('Voltar ao menu principal', 'Há progresso que não foi salvo. Deseja salvar antes de sair?', [
+      { label: 'Salvar e sair', cls: 'main', fn: () => { if (saveNow()) showTitle(); else $('menuMsg').textContent = 'Não foi possível salvar; continue jogando.'; } },
+      { label: 'Sair sem salvar', cls: 'danger', fn: showTitle }, { label: 'Cancelar' }]);
+  }
+  function openFromMenu(name, cat) { if (cat) { invCat = cat; sel = null; } setMenu(false); openPanel(name, true); }
   const toState = () => {
     const st = Save.defaultState(data);
     st.survival.hp = Math.max(0, Math.round(hero.hp)); st.survival.dead = hero.hp <= 0; st.survival.mana = Math.round(hero.mana); st.survival.maxHp = hero.stats.hp; st.survival.maxMana = hero.stats.mana;
     st.defeated = hero.defeated.slice(-5); st.cooldowns = { ...hero.cooldowns }; st.position = { x: chr.pos.x, y: chr.pos.y };
-    st.progression = JSON.parse(JSON.stringify(prog)); st.inventory = JSON.parse(JSON.stringify(inv)); st.wallet = { copper: wallet.copper };
+    st.progression = JSON.parse(JSON.stringify(prog)); st.inventory = JSON.parse(JSON.stringify(inv)); st.equipment = { ...equipment }; st.wallet = { copper: wallet.copper };
     st.quests = JSON.parse(JSON.stringify(qlog)); st.reputation = JSON.parse(JSON.stringify(rep));
     st.discovered = [...unlocked, ...knownStructs, ...visitedRegions, ...packExplored(explored.keys())]; // src/save.js só guarda strings em `discovered`
     return st;
@@ -1733,14 +1757,14 @@
   function saveNow() {
     const r = Store.saveGame(adapter, SLOT, toState(), data, { gameTime: now });
     const msg = r.ok ? 'Jogo salvo neste navegador.' : 'Não foi possível salvar (' + r.reason + ').';
-    $('menuMsg').textContent = msg; return r.ok;
+    $('menuMsg').textContent = msg; if (r.ok) savedSig = stateSig(); return r.ok;
   }
   function loadNow() {
     const r = Store.loadGame(adapter, SLOT, data, { now });
     if (!r.ok) { const msg = r.reason === 'sem_save' ? 'Nenhum jogo salvo ainda.' : 'Save inválido (' + r.reason + ').'; $('menuMsg').textContent = msg; return false; }
     const s = r.state;
     chr.pos = { x: s.position.x, y: s.position.y }; chr.vel = { x: 0, y: 0 }; hero.pos = chr.pos; cam.focus = { ...chr.pos };
-    prog = s.progression; inv = s.inventory; wallet = s.wallet; qlog = s.quests; rep = s.reputation; hbuff.left = 0; recalcHero(true);
+    prog = s.progression; inv = s.inventory; for (const k of Object.keys(equipment)) delete equipment[k]; Object.assign(equipment, Ui.sanitizeEquipment(data, s.equipment)); wallet = s.wallet; qlog = s.quests; rep = s.reputation; hbuff.left = 0; recalcHero(true);
     hero.hp = Math.min(hero.stats.hp, Math.max(1, s.survival.hp)); hero.mana = Math.min(hero.stats.mana, s.survival.mana); hero.cooldowns = { ...s.cooldowns }; hero.defeated = (s.defeated || []).slice();
     dead = false; $('dead').hidden = true; anim.state = 'idle'; anim.time = 0; anim.progress = 0; kael.root.rotation.x = 0;
     const dis = s.discovered || [];
@@ -1749,7 +1773,7 @@
     for (const x of dis) { if (STRUCT_BY_ID.has(x)) knownStructs.add(x); else if (tb.regions[x]) visitedRegions.add(x); }
     unpackExplored(dis, exploreCell); revealAround(true);
     killed.clear(); mons.slice().forEach(removeMonster); drops.length = 0; dropsDirty = true; for (const e of npcs.slice()) removeNpc(e); closePanel(); resetWorld();
-    const msg = 'Jogo carregado.' + (r.recovered ? ' (cópia de segurança)' : ''); $('menuMsg').textContent = msg; return true;
+    const msg = 'Jogo carregado.' + (r.recovered ? ' (cópia de segurança)' : ''); $('menuMsg').textContent = msg; savedSig = stateSig(); return true;
   }
   function respawn() {
     dead = false; $('dead').hidden = true; hero.hp = hero.stats.hp; hero.mana = hero.stats.mana; stam.cur = stam.max; stam.exhausted = false; dash.t = 0; dash.cd = 0; chr.pos = { x: 0, y: 4 }; chr.vel = { x: 0, y: 0 }; hero.pos = chr.pos; cam.focus = { ...chr.pos };
@@ -1770,6 +1794,15 @@
   }
   $('menuBtn').addEventListener('click', () => setMenu(!menuOpen()));
   $('mResume').addEventListener('click', () => setMenu(false));
+  $('menu').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-go]'); if (!b) return; const g = b.dataset.go;
+    if (g === 'map') openFromMenu('map'); else if (g === 'inv') openFromMenu('inv'); else if (g === 'char') openFromMenu('char'); else if (g === 'spells') openFromMenu('inv', 'magias'); else if (g === 'quest') openFromMenu('quest');
+    else if (g === 'settings') setMenuView(menuView === 'set' ? 'cmds' : 'set'); else if (g === 'exit') requestExit();
+  });
+  $('ttResume').addEventListener('click', () => { hideTitle(); setMenu(false); });
+  $('ttLoad').addEventListener('click', () => { if (loadNow()) { hideTitle(); setMenu(false); } else $('ttMsg').textContent = $('menuMsg').textContent; });
+  $('ttNew').addEventListener('click', () => W.location.reload());
+  $('mRes').addEventListener('change', (e) => { resScale = e.target.value === 'auto' ? null : Number(e.target.value); resize(); $('menuMsg').textContent = 'Resolução: ' + (resScale === null ? 'automática' : Math.round(resScale * 100) + '% do máximo do aparelho') + '.'; });
   $('mSave').addEventListener('click', saveNow);
   $('mLoad').addEventListener('click', loadNow);
   $('mRespawn').addEventListener('click', respawn);
@@ -1824,7 +1857,7 @@
     let mv = { x: 0, y: 0 }, jump = false, wantDash = false;
     for (const a of actions) {
       if (a.action === 'move') mv = a.value;
-      else if (a.action === 'menu') { if (panel) closePanel(); else setMenu(!menuOpen()); }
+      else if (a.action === 'menu') { if (confirmOpen()) $('confirm').hidden = true; else if (titleOpen()) { /* menu principal: sem Esc */ } else if (panel) closePanel(); else if (menuOpen() && menuView === 'set') setMenuView('cmds'); else setMenu(!menuOpen()); }
       else if (a.action === 'inventory') togglePanel('inv');
       else if (a.action === 'quests') togglePanel('quest');
       else if (a.action === 'map') togglePanel('map');
@@ -2160,7 +2193,7 @@
       f.st = 'flee'; if (dist < 0.01) { wx = 1; } else { wx = -dx / dist; wy = -dy / dist; } spd = Math.min(sp, 7.5) * mult; f.sleeping = false;
     } else if (f.beh === 'territorial' && !dead && active && (dist < 5.5 || f.angry > 0) && dist < 16 && hd < 26) {
       f.st = 'chase'; f.sleeping = false; wx = dx / (dist || 1); wy = dy / (dist || 1);
-      if (dist > 1.5) spd = sp * 0.65 * mult; else if (f.biteCd <= 0) { f.biteCd = 1.7; const r = Combat.computeDamage(data, { base: d.stats.attack, defense: hero.stats.defense }); hurtHero(r.damage, f); }
+      if (dist > 1.5) spd = sp * 0.65 * mult; else if (f.biteCd <= 0) { f.biteCd = 1.7; const r = Combat.computeDamage(data, { base: d.stats.attack, defense: heroDef() }); hurtHero(r.damage, f); }
     } else if (!active && dist > 3.5) { f.st = 'sleep'; f.sleeping = true; }
     else {
       f.sleeping = false; f.t -= dt;
@@ -2354,68 +2387,231 @@
     if (itx.kind === 'npc') openNpc(itx.npc); else pickDrop(itx.drop);
   }
 
-  // ---------- painéis (inventário/personagem, missões, NPC): pausam o jogo e voltam o foco ao fechar ----------
-  let panel = null, invTab = 'items', questTab = 'main', npcCur = null, npcMode = 'talk', npcLine = '';
-  const PANELS = { inv: 'invPanel', quest: 'questPanel', npc: 'npcPanel', map: 'mapPanel' };
-  const syncPaused = () => { paused = menuOpen() || panel !== null; };
-  function openPanel(name) {
-    if (dead || menuOpen()) return;
+  // ---------- painéis (inventário, personagem, missões, NPC, mapa): pausam o jogo e voltam o foco ao fechar ----------
+  // Painéis abertos pelo menu de pausa (Mapa, Inventário, Personagem, Grimório, Missões) voltam para o menu ao fechar (Esc ou Fechar).
+  let panel = null, panelFromMenu = false, invCat = 'armas', questTab = 'main', npcCur = null, npcMode = 'talk', npcLine = '';
+  const PANELS = { inv: 'invPanel', char: 'charPanel', quest: 'questPanel', npc: 'npcPanel', map: 'mapPanel' };
+  const titleOpen = () => !$('title').hidden, confirmOpen = () => !$('confirm').hidden;
+  const syncPaused = () => { paused = menuOpen() || panel !== null || titleOpen(); };
+  function openPanel(name, fromMenu) {
+    if (dead || menuOpen() || titleOpen()) return;
     if (panel) closePanel(true);
-    panel = name; $(PANELS[name]).hidden = false; syncPaused(); renderPanel(); $(PANELS[name]).querySelector('[data-close]').focus();
+    panel = name; panelFromMenu = !!fromMenu; $(PANELS[name]).hidden = false; syncPaused(); renderPanel(); hideTip();
+    const first = name === 'inv' ? $('invTabs').querySelector('[aria-selected=true]') : $(PANELS[name]).querySelector('[data-close]'); if (first) first.focus();
   }
   function closePanel(keep) {
     if (!panel) return;
-    $(PANELS[panel]).hidden = true; panel = null; npcCur = null; if (!keep) { syncPaused(); canvas.focus({ preventScroll: true }); }
+    hideTip(); $(PANELS[panel]).hidden = true; panel = null; npcCur = null; cfmDiscard = false;
+    if (keep) return;
+    if (panelFromMenu) { panelFromMenu = false; setMenu(true); } else { syncPaused(); canvas.focus({ preventScroll: true }); }
   }
   const togglePanel = (name) => (panel === name ? closePanel() : openPanel(name));
-  function renderPanel() { if (panel === 'inv') { newItems.clear(); renderInv(); } else if (panel === 'quest') renderQuests(); else if (panel === 'npc') renderNpc(); else if (panel === 'map') openMapView(); }
+  function renderPanel() { if (panel === 'inv') { newItems.clear(); renderInv(); } else if (panel === 'char') renderChar(); else if (panel === 'quest') renderQuests(); else if (panel === 'npc') renderNpc(); else if (panel === 'map') openMapView(); }
   function setTabs(root, cur) { for (const b of root.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', String(b.dataset.tab === cur)); }
   const ATTR = { strength: ['Força', '+1 ataque'], vitality: ['Vitalidade', '+10 vida'], resistance: ['Resistência', '+0,5 defesa'], agility: ['Agilidade', '+0,1 velocidade'], dexterity: ['Destreza', 'sem efeito ainda'], intelligence: ['Inteligência', '+1 magia'], wisdom: ['Sabedoria', '+5 mana'], perception: ['Percepção', 'sem efeito ainda'], spirit: ['Espírito', 'sem efeito ainda'], luck: ['Sorte', 'sem efeito ainda'] };
-  const usableFx = (e) => !!(e && (e.restore_hp || e.restore_mana || e.hunger_restore_percent || e.thirst_restore_percent || e.hp_regen_per_sec));
+
+  // Ícones (traço, 24x24): um por categoria e por subtipo de arma/armadura.
+  const ICONS = {
+    sword: '<path d="M20 4l-9.5 9.5M20 4h-5.5M20 4v5.5M7 14.5l2.5 2.5M5.5 18.5L4 20M10.5 13.5l-3 3"/>', dagger: '<path d="M19 4l1.2 1.2-8.7 9.3-2-2zM9.5 12.5l-2.3 2.3 2.3 2.3 2.3-2.3M7.5 17L4 20.5"/>',
+    bow: '<path d="M5 4Q20 4 20 19M5 4l15 15M4 20L16 8M16 8h-4M16 8v4"/>', staff: '<circle cx="17.5" cy="6.5" r="3"/><path d="M15.3 8.7L4 20M17.5 3v7M14 6.5h7"/>',
+    hammer: '<path d="M4 4h11v7H4zM9.5 11v10M15 6.5h4l1.5 2-1.5 2h-4"/>', spear: '<path d="M20 4l-5 1.5 3.5 3.5zM17 8L4 21M12 9l3 3"/>',
+    book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M10 8h5"/>', armor: '<path d="M8 3L4 6v5l3 1v9h10v-9l3-1V6l-4-3-2 2h-4zM9 14h6"/>',
+    helm: '<path d="M5 13a7 7 0 0 1 14 0v6h-4v-4H9v4H5zM12 6v6"/>', boots: '<path d="M8 3h6v8l5 3v5H6v-5l2-2zM6 17h13"/>', cloak: '<path d="M8 4h8l3 14-7 3-7-3zM12 4v17M8 4c0 3 8 3 8 0"/>',
+    shield: '<path d="M12 3l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V6zM12 7v10"/>', ring: '<circle cx="12" cy="15.5" r="5.5"/><path d="M9 8l1.5-3h3L15 8l-3 2z"/>',
+    flask: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M8 15h8"/>', meat: '<path d="M14 4a6 6 0 0 1 6 6c0 4-4 6-6 6l-3 3-3-3 3-3c0-2 2-9 3-9zM8 17l-4 4"/>',
+    leaf: '<path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15zM5 19l9-9"/>', gem: '<path d="M6 4h12l4 6-10 11L2 10zM2 10h20M9 4l3 6 3-6M12 10v11"/>',
+    fang: '<path d="M6 4c0 8 3 14 6 17 3-3 6-9 6-17-4 2-8 2-12 0z"/>', scroll: '<path d="M6 4h11a2 2 0 0 1 2 2v13H8a2 2 0 0 1-2-2zM6 4a2 2 0 0 0 0 4h2M10 10h6M10 14h6"/>',
+    star: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>',
+  };
+  const svgIcon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ICONS.cube}</svg>`;
+  const S = () => ({ inv, equipment });
+  const charOf = () => ({ level: prog.level, attributes: prog.attributes, stats: hero.stats, equipment });
+  const num1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+  const fmtDelta = (r) => { const sgn = r.delta > 0 ? '+' : '\u2212', a = Math.abs(r.delta); return sgn + (r.pct ? Math.round(a * 100) + '%' : num1(a)); };
+  const sheetMode = () => !!(W.matchMedia && W.matchMedia('(max-width:760px),(max-height:560px) and (pointer:coarse)').matches);
+  let sel = null, invQty = 1, cfmDiscard = false;
+
+  // Inventário: 11 abas por categoria (regra em src/inventoryUi.js), grade, tooltip, detalhes e ações.
+  function buildInvTabs() {
+    $('invTabs').innerHTML = Ui.CATEGORIES.map((c) => `<button class="itab" type="button" role="tab" data-cat="${c.id}" aria-selected="false" tabindex="-1" id="itab-${c.id}">${svgIcon(c.icon)}<span class="tl">${esc(c.name)}</span><span class="ts">${esc(c.short || c.name)}</span><span class="n" aria-hidden="true">0</span></button>`).join('');
+  }
+  const cellKey = (e) => (e.kind === 'eq' ? 'eq:' + e.slot : 'bag:' + e.index);
+  function selEntry() {
+    if (!sel) return null;
+    return Ui.entriesFor(S(), data, invCat).find((e) => (sel.kind === 'eq' ? e.kind === 'eq' && e.slot === sel.slot : e.kind === 'bag' && e.index === sel.index && e.itemId === sel.itemId)) || null;
+  }
+  function selectItem(id, prefer) { // seleciona a pilha/equipado de `id` na aba atual (depois de uma ação)
+    const list = Ui.entriesFor(S(), data, invCat).filter((e) => e.itemId === id), e = (prefer && list.find((x) => x.kind === prefer)) || list[0];
+    sel = e ? (e.kind === 'eq' ? { kind: 'eq', slot: e.slot, itemId: id } : { kind: 'bag', index: e.index, itemId: id }) : null;
+  }
   function renderInv() {
-    const root = $('invPanel'), body = $('invBody'); setTabs(root, invTab);
-    $('invTitle').textContent = invTab === 'char' ? 'Personagem' : invTab === 'spells' ? 'Grimório' : invTab === 'magic' ? 'Construções mágicas' : 'Inventário';
-    let h = '';
-    if (invTab === 'items') {
-      h += `<p class="sm">Moedas: <b>${esc(money(wallet.copper))}</b> &middot; Peso ${Inv.getTotalWeight(inv, data).toFixed(1)} / ${inv.maxWeight} &middot; Espaços ${inv.slots.length} / ${inv.maxSlots}</p>`;
-      if (!inv.slots.length) h += '<p>A bolsa está vazia. Derrote criaturas e colete o que deixam no chão (tecla E).</p>';
-      else h += '<div class="list">' + inv.slots.map((s) => {
-        const d = itemDef(s.itemId) || {}, use = usableFx(d.effect) ? `<button class="btn" type="button" data-use="${esc(s.itemId)}">Usar</button>` : d.effect ? '<span class="soon">Efeito: em breve</span>' : (d.type === 'weapon' || d.type === 'armor') ? '<span class="soon">Equipar: em breve</span>' : '';
-        return `<div class="it rc-${rk(d.rarity)}"><div class="tx"><b>${esc(d.name || s.itemId)}</b><span>${esc(d.rarity || '')} &middot; ${esc(d.type || '')}${d.description ? ' &middot; ' + esc(d.description) : ''}</span></div><span class="q">x${s.qty}</span>${use}</div>`;
-      }).join('') + '</div>';
-    } else if (invTab === 'char') {
-      const tier = Prog.getLevelTier(prog.level), need = Prog.xpForNextLevel(prog.level), st = hero.stats;
-      h += `<p><b>Kael</b> &middot; nível ${prog.level}${tier ? ' (' + esc(tier.name) + ')' : ''} &middot; XP ${prog.xp}${need ? ' / ' + need : ' (máximo)'}</p>`;
-      h += `<p class="sm">Vida ${st.hp} &middot; Mana ${st.mana} &middot; Ataque ${st.attack} &middot; Magia ${st.magic} &middot; Defesa ${st.defense} &middot; Velocidade ${st.speed}</p>`;
-      h += `<p>Pontos de atributo disponíveis: <b>${prog.attributePoints}</b></p><div class="list">` + Prog.ATTRIBUTES.map((a) => `<div class="it"><div class="tx"><b>${ATTR[a][0]}</b><span>${ATTR[a][1]} por ponto</span></div><span class="q">${prog.attributes[a]}</span>${prog.attributePoints > 0 ? `<button class="btn" type="button" data-attr="${a}" aria-label="Aumentar ${ATTR[a][0]}">+1</button>` : ''}</div>`).join('') + '</div>';
-      h += '<p class="sm">Fórmula provisória dos atributos do protótipo: ver comentário em web3d/main3d.js.</p>';
-    } else if (invTab === 'spells') {
-      h += `<p class="sm">Você começa com 3 magias básicas de grau 1. Cada magia exige nível mínimo = ${LEVEL_PER_GRADE} x grau (regra provisória); ao subir de nível ela é destravada e entra na barra (até ${HOTBAR_MAX}). Seu nível: <b>${prog.level}</b>.</p><div class="list">`;
-      h += spellList.slice().sort((a, b) => (unlocked.includes(a.id) ? 0 : 1) - (unlocked.includes(b.id) ? 0 : 1) || a.grade - b.grade || (a.id < b.id ? -1 : 1)).map((sp) => {
-        const ix = unlocked.indexOf(sp.id), ok = ix >= 0, st = ok ? (ix < HOTBAR_MAX ? `<span class="q">Tecla ${ix + 1}</span>` : '<span class="soon">Sem espaço na barra</span>') : `<span class="soon">Requer nível ${spellMinLevel(sp)}</span>`;
-        return `<div class="it${ok ? '' : ' locked'}" style="--rc:${ecolor(sp.school)}"><div class="tx"><b>${esc(sp.name)}</b><span>${esc(ename(sp.school))} &middot; grau ${sp.grade} &middot; ${sp.cost_type === 'hp_percent' ? Math.round(sp.cost * 100) + '% da vida' : sp.cost + ' mana'} &middot; recarga ${sp.cooldown_seconds}s${ok ? ' &middot; ' + esc(sp.description || '') : ''}</span></div>${st}</div>`;
-      }).join('') + '</div>';
-    } else {
-      h += '<p class="sm">Conjurar estruturas com magia (data/structures.json) ainda não é executado pelo motor.</p><div class="list">' + [...data.maps.magic.values()].map((m) => `<div class="it locked"><div class="tx"><b>${esc(m.name)}</b><span>${esc(m.type)} &middot; ${esc(ename(m.school))} grau ${m.min_grade} &middot; ${m.mana_cost} mana &middot; ${esc(m.note || '')}</span></div><span class="soon">Em breve</span></div>`).join('') + '</div>';
+    const cats = Ui.categoryCounts(S(), data), isM = invCat === 'magias';
+    for (const b of $('invTabs').children) { const c = b.dataset.cat, on = c === invCat; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; b.querySelector('.n').textContent = c === 'magias' ? unlocked.length : cats[c]; }
+    $('invTitle').textContent = isM ? 'Grimório' : 'Inventário';
+    $('invStat').innerHTML = `<span>Moedas <b>${esc(money(wallet.copper))}</b></span><span>Peso <b>${num1(Inv.getTotalWeight(inv, data))} / ${inv.maxWeight}</b></span><span>Espaços <b>${inv.slots.length} / ${inv.maxSlots}</b></span>`;
+    $('invMain').classList.toggle('nodet', isM); $('invTool').hidden = isM; $('invGrid').hidden = isM; $('invSpells').hidden = !isM;
+    if (isM) { renderSpells(); return; }
+    if (!selEntry()) { sel = null; const l = Ui.entriesFor(S(), data, invCat); if (l.length && !sheetMode()) { const e = l[0]; sel = e.kind === 'eq' ? { kind: 'eq', slot: e.slot, itemId: e.itemId } : { kind: 'bag', index: e.index, itemId: e.itemId }; } }
+    renderGrid(); renderDet();
+  }
+  function renderGrid() {
+    const list = Ui.entriesFor(S(), data, invCat), cur = selEntry(), cn = (Ui.CATEGORIES.find((c) => c.id === invCat) || {}).name || '';
+    $('invGrid').innerHTML = list.length ? list.map((e) => {
+      const d = e.def || {}, nm = itemName(e.itemId), w = Ui.weightOfDef(d), on = cur && cellKey(cur) === cellKey(e);
+      return `<button type="button" class="cell rc-${rk(d.rarity)}${on ? ' sel' : ''}" role="option" aria-selected="${on ? 'true' : 'false'}" data-cell="${cellKey(e)}" aria-label="${esc(nm)}, quantidade ${e.qty}, ${esc(d.rarity || 'comum')}${e.kind === 'eq' ? ', equipado' : ''}">${e.kind === 'eq' ? '<span class="seal" title="Equipado">E</span>' : ''}<span class="ico">${svgIcon(Ui.iconOf(d))}</span><span class="nm">${esc(nm)}</span><span class="mt"><span class="q">x${e.qty}</span><span class="w" title="Peso total da pilha">peso ${num1(w.value * e.qty)}</span></span></button>`;
+    }).join('') : `<div class="empty">Nenhum item em &ldquo;${esc(cn)}&rdquo;.<br><span class="sm">Derrote criaturas e colete o que deixam no chão (tecla E).</span></div>`;
+  }
+  function renderDet() {
+    const det = $('invDet'), e = selEntry();
+    det.classList.toggle('open', !!e && sheetMode());
+    if (!e) { det.innerHTML = '<div class="none">Selecione um item para ver os detalhes.</div>'; return; }
+    const d = e.def || {}, id = e.itemId, eq = e.kind === 'eq', wt = Ui.weightOfDef(d), c = charOf(), reqs = Ui.requirementsOf(data, c, d), canEq = Ui.isEquippable(d), usable = Ui.usableFx(d.effect);
+    const cat = Ui.categoryOf(d), stackable = Ui.maxStackOfDef(d) > 1, stacks = inv.slots.filter((s) => s.itemId === id).length;
+    if (invQty > e.qty) invQty = e.qty; if (invQty < 1) invQty = 1;
+    let h = '<button class="btn shclose" type="button" data-sheet-close aria-label="Fechar detalhes"><svg viewBox="0 0 24 24" style="width:22px;height:22px;margin:0" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>';
+    h += `<div class="dhead rc-${rk(d.rarity)}"><div class="big">${svgIcon(Ui.iconOf(d))}</div><div><h3>${esc(itemName(id))}</h3><div class="chips"><span class="pill">${esc(d.rarity || 'comum')}</span><span class="pill" style="--rc:var(--osso-2)">${esc((Ui.CATEGORIES.find((x) => x.id === cat) || {}).name || '')}</span>${eq ? '<span class="pill eqp">Equipado</span>' : ''}</div></div></div>`;
+    h += `<dl class="dgrid"><dt>Quantidade</dt><dd>${e.qty}</dd><dt>Peso</dt><dd>${num1(wt.value)}${e.qty > 1 ? ' (total ' + num1(wt.value * e.qty) + ')' : ''}${wt.provisional ? ' <span class="sm">(padrão provisório)</span>' : ''}</dd><dt>Estado</dt><dd>${eq ? 'Equipado em ' + esc(Ui.slotName(e.slot)) : 'Na bolsa'}${d.quality ? ' &middot; qualidade ' + esc(d.quality) : ''}${d.durability ? ' &middot; durabilidade ' + esc(d.durability) : ''}</dd>${canEq ? `<dt>Espaço</dt><dd>${esc(Ui.slotName(d.slot))}</dd>` : ''}${d.value_copper ? `<dt>Valor</dt><dd>${esc(money(d.value_copper))}</dd>` : ''}</dl>`;
+    if (d.description) h += `<p class="ddesc">${esc(d.description)}</p>`;
+    const lines = Ui.statLines(d, ename); if (lines.length) h += '<div class="dsec">Efeitos e atributos</div><ul class="dlist">' + lines.map((l) => `<li>${esc(l)}</li>`).join('') + '</ul>';
+    if (reqs.length) h += '<div class="dsec">Requisitos</div><ul class="dlist">' + reqs.map((r) => `<li class="${r.ok ? 'ok' : 'no'}">${r.ok ? '\u2713' : '\u2717'} ${esc(r.text)}</li>`).join('') + '</ul>';
+    if (canEq && !eq) {
+      const cmp = Ui.compareEquip(data, c, id, ename);
+      if (cmp) {
+        h += `<div class="dsec">Comparar com ${cmp.current ? esc(itemName(cmp.current)) : 'espaço vazio'}</div>`;
+        h += cmp.rows.length ? '<table class="cmp"><tbody>' + cmp.rows.map((r) => `<tr><td>${esc(r.label)}</td><td class="eq0">${r.pct ? Math.round(r.cur * 100) + '%' : num1(r.cur)} &rarr; ${r.pct ? Math.round(r.next * 100) + '%' : num1(r.next)}</td><td class="${r.delta > 0 ? 'up' : 'down'}">${fmtDelta(r)}</td></tr>`).join('') + '</tbody></table>' : '<p class="sm">Sem diferença nos atributos.</p>';
+      }
     }
-    body.innerHTML = h;
+    if (!eq && e.qty > 1) h += `<div class="qty"><span>Quantidade:</span><button class="btn" type="button" data-qty="-1" aria-label="Menos">&minus;</button><output aria-live="polite">${invQty}</output><button class="btn" type="button" data-qty="1" aria-label="Mais">+</button><button class="btn sm" type="button" data-qty="max">Máx</button></div>`;
+    if (cfmDiscard && !eq) {
+      h += `<div class="cfm" role="alertdialog">Descartar <b>${invQty}x ${esc(itemName(id))}</b>? Os itens somem e não podem ser recuperados.<div class="row"><button class="btn danger" type="button" data-act="discard-ok">Confirmar descarte</button><button class="btn" type="button" data-act="discard-no">Cancelar</button></div></div>`;
+    } else {
+      h += '<div class="dact">';
+      if (canEq && !eq) h += '<button class="btn main" type="button" data-act="equip">Equipar</button>';
+      if (eq) h += '<button class="btn main" type="button" data-act="unequip">Desequipar</button>';
+      if (usable && !eq) h += '<button class="btn main" type="button" data-act="use">Usar</button>';
+      if (!eq && stackable && e.qty > 1) h += '<button class="btn" type="button" data-act="split">Separar</button>';
+      if (!eq && stackable && stacks > 1) h += '<button class="btn" type="button" data-act="merge">Combinar</button>';
+      if (!eq) h += `<button class="btn danger" type="button" data-act="discard"${cat === 'missao' ? ' disabled title="Itens de missão não podem ser descartados"' : ''}>Descartar</button>`;
+      h += '</div>';
+    }
+    det.innerHTML = h;
   }
-  function useItem(id) {
-    const def = itemDef(id), sv = Surv.createSurvival({ maxHp: hero.stats.hp, maxMana: hero.stats.mana });
-    sv.hp = hero.hp; sv.mana = hero.mana; sv.hunger = 40; sv.thirst = 40;
-    const r = Surv.consumeFoodOrPotion(sv, id, data);
-    if (!r.ok) { toastBad(`${itemName(id)}: sem efeito no protótipo.`); return; }
-    if (!Inv.removeItem(inv, id, 1).ok) return;
-    hero.hp = sv.hp; hero.mana = sv.mana;
-    const b = sv.buffs[0]; if (b) { hbuff.rate = b.hpRegenPerSec; hbuff.left = b.remaining; }
-    const parts = []; if (r.applied.hp) parts.push(`+${Math.round(r.applied.hp)} vida`); if (r.applied.mana) parts.push(`+${Math.round(r.applied.mana)} mana`); if (b) parts.push(`regeneração ${b.hpRegenPerSec}/s`);
-    renderInv(); const nb = $('invBody').querySelector(`[data-use="${id}"]`) || $('invPanel').querySelector('[data-close]'); nb.focus();
+  function renderSpells() {
+    let h = `<p class="sm">Você começa com 3 magias básicas de grau 1. Cada magia exige nível mínimo = ${LEVEL_PER_GRADE} x grau (regra provisória); ao subir de nível ela é destravada e entra na barra (até ${HOTBAR_MAX}). Seu nível: <b>${prog.level}</b>.</p><div class="list">`;
+    h += spellList.slice().sort((a, b) => (unlocked.includes(a.id) ? 0 : 1) - (unlocked.includes(b.id) ? 0 : 1) || a.grade - b.grade || (a.id < b.id ? -1 : 1)).map((sp) => {
+      const ix = unlocked.indexOf(sp.id), ok = ix >= 0, st = ok ? (ix < HOTBAR_MAX ? `<span class="q">Tecla ${ix + 1}</span>` : '<span class="soon">Sem espaço na barra</span>') : `<span class="soon">Requer nível ${spellMinLevel(sp)}</span>`;
+      return `<div class="it${ok ? '' : ' locked'}" style="--rc:${ecolor(sp.school)}"><div class="tx"><b>${esc(sp.name)}</b><span>${esc(ename(sp.school))} &middot; grau ${sp.grade} &middot; ${sp.cost_type === 'hp_percent' ? Math.round(sp.cost * 100) + '% da vida' : sp.cost + ' mana'} &middot; recarga ${sp.cooldown_seconds}s${ok ? ' &middot; ' + esc(sp.description || '') : ''}</span></div>${st}</div>`;
+    }).join('') + '</div>';
+    h += '<details><summary>Construções mágicas</summary><p class="sm">Conjurar estruturas com magia (data/structures.json) ainda não é executado pelo motor.</p><div class="list">' + [...data.maps.magic.values()].map((m) => `<div class="it locked"><div class="tx"><b>${esc(m.name)}</b><span>${esc(m.type)} &middot; ${esc(ename(m.school))} grau ${m.min_grade} &middot; ${m.mana_cost} mana &middot; ${esc(m.note || '')}</span></div><span class="soon">Em breve</span></div>`).join('') + '</div></details>';
+    $('invSpells').innerHTML = h;
   }
+  function setCat(c) { invCat = c; sel = null; cfmDiscard = false; invQty = 1; hideTip(); renderInv(); }
+  function stepTab(d) { const ids = Ui.CATEGORIES.map((c) => c.id), i = (ids.indexOf(invCat) + d + ids.length) % ids.length; setCat(ids[i]); const b = $('itab-' + ids[i]); if (b) { b.focus(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }
+  function moveSel(dx, dy) {
+    const cells = [...$('invGrid').querySelectorAll('.cell')]; if (!cells.length) return;
+    const cur = cells.findIndex((b) => b.classList.contains('sel')), cols = Math.max(1, cells.filter((b) => b.offsetTop === cells[0].offsetTop).length);
+    const i = Math.max(0, Math.min(cells.length - 1, (cur < 0 ? 0 : cur) + dx + dy * cols)); selectCell(cells[i].dataset.cell, true);
+  }
+  function selectCell(k, focus) {
+    const [kind, v] = k.split(':'), e = Ui.entriesFor(S(), data, invCat).find((x) => cellKey(x) === k); if (!e) return;
+    sel = kind === 'eq' ? { kind, slot: v, itemId: e.itemId } : { kind, index: Number(v), itemId: e.itemId }; cfmDiscard = false; invQty = 1; renderGrid(); renderDet();
+    if (focus) { const b = $('invGrid').querySelector('.sel'); if (b) { b.focus(); b.scrollIntoView({ block: 'nearest' }); } }
+  }
+  function unmetText(id) { const u = Ui.requirementsOf(data, charOf(), itemDef(id)).filter((r) => !r.ok).map((r) => r.text); return u.length ? ' Requer: ' + u.join(', ') + '.' : ''; }
+  function invAct(a) {
+    const e = selEntry(); if (!e) return;
+    const id = e.itemId, nm = itemName(id);
+    if (a === 'equip') {
+      const r = Ui.equipItem(S(), data, charOf(), id);
+      if (!r.ok) { toastBad(`${nm}: ${Ui.reasonText(r.reason, data)}${/insuficiente|reputacao/.test(r.reason) ? unmetText(id) : ''}`); return; }
+      toast(`Equipado: ${nm}` + (r.replaced ? ` (trocou ${itemName(r.replaced)})` : '')); selectItem(id, 'eq');
+    } else if (a === 'unequip') {
+      const r = Ui.unequipSlot(S(), data, e.slot);
+      if (!r.ok) { toastBad(`${nm}: ${Ui.reasonText(r.reason, data)}`); return; }
+      toast(`Desequipado: ${nm}`); selectItem(id, 'bag');
+    } else if (a === 'use') {
+      const v = { hp: hero.hp, maxHp: hero.stats.hp, mana: hero.mana, maxMana: hero.stats.mana, stamina: stam.cur, maxStamina: stam.max };
+      const r = Ui.useItem(S(), data, id, v, e.index);
+      if (!r.ok) { toastBad(`${nm}: ${Ui.reasonText(r.reason, data)}`); return; }
+      hero.hp = v.hp; hero.mana = v.mana; stam.cur = v.stamina; if (r.regen) { hbuff.rate = r.regen.rate; hbuff.left = r.regen.left; }
+      const parts = []; if (r.applied.hp) parts.push(`+${Math.round(r.applied.hp)} vida`); if (r.applied.mana) parts.push(`+${Math.round(r.applied.mana)} mana`); if (r.applied.stamina) parts.push(`+${Math.round(r.applied.stamina)} estamina`); if (r.regen) parts.push(`regeneração ${r.regen.rate}/s`);
+      toast(`${nm}: ${parts.join(', ')}`); selectItem(id, 'bag');
+    } else if (a === 'split') {
+      const r = Ui.splitStack(S(), data, e.index, Math.min(invQty, e.qty - 1));
+      if (!r.ok) { toastBad(`${nm}: ${Ui.reasonText(r.reason, data)}`); return; }
+      toast(`Pilha separada: ${nm}`); invQty = 1; sel = { kind: 'bag', index: r.index, itemId: id };
+    } else if (a === 'merge') {
+      const r = Ui.mergeStacks(S(), data, id);
+      if (!r.ok) { toastBad(`${nm}: ${Ui.reasonText(r.reason, data)}`); return; }
+      toast(`Pilhas combinadas: ${nm}`); selectItem(id, 'bag');
+    } else if (a === 'discard') { cfmDiscard = true; renderDet(); const b = $('invDet').querySelector('[data-act="discard-no"]'); if (b) b.focus(); return; }
+    else if (a === 'discard-no') { cfmDiscard = false; renderDet(); return; }
+    else if (a === 'discard-ok') {
+      const q = Math.min(invQty, e.qty), r = Ui.discardSlot(S(), data, e.index, q); cfmDiscard = false;
+      if (!r.ok) { toastBad(`${nm}: ${Ui.reasonText(r.reason, data)}`); renderDet(); return; }
+      toast(`Descartado: ${q}x ${nm}`); invQty = 1; selectItem(id, 'bag');
+    }
+    cfmDiscard = false; renderInv();
+    if (sel === null) { const b = $('invTabs').querySelector('[aria-selected=true]'); if (b) b.focus(); } else { const b = $('invGrid').querySelector('.sel'); if (b) b.focus({ preventScroll: true }); }
+  }
+  // tooltip ao passar o mouse (só com ponteiro fino)
+  const tipEl = $('itip');
+  function hideTip() { tipEl.hidden = true; }
+  function showTip(cell, ev) {
+    const k = cell.dataset.cell, e = Ui.entriesFor(S(), data, invCat).find((x) => cellKey(x) === k); if (!e) return;
+    const d = e.def || {}, lines = Ui.statLines(d, ename).slice(0, 4);
+    tipEl.style.setProperty('--rc', RCOL[rk(d.rarity)] || RCOL.comum);
+    tipEl.innerHTML = `<b>${esc(itemName(e.itemId))}</b><i>${esc(d.rarity || 'comum')} &middot; ${esc((Ui.CATEGORIES.find((x) => x.id === Ui.categoryOf(d)) || {}).name || '')}${e.kind === 'eq' ? ' &middot; equipado' : ''}</i>${lines.map((l) => esc(l)).join('<br>')}${lines.length ? '<br>' : ''}${esc((d.description || '').slice(0, 110))}`;
+    tipEl.hidden = false; const r = tipEl.getBoundingClientRect(); tipEl.style.left = Math.max(6, Math.min(W.innerWidth - r.width - 6, ev.clientX + 16)) + 'px'; tipEl.style.top = Math.max(6, Math.min(W.innerHeight - r.height - 6, ev.clientY + 16)) + 'px';
+  }
+  const hoverOk = () => !!(W.matchMedia && W.matchMedia('(hover:hover) and (pointer:fine)').matches);
+  $('invGrid').addEventListener('mousemove', (ev) => { const c = ev.target.closest('.cell'); if (!c || !hoverOk()) { hideTip(); return; } showTip(c, ev); });
+  $('invGrid').addEventListener('mouseleave', hideTip); $('invGrid').addEventListener('scroll', hideTip);
+  $('invGrid').addEventListener('focusin', (ev) => { if (ev.target.closest('.cell') && hoverOk()) { const r = ev.target.getBoundingClientRect(); showTip(ev.target, { clientX: r.right - 20, clientY: r.top + 10 }); } });
+  $('invGrid').addEventListener('focusout', hideTip);
   $('invPanel').addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return;
-    if (t.dataset.tab) { invTab = t.dataset.tab; renderInv(); }
-    else if (t.dataset.use) useItem(t.dataset.use);
-    else if (t.dataset.attr) { const r = Prog.allocateAttributePoint(prog, t.dataset.attr, 1); if (r.ok) recalcHero(false); renderInv(); const nb = $('invBody').querySelector(`[data-attr="${t.dataset.attr}"]`) || $('invPanel').querySelector('[data-close]'); nb.focus(); }
+    if (t.dataset.cat) setCat(t.dataset.cat);
+    else if (t.dataset.cell) { if (sheetMode() && sel && cellKey(selEntry() || { kind: '', slot: '', index: '' }) === t.dataset.cell && $('invDet').classList.contains('open')) { sel = null; renderInv(); } else selectCell(t.dataset.cell); }
+    else if (t.dataset.act) invAct(t.dataset.act);
+    else if (t.dataset.goto) openPanel(t.dataset.goto, panelFromMenu);
+    else if (t.dataset.sort) { Ui.sortInventory(S(), data, t.dataset.sort); if (sel) selectItem(sel.itemId, sel.kind); toast('Organizado por ' + ({ name: 'nome', rarity: 'raridade', qty: 'quantidade' }[t.dataset.sort])); renderInv(); }
+    else if (t.hasAttribute('data-merge-all')) { const r = Ui.mergeAll(S(), data); if (r.ok) { toast('Pilhas combinadas'); if (sel) selectItem(sel.itemId, sel.kind); } else toastBad(Ui.reasonText(r.reason, data)); renderInv(); }
+    else if (t.hasAttribute('data-sheet-close')) { sel = null; renderInv(); }
+    else if (t.dataset.qty) { const e = selEntry(); if (e) { invQty = t.dataset.qty === 'max' ? e.qty : Math.max(1, Math.min(e.qty, invQty + Number(t.dataset.qty))); renderDet(); const b = $('invDet').querySelector(`[data-qty="${t.dataset.qty}"]`); if (b) b.focus(); } }
+  });
+  // teclado do inventário: setas/Tab trocam de aba (Q/E ficam para o jogo), cima/baixo escolhem o item
+  $('invPanel').addEventListener('keydown', (e) => {
+    if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    const k = e.key;
+    if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Tab') { e.preventDefault(); e.stopPropagation(); stepTab(k === 'ArrowLeft' || (k === 'Tab' && e.shiftKey) ? -1 : 1); }
+    else if ((k === 'ArrowUp' || k === 'ArrowDown') && invCat !== 'magias') { e.preventDefault(); e.stopPropagation(); moveSel(0, k === 'ArrowUp' ? -1 : 1); }
+  });
+
+  // Personagem: atributos, pontos, equipamento por slot e totais (modelo 3D: placeholder identificado no HTML).
+  function renderChar() {
+    const c = charOf(), tot = Ui.totalStats(data, c, equipment), st = hero.stats, tier = Prog.getLevelTier(prog.level), need = Prog.xpForNextLevel(prog.level);
+    const sl = Ui.slotList(data);
+    $('charSlots').innerHTML = sl.map((s) => {
+      const id = equipment[s.id], d = id ? itemDef(id) : null;
+      if (d) return `<button class="sl rc-${rk(d.rarity)}" type="button" data-slot="${s.id}" title="Ver na bolsa"><span class="ico">${svgIcon(Ui.iconOf(d))}</span><span class="t"><small>${esc(s.name)}</small><span>${esc(d.name)}</span></span></button>`;
+      return `<div class="sl empty"><span class="ico">${svgIcon(s.id === 'main_hand' ? 'sword' : s.id === 'off_hand' ? 'book' : s.id === 'ring' || s.id === 'amulet' ? 'ring' : s.id === 'head' ? 'helm' : s.id === 'feet' ? 'boots' : s.id === 'back' ? 'cloak' : s.id === 'shield' ? 'shield' : 'armor')}</span><span class="t"><small>${esc(s.name)}</small><span>${s.supported ? 'Vazio' : 'Sem itens'}</span></span></div>`;
+    }).join('');
+    $('charSlotNote').textContent = 'Ombros, mãos, pernas e amuleto ainda não têm itens nos dados do jogo; os espaços já existem.';
+    const row = (a, b) => `<div class="srow"><span>${a}</span><span>${b}</span></div>`, bonus = (t, b) => (t === b ? `${num1(t)}` : `${num1(t)} <span class="sm">(base ${num1(b)})</span>`);
+    let h = `<div class="dsec" style="margin-top:0">Kael &middot; nível ${prog.level}${tier ? ' (' + esc(tier.name) + ')' : ''}</div><div class="sm">XP ${prog.xp}${need ? ' / ' + need : ' (máximo)'}</div><div class="dsec">Combate (com equipamento)</div>`;
+    h += row('Vida', `${Math.round(hero.hp)} / ${st.hp}`) + row('Mana', `${Math.round(hero.mana)} / ${st.mana}`) + row('Ataque', bonus(tot.attack, st.attack)) + row('Defesa', bonus(tot.defense, st.defense)) + row('Magia', bonus(tot.magic, st.magic)) + row('Velocidade', bonus(tot.speed, st.speed));
+    if (tot.manaCostReduction) h += row('Redução de custo de mana', Math.round(tot.manaCostReduction * 100) + '%');
+    for (const [el, v] of Object.entries(tot.resistances)) h += row('Resistência ' + esc(ename(el)), Math.round(v * 100) + '%');
+    h += `<div class="dsec">Atributos &middot; pontos disponíveis: <b>${prog.attributePoints}</b></div>` + Prog.ATTRIBUTES.map((a) => `<div class="attrrow"><b>${ATTR[a][0]}<br><span class="sm" style="font-weight:400">${ATTR[a][1] === 'sem efeito ainda' ? 'sem efeito ainda' : ATTR[a][1] + ' por ponto'}</span></b><span>${prog.attributes[a]}</span>${prog.attributePoints > 0 ? `<button class="btn" type="button" data-attr="${a}" aria-label="Aumentar ${ATTR[a][0]}">+1</button>` : ''}</div>`).join('');
+    h += '<p class="sm">Fórmula provisória dos atributos do protótipo: ver comentário em web3d/main3d.js. A velocidade dos itens aparece aqui, mas ainda não altera o movimento.</p>';
+    $('charStats').innerHTML = h;
+  }
+  $('charPanel').addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.goto) openPanel(t.dataset.goto, panelFromMenu);
+    else if (t.dataset.attr) { const r = Prog.allocateAttributePoint(prog, t.dataset.attr, 1); if (r.ok) recalcHero(false); renderChar(); const nb = $('charStats').querySelector(`[data-attr="${t.dataset.attr}"]`) || $('charPanel').querySelector('[data-close]'); nb.focus(); }
+    else if (t.dataset.slot) { const id = equipment[t.dataset.slot], fm = panelFromMenu; if (!id) return; closePanel(true); invCat = Ui.categoryOf(itemDef(id)); sel = { kind: 'eq', slot: t.dataset.slot, itemId: id }; openPanel('inv', fm); }
   });
 
   // ---------- missões ----------
@@ -2616,7 +2812,9 @@
       applyQuality(false);
       streamChunks(true, 1e9);
       $('loading').hidden = true; $('hud').hidden = false; $('lvl').textContent = 'Nv ' + hero.level;
-      Inv.addItem(inv, 'ITEM_POCAO_DE_VIDA_SIMPLES', 3, data); wallet.copper = 30; // kit inicial (provisório do protótipo)
+      Ui.applyStackDefaults(data); // poção/comida/material empilham no jogo 3D (data/items.json só marca 4 itens; regra em src/inventoryUi.js)
+      Inv.addItem(inv, 'ITEM_POCAO_DE_VIDA_SIMPLES', 3, data); Inv.addItem(inv, 'ITEM_RUSTY_KNIFE', 1, data); wallet.copper = 30; // kit inicial (provisório do protótipo): 3 poções, Faca Enferrujada (sem requisito; equipe pelo inventário) e 30 de cobre
+      buildInvTabs(); savedSig = stateSig();
       applyUnlocks(false); applyPrefs(); revealAround(true);
       paused = false; canvas.focus({ preventScroll: true });
       last = performance.now(); requestAnimationFrame(frame);
@@ -2630,7 +2828,7 @@
   // API de depuração/teste (também usada pelo Playwright).
   W.AETH3D = {
     ok: true, THREE, data, hero, chr, cam, env, anim, kael, mons, chunks, killed, particles, renderer, scene, camera, floaters, faunaList, npcs, drops, STRUCTS,
-    get prog() { return prog; }, get inv() { return inv; }, get wallet() { return wallet; }, get qlog() { return qlog; }, get panel() { return panel; }, get itx() { return itx; },
+    get prog() { return prog; }, get inv() { return inv; }, equipment, Ui, heroDef, stateSig, isDirty, showTitle, requestExit, invAct, setCat, selectCell, get invCat() { return invCat; }, get wallet() { return wallet; }, get qlog() { return qlog; }, get panel() { return panel; }, get itx() { return itx; },
     get unlocked() { return unlocked; }, explored, knownStructs, visitedRegions, newItems, toast, toastItem, applyUnlocks, revealAround, regionAt, biomeName, mapView, prefs, get hotIds() { return hotIds; },
     openPanel, closePanel, doInteract, openNpc, spawnFauna, grantXp, addDrop, killMonster, structPos(id) { const s = STRUCT_BY_ID.get(id); return s ? { x: s.x, z: s.z } : null; },
     get now() { return now; }, get quality() { return qState; }, get dead() { return dead; }, get paused() { return paused; }, get focus() { return focus; },

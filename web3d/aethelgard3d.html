@@ -163,6 +163,148 @@ button{font:inherit;color:inherit;cursor:pointer}
 .rc-comum{--rc:#9a968c}.rc-incomum{--rc:#6ee06e}.rc-raro{--rc:#4aa0ff}.rc-epico{--rc:#c36bff}.rc-lendario{--rc:#ffb43a}
 @media (max-width:700px){.card{padding:14px 14px}.it{flex-wrap:wrap}}
 @media (prefers-reduced-motion:reduce){.bar.st.exh i{animation:none}.toast{transition:none}.bar i{transition:none}.ft{transition:none}#banner{transition:none}}
+/* ===== interface fantasia sombria (inventário, personagem, pausa): painéis translúcidos, bordas douradas envelhecidas, brasa ===== */
+:root{--ouro-vel:#8f7440;--ouro-esc:#5a4727;--brasa-gl:rgba(232,102,58,.28)}
+.btn{background:linear-gradient(#2b251d,#171310);border:1px solid var(--ouro-vel);color:var(--osso);letter-spacing:.03em;box-shadow:inset 0 1px 0 rgba(255,235,190,.07);transition:border-color .12s,box-shadow .12s,background .12s}
+.btn:hover{border-color:var(--brasa-2);box-shadow:inset 0 1px 0 rgba(255,235,190,.1),0 0 12px var(--brasa-gl)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none;border-color:var(--ferro)}
+.btn.main{background:linear-gradient(#f07a47,#b84a22);border-color:var(--brasa-2);color:#16100b}
+.btn.danger{border-color:#8d3a32;color:#ffb0a4}.btn.danger:hover{border-color:#e0554b;box-shadow:0 0 12px rgba(194,58,50,.35)}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:13px}
+.btn svg{width:18px;height:18px;vertical-align:-4px;margin-right:6px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.win{background:radial-gradient(ellipse at 50% 0,rgba(232,102,58,.1),transparent 62%),rgba(5,5,7,.86)}
+.fwin{position:relative;display:flex;flex-direction:column;width:min(1120px,100%);height:min(760px,100%);background:linear-gradient(180deg,rgba(28,22,17,.97),rgba(10,9,9,.98));border:1px solid var(--ouro-vel);border-radius:6px;box-shadow:0 0 0 1px #000,inset 0 0 0 1px rgba(207,174,106,.13),inset 0 0 70px rgba(0,0,0,.55),0 18px 60px #000,0 0 46px rgba(232,102,58,.08);overflow:hidden;animation:winIn .18s ease-out}
+.fwin::before,.fwin::after{content:"";position:absolute;left:10px;right:10px;height:1px;background:linear-gradient(90deg,transparent,var(--ouro-vel),transparent);pointer-events:none}
+.fwin::before{top:4px}.fwin::after{bottom:4px}
+@keyframes winIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+.fhd{display:flex;align-items:center;gap:10px;flex:0 0 auto;padding:10px 14px;border-bottom:1px solid rgba(143,116,64,.5);background:linear-gradient(rgba(143,116,64,.14),transparent)}
+.fhd h2{margin:0;font:600 22px var(--serif);letter-spacing:.08em;color:var(--cinza-ouro);text-shadow:0 0 14px rgba(232,102,58,.4)}
+.fhd .sp{flex:1}
+.fhd .stat{font-size:12.5px;color:var(--osso-2);display:flex;gap:12px;flex-wrap:wrap}.fhd .stat b{color:var(--osso)}
+.fhd .close{min-width:48px;min-height:48px}
+.fhd .hint{display:none}
+/* inventário */
+.invmain{flex:1;min-height:0;display:grid;grid-template-columns:176px minmax(0,1fr) 330px}
+.invmain.nodet{grid-template-columns:176px minmax(0,1fr)}.invmain.nodet .invdet{display:none}
+.invtabs{display:flex;flex-direction:column;gap:3px;padding:8px;overflow-y:auto;border-right:1px solid rgba(143,116,64,.35);background:rgba(0,0,0,.28)}
+.itab{display:flex;align-items:center;gap:9px;min-height:42px;padding:4px 9px;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--osso-2);text-align:left;font:600 13px var(--sans)}
+.itab svg{flex:0 0 auto;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.itab .n{margin-left:auto;min-width:20px;padding:0 5px;border-radius:9px;background:rgba(0,0,0,.45);font:700 11px/18px var(--sans);text-align:center;color:var(--osso-3)}
+.itab:hover{color:var(--osso);border-color:var(--ouro-esc)}
+.itab[aria-selected=true]{background:linear-gradient(90deg,rgba(232,102,58,.24),rgba(232,102,58,.04));border-color:var(--ouro-vel);color:var(--osso)}
+.itab[aria-selected=true] svg{color:var(--brasa-2)}
+.invcol{display:flex;flex-direction:column;min-width:0;min-height:0}
+.invtool{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;border-bottom:1px solid rgba(143,116,64,.25);font-size:12.5px;color:var(--osso-3)}
+.invtool .btn{min-height:34px;padding:2px 10px;font-size:12.5px}.invtool .lbl{margin-right:2px}
+.igrid{flex:1;min-height:0;overflow:auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;align-content:start;scrollbar-color:var(--ouro-esc) transparent}
+.igrid .empty{grid-column:1/-1;padding:24px 8px;text-align:center;color:var(--osso-3)}
+.cell{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;height:108px;padding:8px 4px 6px;border-radius:5px;border:1px solid #3a3226;background:linear-gradient(#241f19,#100e0c);box-shadow:inset 0 -3px 0 var(--rc,var(--ferro-2)),inset 0 0 14px rgba(0,0,0,.5);color:var(--osso);text-align:center;touch-action:manipulation}
+.cell:hover{border-color:var(--ouro-vel)}
+.cell.sel{border-color:var(--brasa-2);outline:2px solid var(--brasa);outline-offset:1px;box-shadow:inset 0 -3px 0 var(--rc,var(--ferro-2)),0 0 14px var(--brasa-gl)}
+.cell .ico{display:grid;place-items:center;width:44px;height:40px;color:var(--rc,var(--osso-2))}
+.cell .ico svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px rgba(0,0,0,.8))}
+.cell .nm{font:600 11.5px/1.15 var(--sans);color:var(--osso);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-height:27px}
+.cell .mt{margin-top:auto;display:flex;gap:8px;font:700 11px var(--sans);color:var(--cinza-ouro)}.cell .mt .w{color:var(--osso-3);font-weight:600}
+.cell .seal{position:absolute;left:4px;top:4px;width:18px;height:18px;border-radius:50%;background:radial-gradient(#f3d28a,#8f7440);color:#1a130a;font:800 11px/18px var(--sans);box-shadow:0 0 6px rgba(207,174,106,.5)}
+.cell.locked{opacity:.5}
+.rc-comum{--rc:#8d897f}.rc-incomum{--rc:#5dbb5d}.rc-raro{--rc:#4a8fe0}.rc-epico{--rc:#a864e0}.rc-lendario{--rc:#e8a238}
+.invdet{display:flex;flex-direction:column;min-height:0;overflow:auto;padding:12px 14px;border-left:1px solid rgba(143,116,64,.35);background:rgba(0,0,0,.28);scrollbar-color:var(--ouro-esc) transparent}
+.invdet .none{margin:auto;text-align:center;color:var(--osso-3);padding:20px}
+.dhead{display:flex;gap:12px;align-items:center}
+.dhead .big{flex:0 0 auto;width:64px;height:64px;display:grid;place-items:center;border:1px solid var(--ouro-vel);border-radius:6px;background:linear-gradient(#241f19,#100e0c);box-shadow:inset 0 -3px 0 var(--rc,var(--ferro-2));color:var(--rc,var(--osso))}
+.dhead .big svg{width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.dhead h3{margin:0;font:600 18px/1.15 var(--serif);color:var(--osso)}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.pill{display:inline-block;padding:0 8px;border-radius:9px;border:1px solid var(--rc,var(--ferro-2));color:var(--rc,var(--osso-2));font:700 11px/18px var(--sans);text-transform:uppercase;letter-spacing:.05em}
+.pill.eqp{--rc:var(--cinza-ouro)}
+.dgrid{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:12px 0 4px;font-size:13px}.dgrid dt{color:var(--osso-3)}.dgrid dd{margin:0;color:var(--osso)}
+.dsec{margin:10px 0 2px;font:700 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--cinza-ouro)}
+.ddesc{margin:8px 0;color:var(--osso-2);font-style:italic;line-height:1.4}
+.dlist{margin:2px 0;padding:0;list-style:none;font-size:13px;color:var(--osso-2)}.dlist li{padding:1px 0}
+.dlist .ok{color:#8fd38a}.dlist .no{color:#ff8a7a}
+.cmp{width:100%;border-collapse:collapse;font-size:13px;margin-top:3px}.cmp td{padding:2px 0}.cmp td:last-child{text-align:right;font-weight:700}
+.up{color:#8fd38a}.down{color:#ff8a7a}.eq0{color:var(--osso-3)}
+.dact{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:12px}
+.dact .btn{flex:1 1 auto;min-height:44px}
+.qty{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--osso-2)}
+.qty .btn{min-height:40px;min-width:40px;padding:0}.qty output{min-width:36px;text-align:center;font:700 15px var(--sans);color:var(--osso)}
+.cfm{margin-top:10px;padding:10px;border:1px solid #8d3a32;border-radius:5px;background:rgba(141,58,50,.14);color:#ffc9bf;font-size:13px}
+.cfm .row{margin:8px 0 0}
+.shclose{display:none}
+.itab .ts{display:none}
+.invhelp{padding:6px 12px;border-top:1px solid rgba(143,116,64,.3);font-size:12px;color:var(--osso-3);text-align:center}
+#itip{position:fixed;z-index:40;max-width:280px;padding:8px 10px;border-radius:5px;background:rgba(10,9,8,.96);border:1px solid var(--ouro-vel);box-shadow:0 6px 24px #000;font-size:12.5px;color:var(--osso-2);pointer-events:none}
+#itip[hidden]{display:none}#itip b{display:block;font:600 14px var(--serif);color:var(--rc,var(--osso))}#itip i{display:block;color:var(--osso-3);font-style:normal;font-size:11.5px;margin-bottom:3px}
+.spl{padding:10px 14px;overflow:auto;flex:1;min-height:0}.spl details{margin-top:12px}.spl summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--cinza-ouro);font:600 14px var(--serif)}
+/* personagem */
+.charmain{flex:1;min-height:0;display:grid;grid-template-columns:260px minmax(0,1fr) 320px;overflow:hidden}
+.charmain>section{min-height:0;overflow:auto;padding:12px 14px}
+.charmodel{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border-right:1px solid rgba(143,116,64,.3);background:radial-gradient(ellipse at 50% 70%,rgba(232,102,58,.1),transparent 70%),rgba(0,0,0,.25)}
+.charmodel .ph{width:150px;height:260px;border:1px dashed var(--ouro-vel);border-radius:8px;display:grid;place-items:center;color:var(--ouro-vel)}
+.charmodel .ph svg{width:96px;height:200px;fill:none;stroke:currentColor;stroke-width:1.2;opacity:.7}
+.charmodel p{margin:0;text-align:center;font-size:12px;color:var(--osso-3)}
+.slotgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.sl{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 8px;border:1px solid #3a3226;border-left:3px solid var(--rc,var(--ferro-2));border-radius:5px;background:linear-gradient(#211c16,#100e0c);color:var(--osso);text-align:left}
+.sl .ico{flex:0 0 auto;width:30px;height:30px;color:var(--rc,var(--osso-3))}.sl .ico svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sl .t{min-width:0;display:flex;flex-direction:column}.sl .t small{font:700 10.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--osso-3)}.sl .t span{font:600 13px/1.2 var(--sans);overflow:hidden;text-overflow:ellipsis}
+.sl.empty{opacity:.65}.sl.empty .t span{color:var(--osso-3);font-weight:500}
+button.sl:hover{border-color:var(--ouro-vel)}
+.srow{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(143,116,64,.15);font-size:13px}.srow span:first-child{color:var(--osso-3)}
+.attrrow{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:13px}.attrrow b{flex:1;font-weight:600}.attrrow .btn{min-height:36px;min-width:44px;padding:0}
+/* menu de pausa */
+.pause{width:min(860px,100%);height:min(640px,100%)}
+.pause .fhd h2{font-size:24px}
+.pause .fhd .sub{font-size:12px;color:var(--osso-3);letter-spacing:.04em}
+.pbody{flex:1;min-height:0;display:grid;grid-template-columns:260px minmax(0,1fr)}
+.pnav{display:flex;flex-direction:column;gap:6px;padding:12px;overflow-y:auto;border-right:1px solid rgba(143,116,64,.35);background:rgba(0,0,0,.28)}
+.pnav .btn{display:flex;align-items:center;justify-content:flex-start;gap:4px;min-height:46px;text-align:left}
+.pnav .btn kbd{margin-left:auto}
+.pnav .sep{height:1px;margin:4px 0;background:linear-gradient(90deg,transparent,var(--ouro-vel),transparent)}
+.pview{overflow:auto;padding:14px 18px;min-height:0}
+.pview h3{margin:0 0 6px;font:600 16px var(--serif);color:var(--cinza-ouro);letter-spacing:.05em}
+.pview h3:not(:first-child){margin-top:16px}
+.ember{height:2px;margin:6px 0 10px;background:linear-gradient(90deg,transparent,var(--brasa),var(--brasa-2),var(--brasa),transparent);background-size:200% 100%;animation:emberRun 3.2s linear infinite;opacity:.8}
+@keyframes emberRun{to{background-position:-200% 0}}
+#cmds{padding-left:18px;margin:6px 0}
+.pview select{width:100%;min-height:44px;margin-top:4px;padding:0 10px;border-radius:5px;background:#17130f;color:var(--osso);border:1px solid var(--ouro-vel);font:inherit}
+.pview label{display:block;margin-top:10px;font-size:12px;color:var(--osso-3);text-transform:uppercase;letter-spacing:.08em}
+.pview .chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--osso-2);text-transform:none;letter-spacing:0;min-height:36px}
+.pview .chk input{width:20px;height:20px;accent-color:var(--brasa)}
+#confirm,#title{z-index:20}
+#title{z-index:16;background:radial-gradient(ellipse at 50% 80%,rgba(232,102,58,.22),transparent 60%),#07070a}
+#title .card,#confirm .card{background:linear-gradient(180deg,rgba(28,22,17,.98),rgba(10,9,9,.99));border-color:var(--ouro-vel);text-align:center}
+#title h1{margin:0;font:600 34px var(--serif);letter-spacing:.12em;color:var(--cinza-ouro);text-shadow:0 0 22px rgba(232,102,58,.55)}
+#title .row,#confirm .row{justify-content:center;flex-direction:column}
+#title .btn,#confirm .btn{min-height:48px}
+/* painéis antigos (missões, NPC, mapa) com o mesmo acabamento */
+.card.wide{border-color:var(--ouro-vel);background:linear-gradient(180deg,rgba(28,22,17,.97),rgba(10,9,9,.98));box-shadow:inset 0 0 0 1px rgba(207,174,106,.12),0 14px 50px #000}
+.tab{border-color:var(--ouro-esc)}.tab[aria-pressed=true]{border-color:var(--brasa-2);background:linear-gradient(90deg,rgba(232,102,58,.24),rgba(232,102,58,.05))}
+@media (max-width:1000px) and (min-width:761px){.invmain{grid-template-columns:150px minmax(0,1fr) 280px}.charmain{grid-template-columns:200px minmax(0,1fr) 280px}}
+@media (max-width:760px),(max-height:560px) and (pointer:coarse){
+ .win{padding:0}.fwin{width:100%;height:100%;border-radius:0;border-width:0}
+ .fhd{padding:8px 10px;gap:8px}.fhd h2{font-size:18px}.fhd .stat{display:none}.fhd .btn:not(.close){min-height:48px}
+ .invmain,.invmain.nodet{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .invtabs{flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:4px;padding:6px;border-right:0;border-bottom:1px solid rgba(143,116,64,.35);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .invtabs::-webkit-scrollbar{display:none}
+ .itab .tl{display:none}.itab .ts{display:inline}
+ .itab{flex:0 0 auto;flex-direction:column;justify-content:center;gap:2px;min-width:66px;min-height:54px;padding:4px 6px;font-size:10.5px;text-align:center}
+ .itab .n{position:absolute;margin:0;transform:translate(16px,-14px)}.itab{position:relative}
+ .igrid{grid-template-columns:repeat(3,minmax(0,1fr));padding:8px;gap:7px}
+ .cell{height:106px}
+ .invdet{position:fixed;left:0;right:0;bottom:0;z-index:14;max-height:64vh;border:0;border-top:2px solid var(--ouro-vel);border-radius:14px 14px 0 0;background:rgba(18,15,12,.985);box-shadow:0 -10px 40px #000;transform:translateY(110%);transition:transform .2s ease-out;padding-bottom:calc(12px + var(--safe-b))}
+ .invdet.open{transform:none}
+ .shclose{display:flex;align-self:flex-end;margin:-4px -6px 4px 0;min-width:48px;min-height:48px;align-items:center;justify-content:center}
+ .dact .btn{min-height:48px}
+ .invhelp{display:none}
+ .charmain{grid-template-columns:1fr;overflow:auto;display:block}.charmain>section{overflow:visible;padding:10px}
+ .charmodel{flex-direction:row;border-right:0;border-bottom:1px solid rgba(143,116,64,.3)}.charmodel .ph{width:90px;height:140px}.charmodel .ph svg{width:56px;height:110px}
+ .slotgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pbody{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);overflow:auto;display:block}
+ .pnav{border-right:0;border-bottom:1px solid rgba(143,116,64,.35);display:grid;grid-template-columns:1fr 1fr;gap:6px}.pnav .sep{display:none}.pnav .btn{min-height:48px;padding:6px 10px;font-size:13.5px}.pnav kbd{display:none}.pnav .wide2{grid-column:1/-1}
+ .pview{overflow:visible;padding:12px}
+}
+@media (prefers-reduced-motion:reduce){.fwin{animation:none}.ember{animation:none}.invdet{transition:none}}
 </style>
 </head>
 <body>
@@ -207,43 +349,104 @@ button{font:inherit;color:inherit;cursor:pointer}
     <button id="bTarget" class="tb" type="button" data-key="btn_target" aria-label="Trocar alvo">Alvo</button>
   </div>
 </div>
-<div id="menu" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="menuTitle">
-  <div class="card">
-    <h2 id="menuTitle">Pausa</h2>
-    <p>Aetherion: As Cinzas da Trama &mdash; protótipo 3D jogável. Tudo é gerado por código: sem texturas, sem instalação.</p>
-    <div class="row">
-      <button class="btn main" id="mResume" type="button">Continuar</button>
-      <button class="btn" id="mSave" type="button">Salvar</button>
-      <button class="btn" id="mLoad" type="button">Carregar</button>
+<div id="menu" class="screen win" hidden role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+  <div class="fwin pause">
+    <header class="fhd"><h2 id="menuTitle">Pausa</h2><span class="sub">Aetherion &mdash; As Cinzas da Trama</span><span class="sp"></span></header>
+    <div class="pbody">
+      <nav class="pnav" aria-label="Menu de pausa">
+        <button class="btn main" id="mResume" type="button">Continuar</button>
+        <button class="btn" type="button" data-go="map">Mapa <kbd>M</kbd></button>
+        <button class="btn" type="button" data-go="inv">Inventário <kbd>I</kbd></button>
+        <button class="btn" type="button" data-go="char">Personagem</button>
+        <button class="btn" type="button" data-go="spells">Grimório</button>
+        <button class="btn" type="button" data-go="quest">Missões <kbd>J</kbd></button>
+        <button class="btn" type="button" data-go="settings" id="mSettings" aria-pressed="false">Configurações</button>
+        <span class="sep" aria-hidden="true"></span>
+        <button class="btn" id="mSave" type="button">Salvar</button>
+        <button class="btn" id="mLoad" type="button">Carregar</button>
+        <button class="btn danger wide2" type="button" data-go="exit">Voltar ao menu principal</button>
+      </nav>
+      <section class="pview" aria-live="polite">
+        <div id="menuMsg" role="status" aria-live="polite" style="min-height:20px;color:var(--cinza-ouro);font-size:13px"></div>
+        <div id="pvCmds">
+          <h3>Comandos</h3><div class="ember" aria-hidden="true"></div>
+          <ul id="cmds">
+            <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas: andar &middot; <kbd>Shift</kbd> (segurar): correr, gasta estamina &middot; <kbd>Q</kbd>: dash/esquiva (25 de estamina) &middot; <kbd>Espaço</kbd>: pular (8)</li>
+            <li>Mouse: arraste para girar a câmera; <kbd>F</kbd> ou clique: atacar</li>
+            <li><kbd>1</kbd>-<kbd>9</kbd>: conjurar magia no alvo (as 3 primeiras já estão na barra; as outras se destravam ao subir de nível)</li>
+            <li><kbd>Tab</kbd>: trocar de alvo (<kbd>Shift</kbd>+<kbd>Tab</kbd> volta)</li>
+            <li><kbd>E</kbd>: falar com NPC / coletar item</li>
+            <li><kbd>I</kbd>: inventário (<kbd>&larr;</kbd><kbd>&rarr;</kbd> ou <kbd>Tab</kbd> trocam de aba) &middot; <kbd>J</kbd>: missões &middot; <kbd>M</kbd>: mapa</li>
+            <li><kbd>Esc</kbd>: este menu (fecha painéis abertos)</li>
+            <li>Combine elementos em até 5 s para reações (vapor, congelamento, descarga...)</li>
+            <li>Toque: joystick à esquerda, arraste à direita para a câmera; botões Atacar, Pular, Dash e Alvo; barra de magias e bolsa embaixo</li>
+          </ul>
+        </div>
+        <div id="pvSet" hidden>
+          <h3>Configurações</h3><div class="ember" aria-hidden="true"></div>
+          <label for="mQuality">Qualidade gráfica</label>
+          <select id="mQuality"><option value="auto">Automática</option><option value="verylow">Muito baixa (PC muito fraco)</option><option value="low">Baixa (PC fraco)</option><option value="medium">Média</option><option value="high">Alta</option></select>
+          <label for="mRes">Resolução de renderização</label>
+          <select id="mRes"><option value="auto">Automática (dinâmica)</option><option value="1">Máxima do aparelho</option><option value="0.75">75%</option><option value="0.5">50%</option></select>
+          <p class="sm" id="mPerf" aria-live="off">-- FPS</p>
+          <label for="mTime">Hora do dia</label>
+          <select id="mTime"><option value="">Seguir o ciclo</option><option value="8">Fixar manhã</option><option value="13">Fixar meio-dia</option><option value="18.7">Fixar entardecer</option><option value="23">Fixar noite</option></select>
+          <label class="chk"><input type="checkbox" id="mMini" checked> Minimapa redondo (canto superior direito)</label>
+          <label class="chk"><input type="checkbox" id="mFps" checked> Mostrar FPS na tela</label>
+          <p class="sm">Volume: o protótipo ainda não tem áudio (controle de volume virá com os sons).</p>
+        </div>
+      </section>
     </div>
-    <div id="menuMsg" role="status" aria-live="polite"></div>
-    <label for="mQuality">Qualidade gráfica</label>
-    <select id="mQuality"><option value="auto">Automática</option><option value="verylow">Muito baixa (PC muito fraco)</option><option value="low">Baixa (PC fraco)</option><option value="medium">Média</option><option value="high">Alta</option></select>
-    <p class="sm" id="mPerf" aria-live="off">-- FPS</p>
-    <label for="mTime">Hora do dia</label>
-    <select id="mTime"><option value="">Seguir o ciclo</option><option value="8">Fixar manhã</option><option value="13">Fixar meio-dia</option><option value="18.7">Fixar entardecer</option><option value="23">Fixar noite</option></select>
-    <label class="chk"><input type="checkbox" id="mMini" checked> Minimapa redondo (canto superior direito)</label>
-    <label class="chk"><input type="checkbox" id="mFps" checked> Mostrar FPS na tela</label>
-    <h3 style="margin:16px 0 0;font:600 15px var(--serif);color:var(--cinza-ouro)">Comandos</h3>
-    <ul id="cmds">
-      <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas: andar &middot; <kbd>Shift</kbd> (segurar): correr, gasta estamina &middot; <kbd>Q</kbd>: dash/esquiva (25 de estamina) &middot; <kbd>Espaço</kbd>: pular (8)</li>
-      <li>Mouse: arraste para girar a câmera; <kbd>F</kbd> ou clique: atacar</li>
-      <li><kbd>1</kbd>-<kbd>9</kbd>: conjurar magia no alvo (as 3 primeiras já estão na barra; as outras se destravam ao subir de nível)</li>
-      <li><kbd>Tab</kbd>: trocar de alvo (<kbd>Shift</kbd>+<kbd>Tab</kbd> volta)</li>
-      <li><kbd>E</kbd>: falar com NPC / coletar item</li>
-      <li><kbd>I</kbd>: inventário, personagem e grimório &middot; <kbd>J</kbd>: missões &middot; <kbd>M</kbd>: mapa</li>
-      <li><kbd>Esc</kbd>: este menu (fecha painéis abertos)</li>
-      <li>Combine elementos em até 5 s para reações (vapor, congelamento, descarga...)</li>
-      <li>Toque: joystick à esquerda, arraste à direita para a câmera; botões Atacar, Pular, Dash e Alvo; barra de magias e bolsa embaixo</li>
-    </ul>
   </div>
 </div>
-<div id="invPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="invTitle">
-  <div class="card wide">
-    <div class="hd"><h2 id="invTitle">Inventário</h2><button class="btn" type="button" data-close aria-label="Fechar inventário">Fechar</button></div>
-    <div class="tabs" role="group" aria-label="Seções"><button class="tab" type="button" data-tab="items" aria-pressed="true">Itens</button><button class="tab" type="button" data-tab="char" aria-pressed="false">Personagem</button><button class="tab" type="button" data-tab="spells" aria-pressed="false">Grimório</button><button class="tab" type="button" data-tab="magic" aria-pressed="false">Construções mágicas</button></div>
-    <div id="invBody"></div>
+<div id="invPanel" class="screen win" hidden role="dialog" aria-modal="true" aria-labelledby="invTitle">
+  <div class="fwin">
+    <header class="fhd">
+      <h2 id="invTitle">Inventário</h2>
+      <span class="sp"></span>
+      <div class="stat" id="invStat"></div>
+      <button class="btn sm" type="button" data-goto="char">Personagem</button>
+      <button class="btn close" type="button" data-close aria-label="Fechar inventário (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>Fechar</button>
+    </header>
+    <div class="invmain" id="invMain">
+      <nav class="invtabs" id="invTabs" role="tablist" aria-label="Categorias do inventário" aria-orientation="vertical"></nav>
+      <section class="invcol" aria-label="Itens">
+        <div class="invtool" id="invTool"><span class="lbl">Organizar:</span>
+          <button class="btn" type="button" data-sort="name">Nome</button><button class="btn" type="button" data-sort="rarity">Raridade</button><button class="btn" type="button" data-sort="qty">Quantidade</button>
+          <button class="btn" type="button" data-merge-all>Combinar pilhas</button></div>
+        <div class="igrid" id="invGrid" role="listbox" aria-label="Itens da categoria"></div>
+        <div class="spl" id="invSpells" hidden></div>
+      </section>
+      <aside class="invdet" id="invDet" aria-label="Detalhes do item" aria-live="polite"></aside>
+    </div>
+    <div class="invhelp">&larr; &rarr; ou Tab: trocar de aba &middot; &uarr; &darr;: escolher item &middot; Enter: selecionar &middot; I ou Esc: fechar</div>
   </div>
+</div>
+<div id="charPanel" class="screen win" hidden role="dialog" aria-modal="true" aria-labelledby="charTitle">
+  <div class="fwin">
+    <header class="fhd">
+      <h2 id="charTitle">Personagem</h2><span class="sp"></span>
+      <button class="btn sm" type="button" data-goto="inv">Inventário</button>
+      <button class="btn close" type="button" data-close aria-label="Fechar personagem (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>Fechar</button>
+    </header>
+    <div class="charmain">
+      <section class="charmodel" aria-label="Modelo do personagem (placeholder)">
+        <div class="ph" id="charModel" role="img" aria-label="Espaço reservado para o modelo 3D de Kael"><svg viewBox="0 0 60 130" aria-hidden="true"><circle cx="30" cy="14" r="10"/><path d="M18 30h24l6 40-8 2-2 56H22l-2-56-8-2zM22 126h-4M42 126h-4"/></svg></div>
+        <p>Modelo 3D de Kael<br><b>(placeholder: virá numa próxima etapa)</b></p>
+      </section>
+      <section aria-label="Equipamento"><div class="dsec" style="margin-top:0">Equipamento</div><div class="slotgrid" id="charSlots"></div><p class="sm" id="charSlotNote"></p></section>
+      <section aria-label="Atributos" id="charStats"></section>
+    </div>
+  </div>
+</div>
+<div id="itip" role="tooltip" hidden></div>
+<div id="confirm" class="screen" hidden role="alertdialog" aria-modal="true" aria-labelledby="cfTitle" aria-describedby="cfText">
+  <div class="card"><h2 id="cfTitle">Confirmar</h2><p id="cfText"></p><div class="row" id="cfBtns"></div></div>
+</div>
+<div id="title" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="ttTitle">
+  <div class="card"><h1 id="ttTitle">AETHERION</h1><p>As Cinzas da Trama</p><div class="ember" aria-hidden="true"></div><div id="ttMsg" role="status" style="min-height:20px;color:var(--cinza-ouro);font-size:13px"></div>
+    <div class="row"><button class="btn main" id="ttResume" type="button">Continuar partida</button><button class="btn" id="ttLoad" type="button">Carregar jogo salvo</button><button class="btn" id="ttNew" type="button">Novo jogo</button></div>
+    <p class="sm">Menu principal provisório: o título definitivo virá numa próxima etapa.</p></div>
 </div>
 <div id="questPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="questTitle">
   <div class="card wide">
@@ -5527,6 +5730,363 @@ module.exports = {
 };
 
 };
+defs["inventoryUi"]=function(module,exports,require){
+'use strict';
+// Regras puras do inventário "grande" (sem DOM): categorias, slots de equipamento, equipar/desequipar, usar, separar, combinar, ordenar, descartar e comparar.
+// Reutiliza src/inventory.js (pilhas/peso), src/equipment.js (requisitos e atributos de combate) e src/survival.js (efeitos de poção/comida); nenhum dado é duplicado.
+// state = { inv, equipment }  (inv = inventário de src/inventory.js; equipment = { slot: itemId } com o MESMO objeto usado no herói do combate).
+// Item equipado SAI da bolsa (fica só em `equipment`); desequipar devolve à bolsa. Toda operação é "tudo ou nada" (trabalha numa cópia e só então confirma),
+// então a quantidade total de cada item (bolsa + equipado) é conservada, salvo uso/descarte explícitos.
+//
+// REGRA DE CATEGORIA (data/items.json não tem campo `category`; se um item passar a ter, ele vale):
+//   1. def.category válida; 2. quest_item / type 'quest' / 'key' -> Itens de missão; 3. RELIC_* ou unique_per_server ou type 'special' -> Itens especiais;
+//   4. type weapon -> Armas; armor -> Armaduras; accessory -> Acessórios;
+//   5. potion/food ou material com efeito de sobrevivência (ex.: Água Purificada) -> Consumíveis;
+//   6. material com `source` MOB_*/BOSS_* ou id com carne/couro/presa/olho/garra/escama/chifre/pele... -> Recursos de criaturas;
+//   7. material com id de erva/cogumelo/fruta/raiz/flor/folha -> Ervas; de minério/pedra/mithril/cristal/gema/barra -> Minérios; demais -> Materiais.
+//   "Magias" não é item: a aba mostra o Grimório (magias destravadas e bloqueadas), tratado pela interface.
+// Slots de equipamento aceitos pelo motor = campo `slot` dos itens/relíquias; os demais ficam vazios (ver SLOTS[].supported).
+const Inv = require('./inventory');
+const Eq = require('./equipment');
+const Surv = require('./survival');
+
+const CATEGORIES = [
+  { id: 'armas', name: 'Armas', icon: 'sword' },
+  { id: 'armaduras', name: 'Armaduras', icon: 'armor' },
+  { id: 'acessorios', name: 'Acessórios', icon: 'ring' },
+  { id: 'magias', name: 'Magias', icon: 'book', virtual: true },
+  { id: 'consumiveis', name: 'Consumíveis', icon: 'flask' },
+  { id: 'materiais', name: 'Materiais', icon: 'cube' },
+  { id: 'ervas', name: 'Ervas', icon: 'leaf' },
+  { id: 'minerios', name: 'Minérios', icon: 'gem' },
+  { id: 'criaturas', name: 'Recursos de criaturas', short: 'Criaturas', icon: 'fang' },
+  { id: 'missao', name: 'Itens de missão', short: 'Missão', icon: 'scroll' },
+  { id: 'especiais', name: 'Itens especiais', short: 'Especiais', icon: 'star' },
+];
+const CAT_BY_ID = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
+
+// Slots do boneco. Os que nenhum item dos dados usa (ombros, mãos, pernas, amuleto) ficam vazios até existirem itens.
+const SLOTS = [
+  { id: 'head', name: 'Cabeça' }, { id: 'shoulders', name: 'Ombros' }, { id: 'chest', name: 'Peitoral' }, { id: 'hands', name: 'Mãos' },
+  { id: 'legs', name: 'Pernas' }, { id: 'feet', name: 'Botas' }, { id: 'back', name: 'Capa' },
+  { id: 'main_hand', name: 'Arma principal' }, { id: 'off_hand', name: 'Arma secundária' }, { id: 'shield', name: 'Escudo' },
+  { id: 'ring', name: 'Anel' }, { id: 'amulet', name: 'Amuleto' },
+];
+const SLOT_NAME = Object.fromEntries(SLOTS.map((s) => [s.id, s.name]));
+const ATTR_NAME = { strength: 'Força', vitality: 'Vitalidade', resistance: 'Resistência', agility: 'Agilidade', dexterity: 'Destreza', intelligence: 'Inteligência', wisdom: 'Sabedoria', perception: 'Percepção', spirit: 'Espírito', luck: 'Sorte' };
+const RARITY_RANK = { comum: 0, incomum: 1, raro: 2, epico: 3, lendario: 4 };
+const STACKABLE_TYPES = new Set(['potion', 'food', 'material']);
+
+const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const rarityKey = (r) => norm(r) || 'comum';
+const rarityRank = (r) => (RARITY_RANK[rarityKey(r)] === undefined ? 0 : RARITY_RANK[rarityKey(r)]);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const lookup = (db, id) => Inv.lookup(db, id);
+
+// Pilhas: o JSON só marca `stackable` em 4 itens. No jogo 3D, poção/comida/material sem a marca passam a empilhar (em memória; data/items.json não muda).
+function applyStackDefaults(db) {
+  let n = 0;
+  for (const def of db.maps.items.values()) if (def.stackable === undefined && STACKABLE_TYPES.has(def.type)) { def.stackable = true; n++; }
+  return n;
+}
+
+const usableFx = (e) => !!(e && (e.restore_hp || e.restore_mana || e.restore_stamina || e.hunger_restore_percent || e.thirst_restore_percent || e.hp_regen_per_sec));
+const CREATURE_RE = /(MEAT|LEATHER|FANG|ASH_EYE|OLHO|PRESA|GARRA|ESCAMA|CHIFRE|PELE|CRINA|CAUDA|PENA|CORACAO|BANDAGEM|FERRADURA|TINTA|GAS_DO)/;
+const HERB_RE = /(ERVA|COGUMELO|FRUTA|RAIZ|FLOR|FOLHA|MUSGO|SEIVA)/;
+const MINERAL_RE = /(MINERIO|ORE|PEDRA|MITHRIL|CRISTAL|GEMA|JADE|PEROLA|BARRA_DE)/;
+
+function categoryOf(def) {
+  if (!def) return 'materiais';
+  if (def.category && CAT_BY_ID[def.category] && !CAT_BY_ID[def.category].virtual) return def.category;
+  if (def.quest_item || def.type === 'quest' || def.type === 'key') return 'missao';
+  if (/^RELIC_/.test(def.id || '') || def.unique_per_server || def.type === 'special') return 'especiais';
+  if (def.type === 'weapon') return 'armas';
+  if (def.type === 'armor') return 'armaduras';
+  if (def.type === 'accessory') return 'acessorios';
+  if (def.type === 'potion' || def.type === 'food' || usableFx(def.effect)) return 'consumiveis';
+  const id = String(def.id || '').toUpperCase(), src = String(def.source || '');
+  if (/^(MOB|BOSS)_/.test(src) || /Oni/.test(src) || CREATURE_RE.test(id)) return 'criaturas';
+  if (HERB_RE.test(id)) return 'ervas';
+  if (MINERAL_RE.test(id)) return 'minerios';
+  return 'materiais';
+}
+
+// Ícone (chave em web3d/main3d.js) por item: categoria + subtipo (classe da arma, slot da armadura).
+function iconOf(def) {
+  const cat = categoryOf(def);
+  if (def && def.weapon_class) {
+    const c = String(def.weapon_class);
+    if (/bow|arco/.test(c)) return 'bow';
+    if (/staff|cajado|wand|varinha/.test(c)) return 'staff';
+    if (/hammer|martelo|axe|machado/.test(c)) return 'hammer';
+    if (/dagger|knife|adaga|faca/.test(c)) return 'dagger';
+    if (/tome|grim|book/.test(c)) return 'book';
+    if (/spear|lan/.test(c)) return 'spear';
+    return 'sword';
+  }
+  if (def && def.slot) return { head: 'helm', chest: 'armor', back: 'cloak', feet: 'boots', shield: 'shield', ring: 'ring', main_hand: 'sword', off_hand: 'book' }[def.slot] || (CAT_BY_ID[cat] || {}).icon;
+  if (def && def.type === 'food') return 'meat';
+  return (CAT_BY_ID[cat] || CAT_BY_ID.materiais).icon;
+}
+
+const isEquippable = (def) => !!(def && def.slot && (def.type === 'weapon' || def.type === 'armor' || def.type === 'accessory'));
+const slotsInUse = (db) => new Set([...db.maps.items.values(), ...(db.maps.relics ? db.maps.relics.values() : [])].map((d) => d.slot).filter(Boolean));
+const slotList = (db) => { const used = slotsInUse(db); return SLOTS.map((s) => ({ ...s, supported: used.has(s.id) })); };
+const slotName = (id) => SLOT_NAME[id] || id;
+
+function weightOfDef(def) {
+  const ok = !!(def && Number.isFinite(def.weight) && def.weight >= 0);
+  return { value: ok ? def.weight : Inv.DEFAULT_WEIGHT, provisional: !ok };
+}
+const maxStackOfDef = (def) => (def && def.stackable && !def.unique_per_server ? (Number.isInteger(def.max_stack) && def.max_stack > 0 ? def.max_stack : Inv.DEFAULT_MAX_STACK) : 1);
+
+// ---------- contagem e conservação ----------
+function countAll(state) {
+  const out = {};
+  for (const s of state.inv.slots) out[s.itemId] = (out[s.itemId] || 0) + s.qty;
+  for (const id of Object.values(state.equipment || {})) out[id] = (out[id] || 0) + 1;
+  return out;
+}
+function sameCounts(a, b) {
+  const ks = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const k of ks) if ((a[k] || 0) !== (b[k] || 0)) return false;
+  return true;
+}
+function integrity(state, db) { // true se as pilhas respeitam limites e não há quantidade inválida
+  const seen = {};
+  for (const s of state.inv.slots) {
+    const def = lookup(db, s.itemId);
+    if (!Number.isInteger(s.qty) || s.qty < 1 || s.qty > maxStackOfDef(def)) return false;
+    seen[s.itemId] = true;
+  }
+  for (const [slot, id] of Object.entries(state.equipment || {})) { const d = lookup(db, id); if (!d || d.slot !== slot) return false; }
+  return state.inv.slots.length <= state.inv.maxSlots;
+}
+
+// ---------- trabalho em cópia (tudo ou nada) ----------
+function work(state) { return { inv: { maxWeight: state.inv.maxWeight, maxSlots: state.inv.maxSlots, slots: clone(state.inv.slots) }, equipment: { ...(state.equipment || {}) } }; }
+function commit(state, w) {
+  state.inv.slots.length = 0; for (const s of w.inv.slots) state.inv.slots.push(s);
+  for (const k of Object.keys(state.equipment)) delete state.equipment[k];
+  Object.assign(state.equipment, w.equipment);
+}
+const fail = (reason) => ({ ok: false, reason });
+
+// ---------- requisitos e equipar ----------
+const REASON_TEXT = {
+  item_inexistente: 'Item inexistente.', sem_slot: 'Este item não pode ser equipado.', nivel_insuficiente: 'Nível insuficiente.', reputacao_divina: 'Reputação divina insuficiente.',
+  reputacao_faccao: 'Reputação de facção insuficiente.', nao_tem_item: 'Você não possui este item.', slot_vazio: 'Nada equipado neste espaço.', peso_excedido: 'Peso excedido na bolsa.',
+  sem_espaco: 'Bolsa cheia.', item_unico: 'Item único já na bolsa.', quantidade_invalida: 'Quantidade inválida.', nao_empilhavel: 'Este item não empilha.', item_de_missao: 'Itens de missão não podem ser descartados.',
+  ja_combinado: 'Nada para combinar.', sem_efeito: 'Sem efeito no protótipo.', sem_necessidade: 'Não há o que recuperar agora.', morto: 'Indisponível agora.', pilha_inexistente: 'Pilha inexistente.',
+};
+function reasonText(reason, db) {
+  const m = /^atributo_insuficiente:(.+)$/.exec(String(reason));
+  if (m) return `${ATTR_NAME[m[1]] || m[1]} insuficiente.`;
+  void db;
+  return REASON_TEXT[reason] || `Não foi possível (${reason}).`;
+}
+
+// Lista de requisitos com situação: [{ text, ok }]. char = { level, attributes, deityReputation?, factionReputation? }.
+function requirementsOf(db, char, def) {
+  const req = (def && def.requirements) || {}, out = [];
+  if (req.level) out.push({ text: `Nível ${req.level}`, ok: (char.level || 1) >= req.level });
+  for (const [a, v] of Object.entries(req.attributes || {}).sort(([x], [y]) => (x < y ? -1 : 1))) out.push({ text: `${ATTR_NAME[a] || a} ${v}`, ok: ((char.attributes || {})[a] || 0) >= v });
+  const rep = req.reputation;
+  if (rep && rep.deity_id) out.push({ text: `Reputação divina: ${rep.state}`, ok: (char.deityReputation || {})[rep.deity_id] === rep.state });
+  if (rep && rep.faction_id) out.push({ text: `Reputação de facção: ${rep.state}`, ok: (char.factionReputation || {})[rep.faction_id] === rep.state });
+  return out;
+}
+
+function equipItem(state, db, char, itemId) {
+  const def = lookup(db, itemId);
+  if (!def) return fail('item_inexistente');
+  if (!isEquippable(def)) return fail('sem_slot');
+  if (Inv.getItemCount(state.inv, itemId) < 1) return fail('nao_tem_item');
+  const chk = Eq.canEquip(db, char, itemId);
+  if (!chk.ok) return fail(chk.reason);
+  const w = work(state), slot = def.slot, prev = w.equipment[slot];
+  if (!Inv.removeItem(w.inv, itemId, 1).ok) return fail('nao_tem_item');
+  if (prev) { const a = Inv.addItem(w.inv, prev, 1, db); if (!a.ok) return fail(a.reason); }
+  w.equipment[slot] = itemId;
+  commit(state, w);
+  return { ok: true, slot, replaced: prev || null };
+}
+
+function unequipSlot(state, db, slot) {
+  const id = (state.equipment || {})[slot];
+  if (!id) return fail('slot_vazio');
+  const w = work(state), a = Inv.addItem(w.inv, id, 1, db);
+  if (!a.ok) return fail(a.reason);
+  delete w.equipment[slot];
+  commit(state, w);
+  return { ok: true, itemId: id, slot };
+}
+
+// Carga de save: só mantém slot -> id existente cujo `slot` no dado seja o mesmo (saves antigos não têm equipamento).
+function sanitizeEquipment(db, eq) {
+  const out = {};
+  for (const [slot, id] of Object.entries(eq || {})) { const d = lookup(db, id); if (d && d.slot === slot) out[slot] = id; }
+  return out;
+}
+
+// ---------- usar ----------
+// vitals = { hp, maxHp, mana, maxMana, stamina, maxStamina } (alterado no sucesso). Consome 1 unidade da pilha `index` (ou da última pilha do item).
+function useItem(state, db, itemId, vitals, index) {
+  const def = lookup(db, itemId);
+  if (!def) return fail('item_inexistente');
+  if (Inv.getItemCount(state.inv, itemId) < 1) return fail('nao_tem_item');
+  const e = def.effect;
+  if (!usableFx(e)) return fail('sem_efeito');
+  const sv = Surv.createSurvival({ maxHp: vitals.maxHp, maxMana: vitals.maxMana });
+  sv.hp = vitals.hp; sv.mana = vitals.mana; sv.hunger = 40; sv.thirst = 40;
+  const r = db.maps.items.has(itemId) ? Surv.consumeFoodOrPotion(sv, itemId, db) : { ok: false, reason: 'sem_efeito' };
+  const applied = r.ok ? { ...r.applied } : {};
+  let stamina = 0;
+  if (e.restore_stamina && Number.isFinite(vitals.stamina)) { stamina = Math.max(0, Math.min(vitals.maxStamina - vitals.stamina, e.restore_stamina)); applied.stamina = stamina; }
+  const regen = sv.buffs && sv.buffs[0] ? { rate: sv.buffs[0].hpRegenPerSec, left: sv.buffs[0].remaining } : null;
+  const useful = (applied.hp || 0) > 0 || (applied.mana || 0) > 0 || stamina > 0 || !!regen;
+  if (!useful) return fail(e.restore_hp || e.restore_mana || e.restore_stamina ? 'sem_necessidade' : 'sem_efeito');
+  const w = work(state);
+  const i = Number.isInteger(index) && w.inv.slots[index] && w.inv.slots[index].itemId === itemId ? index : -1;
+  if (i >= 0) { w.inv.slots[i].qty -= 1; if (w.inv.slots[i].qty <= 0) w.inv.slots.splice(i, 1); } else if (!Inv.removeItem(w.inv, itemId, 1).ok) return fail('nao_tem_item');
+  commit(state, w);
+  vitals.hp = sv.hp; vitals.mana = sv.mana; if (stamina) vitals.stamina += stamina;
+  return { ok: true, applied: { hp: applied.hp || 0, mana: applied.mana || 0, stamina }, regen };
+}
+
+// ---------- separar / combinar / ordenar / descartar ----------
+function splitStack(state, db, index, qty) {
+  const s = state.inv.slots[index];
+  if (!s) return fail('pilha_inexistente');
+  if (maxStackOfDef(lookup(db, s.itemId)) < 2) return fail('nao_empilhavel');
+  if (!Number.isInteger(qty) || qty < 1 || qty >= s.qty) return fail('quantidade_invalida');
+  if (state.inv.slots.length >= state.inv.maxSlots) return fail('sem_espaco');
+  s.qty -= qty;
+  state.inv.slots.splice(index + 1, 0, { itemId: s.itemId, qty });
+  return { ok: true, index: index + 1 };
+}
+
+// Junta todas as pilhas de um item em pilhas cheias (a primeira posição é mantida). { ok:false, reason:'ja_combinado' } se nada muda.
+function mergeStacks(state, db, itemId) {
+  const idx = []; state.inv.slots.forEach((s, i) => { if (s.itemId === itemId) idx.push(i); });
+  if (idx.length < 2) return fail('ja_combinado');
+  const max = maxStackOfDef(lookup(db, itemId));
+  if (max < 2) return fail('nao_empilhavel');
+  const total = idx.reduce((n, i) => n + state.inv.slots[i].qty, 0), packs = Math.ceil(total / max);
+  if (packs >= idx.length && idx.slice(0, -1).every((i) => state.inv.slots[i].qty === max)) return fail('ja_combinado');
+  let rest = total;
+  idx.forEach((i, k) => { if (k < packs) { const n = Math.min(max, rest); state.inv.slots[i].qty = n; rest -= n; } else state.inv.slots[i].qty = 0; });
+  for (let i = state.inv.slots.length - 1; i >= 0; i--) if (state.inv.slots[i].qty === 0) state.inv.slots.splice(i, 1);
+  return { ok: true, before: idx.length, after: packs };
+}
+function mergeAll(state, db) {
+  const ids = [...new Set(state.inv.slots.map((s) => s.itemId))]; let merged = 0;
+  for (const id of ids) { const r = mergeStacks(state, db, id); if (r.ok) merged += r.before - r.after; }
+  return { ok: merged > 0, reason: merged > 0 ? undefined : 'ja_combinado', merged };
+}
+
+const nameOf = (db, id) => { const d = lookup(db, id); return (d && d.name) || id; };
+const SORTS = {
+  name: (db) => (a, b) => nameOf(db, a.itemId).localeCompare(nameOf(db, b.itemId), 'pt'),
+  rarity: (db) => (a, b) => rarityRank((lookup(db, b.itemId) || {}).rarity) - rarityRank((lookup(db, a.itemId) || {}).rarity),
+  qty: () => (a, b) => b.qty - a.qty,
+  category: (db) => (a, b) => CATEGORIES.findIndex((c) => c.id === categoryOf(lookup(db, a.itemId))) - CATEGORIES.findIndex((c) => c.id === categoryOf(lookup(db, b.itemId))),
+};
+function sortInventory(state, db, mode) {
+  const mk = SORTS[mode]; if (!mk) return fail('modo_invalido');
+  const cmp = mk(db), by = SORTS.name(db);
+  const arr = state.inv.slots.map((s, i) => ({ s, i }));
+  arr.sort((x, y) => cmp(x.s, y.s) || by(x.s, y.s) || x.i - y.i);
+  state.inv.slots.splice(0, state.inv.slots.length, ...arr.map((x) => x.s));
+  return { ok: true };
+}
+
+function discardSlot(state, db, index, qty) {
+  const s = state.inv.slots[index];
+  if (!s) return fail('pilha_inexistente');
+  if (categoryOf(lookup(db, s.itemId)) === 'missao') return fail('item_de_missao');
+  if (!Number.isInteger(qty) || qty < 1 || qty > s.qty) return fail('quantidade_invalida');
+  const itemId = s.itemId;
+  s.qty -= qty; if (s.qty === 0) state.inv.slots.splice(index, 1);
+  return { ok: true, itemId, qty };
+}
+
+// ---------- estatísticas e comparação ----------
+// char = { stats (base), level, attributes, equipment }. Totais de combate = Eq.combatStats (base + equipamentos).
+function totalStats(db, char, equipment) {
+  const cs = Eq.combatStats(db, { ...char, equipment: equipment || char.equipment || {} });
+  const res = {}; for (const [k, v] of Object.entries(cs.resistances)) res[k] = Math.round(v * 1000) / 1000;
+  return {
+    attack: cs.attack, defense: cs.defense, magic: cs.magic, speed: Math.round(cs.speed * cs.speedMultiplier * 10) / 10,
+    manaCostReduction: Math.round(cs.manaCostReduction * 1000) / 1000, resistances: res,
+  };
+}
+const STAT_ROWS = [['attack', 'Ataque'], ['defense', 'Defesa'], ['magic', 'Magia'], ['speed', 'Velocidade'], ['manaCostReduction', 'Redução de mana', true]];
+
+// Diferença de equipar `itemId` em vez do que está no slot. Retorna { slot, current (id|null), rows:[{ key,label,cur,next,delta,pct }] }; só linhas com diferença.
+function compareEquip(db, char, itemId, elemName) {
+  const def = lookup(db, itemId);
+  if (!isEquippable(def)) return null;
+  const eq = char.equipment || {}, cur = eq[def.slot] || null;
+  if (cur === itemId) return { slot: def.slot, current: cur, same: true, rows: [] };
+  const a = totalStats(db, char, eq), b = totalStats(db, char, { ...eq, [def.slot]: itemId }), rows = [];
+  const push = (key, label, x, y, pct) => { const d = Math.round((y - x) * 1000) / 1000; if (d !== 0) rows.push({ key, label, cur: x, next: y, delta: d, pct: !!pct }); };
+  for (const [k, label, pct] of STAT_ROWS) push(k, label, a[k], b[k], pct);
+  for (const e of new Set([...Object.keys(a.resistances), ...Object.keys(b.resistances)])) push('res:' + e, 'Resistência ' + (elemName ? elemName(e) : e), a.resistances[e] || 0, b.resistances[e] || 0, true);
+  return { slot: def.slot, current: cur, same: false, rows };
+}
+
+// Linhas de texto do item (atributos e efeitos) para tooltip/detalhes. elemName: id de elemento -> nome.
+function statLines(def, elemName) {
+  const out = [], s = (def && def.stats) || {}, en = elemName || ((x) => x), pc = (v) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`;
+  if (s.attack) out.push(`Ataque +${s.attack}`);
+  if (s.defense) out.push(`Defesa +${s.defense}`);
+  if (s.magic) out.push(`Magia +${s.magic}`);
+  if (s.speed) out.push(`Velocidade ${s.speed > 0 ? '+' : ''}${s.speed}`);
+  if (s.speed_percent) out.push(`Velocidade ${pc(s.speed_percent)}`);
+  if (s.mana_cost_reduction) out.push(`Custo de mana -${Math.round(s.mana_cost_reduction * 100)}%`);
+  for (const a of ['intelligence', 'wisdom', 'spirit']) if (s[a]) out.push(`${ATTR_NAME[a]} +${s[a]}`);
+  const sp = (def && def.special) || {};
+  if (sp.speed_percent) out.push(`Velocidade ${pc(sp.speed_percent)}`);
+  for (const [e, v] of Object.entries({ ...((def && def.resistances) || {}), ...(sp.resistances || {}) })) out.push(`Resistência ${en(e)} ${pc(v)}`);
+  for (const [e, v] of Object.entries(sp.damage_bonus || {})) out.push(`Dano ${en(e)} ${pc(v)}`);
+  if (sp.bleed_bonus) out.push(`Sangramento +${Math.round(sp.bleed_bonus * 100)}%`);
+  if (sp.damage_bonus_vs_corrupted) out.push(`Contra corrompidos ${pc(sp.damage_bonus_vs_corrupted)}`);
+  if (sp.range_bonus) out.push(`Alcance ${pc(sp.range_bonus)}`);
+  const c = def && def.curse; if (c && c.description) out.push('Maldição: ' + c.description);
+  const e = def && def.effect;
+  if (e) {
+    if (e.restore_hp) out.push(`Restaura ${e.restore_hp} de vida`);
+    if (e.restore_mana) out.push(`Restaura ${e.restore_mana} de mana`);
+    if (e.restore_stamina) out.push(`Restaura ${e.restore_stamina} de estamina`);
+    if (e.hp_regen_per_sec) out.push(`Regenera ${e.hp_regen_per_sec} de vida por segundo (10 min)`);
+    if (e.hunger_restore_percent) out.push(`Fome -${Math.round(e.hunger_restore_percent * 100)}% (ainda sem efeito no protótipo)`);
+    if (e.thirst_restore_percent) out.push(`Sede -${Math.round(e.thirst_restore_percent * 100)}% (ainda sem efeito no protótipo)`);
+  }
+  return out;
+}
+
+// Entradas de uma aba: equipados primeiro (kind 'eq'), depois as pilhas da bolsa (kind 'bag', com índice real em inv.slots).
+function entriesFor(state, db, categoryId) {
+  const out = [];
+  for (const [slot, id] of Object.entries(state.equipment || {})) { const def = lookup(db, id); if (categoryOf(def) === categoryId) out.push({ kind: 'eq', slot, itemId: id, qty: 1, def }); }
+  state.inv.slots.forEach((s, index) => { const def = lookup(db, s.itemId); if (categoryOf(def) === categoryId) out.push({ kind: 'bag', index, itemId: s.itemId, qty: s.qty, def }); });
+  return out;
+}
+function categoryCounts(state, db) {
+  const out = Object.fromEntries(CATEGORIES.map((c) => [c.id, 0]));
+  for (const [, id] of Object.entries(state.equipment || {})) out[categoryOf(lookup(db, id))]++;
+  for (const s of state.inv.slots) out[categoryOf(lookup(db, s.itemId))]++;
+  return out;
+}
+
+module.exports = {
+  CATEGORIES, SLOTS, ATTR_NAME, STAT_ROWS, categoryOf, iconOf, isEquippable, usableFx, applyStackDefaults, slotList, slotName, weightOfDef, maxStackOfDef, rarityKey, rarityRank,
+  countAll, sameCounts, integrity, reasonText, requirementsOf, equipItem, unequipSlot, sanitizeEquipment, useItem, splitStack, mergeStacks, mergeAll, sortInventory, discardSlot,
+  totalStats, compareEquip, statLines, entriesFor, categoryCounts,
+};
+
+};
 defs["economy"]=function(module,exports,require){
 'use strict';
 // Economia: tudo em Cobre (100 C = 1 P, 10.000 C = 1 O). wallet = { copper }.
@@ -9570,7 +10130,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
   const Combat = require('./combat'), St = require('./statuses'), Sm = require('./summons'), Anim = require('./animation'), Cam = require('./camera'),
     Input = require('./input'), Device = require('./device'), Quality = require('./quality'), Env = require('./environment'), Chr = require('./character'),
     Save = require('./save'), Store = require('./storage'), Pos = require('./position'), Wind = require('./wind'), Tgt = require('./targeting'),
-    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests');
+    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests'), Ui = require('./inventoryUi');
 
   // ---------- regras do jogo puras (sem DOM/WebGL; expostas em AETH_ENGINE.Game para teste) ----------
   // Fórmula PROVISÓRIA dos atributos de Kael (protótipo 3D). O nível 99 reproduz o herói fixo de antes (900 PV, 500 mana, 62 ataque/magia, 22 defesa).
@@ -9645,7 +10205,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
   const shopPrice = (e) => Math.max(1, Math.round(e.price * coinCopper(e.currency)));
   // Módulos do motor expostos (testes sem WebGL e depuração).
   W.AETH_ENGINE = { Combat, Statuses: St, Summons: Sm, Animation: Anim, Camera: Cam, Input, Device, Quality, Environment: Env, Character: Chr, Save, Storage: Store, Position: Pos,
-    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, Wind, Targeting: Tgt, Game: { ST, staminaMax, createStamina, spendStamina, stepStamina, heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE, STARTER_SPELLS, HOTBAR_MAX, spellMinLevel, unlockedSpellIds, packExplored, unpackExplored, ekey } };
+    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, InventoryUi: Ui, Wind, Targeting: Tgt, Game: { ST, staminaMax, createStamina, spendStamina, stepStamina, heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE, STARTER_SPELLS, HOTBAR_MAX, spellMinLevel, unlockedSpellIds, packExplored, unpackExplored, ekey } };
   if (W.AETH_TEST || typeof document === 'undefined') return;
 
   const $ = (id) => document.getElementById(id);
@@ -9735,7 +10295,8 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
 
   let chunkRadius = PROF[qState.profile].radius;
   let prCur = PROF[qState.profile].pr[2];
-  const prRange = () => { const P = PROF[qState.profile].pr, dpr = W.devicePixelRatio || 1; return [P[0], qState.profile === 'high' ? P[1] : Math.max(P[0], Math.min(P[1], dpr))]; };
+  let resScale = null; // configuração 'Resolução' do menu: null = dinâmica; número = fração fixa do máximo do aparelho
+  const prRange = () => { const P = PROF[qState.profile].pr, dpr = W.devicePixelRatio || 1, mx = qState.profile === 'high' ? P[1] : Math.max(P[0], Math.min(P[1], dpr)); if (resScale !== null) { const v = Math.max(0.35, Math.round(mx * resScale * 20) / 20); return [v, v]; } return [P[0], mx]; };
   let fovBase = 55, sprintK = 0;
   function resize() {
     const w = W.innerWidth, h = W.innerHeight, r = prRange();
@@ -10806,6 +11367,8 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
   let shiftHeld = false, lastSprint = false;
   const hero = { id: 'HERO', stats: heroStats(1), hp: 0, mana: 0, level: 1, mastery, cooldowns: {}, defeated: [], statuses: {} };
   hero.hp = hero.stats.hp; hero.mana = hero.stats.mana;
+  const equipment = {}; hero.equipment = equipment; // slot -> itemId; o motor de combate (src/equipment.js) soma ataque/defesa/magia dos itens equipados quando `hero.equipment` existe
+  const heroDef = () => Combat.equipment.combatStats(data, hero).defense; // defesa base + equipamentos (dano recebido)
   const chr = Chr.createCharacter({ pos: { x: 0, y: 4 }, facing: { x: 0, y: -1 } });
   hero.pos = chr.pos;
   const anim = Anim.createAnimation('idle');
@@ -11095,7 +11658,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
       m.atkT -= dt; spd = 0; want = null;
       if (m.atkT <= 0) {
         if (!dead && dist < reach + 0.9 && !frozen) {
-          const r = Combat.computeDamage(data, { base: Math.round(d.stats.attack * 0.5), defense: hero.stats.defense });
+          const r = Combat.computeDamage(data, { base: Math.round(d.stats.attack * 0.5), defense: heroDef() });
           hurtHero(r.damage, m);
         }
       }
@@ -11274,16 +11837,37 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
   const adapter = (() => { try { const ls = W.localStorage; ls.setItem('aeth3d:t', '1'); ls.removeItem('aeth3d:t'); return { getItem: (k) => ls.getItem(k), setItem: (k, v) => ls.setItem(k, v), removeItem: (k) => ls.removeItem(k) }; } catch (_) { return Store.memoryAdapter(); } })();
   const SLOT = 'web3d';
   const menuOpen = () => !$('menu').hidden;
+  let menuView = 'cmds';
+  function setMenuView(v) { menuView = v; $('pvCmds').hidden = v !== 'cmds'; $('pvSet').hidden = v !== 'set'; $('mSettings').setAttribute('aria-pressed', String(v === 'set')); }
   function setMenu(open) {
     if (open && panel) closePanel(true);
+    if (open) panelFromMenu = false;
     $('menu').hidden = !open; syncPaused();
-    if (open) { $('mResume').focus(); $('menuMsg').textContent = ''; $('mQuality').value = qState.auto ? 'auto' : qState.profile; } else canvas.focus({ preventScroll: true });
+    if (open) { setMenuView('cmds'); $('mResume').focus(); $('menuMsg').textContent = ''; $('mQuality').value = qState.auto ? 'auto' : qState.profile; $('mRes').value = resScale === null ? 'auto' : String(resScale); } else canvas.focus({ preventScroll: true });
   }
+  // "Salvou?": assinatura do que o save guarda (sem posição, que muda o tempo todo)
+  const stateSig = () => JSON.stringify([inv, equipment, prog, wallet.copper, qlog, rep, unlocked]);
+  let savedSig = '';
+  const isDirty = () => stateSig() !== savedSig;
+  function askConfirm(title, text, buttons) { // buttons: [{ label, cls, fn }]; Esc ou clique fora cancela
+    $('cfTitle').textContent = title; $('cfText').textContent = text; const box = $('cfBtns'); box.textContent = '';
+    for (const b of buttons) { const el = document.createElement('button'); el.type = 'button'; el.className = 'btn ' + (b.cls || ''); el.textContent = b.label; el.addEventListener('click', () => { $('confirm').hidden = true; if (b.fn) b.fn(); }); box.appendChild(el); }
+    $('confirm').hidden = false; box.firstChild.focus();
+  }
+  function showTitle() { setMenu(false); closePanel(true); $('title').hidden = false; syncPaused(); $('ttMsg').textContent = ''; $('ttLoad').disabled = !Store.exportSave(adapter, SLOT).ok; $('ttResume').focus(); }
+  function hideTitle() { $('title').hidden = true; syncPaused(); canvas.focus({ preventScroll: true }); }
+  function requestExit() {
+    if (!isDirty()) { showTitle(); return; }
+    askConfirm('Voltar ao menu principal', 'Há progresso que não foi salvo. Deseja salvar antes de sair?', [
+      { label: 'Salvar e sair', cls: 'main', fn: () => { if (saveNow()) showTitle(); else $('menuMsg').textContent = 'Não foi possível salvar; continue jogando.'; } },
+      { label: 'Sair sem salvar', cls: 'danger', fn: showTitle }, { label: 'Cancelar' }]);
+  }
+  function openFromMenu(name, cat) { if (cat) { invCat = cat; sel = null; } setMenu(false); openPanel(name, true); }
   const toState = () => {
     const st = Save.defaultState(data);
     st.survival.hp = Math.max(0, Math.round(hero.hp)); st.survival.dead = hero.hp <= 0; st.survival.mana = Math.round(hero.mana); st.survival.maxHp = hero.stats.hp; st.survival.maxMana = hero.stats.mana;
     st.defeated = hero.defeated.slice(-5); st.cooldowns = { ...hero.cooldowns }; st.position = { x: chr.pos.x, y: chr.pos.y };
-    st.progression = JSON.parse(JSON.stringify(prog)); st.inventory = JSON.parse(JSON.stringify(inv)); st.wallet = { copper: wallet.copper };
+    st.progression = JSON.parse(JSON.stringify(prog)); st.inventory = JSON.parse(JSON.stringify(inv)); st.equipment = { ...equipment }; st.wallet = { copper: wallet.copper };
     st.quests = JSON.parse(JSON.stringify(qlog)); st.reputation = JSON.parse(JSON.stringify(rep));
     st.discovered = [...unlocked, ...knownStructs, ...visitedRegions, ...packExplored(explored.keys())]; // src/save.js só guarda strings em `discovered`
     return st;
@@ -11291,14 +11875,14 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
   function saveNow() {
     const r = Store.saveGame(adapter, SLOT, toState(), data, { gameTime: now });
     const msg = r.ok ? 'Jogo salvo neste navegador.' : 'Não foi possível salvar (' + r.reason + ').';
-    $('menuMsg').textContent = msg; return r.ok;
+    $('menuMsg').textContent = msg; if (r.ok) savedSig = stateSig(); return r.ok;
   }
   function loadNow() {
     const r = Store.loadGame(adapter, SLOT, data, { now });
     if (!r.ok) { const msg = r.reason === 'sem_save' ? 'Nenhum jogo salvo ainda.' : 'Save inválido (' + r.reason + ').'; $('menuMsg').textContent = msg; return false; }
     const s = r.state;
     chr.pos = { x: s.position.x, y: s.position.y }; chr.vel = { x: 0, y: 0 }; hero.pos = chr.pos; cam.focus = { ...chr.pos };
-    prog = s.progression; inv = s.inventory; wallet = s.wallet; qlog = s.quests; rep = s.reputation; hbuff.left = 0; recalcHero(true);
+    prog = s.progression; inv = s.inventory; for (const k of Object.keys(equipment)) delete equipment[k]; Object.assign(equipment, Ui.sanitizeEquipment(data, s.equipment)); wallet = s.wallet; qlog = s.quests; rep = s.reputation; hbuff.left = 0; recalcHero(true);
     hero.hp = Math.min(hero.stats.hp, Math.max(1, s.survival.hp)); hero.mana = Math.min(hero.stats.mana, s.survival.mana); hero.cooldowns = { ...s.cooldowns }; hero.defeated = (s.defeated || []).slice();
     dead = false; $('dead').hidden = true; anim.state = 'idle'; anim.time = 0; anim.progress = 0; kael.root.rotation.x = 0;
     const dis = s.discovered || [];
@@ -11307,7 +11891,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
     for (const x of dis) { if (STRUCT_BY_ID.has(x)) knownStructs.add(x); else if (tb.regions[x]) visitedRegions.add(x); }
     unpackExplored(dis, exploreCell); revealAround(true);
     killed.clear(); mons.slice().forEach(removeMonster); drops.length = 0; dropsDirty = true; for (const e of npcs.slice()) removeNpc(e); closePanel(); resetWorld();
-    const msg = 'Jogo carregado.' + (r.recovered ? ' (cópia de segurança)' : ''); $('menuMsg').textContent = msg; return true;
+    const msg = 'Jogo carregado.' + (r.recovered ? ' (cópia de segurança)' : ''); $('menuMsg').textContent = msg; savedSig = stateSig(); return true;
   }
   function respawn() {
     dead = false; $('dead').hidden = true; hero.hp = hero.stats.hp; hero.mana = hero.stats.mana; stam.cur = stam.max; stam.exhausted = false; dash.t = 0; dash.cd = 0; chr.pos = { x: 0, y: 4 }; chr.vel = { x: 0, y: 0 }; hero.pos = chr.pos; cam.focus = { ...chr.pos };
@@ -11328,6 +11912,15 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
   }
   $('menuBtn').addEventListener('click', () => setMenu(!menuOpen()));
   $('mResume').addEventListener('click', () => setMenu(false));
+  $('menu').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-go]'); if (!b) return; const g = b.dataset.go;
+    if (g === 'map') openFromMenu('map'); else if (g === 'inv') openFromMenu('inv'); else if (g === 'char') openFromMenu('char'); else if (g === 'spells') openFromMenu('inv', 'magias'); else if (g === 'quest') openFromMenu('quest');
+    else if (g === 'settings') setMenuView(menuView === 'set' ? 'cmds' : 'set'); else if (g === 'exit') requestExit();
+  });
+  $('ttResume').addEventListener('click', () => { hideTitle(); setMenu(false); });
+  $('ttLoad').addEventListener('click', () => { if (loadNow()) { hideTitle(); setMenu(false); } else $('ttMsg').textContent = $('menuMsg').textContent; });
+  $('ttNew').addEventListener('click', () => W.location.reload());
+  $('mRes').addEventListener('change', (e) => { resScale = e.target.value === 'auto' ? null : Number(e.target.value); resize(); $('menuMsg').textContent = 'Resolução: ' + (resScale === null ? 'automática' : Math.round(resScale * 100) + '% do máximo do aparelho') + '.'; });
   $('mSave').addEventListener('click', saveNow);
   $('mLoad').addEventListener('click', loadNow);
   $('mRespawn').addEventListener('click', respawn);
@@ -11382,7 +11975,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
     let mv = { x: 0, y: 0 }, jump = false, wantDash = false;
     for (const a of actions) {
       if (a.action === 'move') mv = a.value;
-      else if (a.action === 'menu') { if (panel) closePanel(); else setMenu(!menuOpen()); }
+      else if (a.action === 'menu') { if (confirmOpen()) $('confirm').hidden = true; else if (titleOpen()) { /* menu principal: sem Esc */ } else if (panel) closePanel(); else if (menuOpen() && menuView === 'set') setMenuView('cmds'); else setMenu(!menuOpen()); }
       else if (a.action === 'inventory') togglePanel('inv');
       else if (a.action === 'quests') togglePanel('quest');
       else if (a.action === 'map') togglePanel('map');
@@ -11718,7 +12311,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
       f.st = 'flee'; if (dist < 0.01) { wx = 1; } else { wx = -dx / dist; wy = -dy / dist; } spd = Math.min(sp, 7.5) * mult; f.sleeping = false;
     } else if (f.beh === 'territorial' && !dead && active && (dist < 5.5 || f.angry > 0) && dist < 16 && hd < 26) {
       f.st = 'chase'; f.sleeping = false; wx = dx / (dist || 1); wy = dy / (dist || 1);
-      if (dist > 1.5) spd = sp * 0.65 * mult; else if (f.biteCd <= 0) { f.biteCd = 1.7; const r = Combat.computeDamage(data, { base: d.stats.attack, defense: hero.stats.defense }); hurtHero(r.damage, f); }
+      if (dist > 1.5) spd = sp * 0.65 * mult; else if (f.biteCd <= 0) { f.biteCd = 1.7; const r = Combat.computeDamage(data, { base: d.stats.attack, defense: heroDef() }); hurtHero(r.damage, f); }
     } else if (!active && dist > 3.5) { f.st = 'sleep'; f.sleeping = true; }
     else {
       f.sleeping = false; f.t -= dt;
@@ -11912,68 +12505,231 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
     if (itx.kind === 'npc') openNpc(itx.npc); else pickDrop(itx.drop);
   }
 
-  // ---------- painéis (inventário/personagem, missões, NPC): pausam o jogo e voltam o foco ao fechar ----------
-  let panel = null, invTab = 'items', questTab = 'main', npcCur = null, npcMode = 'talk', npcLine = '';
-  const PANELS = { inv: 'invPanel', quest: 'questPanel', npc: 'npcPanel', map: 'mapPanel' };
-  const syncPaused = () => { paused = menuOpen() || panel !== null; };
-  function openPanel(name) {
-    if (dead || menuOpen()) return;
+  // ---------- painéis (inventário, personagem, missões, NPC, mapa): pausam o jogo e voltam o foco ao fechar ----------
+  // Painéis abertos pelo menu de pausa (Mapa, Inventário, Personagem, Grimório, Missões) voltam para o menu ao fechar (Esc ou Fechar).
+  let panel = null, panelFromMenu = false, invCat = 'armas', questTab = 'main', npcCur = null, npcMode = 'talk', npcLine = '';
+  const PANELS = { inv: 'invPanel', char: 'charPanel', quest: 'questPanel', npc: 'npcPanel', map: 'mapPanel' };
+  const titleOpen = () => !$('title').hidden, confirmOpen = () => !$('confirm').hidden;
+  const syncPaused = () => { paused = menuOpen() || panel !== null || titleOpen(); };
+  function openPanel(name, fromMenu) {
+    if (dead || menuOpen() || titleOpen()) return;
     if (panel) closePanel(true);
-    panel = name; $(PANELS[name]).hidden = false; syncPaused(); renderPanel(); $(PANELS[name]).querySelector('[data-close]').focus();
+    panel = name; panelFromMenu = !!fromMenu; $(PANELS[name]).hidden = false; syncPaused(); renderPanel(); hideTip();
+    const first = name === 'inv' ? $('invTabs').querySelector('[aria-selected=true]') : $(PANELS[name]).querySelector('[data-close]'); if (first) first.focus();
   }
   function closePanel(keep) {
     if (!panel) return;
-    $(PANELS[panel]).hidden = true; panel = null; npcCur = null; if (!keep) { syncPaused(); canvas.focus({ preventScroll: true }); }
+    hideTip(); $(PANELS[panel]).hidden = true; panel = null; npcCur = null; cfmDiscard = false;
+    if (keep) return;
+    if (panelFromMenu) { panelFromMenu = false; setMenu(true); } else { syncPaused(); canvas.focus({ preventScroll: true }); }
   }
   const togglePanel = (name) => (panel === name ? closePanel() : openPanel(name));
-  function renderPanel() { if (panel === 'inv') { newItems.clear(); renderInv(); } else if (panel === 'quest') renderQuests(); else if (panel === 'npc') renderNpc(); else if (panel === 'map') openMapView(); }
+  function renderPanel() { if (panel === 'inv') { newItems.clear(); renderInv(); } else if (panel === 'char') renderChar(); else if (panel === 'quest') renderQuests(); else if (panel === 'npc') renderNpc(); else if (panel === 'map') openMapView(); }
   function setTabs(root, cur) { for (const b of root.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', String(b.dataset.tab === cur)); }
   const ATTR = { strength: ['Força', '+1 ataque'], vitality: ['Vitalidade', '+10 vida'], resistance: ['Resistência', '+0,5 defesa'], agility: ['Agilidade', '+0,1 velocidade'], dexterity: ['Destreza', 'sem efeito ainda'], intelligence: ['Inteligência', '+1 magia'], wisdom: ['Sabedoria', '+5 mana'], perception: ['Percepção', 'sem efeito ainda'], spirit: ['Espírito', 'sem efeito ainda'], luck: ['Sorte', 'sem efeito ainda'] };
-  const usableFx = (e) => !!(e && (e.restore_hp || e.restore_mana || e.hunger_restore_percent || e.thirst_restore_percent || e.hp_regen_per_sec));
+
+  // Ícones (traço, 24x24): um por categoria e por subtipo de arma/armadura.
+  const ICONS = {
+    sword: '<path d="M20 4l-9.5 9.5M20 4h-5.5M20 4v5.5M7 14.5l2.5 2.5M5.5 18.5L4 20M10.5 13.5l-3 3"/>', dagger: '<path d="M19 4l1.2 1.2-8.7 9.3-2-2zM9.5 12.5l-2.3 2.3 2.3 2.3 2.3-2.3M7.5 17L4 20.5"/>',
+    bow: '<path d="M5 4Q20 4 20 19M5 4l15 15M4 20L16 8M16 8h-4M16 8v4"/>', staff: '<circle cx="17.5" cy="6.5" r="3"/><path d="M15.3 8.7L4 20M17.5 3v7M14 6.5h7"/>',
+    hammer: '<path d="M4 4h11v7H4zM9.5 11v10M15 6.5h4l1.5 2-1.5 2h-4"/>', spear: '<path d="M20 4l-5 1.5 3.5 3.5zM17 8L4 21M12 9l3 3"/>',
+    book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M10 8h5"/>', armor: '<path d="M8 3L4 6v5l3 1v9h10v-9l3-1V6l-4-3-2 2h-4zM9 14h6"/>',
+    helm: '<path d="M5 13a7 7 0 0 1 14 0v6h-4v-4H9v4H5zM12 6v6"/>', boots: '<path d="M8 3h6v8l5 3v5H6v-5l2-2zM6 17h13"/>', cloak: '<path d="M8 4h8l3 14-7 3-7-3zM12 4v17M8 4c0 3 8 3 8 0"/>',
+    shield: '<path d="M12 3l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V6zM12 7v10"/>', ring: '<circle cx="12" cy="15.5" r="5.5"/><path d="M9 8l1.5-3h3L15 8l-3 2z"/>',
+    flask: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M8 15h8"/>', meat: '<path d="M14 4a6 6 0 0 1 6 6c0 4-4 6-6 6l-3 3-3-3 3-3c0-2 2-9 3-9zM8 17l-4 4"/>',
+    leaf: '<path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15zM5 19l9-9"/>', gem: '<path d="M6 4h12l4 6-10 11L2 10zM2 10h20M9 4l3 6 3-6M12 10v11"/>',
+    fang: '<path d="M6 4c0 8 3 14 6 17 3-3 6-9 6-17-4 2-8 2-12 0z"/>', scroll: '<path d="M6 4h11a2 2 0 0 1 2 2v13H8a2 2 0 0 1-2-2zM6 4a2 2 0 0 0 0 4h2M10 10h6M10 14h6"/>',
+    star: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>',
+  };
+  const svgIcon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ICONS.cube}</svg>`;
+  const S = () => ({ inv, equipment });
+  const charOf = () => ({ level: prog.level, attributes: prog.attributes, stats: hero.stats, equipment });
+  const num1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+  const fmtDelta = (r) => { const sgn = r.delta > 0 ? '+' : '\u2212', a = Math.abs(r.delta); return sgn + (r.pct ? Math.round(a * 100) + '%' : num1(a)); };
+  const sheetMode = () => !!(W.matchMedia && W.matchMedia('(max-width:760px),(max-height:560px) and (pointer:coarse)').matches);
+  let sel = null, invQty = 1, cfmDiscard = false;
+
+  // Inventário: 11 abas por categoria (regra em src/inventoryUi.js), grade, tooltip, detalhes e ações.
+  function buildInvTabs() {
+    $('invTabs').innerHTML = Ui.CATEGORIES.map((c) => `<button class="itab" type="button" role="tab" data-cat="${c.id}" aria-selected="false" tabindex="-1" id="itab-${c.id}">${svgIcon(c.icon)}<span class="tl">${esc(c.name)}</span><span class="ts">${esc(c.short || c.name)}</span><span class="n" aria-hidden="true">0</span></button>`).join('');
+  }
+  const cellKey = (e) => (e.kind === 'eq' ? 'eq:' + e.slot : 'bag:' + e.index);
+  function selEntry() {
+    if (!sel) return null;
+    return Ui.entriesFor(S(), data, invCat).find((e) => (sel.kind === 'eq' ? e.kind === 'eq' && e.slot === sel.slot : e.kind === 'bag' && e.index === sel.index && e.itemId === sel.itemId)) || null;
+  }
+  function selectItem(id, prefer) { // seleciona a pilha/equipado de `id` na aba atual (depois de uma ação)
+    const list = Ui.entriesFor(S(), data, invCat).filter((e) => e.itemId === id), e = (prefer && list.find((x) => x.kind === prefer)) || list[0];
+    sel = e ? (e.kind === 'eq' ? { kind: 'eq', slot: e.slot, itemId: id } : { kind: 'bag', index: e.index, itemId: id }) : null;
+  }
   function renderInv() {
-    const root = $('invPanel'), body = $('invBody'); setTabs(root, invTab);
-    $('invTitle').textContent = invTab === 'char' ? 'Personagem' : invTab === 'spells' ? 'Grimório' : invTab === 'magic' ? 'Construções mágicas' : 'Inventário';
-    let h = '';
-    if (invTab === 'items') {
-      h += `<p class="sm">Moedas: <b>${esc(money(wallet.copper))}</b> &middot; Peso ${Inv.getTotalWeight(inv, data).toFixed(1)} / ${inv.maxWeight} &middot; Espaços ${inv.slots.length} / ${inv.maxSlots}</p>`;
-      if (!inv.slots.length) h += '<p>A bolsa está vazia. Derrote criaturas e colete o que deixam no chão (tecla E).</p>';
-      else h += '<div class="list">' + inv.slots.map((s) => {
-        const d = itemDef(s.itemId) || {}, use = usableFx(d.effect) ? `<button class="btn" type="button" data-use="${esc(s.itemId)}">Usar</button>` : d.effect ? '<span class="soon">Efeito: em breve</span>' : (d.type === 'weapon' || d.type === 'armor') ? '<span class="soon">Equipar: em breve</span>' : '';
-        return `<div class="it rc-${rk(d.rarity)}"><div class="tx"><b>${esc(d.name || s.itemId)}</b><span>${esc(d.rarity || '')} &middot; ${esc(d.type || '')}${d.description ? ' &middot; ' + esc(d.description) : ''}</span></div><span class="q">x${s.qty}</span>${use}</div>`;
-      }).join('') + '</div>';
-    } else if (invTab === 'char') {
-      const tier = Prog.getLevelTier(prog.level), need = Prog.xpForNextLevel(prog.level), st = hero.stats;
-      h += `<p><b>Kael</b> &middot; nível ${prog.level}${tier ? ' (' + esc(tier.name) + ')' : ''} &middot; XP ${prog.xp}${need ? ' / ' + need : ' (máximo)'}</p>`;
-      h += `<p class="sm">Vida ${st.hp} &middot; Mana ${st.mana} &middot; Ataque ${st.attack} &middot; Magia ${st.magic} &middot; Defesa ${st.defense} &middot; Velocidade ${st.speed}</p>`;
-      h += `<p>Pontos de atributo disponíveis: <b>${prog.attributePoints}</b></p><div class="list">` + Prog.ATTRIBUTES.map((a) => `<div class="it"><div class="tx"><b>${ATTR[a][0]}</b><span>${ATTR[a][1]} por ponto</span></div><span class="q">${prog.attributes[a]}</span>${prog.attributePoints > 0 ? `<button class="btn" type="button" data-attr="${a}" aria-label="Aumentar ${ATTR[a][0]}">+1</button>` : ''}</div>`).join('') + '</div>';
-      h += '<p class="sm">Fórmula provisória dos atributos do protótipo: ver comentário em web3d/main3d.js.</p>';
-    } else if (invTab === 'spells') {
-      h += `<p class="sm">Você começa com 3 magias básicas de grau 1. Cada magia exige nível mínimo = ${LEVEL_PER_GRADE} x grau (regra provisória); ao subir de nível ela é destravada e entra na barra (até ${HOTBAR_MAX}). Seu nível: <b>${prog.level}</b>.</p><div class="list">`;
-      h += spellList.slice().sort((a, b) => (unlocked.includes(a.id) ? 0 : 1) - (unlocked.includes(b.id) ? 0 : 1) || a.grade - b.grade || (a.id < b.id ? -1 : 1)).map((sp) => {
-        const ix = unlocked.indexOf(sp.id), ok = ix >= 0, st = ok ? (ix < HOTBAR_MAX ? `<span class="q">Tecla ${ix + 1}</span>` : '<span class="soon">Sem espaço na barra</span>') : `<span class="soon">Requer nível ${spellMinLevel(sp)}</span>`;
-        return `<div class="it${ok ? '' : ' locked'}" style="--rc:${ecolor(sp.school)}"><div class="tx"><b>${esc(sp.name)}</b><span>${esc(ename(sp.school))} &middot; grau ${sp.grade} &middot; ${sp.cost_type === 'hp_percent' ? Math.round(sp.cost * 100) + '% da vida' : sp.cost + ' mana'} &middot; recarga ${sp.cooldown_seconds}s${ok ? ' &middot; ' + esc(sp.description || '') : ''}</span></div>${st}</div>`;
-      }).join('') + '</div>';
-    } else {
-      h += '<p class="sm">Conjurar estruturas com magia (data/structures.json) ainda não é executado pelo motor.</p><div class="list">' + [...data.maps.magic.values()].map((m) => `<div class="it locked"><div class="tx"><b>${esc(m.name)}</b><span>${esc(m.type)} &middot; ${esc(ename(m.school))} grau ${m.min_grade} &middot; ${m.mana_cost} mana &middot; ${esc(m.note || '')}</span></div><span class="soon">Em breve</span></div>`).join('') + '</div>';
+    const cats = Ui.categoryCounts(S(), data), isM = invCat === 'magias';
+    for (const b of $('invTabs').children) { const c = b.dataset.cat, on = c === invCat; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; b.querySelector('.n').textContent = c === 'magias' ? unlocked.length : cats[c]; }
+    $('invTitle').textContent = isM ? 'Grimório' : 'Inventário';
+    $('invStat').innerHTML = `<span>Moedas <b>${esc(money(wallet.copper))}</b></span><span>Peso <b>${num1(Inv.getTotalWeight(inv, data))} / ${inv.maxWeight}</b></span><span>Espaços <b>${inv.slots.length} / ${inv.maxSlots}</b></span>`;
+    $('invMain').classList.toggle('nodet', isM); $('invTool').hidden = isM; $('invGrid').hidden = isM; $('invSpells').hidden = !isM;
+    if (isM) { renderSpells(); return; }
+    if (!selEntry()) { sel = null; const l = Ui.entriesFor(S(), data, invCat); if (l.length && !sheetMode()) { const e = l[0]; sel = e.kind === 'eq' ? { kind: 'eq', slot: e.slot, itemId: e.itemId } : { kind: 'bag', index: e.index, itemId: e.itemId }; } }
+    renderGrid(); renderDet();
+  }
+  function renderGrid() {
+    const list = Ui.entriesFor(S(), data, invCat), cur = selEntry(), cn = (Ui.CATEGORIES.find((c) => c.id === invCat) || {}).name || '';
+    $('invGrid').innerHTML = list.length ? list.map((e) => {
+      const d = e.def || {}, nm = itemName(e.itemId), w = Ui.weightOfDef(d), on = cur && cellKey(cur) === cellKey(e);
+      return `<button type="button" class="cell rc-${rk(d.rarity)}${on ? ' sel' : ''}" role="option" aria-selected="${on ? 'true' : 'false'}" data-cell="${cellKey(e)}" aria-label="${esc(nm)}, quantidade ${e.qty}, ${esc(d.rarity || 'comum')}${e.kind === 'eq' ? ', equipado' : ''}">${e.kind === 'eq' ? '<span class="seal" title="Equipado">E</span>' : ''}<span class="ico">${svgIcon(Ui.iconOf(d))}</span><span class="nm">${esc(nm)}</span><span class="mt"><span class="q">x${e.qty}</span><span class="w" title="Peso total da pilha">peso ${num1(w.value * e.qty)}</span></span></button>`;
+    }).join('') : `<div class="empty">Nenhum item em &ldquo;${esc(cn)}&rdquo;.<br><span class="sm">Derrote criaturas e colete o que deixam no chão (tecla E).</span></div>`;
+  }
+  function renderDet() {
+    const det = $('invDet'), e = selEntry();
+    det.classList.toggle('open', !!e && sheetMode());
+    if (!e) { det.innerHTML = '<div class="none">Selecione um item para ver os detalhes.</div>'; return; }
+    const d = e.def || {}, id = e.itemId, eq = e.kind === 'eq', wt = Ui.weightOfDef(d), c = charOf(), reqs = Ui.requirementsOf(data, c, d), canEq = Ui.isEquippable(d), usable = Ui.usableFx(d.effect);
+    const cat = Ui.categoryOf(d), stackable = Ui.maxStackOfDef(d) > 1, stacks = inv.slots.filter((s) => s.itemId === id).length;
+    if (invQty > e.qty) invQty = e.qty; if (invQty < 1) invQty = 1;
+    let h = '<button class="btn shclose" type="button" data-sheet-close aria-label="Fechar detalhes"><svg viewBox="0 0 24 24" style="width:22px;height:22px;margin:0" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>';
+    h += `<div class="dhead rc-${rk(d.rarity)}"><div class="big">${svgIcon(Ui.iconOf(d))}</div><div><h3>${esc(itemName(id))}</h3><div class="chips"><span class="pill">${esc(d.rarity || 'comum')}</span><span class="pill" style="--rc:var(--osso-2)">${esc((Ui.CATEGORIES.find((x) => x.id === cat) || {}).name || '')}</span>${eq ? '<span class="pill eqp">Equipado</span>' : ''}</div></div></div>`;
+    h += `<dl class="dgrid"><dt>Quantidade</dt><dd>${e.qty}</dd><dt>Peso</dt><dd>${num1(wt.value)}${e.qty > 1 ? ' (total ' + num1(wt.value * e.qty) + ')' : ''}${wt.provisional ? ' <span class="sm">(padrão provisório)</span>' : ''}</dd><dt>Estado</dt><dd>${eq ? 'Equipado em ' + esc(Ui.slotName(e.slot)) : 'Na bolsa'}${d.quality ? ' &middot; qualidade ' + esc(d.quality) : ''}${d.durability ? ' &middot; durabilidade ' + esc(d.durability) : ''}</dd>${canEq ? `<dt>Espaço</dt><dd>${esc(Ui.slotName(d.slot))}</dd>` : ''}${d.value_copper ? `<dt>Valor</dt><dd>${esc(money(d.value_copper))}</dd>` : ''}</dl>`;
+    if (d.description) h += `<p class="ddesc">${esc(d.description)}</p>`;
+    const lines = Ui.statLines(d, ename); if (lines.length) h += '<div class="dsec">Efeitos e atributos</div><ul class="dlist">' + lines.map((l) => `<li>${esc(l)}</li>`).join('') + '</ul>';
+    if (reqs.length) h += '<div class="dsec">Requisitos</div><ul class="dlist">' + reqs.map((r) => `<li class="${r.ok ? 'ok' : 'no'}">${r.ok ? '\u2713' : '\u2717'} ${esc(r.text)}</li>`).join('') + '</ul>';
+    if (canEq && !eq) {
+      const cmp = Ui.compareEquip(data, c, id, ename);
+      if (cmp) {
+        h += `<div class="dsec">Comparar com ${cmp.current ? esc(itemName(cmp.current)) : 'espaço vazio'}</div>`;
+        h += cmp.rows.length ? '<table class="cmp"><tbody>' + cmp.rows.map((r) => `<tr><td>${esc(r.label)}</td><td class="eq0">${r.pct ? Math.round(r.cur * 100) + '%' : num1(r.cur)} &rarr; ${r.pct ? Math.round(r.next * 100) + '%' : num1(r.next)}</td><td class="${r.delta > 0 ? 'up' : 'down'}">${fmtDelta(r)}</td></tr>`).join('') + '</tbody></table>' : '<p class="sm">Sem diferença nos atributos.</p>';
+      }
     }
-    body.innerHTML = h;
+    if (!eq && e.qty > 1) h += `<div class="qty"><span>Quantidade:</span><button class="btn" type="button" data-qty="-1" aria-label="Menos">&minus;</button><output aria-live="polite">${invQty}</output><button class="btn" type="button" data-qty="1" aria-label="Mais">+</button><button class="btn sm" type="button" data-qty="max">Máx</button></div>`;
+    if (cfmDiscard && !eq) {
+      h += `<div class="cfm" role="alertdialog">Descartar <b>${invQty}x ${esc(itemName(id))}</b>? Os itens somem e não podem ser recuperados.<div class="row"><button class="btn danger" type="button" data-act="discard-ok">Confirmar descarte</button><button class="btn" type="button" data-act="discard-no">Cancelar</button></div></div>`;
+    } else {
+      h += '<div class="dact">';
+      if (canEq && !eq) h += '<button class="btn main" type="button" data-act="equip">Equipar</button>';
+      if (eq) h += '<button class="btn main" type="button" data-act="unequip">Desequipar</button>';
+      if (usable && !eq) h += '<button class="btn main" type="button" data-act="use">Usar</button>';
+      if (!eq && stackable && e.qty > 1) h += '<button class="btn" type="button" data-act="split">Separar</button>';
+      if (!eq && stackable && stacks > 1) h += '<button class="btn" type="button" data-act="merge">Combinar</button>';
+      if (!eq) h += `<button class="btn danger" type="button" data-act="discard"${cat === 'missao' ? ' disabled title="Itens de missão não podem ser descartados"' : ''}>Descartar</button>`;
+      h += '</div>';
+    }
+    det.innerHTML = h;
   }
-  function useItem(id) {
-    const def = itemDef(id), sv = Surv.createSurvival({ maxHp: hero.stats.hp, maxMana: hero.stats.mana });
-    sv.hp = hero.hp; sv.mana = hero.mana; sv.hunger = 40; sv.thirst = 40;
-    const r = Surv.consumeFoodOrPotion(sv, id, data);
-    if (!r.ok) { toastBad(`${itemName(id)}: sem efeito no protótipo.`); return; }
-    if (!Inv.removeItem(inv, id, 1).ok) return;
-    hero.hp = sv.hp; hero.mana = sv.mana;
-    const b = sv.buffs[0]; if (b) { hbuff.rate = b.hpRegenPerSec; hbuff.left = b.remaining; }
-    const parts = []; if (r.applied.hp) parts.push(`+${Math.round(r.applied.hp)} vida`); if (r.applied.mana) parts.push(`+${Math.round(r.applied.mana)} mana`); if (b) parts.push(`regeneração ${b.hpRegenPerSec}/s`);
-    renderInv(); const nb = $('invBody').querySelector(`[data-use="${id}"]`) || $('invPanel').querySelector('[data-close]'); nb.focus();
+  function renderSpells() {
+    let h = `<p class="sm">Você começa com 3 magias básicas de grau 1. Cada magia exige nível mínimo = ${LEVEL_PER_GRADE} x grau (regra provisória); ao subir de nível ela é destravada e entra na barra (até ${HOTBAR_MAX}). Seu nível: <b>${prog.level}</b>.</p><div class="list">`;
+    h += spellList.slice().sort((a, b) => (unlocked.includes(a.id) ? 0 : 1) - (unlocked.includes(b.id) ? 0 : 1) || a.grade - b.grade || (a.id < b.id ? -1 : 1)).map((sp) => {
+      const ix = unlocked.indexOf(sp.id), ok = ix >= 0, st = ok ? (ix < HOTBAR_MAX ? `<span class="q">Tecla ${ix + 1}</span>` : '<span class="soon">Sem espaço na barra</span>') : `<span class="soon">Requer nível ${spellMinLevel(sp)}</span>`;
+      return `<div class="it${ok ? '' : ' locked'}" style="--rc:${ecolor(sp.school)}"><div class="tx"><b>${esc(sp.name)}</b><span>${esc(ename(sp.school))} &middot; grau ${sp.grade} &middot; ${sp.cost_type === 'hp_percent' ? Math.round(sp.cost * 100) + '% da vida' : sp.cost + ' mana'} &middot; recarga ${sp.cooldown_seconds}s${ok ? ' &middot; ' + esc(sp.description || '') : ''}</span></div>${st}</div>`;
+    }).join('') + '</div>';
+    h += '<details><summary>Construções mágicas</summary><p class="sm">Conjurar estruturas com magia (data/structures.json) ainda não é executado pelo motor.</p><div class="list">' + [...data.maps.magic.values()].map((m) => `<div class="it locked"><div class="tx"><b>${esc(m.name)}</b><span>${esc(m.type)} &middot; ${esc(ename(m.school))} grau ${m.min_grade} &middot; ${m.mana_cost} mana &middot; ${esc(m.note || '')}</span></div><span class="soon">Em breve</span></div>`).join('') + '</div></details>';
+    $('invSpells').innerHTML = h;
   }
+  function setCat(c) { invCat = c; sel = null; cfmDiscard = false; invQty = 1; hideTip(); renderInv(); }
+  function stepTab(d) { const ids = Ui.CATEGORIES.map((c) => c.id), i = (ids.indexOf(invCat) + d + ids.length) % ids.length; setCat(ids[i]); const b = $('itab-' + ids[i]); if (b) { b.focus(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }
+  function moveSel(dx, dy) {
+    const cells = [...$('invGrid').querySelectorAll('.cell')]; if (!cells.length) return;
+    const cur = cells.findIndex((b) => b.classList.contains('sel')), cols = Math.max(1, cells.filter((b) => b.offsetTop === cells[0].offsetTop).length);
+    const i = Math.max(0, Math.min(cells.length - 1, (cur < 0 ? 0 : cur) + dx + dy * cols)); selectCell(cells[i].dataset.cell, true);
+  }
+  function selectCell(k, focus) {
+    const [kind, v] = k.split(':'), e = Ui.entriesFor(S(), data, invCat).find((x) => cellKey(x) === k); if (!e) return;
+    sel = kind === 'eq' ? { kind, slot: v, itemId: e.itemId } : { kind, index: Number(v), itemId: e.itemId }; cfmDiscard = false; invQty = 1; renderGrid(); renderDet();
+    if (focus) { const b = $('invGrid').querySelector('.sel'); if (b) { b.focus(); b.scrollIntoView({ block: 'nearest' }); } }
+  }
+  function unmetText(id) { const u = Ui.requirementsOf(data, charOf(), itemDef(id)).filter((r) => !r.ok).map((r) => r.text); return u.length ? ' Requer: ' + u.join(', ') + '.' : ''; }
+  function invAct(a) {
+    const e = selEntry(); if (!e) return;
+    const id = e.itemId, nm = itemName(id);
+    if (a === 'equip') {
+      const r = Ui.equipItem(S(), data, charOf(), id);
+      if (!r.ok) { toastBad(`${nm}: ${Ui.reasonText(r.reason, data)}${/insuficiente|reputacao/.test(r.reason) ? unmetText(id) : ''}`); return; }
+      toast(`Equipado: ${nm}` + (r.replaced ? ` (trocou ${itemName(r.replaced)})` : '')); selectItem(id, 'eq');
+    } else if (a === 'unequip') {
+      const r = Ui.unequipSlot(S(), data, e.slot);
+      if (!r.ok) { toastBad(`${nm}: ${Ui.reasonText(r.reason, data)}`); return; }
+      toast(`Desequipado: ${nm}`); selectItem(id, 'bag');
+    } else if (a === 'use') {
+      const v = { hp: hero.hp, maxHp: hero.stats.hp, mana: hero.mana, maxMana: hero.stats.mana, stamina: stam.cur, maxStamina: stam.max };
+      const r = Ui.useItem(S(), data, id, v, e.index);
+      if (!r.ok) { toastBad(`${nm}: ${Ui.reasonText(r.reason, data)}`); return; }
+      hero.hp = v.hp; hero.mana = v.mana; stam.cur = v.stamina; if (r.regen) { hbuff.rate = r.regen.rate; hbuff.left = r.regen.left; }
+      const parts = []; if (r.applied.hp) parts.push(`+${Math.round(r.applied.hp)} vida`); if (r.applied.mana) parts.push(`+${Math.round(r.applied.mana)} mana`); if (r.applied.stamina) parts.push(`+${Math.round(r.applied.stamina)} estamina`); if (r.regen) parts.push(`regeneração ${r.regen.rate}/s`);
+      toast(`${nm}: ${parts.join(', ')}`); selectItem(id, 'bag');
+    } else if (a === 'split') {
+      const r = Ui.splitStack(S(), data, e.index, Math.min(invQty, e.qty - 1));
+      if (!r.ok) { toastBad(`${nm}: ${Ui.reasonText(r.reason, data)}`); return; }
+      toast(`Pilha separada: ${nm}`); invQty = 1; sel = { kind: 'bag', index: r.index, itemId: id };
+    } else if (a === 'merge') {
+      const r = Ui.mergeStacks(S(), data, id);
+      if (!r.ok) { toastBad(`${nm}: ${Ui.reasonText(r.reason, data)}`); return; }
+      toast(`Pilhas combinadas: ${nm}`); selectItem(id, 'bag');
+    } else if (a === 'discard') { cfmDiscard = true; renderDet(); const b = $('invDet').querySelector('[data-act="discard-no"]'); if (b) b.focus(); return; }
+    else if (a === 'discard-no') { cfmDiscard = false; renderDet(); return; }
+    else if (a === 'discard-ok') {
+      const q = Math.min(invQty, e.qty), r = Ui.discardSlot(S(), data, e.index, q); cfmDiscard = false;
+      if (!r.ok) { toastBad(`${nm}: ${Ui.reasonText(r.reason, data)}`); renderDet(); return; }
+      toast(`Descartado: ${q}x ${nm}`); invQty = 1; selectItem(id, 'bag');
+    }
+    cfmDiscard = false; renderInv();
+    if (sel === null) { const b = $('invTabs').querySelector('[aria-selected=true]'); if (b) b.focus(); } else { const b = $('invGrid').querySelector('.sel'); if (b) b.focus({ preventScroll: true }); }
+  }
+  // tooltip ao passar o mouse (só com ponteiro fino)
+  const tipEl = $('itip');
+  function hideTip() { tipEl.hidden = true; }
+  function showTip(cell, ev) {
+    const k = cell.dataset.cell, e = Ui.entriesFor(S(), data, invCat).find((x) => cellKey(x) === k); if (!e) return;
+    const d = e.def || {}, lines = Ui.statLines(d, ename).slice(0, 4);
+    tipEl.style.setProperty('--rc', RCOL[rk(d.rarity)] || RCOL.comum);
+    tipEl.innerHTML = `<b>${esc(itemName(e.itemId))}</b><i>${esc(d.rarity || 'comum')} &middot; ${esc((Ui.CATEGORIES.find((x) => x.id === Ui.categoryOf(d)) || {}).name || '')}${e.kind === 'eq' ? ' &middot; equipado' : ''}</i>${lines.map((l) => esc(l)).join('<br>')}${lines.length ? '<br>' : ''}${esc((d.description || '').slice(0, 110))}`;
+    tipEl.hidden = false; const r = tipEl.getBoundingClientRect(); tipEl.style.left = Math.max(6, Math.min(W.innerWidth - r.width - 6, ev.clientX + 16)) + 'px'; tipEl.style.top = Math.max(6, Math.min(W.innerHeight - r.height - 6, ev.clientY + 16)) + 'px';
+  }
+  const hoverOk = () => !!(W.matchMedia && W.matchMedia('(hover:hover) and (pointer:fine)').matches);
+  $('invGrid').addEventListener('mousemove', (ev) => { const c = ev.target.closest('.cell'); if (!c || !hoverOk()) { hideTip(); return; } showTip(c, ev); });
+  $('invGrid').addEventListener('mouseleave', hideTip); $('invGrid').addEventListener('scroll', hideTip);
+  $('invGrid').addEventListener('focusin', (ev) => { if (ev.target.closest('.cell') && hoverOk()) { const r = ev.target.getBoundingClientRect(); showTip(ev.target, { clientX: r.right - 20, clientY: r.top + 10 }); } });
+  $('invGrid').addEventListener('focusout', hideTip);
   $('invPanel').addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return;
-    if (t.dataset.tab) { invTab = t.dataset.tab; renderInv(); }
-    else if (t.dataset.use) useItem(t.dataset.use);
-    else if (t.dataset.attr) { const r = Prog.allocateAttributePoint(prog, t.dataset.attr, 1); if (r.ok) recalcHero(false); renderInv(); const nb = $('invBody').querySelector(`[data-attr="${t.dataset.attr}"]`) || $('invPanel').querySelector('[data-close]'); nb.focus(); }
+    if (t.dataset.cat) setCat(t.dataset.cat);
+    else if (t.dataset.cell) { if (sheetMode() && sel && cellKey(selEntry() || { kind: '', slot: '', index: '' }) === t.dataset.cell && $('invDet').classList.contains('open')) { sel = null; renderInv(); } else selectCell(t.dataset.cell); }
+    else if (t.dataset.act) invAct(t.dataset.act);
+    else if (t.dataset.goto) openPanel(t.dataset.goto, panelFromMenu);
+    else if (t.dataset.sort) { Ui.sortInventory(S(), data, t.dataset.sort); if (sel) selectItem(sel.itemId, sel.kind); toast('Organizado por ' + ({ name: 'nome', rarity: 'raridade', qty: 'quantidade' }[t.dataset.sort])); renderInv(); }
+    else if (t.hasAttribute('data-merge-all')) { const r = Ui.mergeAll(S(), data); if (r.ok) { toast('Pilhas combinadas'); if (sel) selectItem(sel.itemId, sel.kind); } else toastBad(Ui.reasonText(r.reason, data)); renderInv(); }
+    else if (t.hasAttribute('data-sheet-close')) { sel = null; renderInv(); }
+    else if (t.dataset.qty) { const e = selEntry(); if (e) { invQty = t.dataset.qty === 'max' ? e.qty : Math.max(1, Math.min(e.qty, invQty + Number(t.dataset.qty))); renderDet(); const b = $('invDet').querySelector(`[data-qty="${t.dataset.qty}"]`); if (b) b.focus(); } }
+  });
+  // teclado do inventário: setas/Tab trocam de aba (Q/E ficam para o jogo), cima/baixo escolhem o item
+  $('invPanel').addEventListener('keydown', (e) => {
+    if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    const k = e.key;
+    if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Tab') { e.preventDefault(); e.stopPropagation(); stepTab(k === 'ArrowLeft' || (k === 'Tab' && e.shiftKey) ? -1 : 1); }
+    else if ((k === 'ArrowUp' || k === 'ArrowDown') && invCat !== 'magias') { e.preventDefault(); e.stopPropagation(); moveSel(0, k === 'ArrowUp' ? -1 : 1); }
+  });
+
+  // Personagem: atributos, pontos, equipamento por slot e totais (modelo 3D: placeholder identificado no HTML).
+  function renderChar() {
+    const c = charOf(), tot = Ui.totalStats(data, c, equipment), st = hero.stats, tier = Prog.getLevelTier(prog.level), need = Prog.xpForNextLevel(prog.level);
+    const sl = Ui.slotList(data);
+    $('charSlots').innerHTML = sl.map((s) => {
+      const id = equipment[s.id], d = id ? itemDef(id) : null;
+      if (d) return `<button class="sl rc-${rk(d.rarity)}" type="button" data-slot="${s.id}" title="Ver na bolsa"><span class="ico">${svgIcon(Ui.iconOf(d))}</span><span class="t"><small>${esc(s.name)}</small><span>${esc(d.name)}</span></span></button>`;
+      return `<div class="sl empty"><span class="ico">${svgIcon(s.id === 'main_hand' ? 'sword' : s.id === 'off_hand' ? 'book' : s.id === 'ring' || s.id === 'amulet' ? 'ring' : s.id === 'head' ? 'helm' : s.id === 'feet' ? 'boots' : s.id === 'back' ? 'cloak' : s.id === 'shield' ? 'shield' : 'armor')}</span><span class="t"><small>${esc(s.name)}</small><span>${s.supported ? 'Vazio' : 'Sem itens'}</span></span></div>`;
+    }).join('');
+    $('charSlotNote').textContent = 'Ombros, mãos, pernas e amuleto ainda não têm itens nos dados do jogo; os espaços já existem.';
+    const row = (a, b) => `<div class="srow"><span>${a}</span><span>${b}</span></div>`, bonus = (t, b) => (t === b ? `${num1(t)}` : `${num1(t)} <span class="sm">(base ${num1(b)})</span>`);
+    let h = `<div class="dsec" style="margin-top:0">Kael &middot; nível ${prog.level}${tier ? ' (' + esc(tier.name) + ')' : ''}</div><div class="sm">XP ${prog.xp}${need ? ' / ' + need : ' (máximo)'}</div><div class="dsec">Combate (com equipamento)</div>`;
+    h += row('Vida', `${Math.round(hero.hp)} / ${st.hp}`) + row('Mana', `${Math.round(hero.mana)} / ${st.mana}`) + row('Ataque', bonus(tot.attack, st.attack)) + row('Defesa', bonus(tot.defense, st.defense)) + row('Magia', bonus(tot.magic, st.magic)) + row('Velocidade', bonus(tot.speed, st.speed));
+    if (tot.manaCostReduction) h += row('Redução de custo de mana', Math.round(tot.manaCostReduction * 100) + '%');
+    for (const [el, v] of Object.entries(tot.resistances)) h += row('Resistência ' + esc(ename(el)), Math.round(v * 100) + '%');
+    h += `<div class="dsec">Atributos &middot; pontos disponíveis: <b>${prog.attributePoints}</b></div>` + Prog.ATTRIBUTES.map((a) => `<div class="attrrow"><b>${ATTR[a][0]}<br><span class="sm" style="font-weight:400">${ATTR[a][1] === 'sem efeito ainda' ? 'sem efeito ainda' : ATTR[a][1] + ' por ponto'}</span></b><span>${prog.attributes[a]}</span>${prog.attributePoints > 0 ? `<button class="btn" type="button" data-attr="${a}" aria-label="Aumentar ${ATTR[a][0]}">+1</button>` : ''}</div>`).join('');
+    h += '<p class="sm">Fórmula provisória dos atributos do protótipo: ver comentário em web3d/main3d.js. A velocidade dos itens aparece aqui, mas ainda não altera o movimento.</p>';
+    $('charStats').innerHTML = h;
+  }
+  $('charPanel').addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.goto) openPanel(t.dataset.goto, panelFromMenu);
+    else if (t.dataset.attr) { const r = Prog.allocateAttributePoint(prog, t.dataset.attr, 1); if (r.ok) recalcHero(false); renderChar(); const nb = $('charStats').querySelector(`[data-attr="${t.dataset.attr}"]`) || $('charPanel').querySelector('[data-close]'); nb.focus(); }
+    else if (t.dataset.slot) { const id = equipment[t.dataset.slot], fm = panelFromMenu; if (!id) return; closePanel(true); invCat = Ui.categoryOf(itemDef(id)); sel = { kind: 'eq', slot: t.dataset.slot, itemId: id }; openPanel('inv', fm); }
   });
 
   // ---------- missões ----------
@@ -12174,7 +12930,9 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
       applyQuality(false);
       streamChunks(true, 1e9);
       $('loading').hidden = true; $('hud').hidden = false; $('lvl').textContent = 'Nv ' + hero.level;
-      Inv.addItem(inv, 'ITEM_POCAO_DE_VIDA_SIMPLES', 3, data); wallet.copper = 30; // kit inicial (provisório do protótipo)
+      Ui.applyStackDefaults(data); // poção/comida/material empilham no jogo 3D (data/items.json só marca 4 itens; regra em src/inventoryUi.js)
+      Inv.addItem(inv, 'ITEM_POCAO_DE_VIDA_SIMPLES', 3, data); Inv.addItem(inv, 'ITEM_RUSTY_KNIFE', 1, data); wallet.copper = 30; // kit inicial (provisório do protótipo): 3 poções, Faca Enferrujada (sem requisito; equipe pelo inventário) e 30 de cobre
+      buildInvTabs(); savedSig = stateSig();
       applyUnlocks(false); applyPrefs(); revealAround(true);
       paused = false; canvas.focus({ preventScroll: true });
       last = performance.now(); requestAnimationFrame(frame);
@@ -12188,7 +12946,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
   // API de depuração/teste (também usada pelo Playwright).
   W.AETH3D = {
     ok: true, THREE, data, hero, chr, cam, env, anim, kael, mons, chunks, killed, particles, renderer, scene, camera, floaters, faunaList, npcs, drops, STRUCTS,
-    get prog() { return prog; }, get inv() { return inv; }, get wallet() { return wallet; }, get qlog() { return qlog; }, get panel() { return panel; }, get itx() { return itx; },
+    get prog() { return prog; }, get inv() { return inv; }, equipment, Ui, heroDef, stateSig, isDirty, showTitle, requestExit, invAct, setCat, selectCell, get invCat() { return invCat; }, get wallet() { return wallet; }, get qlog() { return qlog; }, get panel() { return panel; }, get itx() { return itx; },
     get unlocked() { return unlocked; }, explored, knownStructs, visitedRegions, newItems, toast, toastItem, applyUnlocks, revealAround, regionAt, biomeName, mapView, prefs, get hotIds() { return hotIds; },
     openPanel, closePanel, doInteract, openNpc, spawnFauna, grantXp, addDrop, killMonster, structPos(id) { const s = STRUCT_BY_ID.get(id); return s ? { x: s.x, z: s.z } : null; },
     get now() { return now; }, get quality() { return qState; }, get dead() { return dead; }, get paused() { return paused; }, get focus() { return focus; },
