@@ -680,7 +680,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
 // Painel de erro global: qualquer falha do script (inclusive ao carregar) mostra a mensagem e a versão em vez de tela vazia. Não envia nem guarda dados do jogador.
 (function () {
   var shown = false;
-  window.AETH_BUILD = '0.1.0-ad1a0cfb';
+  window.AETH_BUILD = '0.1.0-9da981c1';
   function fatal(msg) {
     try {
       if (shown) return; shown = true;
@@ -13233,7 +13233,7 @@ void main() {
     const upper = new THREE.Group();
     body.add(upper);
     R.upper = upper;
-    const CL = "#3d3b45", CL2 = "#48454f", ST2 = "#8e8f97", ST22 = "#6b6c74", LE = "#7d5538", LE2 = "#55392a", BR = "#51413a", DK = "#2b272b";
+    const CL = "#2b2a30", CL2 = "#353340", ST2 = "#9aa0a8", ST22 = "#6f7178", LE = "#5a3a24", LE2 = "#3f2818", BR = "#51413a", DK = "#1d1c21";
     upper.add(mesh([
       [cylG(0.25, 0.175, 0.52, 8), CL, [0, 0.33, 0], [1, 1, 0.62]],
       [cylG(0.205, 0.215, 0.075, 8), LE, [0, 0.07, 0], [1, 1, 0.68]],
@@ -13299,12 +13299,12 @@ void main() {
       m.castShadow = true;
       return m;
     };
-    capeP.add(capeMesh(capeStrip(0, -0.64, 0.27, 0.37, 4, 0, "#4d4b56", "#3f3d47", zAt, 11)));
+    capeP.add(capeMesh(capeStrip(0, -0.64, 0.27, 0.37, 4, 0, "#3a3945", "#2b2a30", zAt, 11)));
     const capeLow = new THREE.Group();
     capeLow.position.set(0, -0.64, zAt(-0.64));
     capeP.add(capeLow);
     R.capeLow = capeLow;
-    capeLow.add(capeMesh(capeStrip(0, -0.74, 0.37, 0.54, 6, 0.15, "#3f3d47", "#34323c", (y) => zAt(-0.64 + y) - zAt(-0.64), 23)));
+    capeLow.add(capeMesh(capeStrip(0, -0.74, 0.37, 0.54, 6, 0.15, "#2b2a30", "#1d1c21", (y) => zAt(-0.64 + y) - zAt(-0.64), 23)));
     const gz = (y) => zAt(y) - 0.062;
     capeP.add(mesh([
       [U.octa, "#ffffff", [0, -0.24, gz(-0.24)], [0.15, 0.22, 0.03]],

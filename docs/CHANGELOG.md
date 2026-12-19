@@ -3,6 +3,10 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-19 (fase 3 do polimento: Kael 3D)
+- Paleta do Kael 3D alinhada ao artbook: capa carvão (#2b2a30 e #1d1c21), aço (#9aa0a8, #6f7178), couro marrom (#5a3a24). Runas laranja (#ff6a1f) mantidas.
+- Teste novo em tests/web3d.test.js. Modelo, animação e carregamento de .glb não foram alterados.
+
 ## 2026-12-19 (fase 2 do polimento: HUD)
 - Painel de Kael com retrato em SVG (sem imagem externa) e barras à direita; ids das barras preservados.
 - Dica de controles de teclado no canto inferior esquerdo (oculta em telas de toque).

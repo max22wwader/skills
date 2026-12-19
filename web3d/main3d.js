@@ -1031,7 +1031,8 @@
     const root = new THREE.Group(); root.rotation.order = 'YXZ'; R.root = root;
     const body = new THREE.Group(); body.position.y = 0.88; root.add(body); R.body = body;
     const upper = new THREE.Group(); body.add(upper); R.upper = upper;
-    const CL = '#3d3b45', CL2 = '#48454f', ST = '#8e8f97', ST2 = '#6b6c74', LE = '#7d5538', LE2 = '#55392a', BR = '#51413a', DK = '#2b272b';
+    // paleta do artbook do Kael (docs/referencias/artbook-kael-estruturas.pdf): capa carvão, aço, couro marrom
+    const CL = '#2b2a30', CL2 = '#353340', ST = '#9aa0a8', ST2 = '#6f7178', LE = '#5a3a24', LE2 = '#3f2818', BR = '#51413a', DK = '#1d1c21';
     // tronco, cinto, casaco, tabardo, ombreiras, gola, tiras
     upper.add(mesh([
       [cylG(0.25, 0.175, 0.52, 8), CL, [0, 0.33, 0], [1, 1, 0.62]],
@@ -1071,9 +1072,9 @@
     const capeP = new THREE.Group(); capeP.position.set(0, 0.6, -0.15); upper.add(capeP); R.cape = capeP;
     const zAt = (y) => -0.02 + y * 0.085;
     const capeMesh = (g, glow) => { const m = new THREE.Mesh(g, capeMat); m.castShadow = true; return m; };
-    capeP.add(capeMesh(capeStrip(0, -0.64, 0.27, 0.37, 4, 0, '#4d4b56', '#3f3d47', zAt, 11)));
+    capeP.add(capeMesh(capeStrip(0, -0.64, 0.27, 0.37, 4, 0, '#3a3945', '#2b2a30', zAt, 11)));
     const capeLow = new THREE.Group(); capeLow.position.set(0, -0.64, zAt(-0.64)); capeP.add(capeLow); R.capeLow = capeLow;
-    capeLow.add(capeMesh(capeStrip(0, -0.74, 0.37, 0.54, 6, 0.15, '#3f3d47', '#34323c', (y) => zAt(-0.64 + y) - zAt(-0.64), 23)));
+    capeLow.add(capeMesh(capeStrip(0, -0.74, 0.37, 0.54, 6, 0.15, '#2b2a30', '#1d1c21', (y) => zAt(-0.64 + y) - zAt(-0.64), 23)));
     const gz = (y) => zAt(y) - 0.062;
     capeP.add(mesh([
       [U.octa, '#ffffff', [0, -0.24, gz(-0.24)], [0.15, 0.22, 0.03]],

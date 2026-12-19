@@ -432,3 +432,10 @@ test('HUD: retrato do Kael e dica de controles (desktop) no template', () => {
   assert.ok(/@media \(pointer:coarse\)\{#keyhint\{display:none\}\}/.test(tpl), 'dica oculta em telas de toque');
   for (const id of ['hpBar', 'mpBar', 'stBar', 'xpBar', 'lvl']) assert.ok(tpl.includes(`id="${id}"`), `id ${id} preservado`);
 });
+
+test('Kael 3D usa a paleta do artbook (capa carvão, aço, couro, brasa)', () => {
+  const src = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(/const CL = '#2b2a30'/.test(src), 'capa em carvão #2b2a30');
+  assert.ok(/ST = '#9aa0a8'/.test(src) && /LE = '#5a3a24'/.test(src), 'aço #9aa0a8 e couro #5a3a24');
+  assert.ok(/glowMat = new THREE\.MeshBasicMaterial\(\{ color: '#ff6a1f' \}\)/.test(src), 'brasa #ff6a1f nas runas');
+});
