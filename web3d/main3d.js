@@ -1076,6 +1076,14 @@
     capeP.add(capeMesh(capeStrip(0, -0.64, 0.27, 0.37, 4, 0, '#3a3945', '#2b2a30', zAt, 11)));
     const capeLow = new THREE.Group(); capeLow.position.set(0, -0.64, zAt(-0.64)); capeP.add(capeLow); R.capeLow = capeLow;
     capeLow.add(capeMesh(capeStrip(0, -0.74, 0.37, 0.54, 6, 0.15, '#2b2a30', '#1d1c21', (y) => zAt(-0.64 + y) - zAt(-0.64), 23)));
+    // veios rúnicos laranja na barra da capa (artbook, close-up da capa): faixas emissivas em zigue-zague, na face de fora
+    for (const [x0, ph] of [[-0.2, 0], [0.0, 1.3], [0.2, 2.4]]) {
+      for (let k = 0; k < 6; k++) {
+        const y = -0.08 - k * 0.1, x = x0 + Math.sin(ph + k * 1.7) * 0.07;
+        const v = part(U.box, glowMat, [x, y, zAt(-0.64 + y) - zAt(-0.64) - 0.05], [0.035, 0.16, 0.02]);
+        v.rotation.z = k % 2 ? 0.5 : -0.5; capeLow.add(v);
+      }
+    }
     const gz = (y) => zAt(y) - 0.062;
     capeP.add(mesh([
       [U.octa, '#ffffff', [0, -0.24, gz(-0.24)], [0.15, 0.22, 0.03]],

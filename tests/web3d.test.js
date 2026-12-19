@@ -460,3 +460,9 @@ test('tumba de Anúbis usa o tamanho do data/structures.json (44 × 44 × 18 m)'
   const src = fs.readFileSync(path.join(__dirname, '..', 'web3d', 'main3d.js'), 'utf8');
   assert.ok(/tumba: \[44, 44, 18\]/.test(src), 'VIS_MAX da tumba diverge do JSON');
 });
+
+test('loop visual, rodada 1: capa com veios rúnicos laranja (artbook, close-up da capa)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(/veios rúnicos laranja na barra da capa/.test(src), 'veios da capa ausentes');
+  assert.ok(/for \(const \[x0, ph\] of \[\[-0\.2, 0\]/.test(src));
+});

@@ -680,7 +680,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
 // Painel de erro global: qualquer falha do script (inclusive ao carregar) mostra a mensagem e a versão em vez de tela vazia. Não envia nem guarda dados do jogador.
 (function () {
   var shown = false;
-  window.AETH_BUILD = '0.1.0-fea59977';
+  window.AETH_BUILD = '0.1.0-5e91786b';
   function fatal(msg) {
     try {
       if (shown) return; shown = true;
@@ -13371,6 +13371,14 @@ void main() {
     capeP.add(capeLow);
     R.capeLow = capeLow;
     capeLow.add(capeMesh(capeStrip(0, -0.74, 0.37, 0.54, 6, 0.15, "#2b2a30", "#1d1c21", (y) => zAt(-0.64 + y) - zAt(-0.64), 23)));
+    for (const [x0, ph] of [[-0.2, 0], [0, 1.3], [0.2, 2.4]]) {
+      for (let k = 0; k < 6; k++) {
+        const y = -0.08 - k * 0.1, x = x0 + Math.sin(ph + k * 1.7) * 0.07;
+        const v = part(U.box, glowMat, [x, y, zAt(-0.64 + y) - zAt(-0.64) - 0.05], [0.035, 0.16, 0.02]);
+        v.rotation.z = k % 2 ? 0.5 : -0.5;
+        capeLow.add(v);
+      }
+    }
     const gz = (y) => zAt(y) - 0.062;
     capeP.add(mesh([
       [U.octa, "#ffffff", [0, -0.24, gz(-0.24)], [0.15, 0.22, 0.03]],

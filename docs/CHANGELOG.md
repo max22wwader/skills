@@ -3,6 +3,11 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-19 (loop visual, rodada 1: veios rúnicos na capa)
+
+- Capa do Kael com faixas emissivas laranja (cor de runas) na barra inferior, na face de fora. Parcial: são faixas retas, sem os veios ramificados do artbook.
+- Pendente (rodada 2): névoa fria e cor do céu. Depende de decisão sobre a paleta do ciclo dia/entardecer, porque o horizonte e a névoa vêm de `SK` em `web3d/main3d.js`.
+
 ## 2026-12-19 (tumba de Anúbis: tamanho do JSON)
 
 - Tamanho visual da tumba passa a ser 44 × 44 × 18 m, igual a `data/structures.json` (antes limitado a 24 × 24 × 10). As 20 estruturas continuam posicionadas (verificado no navegador).
