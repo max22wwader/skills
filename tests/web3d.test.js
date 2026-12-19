@@ -379,3 +379,34 @@ test('web3d: save do mapa: saves antigos (EXPL/STRUCT_/REGION_) carregam e os no
   const sv = E.Save.defaultState(sandbox.AETH_BUNDLE ? require('../src/dataLoader').loadData() : null); sv.discovered = lines;
   assert.strictEqual(JSON.stringify([...E.Save.load(E.Save.serialize(sv, { gameTime: 1 }), require('../src/dataLoader').loadData(), { now: 1 }).state.discovered].sort()), JSON.stringify([...new Set(lines)].sort()), 'save.js guarda as linhas do mapa');
 });
+
+// ---------- fase 4a: compatibilidade (painel de erro, HUD preenchida, ES2019) e animação natural da vegetação ----------
+test('web3d: erro global mostra painel legível com a versão do script (sem tela vazia) e o HUD preenche antes de aparecer', () => {
+  const h = build(), tpl = fs.readFileSync(path.join(root, 'web3d', 'template.html'), 'utf8'), js = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(tpl.includes('id="fatal"') && tpl.includes('id="fatalMsg"') && tpl.includes('id="fatalVer"'), 'painel de erro no HTML');
+  assert.ok(tpl.includes("addEventListener('error'") && tpl.includes("addEventListener('unhandledrejection'") && tpl.includes('window.AETH_FATAL = fatal'), 'erro não capturado e promessa rejeitada');
+  assert.ok(/AETH_BUILD = '0\.1\.0-[0-9a-f]{8}'/.test(h), 'versão do script embutida no build');
+  assert.ok(!/Enviar|fetch\(|localStorage|sendBeacon/.test(tpl.slice(tpl.indexOf('id="fatal"'), tpl.indexOf('/*__THREE__*/'))), 'o painel não envia nem lê dados do jogador');
+  assert.ok(js.includes('if (W.AETH_FATAL) W.AETH_FATAL(msg); else showNoGL(msg);'), 'falha ao iniciar usa o painel de erro');
+  const hudAt = js.indexOf("updateHud(0.1); $('hud').hidden = false;"), loadAt = js.indexOf("$('loading').hidden = true; $('lvl')");
+  assert.ok(hudAt > 0 && loadAt > 0 && hudAt > loadAt, 'HUD preenchida (vida/mana/estamina/XP) antes de mostrar a tela');
+  assert.ok(tpl.includes('id="nogl"') && tpl.includes('WebGL indisponível'), 'painel sem WebGL continua existindo');
+});
+
+test('web3d: script do jogo sem ?. nem ?? (alvo ES2019 para navegadores antigos, ex.: Chrome Android 70)', () => {
+  const [, game] = scripts(build());
+  const code = game.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`/g, '""');
+  assert.ok(!/\?\?/.test(code), 'sem ??');
+  assert.ok(!/\?\.[A-Za-z_$(\[]/.test(code), 'sem ?.');
+});
+
+test('web3d: vegetação viva usa src/vegetationAnim (folhas que caem, pétalas, dobra só perto de Kael, LOD e limite por perfil)', () => {
+  const h = build(), [, game] = scripts(h), js = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(js.includes("VA = require('./vegetationAnim')"), 'módulo importado pelo motor');
+  assert.ok(game.includes('defs["vegetationAnim"]') || game.includes('"vegetationAnim"'), 'módulo embutido no bundle');
+  for (const k of ['VA.FoliageFall', 'VA.lodFor(', 'VA.releaseChance(', 'VA.leafCap(', 'VA.GRASS_RADIUS', 'VA.GRASS_RETURN_TAU', 'updateFalling(dt, hy)', 'fallStats()', 'VA.PETAL_DRAG']) assert.ok(js.includes(k), k);
+  assert.ok(js.includes("fwind.setPusher(0, chr.pos.x, hy + 0.5, chr.pos.y, VA.GRASS_RADIUS, !dead && Math.hypot(chr.vel.x, chr.vel.y) > 0.3)"), 'Kael dobra a grama só num raio de 1,2 m ao andar');
+  assert.ok(js.includes("fq.pollen ? new AF.Particles(THREE, fwind, { radius: 22, leaves: 0"), 'folhas do pólen desligadas: folhas caem só pelo módulo novo');
+  assert.ok(js.includes('const windAt = (x, y, z) =>') && js.includes('fwind.external.sample'), 'vento global reaproveitado (sem vento paralelo)');
+  assert.ok(game.includes('swV.z += hA * 6.2831853') && game.includes('swV.x *= 0.8 + 0.4 * hB'), 'fase e amplitude por instância na vegetação');
+});

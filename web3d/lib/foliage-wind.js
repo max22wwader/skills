@@ -153,7 +153,14 @@
           '#ifdef USE_INSTANCING',
           '  fBase = modelMatrix * (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0));',
           '#endif',
-          'fWorld.xyz += foliageOffset(fWorld.xyz, fBase.xyz, aSway, ' + wa + ', ' + pa + ', ' + fa + ');',
+          'vec4 swV = aSway;', // cada instancia (lamina/flor) tem fase e amplitude proprias: nada oscila em sincronia
+          '#ifdef USE_INSTANCING',
+          '  float hA = fract(sin(dot(fBase.xz, vec2(12.9898, 78.233))) * 43758.5453);',
+          '  float hB = fract(sin(dot(fBase.xz, vec2(39.3468, 11.135))) * 24634.6345);',
+          '  swV.z += hA * 6.2831853;',
+          '  swV.x *= 0.8 + 0.4 * hB;',
+          '#endif',
+          'fWorld.xyz += foliageOffset(fWorld.xyz, fBase.xyz, swV, ' + wa + ', ' + pa + ', ' + fa + ');',
           'vGlow = aSway.w;',
           'mvPosition = viewMatrix * fWorld;',
           'gl_Position = projectionMatrix * mvPosition;'

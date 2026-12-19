@@ -12,7 +12,7 @@
   const Combat = require('./combat'), St = require('./statuses'), Sm = require('./summons'), Anim = require('./animation'), Cam = require('./camera'),
     Input = require('./input'), Device = require('./device'), Quality = require('./quality'), Env = require('./environment'), Chr = require('./character'),
     Save = require('./save'), Store = require('./storage'), Pos = require('./position'), Wind = require('./wind'), Tgt = require('./targeting'),
-    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests'), QJ = require('./questJournal'), Ui = require('./inventoryUi'), SB = require('./spellbookUi'), WM = require('./worldMap');
+    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests'), QJ = require('./questJournal'), Ui = require('./inventoryUi'), SB = require('./spellbookUi'), WM = require('./worldMap'), VA = require('./vegetationAnim');
 
   // ---------- regras do jogo puras (sem DOM/WebGL; expostas em AETH_ENGINE.Game para teste) ----------
   // Fórmula PROVISÓRIA dos atributos de Kael (protótipo 3D). O nível 99 reproduz o herói fixo de antes (900 PV, 500 mana, 62 ataque/magia, 22 defesa).
@@ -533,9 +533,13 @@
       maskAt: (x, z) => vegMask(x, z, groundY(x, z)), biomeAt: grassBiome, seed: SEED & 0xffff });
     scene.add(grass.group);
     const flowers = new AF.Flowers(THREE, fwind, { quality: q === 'verylow' ? 'low' : q, maxDist: fq.grassDist + 10 }); scene.add(flowers.group);
-    const particles = fq.leaves ? new AF.Particles(THREE, fwind, { radius: 22, leaves: fq.leaves, pollen: fq.pollen, groundAt: groundY, seed: 7 }) : null;
+    // pólen só em médio/alto; folhas e pétalas soltas vêm de src/vegetationAnim.js (limite por perfil, animação só até 25 m de Kael)
+    const particles = fq.pollen ? new AF.Particles(THREE, fwind, { radius: 22, leaves: 0, pollen: fq.pollen, groundAt: groundY, seed: 7 }) : null;
     if (particles) scene.add(particles.group);
-    VG = { grass, flowers, particles, fq, trees: setupTreePool(fq), tT: 0 };
+    fwind.pushRise = 1 / VA.GRASS_RISE_TAU; fwind.pushFall = 1 / VA.GRASS_RETURN_TAU; // grama: dobra rápida, retorno em ~0,6 s
+    const fallR = makeFallRender(Math.max(1, VA.leafCap(q)));
+    scene.add(fallR.points);
+    VG = { grass, flowers, particles, fq, trees: setupTreePool(fq), tT: 0, fall: new VA.FoliageFall(VA.leafCap(q)), fallR, fallT: 0 };
     for (const ch of chunks.values()) addVegChunk(ch);
   }
   function disposeVegetation() {
@@ -543,6 +547,7 @@
     scene.remove(VG.grass.group); VG.grass.dispose(); scene.remove(VG.flowers.group);
     for (const g of Object.values(VG.flowers.geoms)) g.dispose(); for (const m of Object.values(VG.flowers.mats)) m.dispose();
     if (VG.particles) { scene.remove(VG.particles.group); VG.particles.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+    scene.remove(VG.fallR.points); VG.fallR.g.dispose(); VG.fallR.mat.dispose();
     for (const sl of VG.trees.slots) { scene.remove(sl.obj.group); sl.obj.dispose(); sl.leafMat.dispose(); }
     VG = null;
   }
@@ -622,6 +627,71 @@
       if (sl) claimSpot(sl, t);
     }
   }
+  // ---------- folhas soltas e pétalas (src/vegetationAnim.js: física, limite, LOD) desenhadas num Points de pool fixo ----------
+  const FALL_VS = ['attribute float aSize; attribute float aRot; attribute float aAlpha; attribute vec3 aColor;', 'uniform float uScale; varying vec3 vC; varying float vR; varying float vA;',
+    'void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;', '  gl_PointSize = clamp(aSize * uScale / max(-mv.z, 0.1), 0.0, 48.0); vC = aColor; vR = aRot; vA = aAlpha; }'].join('\n');
+  const FALL_FS = ['varying vec3 vC; varying float vR; varying float vA;',
+    'void main(){ vec2 p = gl_PointCoord - 0.5; float c = cos(vR), s = sin(vR); p = vec2(c * p.x - s * p.y, s * p.x + c * p.y);',
+    '  float e = (p.x * p.x) / (0.17 * 0.17) + (p.y * p.y) / (0.46 * 0.46); if (e > 1.0 || vA <= 0.01) discard;',
+    '  gl_FragColor = vec4(vC * (0.75 + 0.25 * (1.0 - e)), vA); }'].join('\n');
+  const PETAL_COL = [new THREE.Color(0xf6eef2), new THREE.Color(0xe8a0bc), new THREE.Color(0xffe27a)];
+  const FALL_LEAF_COL = [...LEAF.green, ...LEAF.gold, ...LEAF.pine];
+  function makeFallRender(n) {
+    const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n), rot = new Float32Array(n), alpha = new Float32Array(n);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+    g.setAttribute('aSize', new THREE.BufferAttribute(size, 1)); g.setAttribute('aRot', new THREE.BufferAttribute(rot, 1)); g.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); g.setDrawRange(0, 0);
+    const uniforms = { uScale: { value: 600 } };
+    const mat = new THREE.ShaderMaterial({ vertexShader: FALL_VS, fragmentShader: FALL_FS, uniforms, transparent: true, depthWrite: false });
+    const points = new THREE.Points(g, mat); points.frustumCulled = false; points.name = 'falling-foliage';
+    return { points, g, mat, uniforms, pos, col, size, rot, alpha, n };
+  }
+  function fallItem(kind, x, y, z, drag, size, c, spinMax) {
+    return { kind, x, y, z, vx: 0, vy: -0.3, vz: 0, ground: groundY(x, z) + 0.04, drag, spin: (Math.random() - 0.5) * spinMax, rot: Math.random() * 6.2832, size, col: [c.r, c.g, c.b], age: 0, landed: false, restT: 0, alpha: 1, dead: false };
+  }
+  // vento global (m/s) escalado para folhas: fwind.external devolve (x, altura, z) no mesmo sistema do mundo
+  const windAt = (x, y, z) => { const v = fwind.external.sample(x, y, z, fwind.time), k = VA.LEAF_WIND_SCALE; return { x: v.x * k, y: v.y * k, z: v.z * k }; };
+  function updateFalling(dt, hy) {
+    const F = VG.fall; if (!F || F.cap <= 0) return;
+    const ctr = { x: chr.pos.x, y: hy, z: chr.pos.y };
+    F.update(dt, windAt, ctr, VA.FULL_DETAIL_DIST);
+    VG.fallT -= dt; if (VG.fallT > 0) return; VG.fallT = 0.25;
+    for (const sl of VG.trees.slots) { // copas das árvores ativas (malha por partes) dentro da faixa de animação completa
+      const t = sl.spot; if (!t || !VA.lodFor(Math.hypot(t.x - ctr.x, t.z - ctr.z), qState.profile).fallingLeaves) continue;
+      const sc = clamp(t.sc * (t.kind === 'pine' ? 0.72 : 0.8), 0.6, 1.5), w = windAt(t.x, t.y + 3 * sc, t.z);
+      if (Math.random() >= VA.releaseChance(Math.hypot(w.x, w.z))) continue; // só solta na rajada
+      const a = Math.random() * 6.2832, r = Math.sqrt(Math.random()) * 1.6 * sc;
+      F.spawn(fallItem('leaf', t.x + Math.cos(a) * r, t.y + (3.2 + Math.random()) * sc, t.z + Math.sin(a) * r, VA.LEAF_DRAG, 0.12 + Math.random() * 0.08, FALL_LEAF_COL[(Math.random() * FALL_LEAF_COL.length) | 0], 6), ctr);
+    }
+    const fl = VG.flowers.meshes; // pétalas: flores instanciadas perto de Kael, soltas na rajada
+    for (let got = 0, tries = 0; got < 2 && tries < 8 && fl.length; tries++) { // até 8 sorteios: pega flores perto de Kael
+      const m = fl[(Math.random() * fl.length) | 0];
+      if (!m || !m.count || !m.instanceMatrix || Math.hypot(m.userData.cx - ctr.x, m.userData.cz - ctr.z) > VA.FULL_DETAIL_DIST + 8) continue;
+      got++;
+      const e = m.instanceMatrix.array, o = ((Math.random() * m.count) | 0) * 16, x = e[o + 12], y = e[o + 13] + 0.3, z = e[o + 14];
+      if (!VA.lodFor(Math.hypot(x - ctr.x, z - ctr.z), qState.profile).petals) continue;
+      const w = windAt(x, y, z);
+      if (Math.random() < VA.releaseChance(Math.hypot(w.x, w.z))) F.spawn(fallItem('petal', x, y, z, VA.PETAL_DRAG, 0.09, PETAL_COL[(Math.random() * 3) | 0], 4), ctr);
+    }
+  }
+  function syncFallRender() {
+    const R = VG.fallR, items = VG.fall.items, n = Math.min(items.length, R.n);
+    for (let i = 0; i < n; i++) {
+      const it = items[i], o = i * 3;
+      R.pos[o] = it.x; R.pos[o + 1] = it.y; R.pos[o + 2] = it.z;
+      R.col[o] = it.col[0]; R.col[o + 1] = it.col[1]; R.col[o + 2] = it.col[2];
+      R.size[i] = it.size; R.rot[i] = it.rot; R.alpha[i] = it.alpha;
+    }
+    R.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    R.g.setDrawRange(0, n);
+    for (const k of ['position', 'aColor', 'aSize', 'aRot', 'aAlpha']) R.g.attributes[k].needsUpdate = true;
+  }
+  function fallStats() {
+    if (!VG || !VG.fall) return null;
+    const it = VG.fall.items;
+    return { leaves: it.filter((i) => i.kind === 'leaf').length, petals: it.filter((i) => i.kind === 'petal').length, landed: it.filter((i) => i.landed).length, cap: VG.fall.cap, dropped: VG.fall.dropped };
+  }
   const _tv = new THREE.Vector3();
   const pushList = [];
   function updateVegetation(dt) {
@@ -629,7 +699,8 @@
     const hy = groundY(chr.pos.x, chr.pos.y);
     windBiome = hy > 7 ? 'montanha' : 'campo'; syncWind();
     // grama e flores se curvam ao herói e aos 3 seres vivos mais próximos
-    fwind.setPusher(0, chr.pos.x, hy + 0.5, chr.pos.y, 1.5, !dead);
+    // Kael só dobra a grama num raio de 1,2 m e só enquanto anda (retorno em ~0,6 s)
+    fwind.setPusher(0, chr.pos.x, hy + 0.5, chr.pos.y, VA.GRASS_RADIUS, !dead && Math.hypot(chr.vel.x, chr.vel.y) > 0.3);
     pushList.length = 0;
     for (const m of mons) if (!m.dying) pushList.push(m); for (const f of faunaList) if (!f.dying && f.M.root.visible) pushList.push(f);
     for (let i = 0; i < pushList.length; i++) { const e = pushList[i]; e._pd = (e.pos.x - chr.pos.x) ** 2 + (e.pos.y - chr.pos.y) ** 2; }
@@ -643,6 +714,7 @@
     updateTrees(dt);
     for (const sl of VG.trees.slots) if (sl.spot) sl.obj.update(dt, camera);
     if (VG.particles) { _tv.set(chr.pos.x, hy + 1, chr.pos.y); VG.particles.update(dt, _tv, camera, renderer.domElement.height); }
+    updateFalling(dt, hy); syncFallRender();
   }
 
   // ---------- chunks do mundo aberto ----------
@@ -3172,15 +3244,17 @@
       resize(); W.addEventListener('resize', resize);
       applyQuality(false);
       streamChunks(true, 1e9);
-      $('loading').hidden = true; $('hud').hidden = false; $('lvl').textContent = 'Nv ' + hero.level;
+      $('loading').hidden = true; $('lvl').textContent = 'Nv ' + hero.level;
       Ui.applyStackDefaults(data); // poção/comida/material empilham no jogo 3D (data/items.json só marca 4 itens; regra em src/inventoryUi.js)
       Inv.addItem(inv, 'ITEM_POCAO_DE_VIDA_SIMPLES', 3, data); Inv.addItem(inv, 'ITEM_RUSTY_KNIFE', 1, data); wallet.copper = 30; // kit inicial (provisório do protótipo): 3 poções, Faca Enferrujada (sem requisito; equipe pelo inventário) e 30 de cobre
       buildInvTabs(); savedSig = stateSig();
       applyUnlocks(false); applyPrefs(); revealAround(true, true); updateTracker();
+      updateHud(0.1); $('hud').hidden = false; // vida, mana, estamina e XP já preenchidas antes de mostrar a HUD
       paused = false; canvas.focus({ preventScroll: true });
       last = performance.now(); requestAnimationFrame(frame);
     } catch (err) {
-      showNoGL('Erro ao iniciar o mundo 3D: ' + (err && err.message ? err.message : err));
+      const msg = 'Erro ao iniciar o mundo 3D: ' + (err && err.message ? err.message : err);
+      if (W.AETH_FATAL) W.AETH_FATAL(msg); else showNoGL(msg);
       if (W.console) console.error(err);
     }
   }
@@ -3195,7 +3269,7 @@
     get now() { return now; }, get quality() { return qState; }, get dead() { return dead; }, get paused() { return paused; }, get focus() { return focus; },
     cast: castSlot, attack, save: saveNow, load: loadNow, setMenu, groundY, spawnNear(id, d) { const a = cam.yaw; const x = chr.pos.x + Math.cos(a) * d, z = chr.pos.y + Math.sin(a) * d; const m = spawnMonster(id, x, z, null, null); return m; },
     setHour(h) { timeLock = h; }, setWeather(w) { forcedWeather = w || null; }, teleport(x, z) { chr.pos = { x, y: z }; hero.pos = chr.pos; cam.focus = { x, y: z }; streamChunks(true, 1e9); }, setYaw(y) { camYaw = y; cam.yaw = y; },
-    dashState: dash, stam, canvas, setStamina(v) { stam.cur = v; stam.idle = 0; }, stats() { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, chunks: chunks.size, mons: mons.length, particles: particles.n, fps: fpsShown, pr: prCur, profile: qState.profile, geoms: i.memory.geometries, tex: i.memory.textures, sim: +perf.sim.toFixed(2), render: +perf.render.toFixed(2), chunkMs: +perf.chunkMax.toFixed(1), w: canvas.width, h: canvas.height }; },
+    dashState: dash, stam, canvas, setStamina(v) { stam.cur = v; stam.idle = 0; }, fallStats, stats() { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, chunks: chunks.size, mons: mons.length, particles: particles.n, fps: fpsShown, pr: prCur, profile: qState.profile, geoms: i.memory.geometries, tex: i.memory.textures, sim: +perf.sim.toFixed(2), render: +perf.render.toFixed(2), chunkMs: +perf.chunkMax.toFixed(1), w: canvas.width, h: canvas.height }; },
     set camDebug(v) { camDebug = v; }, perf, dr, get pr() { return prCur; }, setPR(v) { prCur = v; resize(); }, resetPerf() { perf.chunkMax = 0; }, applyQuality,
   };
   start();

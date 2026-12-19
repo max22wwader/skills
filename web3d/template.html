@@ -656,7 +656,31 @@ button.sl:hover{border-color:var(--ouro-vel)}
   <p>Enquanto isso, a versão 2D <b>web/aethelgard.html</b> funciona em qualquer navegador.</p></div>
 </div>
 <div id="loading" class="screen"><div class="card"><h2>Aetherion 3D</h2><p id="loadMsg">Tecendo o mundo...</p><noscript><p>Este protótipo precisa de JavaScript.</p></noscript></div></div>
-<script>/*__THREE__*/</script>
+<div id="fatal" class="screen" hidden role="alert">
+  <div class="card"><h2>Não foi possível abrir o jogo</h2><p id="fatalMsg">Erro inesperado.</p><p class="sm" id="fatalVer"></p>
+  <p>Recarregue a página. Se o problema continuar, atualize o navegador e tente de novo. A versão acima ajuda a identificar o arquivo.</p></div>
+</div>
+<script>
+// Painel de erro global: qualquer falha do script (inclusive ao carregar) mostra a mensagem e a versão em vez de tela vazia. Não envia nem guarda dados do jogador.
+(function () {
+  var shown = false;
+  window.AETH_BUILD = '/*__BUILD__*/';
+  function fatal(msg) {
+    try {
+      if (shown) return; shown = true;
+      var ld = document.getElementById('loading'); if (ld) ld.hidden = true;
+      var hud = document.getElementById('hud'); if (hud) hud.hidden = true;
+      var txt = String(msg || 'erro desconhecido').replace(/\s+/g, ' ').slice(0, 200);
+      document.getElementById('fatalMsg').textContent = 'Mensagem: ' + txt;
+      document.getElementById('fatalVer').textContent = 'Versão do script: ' + window.AETH_BUILD;
+      document.getElementById('fatal').hidden = false;
+    } catch (e) { /* último recurso: sem painel */ }
+  }
+  window.AETH_FATAL = fatal;
+  window.addEventListener('error', function (e) { fatal(e && (e.message || (e.error && e.error.message))); });
+  window.addEventListener('unhandledrejection', function (e) { fatal(e && e.reason && (e.reason.message || e.reason)); });
+})();
+/*__THREE__*/</script>
 <script>/*__BUNDLE__*/</script>
 </body>
 </html>

@@ -28,7 +28,7 @@
   function Particles(THREE, wind, opts) {
     opts = opts || {};
     this.THREE = THREE; this.wind = wind;
-    this.radius = opts.radius || 24; this.nLeaf = opts.leaves || 220; this.nPollen = opts.pollen || 260;
+    this.radius = opts.radius || 24; this.nLeaf = opts.leaves != null ? opts.leaves : 220; // 0 = sem folhas soltas (o pólen continua) this.nPollen = opts.pollen || 260;
     this.groundAt = opts.groundAt || null; this.floor = opts.floor || 0;
     this.leafColors = (opts.leafColors || [0x6aa83a, 0x8cc24a, 0xc89a2a, 0xb8641e, 0x4f8f35]).map(U.hex);
     this.group = new THREE.Group(); this.group.name = 'foliage-particles';
