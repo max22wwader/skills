@@ -248,7 +248,7 @@
   // Distâncias do ponto inicial (m): Vale Dourado 52-110 (vilarejo/estalagem/aprisco/monólito), Encosta 110-190, as demais regiões bem mais longe (teste com teleport).
   const strHash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0; };
   const RING = { REGION_VALE_DOURADO: [52, 110, 0.15], REGION_ENCOSTA_DAS_CINZAS: [115, 190, 2.4], REGION_FERROPROFUNDO: [230, 300, 3.9], REGION_PANTANO_DAS_VOZES_ESQUECIDAS: [330, 390, 5.2], REGION_AURORA_PARTIDA: [410, 470, 0.9], REGION_CORACAO_DE_NYXALIA: [490, 560, 1.9], REGION_SAVANA_DE_YSMARA: [580, 650, 3.1], REGION_DESERTO_DE_MALAKOR: [670, 740, 4.5] };
-  const VIS_MAX = { vilarejo: [34, 28, 8], fortaleza: [38, 30, 16], templo: [26, 26, 10], tumba: [24, 24, 10], ruina: [26, 26, 12], caverna: [24, 22, 9], lago: [34, 26, 1], curral: [22, 20, 3], torre: [10, 10, 14], forja: [14, 11, 8], ponte: [24, 4, 2] };
+  const VIS_MAX = { vilarejo: [34, 28, 8], fortaleza: [38, 30, 16], templo: [26, 26, 10], tumba: [44, 44, 18], ruina: [26, 26, 12], caverna: [24, 22, 9], lago: [34, 26, 1], curral: [22, 20, 3], torre: [10, 10, 14], forja: [14, 11, 8], ponte: [24, 4, 2] };
   const STRUCTS = [], STRUCT_BY_ID = new Map(), STRUCT_CHUNK = new Map();
   (function placeStructures() {
     const CSZ = 32, byRegion = {};

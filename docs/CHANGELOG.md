@@ -3,6 +3,11 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-19 (tumba de Anúbis: tamanho do JSON)
+
+- Tamanho visual da tumba passa a ser 44 × 44 × 18 m, igual a `data/structures.json` (antes limitado a 24 × 24 × 10). As 20 estruturas continuam posicionadas (verificado no navegador).
+- Pendente: interior explorável (corredores, câmaras, salão final), colisão interna e enigma.
+
 ## 2026-12-19 (fase 5 do polimento: conjuração em 3 etapas)
 
 - Conjuração em três etapas, dentro dos 0,5 s do estado `cast`: formação (50%, braços erguidos e cristal crescendo com círculo de runas no chão), lançamento (30%, braços para a frente e onda de pressão no chão) e resíduo (20%, aura de faíscas e cristal dissipando).

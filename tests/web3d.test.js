@@ -455,3 +455,8 @@ test('fase 5: conjuração em 3 etapas (formação, lançamento, resíduo)', () 
   assert.ok(/after\(0\.25, /.test(src) && /after\(0\.4, /.test(src), 'marcos de tempo das etapas ausentes');
   assert.ok(/function castPulse\(/.test(src) && /castPulse\(anim\.progress\)/.test(src));
 });
+
+test('tumba de Anúbis usa o tamanho do data/structures.json (44 × 44 × 18 m)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(/tumba: \[44, 44, 18\]/.test(src), 'VIS_MAX da tumba diverge do JSON');
+});
