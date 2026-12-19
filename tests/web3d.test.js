@@ -321,3 +321,14 @@ test('web3d: inventário grande (11 abas, painéis, equipamento ligado ao combat
   const old = E.Save.defaultState(data); delete old.equipment;
   assert.strictEqual(JSON.stringify(E.Save.load(E.Save.serialize(old, { gameTime: 1 }), data, { now: 1 }).state.equipment), '{}', 'save antigo sem equipamento');
 });
+
+test('web3d: Grimório (tela própria, tecla G, botão na barra, menu de pausa) usa o módulo puro e salva o loadout', () => {
+  const h = build();
+  for (const id of ['spellPanel', 'grimTabs', 'grimList', 'grimDet', 'grimSlots', 'spellBtn']) assert.ok(h.includes('id="' + id + '"'), id);
+  assert.ok(/data-go="spells"/.test(h), 'botão do menu de pausa');
+  const src = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(src.includes("require('./spellbookUi')") && src.includes('SB.serialize(loadout)') && src.includes('SB.restore(dis, unlocked)'), 'loadout salvo e restaurado');
+  assert.ok(/keyboard: \['g'\]/.test(src), 'tecla G');
+  assert.ok(src.includes('castSlot(Number(a.action.slice(6)) - 1)'), 'lançamento continua em castSlot');
+  assert.ok(h.includes('defs["spellbookUi"]'), 'módulo embutido no bundle');
+});

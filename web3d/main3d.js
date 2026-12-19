@@ -12,7 +12,7 @@
   const Combat = require('./combat'), St = require('./statuses'), Sm = require('./summons'), Anim = require('./animation'), Cam = require('./camera'),
     Input = require('./input'), Device = require('./device'), Quality = require('./quality'), Env = require('./environment'), Chr = require('./character'),
     Save = require('./save'), Store = require('./storage'), Pos = require('./position'), Wind = require('./wind'), Tgt = require('./targeting'),
-    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests'), Ui = require('./inventoryUi');
+    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests'), Ui = require('./inventoryUi'), SB = require('./spellbookUi');
 
   // ---------- regras do jogo puras (sem DOM/WebGL; expostas em AETH_ENGINE.Game para teste) ----------
   // Fórmula PROVISÓRIA dos atributos de Kael (protótipo 3D). O nível 99 reproduz o herói fixo de antes (900 PV, 500 mana, 62 ataque/magia, 22 defesa).
@@ -87,7 +87,7 @@
   const shopPrice = (e) => Math.max(1, Math.round(e.price * coinCopper(e.currency)));
   // Módulos do motor expostos (testes sem WebGL e depuração).
   W.AETH_ENGINE = { Combat, Statuses: St, Summons: Sm, Animation: Anim, Camera: Cam, Input, Device, Quality, Environment: Env, Character: Chr, Save, Storage: Store, Position: Pos,
-    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, InventoryUi: Ui, Wind, Targeting: Tgt, Game: { ST, staminaMax, createStamina, spendStamina, stepStamina, heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE, STARTER_SPELLS, HOTBAR_MAX, spellMinLevel, unlockedSpellIds, packExplored, unpackExplored, ekey } };
+    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, InventoryUi: Ui, SpellbookUi: SB, Wind, Targeting: Tgt, Game: { ST, staminaMax, createStamina, spendStamina, stepStamina, heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE, STARTER_SPELLS, HOTBAR_MAX, spellMinLevel, unlockedSpellIds, packExplored, unpackExplored, ekey } };
   if (W.AETH_TEST || typeof document === 'undefined') return;
 
   const $ = (id) => document.getElementById(id);
@@ -1283,28 +1283,37 @@
     const el = toast('+' + tot + ' ' + name + (how ? ' (' + how + ')' : ''), '', key); el._qty = tot; newItems.add(id);
   }
   const hotbar = $('hotbar'), slotsEl = $('slots'), slots = [];
-  let unlocked = STARTER_SPELLS.slice(), hotIds = STARTER_SPELLS.slice();
+  let unlocked = STARTER_SPELLS.slice(), hotIds = STARTER_SPELLS.slice(), loadout = SB.createLoadout(STARTER_SPELLS); // loadout: 9 posições (src/spellbookUi.js); hotIds = o mesmo, sem vazios no fim
   const spellList = [...data.maps.spells.values()];
-  function rebuildHotbar() { // slots = magias destravadas (até 9), na ordem em que foram destravadas
-    hotIds = unlocked.slice(0, HOTBAR_MAX); slots.length = 0; slotsEl.textContent = '';
-    slotsEl.style.setProperty('--n', Math.max(3, hotIds.length));
-    hotIds.forEach((id, i) => {
-      const sp = data.maps.spells.get(id), b = document.createElement('button');
-      b.type = 'button'; b.className = 'slot'; b.style.setProperty('--ec', ecolor(sp.school)); b.dataset.i = i; b.dataset.key = 'btn_spell_' + (i + 1);
+  function rebuildHotbar() { // slots = loadout do Grimório (escolha do jogador); mostra até o último slot preenchido (mín. 3); slot vazio abre o Grimório
+    loadout = SB.sanitize(loadout, unlocked); hotIds = loadout.slice(); slots.length = 0; slotsEl.textContent = '';
+    let n = 3; loadout.forEach((id, i) => { if (id) n = Math.max(n, i + 1); });
+    slotsEl.style.setProperty('--n', n);
+    for (let i = 0; i < n; i++) {
+      const id = loadout[i], sp = id ? data.maps.spells.get(id) : null, b = document.createElement('button');
+      b.type = 'button'; b.className = 'slot'; b.dataset.i = i;
+      if (!sp) {
+        b.classList.add('empty'); b.dataset.openGrim = String(i); b.setAttribute('aria-label', `Slot ${i + 1} vazio. Abrir o Grimório para escolher uma magia`); b.title = `Slot ${i + 1} vazio: abrir o Grimório (G)`;
+        b.innerHTML = `<span class="k">${i + 1}</span><span class="c" style="display:block">vazio</span>`;
+        slotsEl.appendChild(b); slots.push({ b, sp: null }); continue;
+      }
+      b.style.setProperty('--ec', ecolor(sp.school)); b.dataset.key = 'btn_spell_' + (i + 1);
       const cost = Combat.spellCost(data, sp, mastery[sp.school]);
       b.setAttribute('aria-label', `${sp.name}, tecla ${i + 1}, custo ${cost.type === 'mana' ? cost.amount + ' de mana' : 'vida'}, elemento ${ename(sp.school)}`);
       b.title = `${sp.name} (${i + 1}): ${sp.description}`;
       b.innerHTML = `<span class="k">${i + 1}</span>${glyph(sp.school)}<span class="c">${cost.type === 'mana' ? cost.amount : '-'}</span><span class="cd"></span><span class="t"></span>`;
       slotsEl.appendChild(b); slots.push({ b, sp, cost, cd: b.querySelector('.cd'), t: b.querySelector('.t') });
-    });
+    }
   }
   // Destrava (regra no cabeçalho): sobe o domínio do elemento ao grau da magia, atualiza a barra e avisa.
   function applyUnlocks(announce) {
     const before = new Set(unlocked); unlocked = unlockedSpellIds(prog.level, spellList, unlocked);
     for (const id of unlocked) { const sp = data.maps.spells.get(id); if (sp && sp.grade > mastery[sp.school]) mastery[sp.school] = sp.grade; }
     const fresh = unlocked.filter((id) => !before.has(id));
+    const placed = SB.autoPlace(SB.sanitize(loadout, unlocked), fresh); loadout = placed.loadout; // nova magia: primeiro slot livre, sem sobrescrever a escolha do jogador
     if (fresh.length || !slots.length) rebuildHotbar();
-    if (announce) for (const id of fresh) { const sp = data.maps.spells.get(id); toast('Magia destravada: ' + sp.name + (unlocked.indexOf(id) < HOTBAR_MAX ? ' (tecla ' + (unlocked.indexOf(id) + 1) + ')' : ' (Grimório)')); }
+    if (panel === 'spell' && fresh.length) renderGrim();
+    if (announce) for (const id of fresh) { const sp = data.maps.spells.get(id), pl = placed.placed.find((x) => x.id === id); toast('Magia destravada: ' + sp.name + (pl ? ' (tecla ' + (pl.slot + 1) + ')' : ' (Grimório)')); }
     return fresh;
   }
   let vlBad = 0; const VL_SECONDS = 6;
@@ -1329,8 +1338,9 @@
     $('hpTxt').textContent = `${Math.max(0, Math.round(hero.hp))} / ${hero.stats.hp}`; $('mpTxt').textContent = `${Math.round(hero.mana)} / ${hero.stats.mana}`;
     $('hpBar').setAttribute('aria-valuenow', Math.round((100 * hero.hp) / hero.stats.hp)); $('mpBar').setAttribute('aria-valuenow', Math.round((100 * hero.mana) / hero.stats.mana)); $('stTxt').textContent = `${Math.round(stam.cur)} / ${stam.max}`; $('stBar').setAttribute('aria-valuenow', Math.round((100 * stam.cur) / stam.max));
     for (const s of slots) {
+      if (!s.sp) continue;
       const cd = (hero.cooldowns[s.sp.id] || 0) - now, low = s.cost.type === 'mana' && hero.mana < s.cost.amount;
-      s.b.classList.toggle('cool', cd > 0); s.b.classList.toggle('off', cd > 0 || low || dead);
+      s.b.classList.toggle('cool', cd > 0); s.b.classList.toggle('nomana', low); s.b.classList.toggle('off', cd > 0 || low || dead);
       s.cd.style.height = cd > 0 ? Math.min(100, (100 * cd) / Combat.spellCooldown(data, s.sp, mastery[s.sp.school])) + '%' : '0';
       s.t.textContent = cd > 0 ? Math.ceil(cd) : '';
     }
@@ -1670,6 +1680,7 @@
   bindings.attack = { keyboard: ['f'], gamepad: ['button_b'], touch: ['btn_attack'] };
   bindings.inventory = { keyboard: ['i'], gamepad: [], touch: ['btn_inventory'] };
   bindings.quests = { keyboard: ['j'], gamepad: [], touch: ['btn_quests'] };
+  bindings.spellbook = { keyboard: ['g'], gamepad: [], touch: ['btn_spellbook'] };
   bindings.map = { keyboard: ['m'], gamepad: [], touch: ['btn_map'] };
   bindings.dash = { keyboard: ['q'], gamepad: ['button_x'], touch: ['btn_dash'] };
   bindings.target = { keyboard: ['Tab'], gamepad: ['button_y'], touch: ['btn_target'] }; // trocar alvo (Shift+Tab: anterior)
@@ -1677,7 +1688,7 @@
   const stick = { on: false, id: null, dx: 0, dy: 0 };
   let walkSlow = false;
   const keyOf = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
-  const HANDLED = new Set(['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'f', 'q', 'e', 'i', 'j', 'm', 'Escape', 'Tab', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+  const HANDLED = new Set(['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'f', 'q', 'e', 'i', 'j', 'm', 'g', 'Escape', 'Tab', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
   W.addEventListener('keydown', (e) => {
     if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     if (e.key === 'Shift') { walkSlow = true; shiftHeld = true; }
@@ -1728,7 +1739,7 @@
     if (open) { setMenuView('cmds'); $('mResume').focus(); $('menuMsg').textContent = ''; $('mQuality').value = qState.auto ? 'auto' : qState.profile; $('mRes').value = resScale === null ? 'auto' : String(resScale); } else canvas.focus({ preventScroll: true });
   }
   // "Salvou?": assinatura do que o save guarda (sem posição, que muda o tempo todo)
-  const stateSig = () => JSON.stringify([inv, equipment, prog, wallet.copper, qlog, rep, unlocked]);
+  const stateSig = () => JSON.stringify([inv, equipment, prog, wallet.copper, qlog, rep, unlocked, loadout]);
   let savedSig = '';
   const isDirty = () => stateSig() !== savedSig;
   function askConfirm(title, text, buttons) { // buttons: [{ label, cls, fn }]; Esc ou clique fora cancela
@@ -1751,7 +1762,7 @@
     st.defeated = hero.defeated.slice(-5); st.cooldowns = { ...hero.cooldowns }; st.position = { x: chr.pos.x, y: chr.pos.y };
     st.progression = JSON.parse(JSON.stringify(prog)); st.inventory = JSON.parse(JSON.stringify(inv)); st.equipment = { ...equipment }; st.wallet = { copper: wallet.copper };
     st.quests = JSON.parse(JSON.stringify(qlog)); st.reputation = JSON.parse(JSON.stringify(rep));
-    st.discovered = [...unlocked, ...knownStructs, ...visitedRegions, ...packExplored(explored.keys())]; // src/save.js só guarda strings em `discovered`
+    st.discovered = [...unlocked, SB.serialize(loadout), ...knownStructs, ...visitedRegions, ...packExplored(explored.keys())]; // src/save.js só guarda strings em `discovered`
     return st;
   };
   function saveNow() {
@@ -1768,7 +1779,7 @@
     hero.hp = Math.min(hero.stats.hp, Math.max(1, s.survival.hp)); hero.mana = Math.min(hero.stats.mana, s.survival.mana); hero.cooldowns = { ...s.cooldowns }; hero.defeated = (s.defeated || []).slice();
     dead = false; $('dead').hidden = true; anim.state = 'idle'; anim.time = 0; anim.progress = 0; kael.root.rotation.x = 0;
     const dis = s.discovered || [];
-    unlocked = unlockedSpellIds(prog.level, spellList, dis.filter((x) => data.maps.spells.has(x))); applyUnlocks(false); rebuildHotbar(); newItems.clear();
+    unlocked = unlockedSpellIds(prog.level, spellList, dis.filter((x) => data.maps.spells.has(x))); loadout = SB.restore(dis, unlocked) || SB.createLoadout(unlocked); applyUnlocks(false); rebuildHotbar(); newItems.clear(); // save antigo sem HOT: => ordem padrão
     knownStructs.clear(); visitedRegions.clear(); explored.clear(); lastExKey = -1;
     for (const x of dis) { if (STRUCT_BY_ID.has(x)) knownStructs.add(x); else if (tb.regions[x]) visitedRegions.add(x); }
     unpackExplored(dis, exploreCell); revealAround(true);
@@ -1796,7 +1807,7 @@
   $('mResume').addEventListener('click', () => setMenu(false));
   $('menu').addEventListener('click', (e) => {
     const b = e.target.closest('[data-go]'); if (!b) return; const g = b.dataset.go;
-    if (g === 'map') openFromMenu('map'); else if (g === 'inv') openFromMenu('inv'); else if (g === 'char') openFromMenu('char'); else if (g === 'spells') openFromMenu('inv', 'magias'); else if (g === 'quest') openFromMenu('quest');
+    if (g === 'map') openFromMenu('map'); else if (g === 'inv') openFromMenu('inv'); else if (g === 'char') openFromMenu('char'); else if (g === 'spells') openFromMenu('spell'); else if (g === 'quest') openFromMenu('quest');
     else if (g === 'settings') setMenuView(menuView === 'set' ? 'cmds' : 'set'); else if (g === 'exit') requestExit();
   });
   $('ttResume').addEventListener('click', () => { hideTitle(); setMenu(false); });
@@ -1860,6 +1871,7 @@
       else if (a.action === 'menu') { if (confirmOpen()) $('confirm').hidden = true; else if (titleOpen()) { /* menu principal: sem Esc */ } else if (panel) closePanel(); else if (menuOpen() && menuView === 'set') setMenuView('cmds'); else setMenu(!menuOpen()); }
       else if (a.action === 'inventory') togglePanel('inv');
       else if (a.action === 'quests') togglePanel('quest');
+      else if (a.action === 'spellbook') togglePanel('spell');
       else if (a.action === 'map') togglePanel('map');
       else if (a.action === 'jump') jump = true;
       else if (a.action === 'dash') wantDash = true;
@@ -2390,13 +2402,14 @@
   // ---------- painéis (inventário, personagem, missões, NPC, mapa): pausam o jogo e voltam o foco ao fechar ----------
   // Painéis abertos pelo menu de pausa (Mapa, Inventário, Personagem, Grimório, Missões) voltam para o menu ao fechar (Esc ou Fechar).
   let panel = null, panelFromMenu = false, invCat = 'armas', questTab = 'main', npcCur = null, npcMode = 'talk', npcLine = '';
-  const PANELS = { inv: 'invPanel', char: 'charPanel', quest: 'questPanel', npc: 'npcPanel', map: 'mapPanel' };
+  const PANELS = { inv: 'invPanel', char: 'charPanel', quest: 'questPanel', npc: 'npcPanel', map: 'mapPanel', spell: 'spellPanel' };
   const titleOpen = () => !$('title').hidden, confirmOpen = () => !$('confirm').hidden;
   const syncPaused = () => { paused = menuOpen() || panel !== null || titleOpen(); };
   function openPanel(name, fromMenu) {
     if (dead || menuOpen() || titleOpen()) return;
     if (panel) closePanel(true);
     panel = name; panelFromMenu = !!fromMenu; $(PANELS[name]).hidden = false; syncPaused(); renderPanel(); hideTip();
+    if (name === 'spell') { grimSel = grimSel && data.maps.spells.has(grimSel) ? grimSel : (loadout.find(Boolean) || unlocked[0] || null); }
     const first = name === 'inv' ? $('invTabs').querySelector('[aria-selected=true]') : $(PANELS[name]).querySelector('[data-close]'); if (first) first.focus();
   }
   function closePanel(keep) {
@@ -2406,7 +2419,7 @@
     if (panelFromMenu) { panelFromMenu = false; setMenu(true); } else { syncPaused(); canvas.focus({ preventScroll: true }); }
   }
   const togglePanel = (name) => (panel === name ? closePanel() : openPanel(name));
-  function renderPanel() { if (panel === 'inv') { newItems.clear(); renderInv(); } else if (panel === 'char') renderChar(); else if (panel === 'quest') renderQuests(); else if (panel === 'npc') renderNpc(); else if (panel === 'map') openMapView(); }
+  function renderPanel() { if (panel === 'inv') { newItems.clear(); renderInv(); } else if (panel === 'char') renderChar(); else if (panel === 'quest') renderQuests(); else if (panel === 'npc') renderNpc(); else if (panel === 'map') openMapView(); else if (panel === 'spell') renderGrim(); }
   function setTabs(root, cur) { for (const b of root.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', String(b.dataset.tab === cur)); }
   const ATTR = { strength: ['Força', '+1 ataque'], vitality: ['Vitalidade', '+10 vida'], resistance: ['Resistência', '+0,5 defesa'], agility: ['Agilidade', '+0,1 velocidade'], dexterity: ['Destreza', 'sem efeito ainda'], intelligence: ['Inteligência', '+1 magia'], wisdom: ['Sabedoria', '+5 mana'], perception: ['Percepção', 'sem efeito ainda'], spirit: ['Espírito', 'sem efeito ainda'], luck: ['Sorte', 'sem efeito ainda'] };
 
@@ -2496,12 +2509,8 @@
     }
     det.innerHTML = h;
   }
-  function renderSpells() {
-    let h = `<p class="sm">Você começa com 3 magias básicas de grau 1. Cada magia exige nível mínimo = ${LEVEL_PER_GRADE} x grau (regra provisória); ao subir de nível ela é destravada e entra na barra (até ${HOTBAR_MAX}). Seu nível: <b>${prog.level}</b>.</p><div class="list">`;
-    h += spellList.slice().sort((a, b) => (unlocked.includes(a.id) ? 0 : 1) - (unlocked.includes(b.id) ? 0 : 1) || a.grade - b.grade || (a.id < b.id ? -1 : 1)).map((sp) => {
-      const ix = unlocked.indexOf(sp.id), ok = ix >= 0, st = ok ? (ix < HOTBAR_MAX ? `<span class="q">Tecla ${ix + 1}</span>` : '<span class="soon">Sem espaço na barra</span>') : `<span class="soon">Requer nível ${spellMinLevel(sp)}</span>`;
-      return `<div class="it${ok ? '' : ' locked'}" style="--rc:${ecolor(sp.school)}"><div class="tx"><b>${esc(sp.name)}</b><span>${esc(ename(sp.school))} &middot; grau ${sp.grade} &middot; ${sp.cost_type === 'hp_percent' ? Math.round(sp.cost * 100) + '% da vida' : sp.cost + ' mana'} &middot; recarga ${sp.cooldown_seconds}s${ok ? ' &middot; ' + esc(sp.description || '') : ''}</span></div>${st}</div>`;
-    }).join('') + '</div>';
+  function renderSpells() { // aba "Magias" do inventário: só aponta para o Grimório (tela própria, tecla G); não duplica a lógica
+    let h = `<div class="spl-ptr"><p>As magias, os atalhos 1-9 e os requisitos de desbloqueio ficam no <b>Grimório</b>. Magias destravadas: <b>${unlocked.length}</b> de ${spellList.length}.</p><button class="btn main" type="button" data-open-grimorio>Abrir o Grimório <kbd>G</kbd></button></div>`;
     h += '<details><summary>Construções mágicas</summary><p class="sm">Conjurar estruturas com magia (data/structures.json) ainda não é executado pelo motor.</p><div class="list">' + [...data.maps.magic.values()].map((m) => `<div class="it locked"><div class="tx"><b>${esc(m.name)}</b><span>${esc(m.type)} &middot; ${esc(ename(m.school))} grau ${m.min_grade} &middot; ${m.mana_cost} mana &middot; ${esc(m.note || '')}</span></div><span class="soon">Em breve</span></div>`).join('') + '</div></details>';
     $('invSpells').innerHTML = h;
   }
@@ -2575,6 +2584,7 @@
     else if (t.dataset.cell) { if (sheetMode() && sel && cellKey(selEntry() || { kind: '', slot: '', index: '' }) === t.dataset.cell && $('invDet').classList.contains('open')) { sel = null; renderInv(); } else selectCell(t.dataset.cell); }
     else if (t.dataset.act) invAct(t.dataset.act);
     else if (t.dataset.goto) openPanel(t.dataset.goto, panelFromMenu);
+    else if (t.hasAttribute('data-open-grimorio')) openPanel('spell', panelFromMenu);
     else if (t.dataset.sort) { Ui.sortInventory(S(), data, t.dataset.sort); if (sel) selectItem(sel.itemId, sel.kind); toast('Organizado por ' + ({ name: 'nome', rarity: 'raridade', qty: 'quantidade' }[t.dataset.sort])); renderInv(); }
     else if (t.hasAttribute('data-merge-all')) { const r = Ui.mergeAll(S(), data); if (r.ok) { toast('Pilhas combinadas'); if (sel) selectItem(sel.itemId, sel.kind); } else toastBad(Ui.reasonText(r.reason, data)); renderInv(); }
     else if (t.hasAttribute('data-sheet-close')) { sel = null; renderInv(); }
@@ -2613,6 +2623,113 @@
     else if (t.dataset.attr) { const r = Prog.allocateAttributePoint(prog, t.dataset.attr, 1); if (r.ok) recalcHero(false); renderChar(); const nb = $('charStats').querySelector(`[data-attr="${t.dataset.attr}"]`) || $('charPanel').querySelector('[data-close]'); nb.focus(); }
     else if (t.dataset.slot) { const id = equipment[t.dataset.slot], fm = panelFromMenu; if (!id) return; closePanel(true); invCat = Ui.categoryOf(itemDef(id)); sel = { kind: 'eq', slot: t.dataset.slot, itemId: id }; openPanel('inv', fm); }
   });
+
+
+  // ---------- Grimório: lista, detalhes e atalhos 1-9 (regras puras em src/spellbookUi.js; lançamento = castSlot, o mesmo da barra) ----------
+  let grimEl = 'all', grimSel = null, grimDrag = null;
+  const GR_SCHOOLS = SB.schools(spellList, Object.keys(tb.elements));
+  const catName = (id) => ((data.raw.spells.categories || []).find((c) => c.id === id) || {}).name || '';
+  const masteryInfo = (g) => data.raw.spells.mastery_grades.find((x) => x.grade === g) || { grade: g, name: 'Grau ' + g };
+  const costTxt = (c) => (c.type === 'mana' ? c.amount + ' de mana' : Math.round(c.amount * 100) + '% da vida');
+  const pct = (v) => Math.round(v * 100) + '%';
+  function grimSpells() { return spellList.filter((sp) => grimEl === 'all' || sp.school === grimEl).sort((a, b) => (unlocked.includes(a.id) ? 0 : 1) - (unlocked.includes(b.id) ? 0 : 1) || a.grade - b.grade || (a.id < b.id ? -1 : 1)); }
+  function renderGrim() {
+    if (grimSel && !data.maps.spells.has(grimSel)) grimSel = null;
+    $('grimStat').innerHTML = `<span>Nível <b>${prog.level}</b></span><span>Destravadas <b>${unlocked.length} / ${spellList.length}</b></span><span>Atalhos <b>${loadout.filter(Boolean).length} / ${SB.SLOTS}</b></span>`;
+    const cnt = (el) => spellList.filter((sp) => (el === 'all' || sp.school === el) && unlocked.includes(sp.id)).length;
+    $('grimTabs').innerHTML = ['all'].concat(GR_SCHOOLS).map((el) => `<button class="itab" type="button" role="tab" data-gel="${el}" aria-selected="${el === grimEl}" tabindex="${el === grimEl ? 0 : -1}" style="--ec:${el === 'all' ? 'var(--cinza-ouro)' : ecolor(el)}"><span class="gi">${el === 'all' ? svgIcon('book') : glyph(el)}</span><span class="tl">${el === 'all' ? 'Todas' : esc(ename(el))}</span><span class="ts">${el === 'all' ? 'Todas' : esc(ename(el))}</span><span class="n" aria-hidden="true">${cnt(el)}</span></button>`).join('');
+    const list = grimSpells();
+    $('grimList').innerHTML = list.length ? list.map((sp) => {
+      const ok = unlocked.includes(sp.id), ix = loadout.indexOf(sp.id), cost = Combat.spellCost(data, sp, mastery[sp.school]);
+      const st = ok ? (ix >= 0 ? `<span class="gbadge on" title="Equipada no slot ${ix + 1}">${ix + 1}</span>` : '<span class="gbadge">livre</span>') : `<span class="gbadge lock" title="Requer nível ${spellMinLevel(sp)}">Nv ${spellMinLevel(sp)}</span>`;
+      return `<button type="button" class="gsp${ok ? '' : ' locked'}${sp.id === grimSel ? ' sel' : ''}" role="option" aria-selected="${sp.id === grimSel}" data-sp="${sp.id}" draggable="${ok}" style="--ec:${ecolor(sp.school)}" aria-label="${esc(sp.name)}, ${esc(ename(sp.school))}, grau ${sp.grade}, ${ok ? (ix >= 0 ? 'equipada no slot ' + (ix + 1) : 'destravada') : 'bloqueada, requer nível ' + spellMinLevel(sp)}"><span class="gi">${glyph(sp.school)}</span><span class="gt"><b>${esc(sp.name)}</b><small>${esc(ename(sp.school))} &middot; grau ${sp.grade} &middot; ${esc(costTxt(cost))} &middot; ${sp.cooldown_seconds}s</small></span>${st}</button>`;
+    }).join('') : '<div class="empty">Nenhuma magia neste elemento.</div>';
+    renderGrimDet(); renderGrimSlots();
+  }
+  function renderGrimDet() {
+    const det = $('grimDet'), sp = grimSel && data.maps.spells.get(grimSel);
+    det.classList.toggle('open', !!sp && sheetMode());
+    if (!sp) { det.innerHTML = '<div class="none">Selecione uma magia para ver os detalhes e equipá-la num atalho.</div>'; return; }
+    const ok = unlocked.includes(sp.id), ix = loadout.indexOf(sp.id), mg = mastery[sp.school], mi = masteryInfo(mg), cost = Combat.spellCost(data, sp, mg), cd = Combat.spellCooldown(data, sp, mg), minLv = spellMinLevel(sp), starter = STARTER_SPELLS.includes(sp.id), nx = SB.nextInSchool(spellList, sp);
+    let h = '<button class="btn shclose" type="button" data-grim-sheet-close aria-label="Fechar detalhes"><svg viewBox="0 0 24 24" style="width:22px;height:22px;margin:0" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>';
+    h += `<div class="dhead" style="--rc:${ecolor(sp.school)}"><div class="big">${glyph(sp.school)}</div><div><h3>${esc(sp.name)}</h3><div class="chips"><span class="pill">${esc(ename(sp.school))}</span><span class="pill" style="--rc:var(--osso-2)">Grau ${sp.grade}</span>${ok ? (ix >= 0 ? `<span class="pill eqp">Slot ${ix + 1}</span>` : '<span class="pill eqp">Destravada</span>') : '<span class="pill" style="--rc:#ff8a7a">Bloqueada</span>'}</div></div></div>`;
+    h += `<p class="ddesc">${esc(sp.description || '')}</p>`;
+    h += `<dl class="dgrid"><dt>Categoria</dt><dd>${esc(catName(sp.category) || '-')}</dd><dt>Custo</dt><dd>${esc(costTxt(cost))}${cost.amount !== sp.cost && sp.cost_type === 'mana' ? ` <span class="sm">(base ${sp.cost})</span>` : ''}</dd><dt>Recarga</dt><dd>${num1(cd)} s${cd !== sp.cooldown_seconds ? ` <span class="sm">(base ${sp.cooldown_seconds} s)</span>` : ''}</dd><dt>Poder base</dt><dd>${sp.base_power || 0}</dd><dt>Nível necessário</dt><dd class="${prog.level >= minLv ? 'up' : 'down'}">${minLv} <span class="sm">(3 x grau ${sp.grade}; regra provisória)</span></dd><dt>Domínio (${esc(ename(sp.school))})</dt><dd>Grau ${mg} &middot; ${esc(mi.name)}<br><span class="sm">dano x${mi.damage_multiplier}, recarga -${pct(mi.cooldown_reduction)}, mana -${pct(mi.mana_cost_reduction)}</span></dd></dl>`;
+    h += '<div class="dsec">Requisitos de desbloqueio</div><ul class="dlist">';
+    h += `<li class="${prog.level >= minLv ? 'ok' : 'no'}">${prog.level >= minLv ? '\u2713' : '\u2717'} Nível ${minLv} (o seu: ${prog.level})</li>`;
+    h += starter ? '<li class="ok">\u2713 Magia inicial do herói</li>' : `<li class="${ok ? 'ok' : 'no'}">${ok ? '\u2713' : '\u2717'} Destravada automaticamente ao atingir o nível (sem pergaminho nesta versão)</li>`;
+    h += '</ul>';
+    h += `<div class="dsec">Evolução <span class="sm">(provisório)</span></div><p class="sm">${nx ? `Os dados não ligam magias entre si. Próxima do mesmo elemento: <b>${esc(nx.name)}</b> (grau ${nx.grade}, nível ${spellMinLevel(nx)}).` : 'Última magia deste elemento nos dados atuais.'}</p>`;
+    h += '<div class="dsec eqrow-t">Equipar no atalho</div><div class="eqrow" role="group" aria-label="Equipar no slot">' + Array.from({ length: SB.SLOTS }, (_, i) => `<button type="button" class="btn sm eqs${ix === i ? ' on' : ''}${ok ? '' : ' off'}" data-eqslot="${i}" aria-label="Equipar ${esc(sp.name)} no slot ${i + 1}">${i + 1}</button>`).join('') + '</div>';
+    h += `<div class="dact"><button class="btn main" type="button" data-grim-equip${ok ? '' : ' aria-disabled="true"'}>${ix >= 0 ? 'Mover para o próximo slot' : 'Equipar no primeiro slot livre'}</button>${ix >= 0 ? '<button class="btn" type="button" data-grim-clear>Remover do atalho</button>' : ''}</div>`;
+    h += `<p class="sm grhelp">${touchUI ? 'Toque na magia e depois no slot.' : 'Arraste a magia até um slot, clique num slot ou aperte 1-9.'}</p>`;
+    det.innerHTML = h;
+  }
+  function renderGrimSlots() {
+    $('grimSlots').innerHTML = loadout.map((id, i) => {
+      const sp = id && data.maps.spells.get(id);
+      if (!sp) return `<button type="button" class="gslot empty" data-gslot="${i}" aria-label="Slot ${i + 1} vazio"><span class="k">${i + 1}</span><span class="nm">vazio</span></button>`;
+      const cost = Combat.spellCost(data, sp, mastery[sp.school]);
+      return `<button type="button" class="gslot${sp.id === grimSel ? ' sel' : ''}" data-gslot="${i}" draggable="true" style="--ec:${ecolor(sp.school)}" aria-label="Slot ${i + 1}: ${esc(sp.name)}, custo ${esc(costTxt(cost))}"><span class="k">${i + 1}</span><span class="gi">${glyph(sp.school)}</span><span class="nm">${esc(sp.name)}</span><span class="c">${cost.type === 'mana' ? cost.amount : '-'}</span></button>`;
+    }).join('');
+    $('spellPanel').style.setProperty('--grbar-h', $('grimSlots').parentElement.offsetHeight + 'px');
+  }
+  function grimEquip(id, slot) { // única porta de entrada para equipar (clique, arrasto, teclas 1-9, botões)
+    const sp = data.maps.spells.get(id); if (!sp) return false;
+    const r = SB.equip(loadout, unlocked, id, slot);
+    if (!r.ok) { toastBad(r.reason === 'bloqueada' ? `${sp.name}: magia bloqueada (requer nível ${spellMinLevel(sp)}).` : 'Slot inválido.'); return false; }
+    if (r.noop) { toast(`${sp.name} já está no slot ${slot + 1}.`); return true; }
+    loadout = r.loadout; rebuildHotbar(); grimSel = id;
+    toast(r.from !== null ? `${sp.name}: movida para o slot ${slot + 1}.` : `${sp.name}: equipada no slot ${slot + 1}.` + (r.displaced ? ` (${data.maps.spells.get(r.displaced).name} saiu da barra)` : ''));
+    renderGrim(); return true;
+  }
+  function grimClear(slot) {
+    const r = SB.clear(loadout, slot); if (!r.ok) { toastBad(`Slot ${slot + 1} já está vazio.`); return; }
+    loadout = r.loadout; rebuildHotbar(); toast(`${data.maps.spells.get(r.removed).name}: removida do slot ${slot + 1}.`); renderGrim();
+  }
+  function grimSelect(id) { grimSel = id; $('grimDet').scrollTop = 0; renderGrim(); const b = $('grimList').querySelector('.gsp.sel'); if (b && !sheetMode()) b.focus({ preventScroll: true }); }
+  $('spellPanel').addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.gel) { grimEl = t.dataset.gel; renderGrim(); const b = $('grimTabs').querySelector('[aria-selected=true]'); if (b) { b.focus(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }
+    else if (t.dataset.sp) { if (sheetMode() && grimSel === t.dataset.sp && $('grimDet').classList.contains('open')) { grimSel = null; renderGrim(); } else grimSelect(t.dataset.sp); }
+    else if (t.dataset.eqslot !== undefined) { if (grimSel) grimEquip(grimSel, Number(t.dataset.eqslot)); }
+    else if (t.dataset.gslot !== undefined) {
+      const i = Number(t.dataset.gslot), cur = loadout[i];
+      if (grimSel && cur !== grimSel) grimEquip(grimSel, i); // magia selecionada + toque no slot = equipar (mobile: toque na magia, depois no slot)
+      else if (cur) { grimSel = cur; renderGrim(); }
+      else toastBad(`Slot ${i + 1} vazio: selecione uma magia e toque aqui.`);
+    }
+    else if (t.hasAttribute('data-grim-equip')) {
+      if (!grimSel) return; const sp = data.maps.spells.get(grimSel), ix = loadout.indexOf(grimSel);
+      if (!unlocked.includes(grimSel)) { toastBad(`${sp.name}: magia bloqueada (requer nível ${spellMinLevel(sp)}).`); return; }
+      let to = ix >= 0 ? (ix + 1) % SB.SLOTS : loadout.indexOf(null); if (to < 0) { toastBad('Todos os slots estão ocupados: escolha um slot para substituir.'); return; }
+      grimEquip(grimSel, to);
+    }
+    else if (t.hasAttribute('data-grim-clear')) { const ix = loadout.indexOf(grimSel); if (ix >= 0) grimClear(ix); }
+    else if (t.hasAttribute('data-grim-sheet-close')) { grimSel = null; renderGrim(); }
+    else if (t.dataset.goto) openPanel(t.dataset.goto, panelFromMenu);
+  });
+  $('spellPanel').addEventListener('keydown', (e) => {
+    if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    const k = e.key;
+    if (/^[1-9]$/.test(k)) { e.preventDefault(); e.stopPropagation(); if (grimSel) grimEquip(grimSel, Number(k) - 1); else toastBad('Selecione uma magia primeiro.'); }
+    else if ((k === 'Delete' || k === 'Backspace') && grimSel && loadout.includes(grimSel)) { e.preventDefault(); e.stopPropagation(); grimClear(loadout.indexOf(grimSel)); }
+    else if (k === 'ArrowLeft' || k === 'ArrowRight') { if (e.target.closest('#grimTabs')) { e.preventDefault(); e.stopPropagation(); const ids = ['all'].concat(GR_SCHOOLS), i = (ids.indexOf(grimEl) + (k === 'ArrowLeft' ? -1 : 1) + ids.length) % ids.length; grimEl = ids[i]; renderGrim(); const b = $('grimTabs').querySelector('[aria-selected=true]'); if (b) { b.focus(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } } }
+    else if (k === 'ArrowUp' || k === 'ArrowDown') { if (e.target.closest('#grimList')) { e.preventDefault(); e.stopPropagation(); const l = grimSpells(), i = l.findIndex((x) => x.id === grimSel), n = l[Math.max(0, Math.min(l.length - 1, (i < 0 ? 0 : i) + (k === 'ArrowUp' ? -1 : 1)))]; if (n) grimSelect(n.id); } }
+  });
+  // arrastar e soltar (mouse): magia -> slot equipa; slot -> slot move/troca; slot -> lista remove do atalho
+  $('spellPanel').addEventListener('dragstart', (e) => {
+    const sp = e.target.closest && e.target.closest('[data-sp]'), gs = e.target.closest && e.target.closest('[data-gslot]');
+    if (sp && unlocked.includes(sp.dataset.sp)) grimDrag = { id: sp.dataset.sp }; else if (gs && loadout[Number(gs.dataset.gslot)]) grimDrag = { id: loadout[Number(gs.dataset.gslot)], from: Number(gs.dataset.gslot) }; else { e.preventDefault(); return; }
+    try { e.dataTransfer.setData('text/plain', grimDrag.id); e.dataTransfer.effectAllowed = 'move'; } catch (_) { /* ok */ }
+  });
+  $('spellPanel').addEventListener('dragover', (e) => { if (grimDrag && e.target.closest && (e.target.closest('[data-gslot]') || (grimDrag.from !== undefined && e.target.closest('#grimList')))) e.preventDefault(); });
+  $('spellPanel').addEventListener('drop', (e) => {
+    if (!grimDrag) return; const d = grimDrag; grimDrag = null; const gs = e.target.closest('[data-gslot]');
+    if (gs) { e.preventDefault(); grimEquip(d.id, Number(gs.dataset.gslot)); }
+    else if (d.from !== undefined && e.target.closest('#grimList')) { e.preventDefault(); grimClear(d.from); }
+  });
+  $('spellPanel').addEventListener('dragend', () => { grimDrag = null; });
 
   // ---------- missões ----------
   const QST = { locked: 'Bloqueada', available: 'Disponível', active: 'Em andamento', completed: 'Concluída' };
@@ -2704,6 +2821,8 @@
   });
   for (const id of Object.values(PANELS)) $(id).addEventListener('click', (e) => { if (e.target.closest('[data-close]') && id !== 'npcPanel') closePanel(); else if (e.target === $(id) && id !== 'npcPanel') closePanel(); });
   $('invBtn').addEventListener('click', () => togglePanel('inv'));
+  $('spellBtn').addEventListener('click', () => togglePanel('spell'));
+  slotsEl.addEventListener('click', (e) => { const b = e.target.closest('[data-open-grim]'); if (b) { grimSel = null; openPanel('spell'); } });
   $('questBtn').addEventListener('click', () => togglePanel('quest'));
   $('mapBtn').addEventListener('click', () => togglePanel('map'));
   $('minimap').addEventListener('click', () => togglePanel('map'));
@@ -2829,7 +2948,7 @@
   W.AETH3D = {
     ok: true, THREE, data, hero, chr, cam, env, anim, kael, mons, chunks, killed, particles, renderer, scene, camera, floaters, faunaList, npcs, drops, STRUCTS,
     get prog() { return prog; }, get inv() { return inv; }, equipment, Ui, heroDef, stateSig, isDirty, showTitle, requestExit, invAct, setCat, selectCell, get invCat() { return invCat; }, get wallet() { return wallet; }, get qlog() { return qlog; }, get panel() { return panel; }, get itx() { return itx; },
-    get unlocked() { return unlocked; }, explored, knownStructs, visitedRegions, newItems, toast, toastItem, applyUnlocks, revealAround, regionAt, biomeName, mapView, prefs, get hotIds() { return hotIds; },
+    get unlocked() { return unlocked; }, explored, knownStructs, visitedRegions, newItems, toast, toastItem, applyUnlocks, revealAround, regionAt, biomeName, mapView, prefs, get hotIds() { return hotIds; }, get loadout() { return loadout; }, openGrimorio: () => openPanel('spell'),
     openPanel, closePanel, doInteract, openNpc, spawnFauna, grantXp, addDrop, killMonster, structPos(id) { const s = STRUCT_BY_ID.get(id); return s ? { x: s.x, z: s.z } : null; },
     get now() { return now; }, get quality() { return qState; }, get dead() { return dead; }, get paused() { return paused; }, get focus() { return focus; },
     cast: castSlot, attack, save: saveNow, load: loadNow, setMenu, groundY, spawnNear(id, d) { const a = cam.yaw; const x = chr.pos.x + Math.cos(a) * d, z = chr.pos.y + Math.sin(a) * d; const m = spawnMonster(id, x, z, null, null); return m; },

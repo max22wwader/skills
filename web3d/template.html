@@ -93,8 +93,8 @@ button{font:inherit;color:inherit;cursor:pointer}
  #touch{display:block}
  #hotbar{gap:3px;padding:4px}
  #slots{gap:3px}
- .slot{width:clamp(33px,calc((100vw - 96px) / var(--n,3) - 3px),50px);height:54px}
- #invBtn{width:44px}
+ .slot{width:clamp(33px,calc((100vw - 144px) / var(--n,3) - 3px),50px);height:54px}
+ #invBtn,#spellBtn{width:44px}
  .slot svg{width:22px;height:22px}.slot .c{display:none}
  #me{width:min(200px,50vw);padding:6px 8px}
 }
@@ -252,6 +252,42 @@ button{font:inherit;color:inherit;cursor:pointer}
 button.sl:hover{border-color:var(--ouro-vel)}
 .srow{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(143,116,64,.15);font-size:13px}.srow span:first-child{color:var(--osso-3)}
 .attrrow{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:13px}.attrrow b{flex:1;font-weight:600}.attrrow .btn{min-height:36px;min-width:44px;padding:0}
+
+/* grimório */
+.grmain{flex:1;min-height:0;display:grid;grid-template-columns:176px minmax(0,1fr) 340px}
+.grcol{display:flex;flex-direction:column;min-width:0;min-height:0}
+.grtabs .gi svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.grtabs .itab{color:var(--osso-2)}.grtabs .itab .gi{color:var(--ec,var(--osso-2));display:grid}
+.grlist{flex:1;min-height:0;overflow:auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;align-content:start;scrollbar-color:var(--ouro-esc) transparent}
+.grlist .empty{grid-column:1/-1;padding:24px 8px;text-align:center;color:var(--osso-3)}
+.gsp{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 10px;border:1px solid #3a3226;border-left:3px solid var(--ec,var(--ferro-2));border-radius:5px;background:linear-gradient(#241f19,#100e0c);color:var(--osso);text-align:left;touch-action:manipulation}
+.gsp:hover{border-color:var(--ouro-vel)}
+.gsp.sel{border-color:var(--brasa-2);outline:2px solid var(--brasa);outline-offset:1px;box-shadow:0 0 14px var(--brasa-gl)}
+.gsp .gi{flex:0 0 auto;width:34px;height:34px;display:grid;place-items:center;color:var(--ec,var(--osso-2));border:1px solid rgba(143,116,64,.4);border-radius:50%;background:rgba(0,0,0,.35)}
+.gsp .gi svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.gsp .gt{min-width:0;flex:1;display:flex;flex-direction:column}.gsp .gt b{font:600 14px/1.2 var(--serif)}.gsp .gt small{font:12px/1.3 var(--sans);color:var(--osso-3)}
+.gsp.locked{opacity:.55}.gsp[draggable=true]{cursor:grab}
+.gbadge{flex:0 0 auto;min-width:26px;padding:0 7px;border-radius:9px;border:1px solid var(--ouro-esc);font:700 11px/20px var(--sans);text-align:center;color:var(--osso-3)}
+.gbadge.on{background:var(--brasa);border-color:var(--brasa-2);color:#14100d;font-size:13px}.gbadge.lock{color:#ff9a8a;border-color:#8d3a32}
+.grdet .dhead .big{color:var(--rc)}.grdet .dhead .big svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.eqrow{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-top:4px}
+.eqrow .btn{min-height:36px;min-width:0;padding:0}.eqrow .btn.on{background:var(--brasa);border-color:var(--brasa-2);color:#14100d}.eqrow .btn.off{opacity:.45}
+.btn[aria-disabled=true]{opacity:.5}
+.grhelp{margin:8px 0 0}
+.grbar{flex:0 0 auto;padding:8px 14px 10px;border-top:1px solid rgba(143,116,64,.5);background:linear-gradient(transparent,rgba(143,116,64,.1))}
+.grbar-t{font:700 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--cinza-ouro);margin-bottom:5px}
+.grslots{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+.gslot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:64px;min-width:48px;padding:14px 3px 3px;border:1px solid var(--ec,var(--ferro-2));border-radius:5px;background:linear-gradient(#241f19,#0d0b09);box-shadow:inset 0 0 12px rgba(0,0,0,.6);color:var(--osso);touch-action:manipulation}
+.gslot .k{position:absolute;left:5px;top:2px;font:700 12px var(--sans);color:var(--cinza-ouro)}
+.gslot .gi{color:var(--ec)}.gslot .gi svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gslot .nm{max-width:100%;font:600 10.5px/1.1 var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--osso-2)}
+.gslot .c{position:absolute;right:5px;top:2px;font:700 11px var(--sans);color:#a9c8ff}
+.gslot.empty{border-style:dashed;border-color:var(--ouro-esc);opacity:.7}.gslot.empty .nm{color:var(--osso-3);font-weight:500;margin-top:6px}
+.gslot:hover{border-color:var(--brasa-2)}.gslot.sel{outline:2px solid var(--brasa);outline-offset:1px}
+.spl-ptr{padding:14px 4px}.spl-ptr p{color:var(--osso-2)}.spl-ptr .btn{min-height:48px}
+.slot.empty{border-style:dashed;opacity:.6}.slot.empty .c{display:block;color:var(--osso-3)}
+.slot.nomana .c{color:#ff8a7a}
+#spellBtn{--ec:var(--brasa-2)}#spellBtn .c{color:var(--osso-2)}
 /* menu de pausa */
 .pause{width:min(860px,100%);height:min(640px,100%)}
 .pause .fhd h2{font-size:24px}
@@ -280,7 +316,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
 /* painéis antigos (missões, NPC, mapa) com o mesmo acabamento */
 .card.wide{border-color:var(--ouro-vel);background:linear-gradient(180deg,rgba(28,22,17,.97),rgba(10,9,9,.98));box-shadow:inset 0 0 0 1px rgba(207,174,106,.12),0 14px 50px #000}
 .tab{border-color:var(--ouro-esc)}.tab[aria-pressed=true]{border-color:var(--brasa-2);background:linear-gradient(90deg,rgba(232,102,58,.24),rgba(232,102,58,.05))}
-@media (max-width:1000px) and (min-width:761px){.invmain{grid-template-columns:150px minmax(0,1fr) 280px}.charmain{grid-template-columns:200px minmax(0,1fr) 280px}}
+@media (max-width:1000px) and (min-width:761px){.grmain{grid-template-columns:150px minmax(0,1fr) 280px}.invmain{grid-template-columns:150px minmax(0,1fr) 280px}.charmain{grid-template-columns:200px minmax(0,1fr) 280px}}
 @media (max-width:760px),(max-height:560px) and (pointer:coarse){
  .win{padding:0}.fwin{width:100%;height:100%;border-radius:0;border-width:0}
  .fhd{padding:8px 10px;gap:8px}.fhd h2{font-size:18px}.fhd .stat{display:none}.fhd .btn:not(.close){min-height:48px}
@@ -303,8 +339,20 @@ button.sl:hover{border-color:var(--ouro-vel)}
  .pbody{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);overflow:auto;display:block}
  .pnav{border-right:0;border-bottom:1px solid rgba(143,116,64,.35);display:grid;grid-template-columns:1fr 1fr;gap:6px}.pnav .sep{display:none}.pnav .btn{min-height:48px;padding:6px 10px;font-size:13.5px}.pnav kbd{display:none}.pnav .wide2{grid-column:1/-1}
  .pview{overflow:visible;padding:12px}
+
+ .grmain{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .grtabs .itab{min-width:62px}
+ .grlist{grid-template-columns:minmax(0,1fr);padding:8px;gap:6px}
+ .gsp{min-height:58px}
+ .grdet{position:fixed;left:0;right:0;bottom:var(--grbar-h,160px);z-index:14;max-height:46vh;border:0;border-top:2px solid var(--ouro-vel);border-radius:14px 14px 0 0;background:rgba(18,15,12,.985);box-shadow:0 -10px 40px #000;transform:translateY(130%);transition:transform .2s ease-out;padding-bottom:12px}
+ .grdet.open{transform:none}
+ .eqrow,.eqrow-t{display:none}.grdet .dact .btn[data-grim-equip]{display:none}
+ .grbar{padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px));position:relative;z-index:15;background:#120f0c}
+ .grslots{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+ .gslot{min-height:56px}
+ .grdet .shclose{min-width:48px;min-height:48px}
 }
-@media (prefers-reduced-motion:reduce){.fwin{animation:none}.ember{animation:none}.invdet{transition:none}}
+@media (prefers-reduced-motion:reduce){.grdet{transition:none}.fwin{animation:none}.ember{animation:none}.invdet{transition:none}}
 </style>
 </head>
 <body>
@@ -340,6 +388,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
   <div id="hotbar" class="panel" role="toolbar" aria-label="Magias e inventário">
     <div id="slots"></div><span class="sep" aria-hidden="true"></span>
     <button id="invBtn" class="slot" type="button" aria-label="Abrir inventário (I)" title="Inventário (I)"><span class="k">I</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 12H5zM9 8V6a3 3 0 0 1 6 0v2M9 13h6"/></svg><span class="c">Bolsa</span><span class="badge" id="invBadge" hidden></span></button>
+    <button id="spellBtn" class="slot" type="button" aria-label="Abrir Grimório (G)" title="Grimório (G)"><span class="k">G</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M12 7l1.2 2.3 2.3.4-1.7 1.6.4 2.4-2.2-1.2-2.2 1.2.4-2.4-1.7-1.6 2.3-.4z"/></svg><span class="c">Grimório</span></button>
   </div>
   <div id="touch">
     <div id="stick" role="application" aria-label="Joystick virtual de movimento"><div id="knob"></div></div>
@@ -358,7 +407,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
         <button class="btn" type="button" data-go="map">Mapa <kbd>M</kbd></button>
         <button class="btn" type="button" data-go="inv">Inventário <kbd>I</kbd></button>
         <button class="btn" type="button" data-go="char">Personagem</button>
-        <button class="btn" type="button" data-go="spells">Grimório</button>
+        <button class="btn" type="button" data-go="spells">Grimório <kbd>G</kbd></button>
         <button class="btn" type="button" data-go="quest">Missões <kbd>J</kbd></button>
         <button class="btn" type="button" data-go="settings" id="mSettings" aria-pressed="false">Configurações</button>
         <span class="sep" aria-hidden="true"></span>
@@ -373,7 +422,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
           <ul id="cmds">
             <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas: andar &middot; <kbd>Shift</kbd> (segurar): correr, gasta estamina &middot; <kbd>Q</kbd>: dash/esquiva (25 de estamina) &middot; <kbd>Espaço</kbd>: pular (8)</li>
             <li>Mouse: arraste para girar a câmera; <kbd>F</kbd> ou clique: atacar</li>
-            <li><kbd>1</kbd>-<kbd>9</kbd>: conjurar magia no alvo (as 3 primeiras já estão na barra; as outras se destravam ao subir de nível)</li>
+            <li><kbd>1</kbd>-<kbd>9</kbd>: conjurar a magia do atalho (3 iniciais na barra; as outras se destravam ao subir de nível e você escolhe os atalhos no Grimório, <kbd>G</kbd>)</li>
             <li><kbd>Tab</kbd>: trocar de alvo (<kbd>Shift</kbd>+<kbd>Tab</kbd> volta)</li>
             <li><kbd>E</kbd>: falar com NPC / coletar item</li>
             <li><kbd>I</kbd>: inventário (<kbd>&larr;</kbd><kbd>&rarr;</kbd> ou <kbd>Tab</kbd> trocam de aba) &middot; <kbd>J</kbd>: missões &middot; <kbd>M</kbd>: mapa</li>
@@ -420,6 +469,23 @@ button.sl:hover{border-color:var(--ouro-vel)}
       <aside class="invdet" id="invDet" aria-label="Detalhes do item" aria-live="polite"></aside>
     </div>
     <div class="invhelp">&larr; &rarr; ou Tab: trocar de aba &middot; &uarr; &darr;: escolher item &middot; Enter: selecionar &middot; I ou Esc: fechar</div>
+  </div>
+</div>
+<div id="spellPanel" class="screen win" hidden role="dialog" aria-modal="true" aria-labelledby="spellTitle">
+  <div class="fwin grim">
+    <header class="fhd">
+      <h2 id="spellTitle">Grimório</h2>
+      <span class="sp"></span>
+      <div class="stat" id="grimStat"></div>
+      <button class="btn sm" type="button" data-goto="inv">Inventário</button>
+      <button class="btn close" type="button" data-close aria-label="Fechar Grimório (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>Fechar</button>
+    </header>
+    <div class="grmain">
+      <nav class="invtabs grtabs" id="grimTabs" role="tablist" aria-label="Elemento da magia" aria-orientation="vertical"></nav>
+      <section class="grcol" aria-label="Magias"><div class="grlist" id="grimList" role="listbox" aria-label="Lista de magias"></div></section>
+      <aside class="invdet grdet" id="grimDet" aria-label="Detalhes da magia" aria-live="polite"></aside>
+    </div>
+    <section class="grbar" aria-label="Atalhos de magia 1 a 9"><div class="grbar-t">Atalhos <span class="sm">(teclas 1-9)</span></div><div class="grslots" id="grimSlots"></div></section>
   </div>
 </div>
 <div id="charPanel" class="screen win" hidden role="dialog" aria-modal="true" aria-labelledby="charTitle">
