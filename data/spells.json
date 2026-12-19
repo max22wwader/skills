@@ -79,7 +79,8 @@
           "duration": 5
         }
       ],
-      "base_power": 35
+      "base_power": 35,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_002",
@@ -99,7 +100,8 @@
           "status": "wet"
         }
       ],
-      "base_power": 30
+      "base_power": 30,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_003",
@@ -118,7 +120,8 @@
           "requires_status": "wet"
         }
       ],
-      "base_power": 40
+      "base_power": 40,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_004",
@@ -136,7 +139,8 @@
           "bonus_vs_status": "wet"
         }
       ],
-      "base_power": 55
+      "base_power": 55,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_005",
@@ -154,7 +158,8 @@
           "grounds": "ELEM_ELECTRIC"
         }
       ],
-      "base_power": 0
+      "base_power": 0,
+      "category": "CAT_PROTECAO"
     },
     {
       "id": "SPELL_006",
@@ -176,7 +181,8 @@
           "type": "haste"
         }
       ],
-      "base_power": 28
+      "base_power": 28,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_007",
@@ -197,7 +203,8 @@
           "damage_type": "thorn_poison"
         }
       ],
-      "base_power": 38
+      "base_power": 38,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_008",
@@ -217,7 +224,8 @@
           "target": "curse"
         }
       ],
-      "base_power": 45
+      "base_power": 45,
+      "category": "CAT_RESTAURACAO"
     },
     {
       "id": "SPELL_009",
@@ -243,7 +251,8 @@
           "duration": 3
         }
       ],
-      "base_power": 65
+      "base_power": 65,
+      "category": "CAT_EVOCACAO"
     },
     {
       "id": "SPELL_010",
@@ -258,10 +267,14 @@
         {
           "type": "summon",
           "source": "defeated_creature",
-          "duration": 45
+          "duration": 45,
+          "stat_percent": 0.4,
+          "max_active": 1,
+          "attack_interval": 2
         }
       ],
-      "base_power": 0
+      "base_power": 0,
+      "category": "CAT_INVOCACAO"
     },
     {
       "id": "SPELL_011",
@@ -274,10 +287,13 @@
       "description": "Teletransporte curto ou ampliação de alcance.",
       "effects": [
         {
-          "type": "teleport_or_range_boost"
+          "type": "teleport_or_range_boost",
+          "max_distance": 10,
+          "default_retreat": 5
         }
       ],
-      "base_power": 0
+      "base_power": 0,
+      "category": "CAT_DESLOCAMENTO"
     },
     {
       "id": "SPELL_012",
@@ -296,7 +312,483 @@
           "duration": 10
         }
       ],
-      "base_power": 0
+      "base_power": 0,
+      "category": "CAT_ENCANTAMENTO"
+    },
+    {
+      "id": "SPELL_013",
+      "name": "Chuva de Meteoro Solar",
+      "school": "ELEM_FIRE",
+      "grade": 5,
+      "cost": 75,
+      "cost_type": "mana",
+      "cooldown_seconds": 18,
+      "description": "Meteoros de fogo caem sobre a área e deixam Queimadura (6s).",
+      "effects": [
+        {
+          "type": "damage_aoe",
+          "radius": 4
+        },
+        {
+          "type": "status",
+          "status": "burn",
+          "duration": 6
+        }
+      ],
+      "base_power": 95,
+      "category": "CAT_EVOCACAO"
+    },
+    {
+      "id": "SPELL_014",
+      "name": "Tsunami Abissal",
+      "school": "ELEM_WATER",
+      "grade": 5,
+      "cost": 70,
+      "cost_type": "mana",
+      "cooldown_seconds": 16,
+      "description": "Onda gigante que causa dano em área, aplica Molhado e empurra os inimigos.",
+      "effects": [
+        {
+          "type": "damage_aoe",
+          "radius": 4
+        },
+        {
+          "type": "status",
+          "status": "wet"
+        },
+        {
+          "type": "knockback"
+        }
+      ],
+      "base_power": 85,
+      "category": "CAT_EVOCACAO"
+    },
+    {
+      "id": "SPELL_015",
+      "name": "Estalactite Glacial",
+      "school": "ELEM_ICE",
+      "grade": 3,
+      "cost": 42,
+      "cost_type": "mana",
+      "cooldown_seconds": 8,
+      "description": "Lança de gelo perfurante que causa Lentidão (4s).",
+      "effects": [
+        {
+          "type": "damage"
+        },
+        {
+          "type": "pierce"
+        },
+        {
+          "type": "status",
+          "status": "slow",
+          "duration": 4
+        }
+      ],
+      "base_power": 55,
+      "category": "CAT_EVOCACAO"
+    },
+    {
+      "id": "SPELL_016",
+      "name": "Tempestade de Raios",
+      "school": "ELEM_ELECTRIC",
+      "grade": 5,
+      "cost": 80,
+      "cost_type": "mana",
+      "cooldown_seconds": 20,
+      "description": "Raios em área; causam +25% de dano em alvos com Aura de Água (molhados).",
+      "effects": [
+        {
+          "type": "damage_aoe",
+          "bonus_vs_aura": "ELEM_WATER",
+          "bonus_value": 0.25,
+          "radius": 4
+        }
+      ],
+      "base_power": 100,
+      "category": "CAT_EVOCACAO"
+    },
+    {
+      "id": "SPELL_017",
+      "name": "Terremoto Ancestral",
+      "school": "ELEM_EARTH",
+      "grade": 4,
+      "cost": 60,
+      "cost_type": "mana",
+      "cooldown_seconds": 14,
+      "description": "Abalo contundente em área que atordoa levemente (1,5s).",
+      "effects": [
+        {
+          "type": "damage_aoe",
+          "damage_type": "blunt",
+          "radius": 4
+        },
+        {
+          "type": "status",
+          "status": "stun",
+          "duration": 1.5
+        }
+      ],
+      "base_power": 75,
+      "category": "CAT_EVOCACAO"
+    },
+    {
+      "id": "SPELL_018",
+      "name": "Olho do Furacão",
+      "school": "ELEM_AIR",
+      "grade": 4,
+      "cost": 58,
+      "cost_type": "mana",
+      "cooldown_seconds": 15,
+      "description": "Puxa e dispersa os inimigos e causa dano contínuo (6s).",
+      "effects": [
+        {
+          "type": "pull"
+        },
+        {
+          "type": "dot",
+          "damage_type": "wind",
+          "duration": 6,
+          "dps_percent_of_hit": 0.1
+        }
+      ],
+      "base_power": 68,
+      "category": "CAT_EVOCACAO"
+    },
+    {
+      "id": "SPELL_019",
+      "name": "Sopro da Floresta",
+      "school": "ELEM_NATURE",
+      "grade": 3,
+      "cost": 38,
+      "cost_type": "mana",
+      "cooldown_seconds": 12,
+      "description": "Cura leve em área e remove veneno.",
+      "effects": [
+        {
+          "type": "heal_allies"
+        },
+        {
+          "type": "cleanse",
+          "target": "poison"
+        }
+      ],
+      "base_power": 45,
+      "category": "CAT_RESTAURACAO"
+    },
+    {
+      "id": "SPELL_020",
+      "name": "Julgamento de Solara",
+      "school": "ELEM_LIGHT",
+      "grade": 6,
+      "cost": 95,
+      "cost_type": "mana",
+      "cooldown_seconds": 24,
+      "description": "Dano sagrado em área; +25% contra mortos-vivos e demônios.",
+      "effects": [
+        {
+          "type": "damage_aoe",
+          "radius": 4
+        },
+        {
+          "type": "bonus_vs_tags",
+          "tags": [
+            "undead",
+            "demon"
+          ],
+          "value": 0.25
+        }
+      ],
+      "base_power": 120,
+      "category": "CAT_EVOCACAO"
+    },
+    {
+      "id": "SPELL_021",
+      "name": "Passo das Sombras",
+      "school": "ELEM_DARK",
+      "grade": 2,
+      "cost": 28,
+      "cost_type": "mana",
+      "cooldown_seconds": 8,
+      "description": "Teletransporte curto para trás do alvo e furtividade breve (3s).",
+      "effects": [
+        {
+          "type": "teleport",
+          "distance": "short",
+          "position": "behind_target",
+          "behind_distance": 1.5
+        },
+        {
+          "type": "status",
+          "status": "stealth",
+          "duration": 3
+        }
+      ],
+      "base_power": 0,
+      "category": "CAT_DESLOCAMENTO"
+    },
+    {
+      "id": "SPELL_022",
+      "name": "Legião do Abismo",
+      "school": "ELEM_SPIRIT",
+      "grade": 6,
+      "cost": 110,
+      "cost_type": "mana",
+      "cooldown_seconds": 35,
+      "description": "Invoca até 2 sombras ao mesmo tempo por 35s.",
+      "effects": [
+        {
+          "type": "summon",
+          "source": "abyss_shadows",
+          "max_active": 2,
+          "duration": 35,
+          "count": 2,
+          "hp_percent_of_caster": 0.25,
+          "attack_percent_of_magic": 0.5,
+          "attack_interval": 2,
+          "element": "ELEM_SPIRIT"
+        }
+      ],
+      "base_power": 0,
+      "category": "CAT_INVOCACAO"
+    },
+    {
+      "id": "SPELL_023",
+      "name": "Singularidade Arcana",
+      "school": "ELEM_ARCANE",
+      "grade": 7,
+      "cost": 130,
+      "cost_type": "mana",
+      "cooldown_seconds": 40,
+      "description": "Dano arcano massivo em área.",
+      "effects": [
+        {
+          "type": "damage_aoe",
+          "radius": 4
+        }
+      ],
+      "base_power": 150,
+      "category": "CAT_EVOCACAO"
+    },
+    {
+      "id": "SPELL_024",
+      "name": "Dreno Vital",
+      "school": "ELEM_BLOOD",
+      "grade": 3,
+      "cost": 0.08,
+      "cost_type": "hp_percent",
+      "cooldown_seconds": 10,
+      "description": "Causa dano e recupera 40% do dano causado em HP.",
+      "effects": [
+        {
+          "type": "damage"
+        },
+        {
+          "type": "lifesteal",
+          "value": 0.4
+        }
+      ],
+      "base_power": 52,
+      "category": "CAT_EVOCACAO"
+    },
+    {
+      "id": "SPELL_025",
+      "name": "Onda de Ressonância",
+      "school": "ELEM_SOUND",
+      "grade": 3,
+      "cost": 40,
+      "cost_type": "mana",
+      "cooldown_seconds": 9,
+      "description": "Onda sonora que vibra no alvo e o deixa Atordoado (1s).",
+      "effects": [
+        {
+          "type": "damage"
+        },
+        {
+          "type": "status",
+          "status": "stun",
+          "duration": 1
+        }
+      ],
+      "base_power": 52,
+      "category": "CAT_EVOCACAO"
+    },
+    {
+      "id": "SPELL_026",
+      "name": "Retrocesso Temporal",
+      "school": "ELEM_TIME",
+      "grade": 4,
+      "cost": 55,
+      "cost_type": "mana",
+      "cooldown_seconds": 14,
+      "description": "Distorce o tempo do alvo e causa Lentidão (4s).",
+      "effects": [
+        {
+          "type": "damage"
+        },
+        {
+          "type": "status",
+          "status": "slow",
+          "duration": 4
+        }
+      ],
+      "base_power": 60,
+      "category": "CAT_EVOCACAO"
+    },
+    {
+      "id": "SPELL_027",
+      "name": "Poço Gravitacional",
+      "school": "ELEM_GRAVITY",
+      "grade": 4,
+      "cost": 58,
+      "cost_type": "mana",
+      "cooldown_seconds": 15,
+      "description": "Campo de gravidade que puxa o alvo e o esmaga.",
+      "effects": [
+        {
+          "type": "damage"
+        },
+        {
+          "type": "pull"
+        }
+      ],
+      "base_power": 66,
+      "category": "CAT_EVOCACAO"
+    },
+    {
+      "id": "SPELL_028",
+      "name": "Lança de Cristal",
+      "school": "ELEM_CRYSTAL",
+      "grade": 3,
+      "cost": 38,
+      "cost_type": "mana",
+      "cooldown_seconds": 8,
+      "description": "Estilhaço cristalino perfurante.",
+      "effects": [
+        {
+          "type": "damage"
+        },
+        {
+          "type": "pierce"
+        }
+      ],
+      "base_power": 50,
+      "category": "CAT_EVOCACAO"
+    },
+    {
+      "id": "SPELL_029",
+      "name": "Pesadelo Compartilhado",
+      "school": "ELEM_DREAM",
+      "grade": 3,
+      "cost": 36,
+      "cost_type": "mana",
+      "cooldown_seconds": 10,
+      "description": "Projeta um pesadelo na mente do alvo e causa dano contínuo por 5s.",
+      "effects": [
+        {
+          "type": "damage"
+        },
+        {
+          "type": "dot",
+          "damage_type": "magic",
+          "duration": 5,
+          "dps_percent_of_hit": 0.1
+        }
+      ],
+      "base_power": 46,
+      "category": "CAT_ILUSAO"
+    },
+    {
+      "id": "SPELL_030",
+      "name": "Anulação do Vazio",
+      "school": "ELEM_VOID",
+      "grade": 5,
+      "cost": 78,
+      "cost_type": "mana",
+      "cooldown_seconds": 20,
+      "description": "Rasga o espaço e causa dano em área.",
+      "effects": [
+        {
+          "type": "damage_aoe",
+          "radius": 4
+        }
+      ],
+      "base_power": 90,
+      "category": "CAT_EVOCACAO"
+    },
+    {
+      "id": "SPELL_031",
+      "name": "Chuva de Estrelas",
+      "school": "ELEM_ASTRAL",
+      "grade": 4,
+      "cost": 60,
+      "cost_type": "mana",
+      "cooldown_seconds": 13,
+      "description": "Fragmentos estelares caem sobre o alvo.",
+      "effects": [
+        {
+          "type": "damage"
+        }
+      ],
+      "base_power": 70,
+      "category": "CAT_EVOCACAO"
+    }
+  ],
+  "categories": [
+    {
+      "id": "CAT_EVOCACAO",
+      "name": "Evocação",
+      "description": "Dano direto e controle de alvo com energia elemental."
+    },
+    {
+      "id": "CAT_INVOCACAO",
+      "name": "Invocação",
+      "description": "Criaturas e sombras que lutam ao seu lado."
+    },
+    {
+      "id": "CAT_ENCANTAMENTO",
+      "name": "Encantamento",
+      "description": "Fortalecimento de quem conjura e de equipamentos."
+    },
+    {
+      "id": "CAT_ILUSAO",
+      "name": "Ilusão",
+      "description": "Imagens, medos e distorções da percepção."
+    },
+    {
+      "id": "CAT_TRANSMUTACAO",
+      "name": "Transmutação",
+      "description": "Transformação de matéria."
+    },
+    {
+      "id": "CAT_ADIVINHACAO",
+      "name": "Adivinhação",
+      "description": "Percepção e previsão."
+    },
+    {
+      "id": "CAT_RUNOLOGIA",
+      "name": "Runologia",
+      "description": "Símbolos e inscrições."
+    },
+    {
+      "id": "CAT_ALQUIMIA",
+      "name": "Alquimia",
+      "description": "Elixires e transformações."
+    },
+    {
+      "id": "CAT_PROTECAO",
+      "name": "Proteção",
+      "description": "Escudos e barreiras."
+    },
+    {
+      "id": "CAT_RESTAURACAO",
+      "name": "Restauração",
+      "description": "Cura e purificação."
+    },
+    {
+      "id": "CAT_DESLOCAMENTO",
+      "name": "Deslocamento",
+      "description": "Teletransporte e movimento do espaço (categoria acrescentada por mim; PROVISÓRIO)."
     }
   ]
 }

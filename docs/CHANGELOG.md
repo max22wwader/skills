@@ -3,6 +3,38 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-19 (fase 4b: Kael e tela de personagem)
+- Atributos oficiais no protótipo: `endurance`/`charisma` trocados por `resistance`/`perception` em web/aethelgard.html e web/main.js (alinhado a src/progression.js). Teste em tests/web.test.js. Golden (scripts/gen-golden.js) ainda usa os nomes antigos: pendente, exige regerar paridade Lua/Godot/Unity.
+- Kael 3D: carregamento opcional de .glb (botão "Carregar .glb" no painel Personagem; "Usar blocos" volta ao procedural). Validação em src/kaelModel.js (extensão, glTF 2.0, tamanho ≤ 25 MB, tamanho declarado) antes do GLTFLoader. O .glb troca só o corpo: capa, pose e animações continuam no modelo de blocos. Não guardado no save (reabrir a página volta ao procedural).
+- Bundle do three (web3d/vendor): GLTFLoader e Box3 adicionados (≈ +9 KB). Versão de origem: three 0.160.1 (npm), para o build do esbuild.
+- Painel Personagem: placeholder substituído por status real do modelo. Nível, XP, 10 atributos, equipamento e resumo de combate já existiam e foram mantidos.
+- Testes: tests/kaelModel.test.js (7); web3d/web.test.js ajustados. npm test: 385 passando. Verificado no Chromium: .glb válido carrega, inválido é recusado com mensagem, sem erro de JS.
+- Pendente da fase 4b: refinamento visual do Kael (ombreiras, runas e animações de conjuração) não foi feito nesta passagem; é trabalho de arte separado.
+
+## 2026-12-19
+- 3D, etapa 1 da UI: inventário grande (tecla I/Bolsa) com 11 abas por categoria, grade com ícones SVG, raridade, selo de equipado, tooltip, painel de detalhes/comparação e ações (equipar/desequipar, usar, separar, combinar, organizar, descartar com confirmação); layout próprio no celular (abas roláveis, folha inferior, fechar 48 px). Regras puras em `src/inventoryUi.js` (+ `tests/inventoryUi.test.js`); o equipamento do herói (`hero.equipment`) alimenta o combate via `src/equipment.js` e vai no save (`equipment`, compatível com saves antigos). Painel Personagem (slots + totais; modelo 3D = placeholder). Menu de pausa novo (Continuar, Mapa, Inventário, Personagem, Grimório, Missões, Configurações, Salvar/Carregar, Voltar ao menu principal com confirmação e tela de título provisória). Provisório: kit inicial com Faca Enferrujada; velocidade de itens só exibida; sem áudio/volume; categoria derivada por regra (ver cabeçalho de src/inventoryUi.js).
+
+## 2026-12-18
+- Mundo vivo (dados): fauna.json, npcs.json, structures.json (estruturas + construções mágicas) e QUEST_020-029 (secundárias), tudo `provisional`; dataLoader com referências cruzadas; export-bundle grava também a cópia da Unity e as novas tabelas; tests/world-data.test.js (254 testes).
+- Engine voltou a ser Godot 4 (Web), por decisão do usuário: gdevelop/ movida para godot/ (`aethelgard-core.js`, `WEB.md`), `npm run build-godot`, tests/godot.test.js, novo godot/AethelgardCore.gd (autoload via JavaScriptBridge; AethelgardDB.gd intocado). Nada do Godot foi apagado.
+- Camada multiplataforma (módulos puros, passo fixo, testados): device.js (celular/tablet/desktop, entradas, capacidade), input.js (comandos comuns, rebind sem conflito, joystick virtual), quality.js (perfis baixo/médio/alto, automático com histerese, manual), loop.js (passo fixo independente de FPS, pausa), character.js (aceleração, terreno, colisão, pulo), animation.js (máquina de estados), camera.js (modos, colisão, tremor com screen_shake, reduzir movimento), environment.js (dia/noite, clima determinístico, vento compartilhado, dica diegética).
+- Enciclopédia (src/encyclopedia.js, 161 entradas do banco, descoberta, busca sem acento) e persistência (src/storage.js: adaptador, cópia de segurança, recuperação, exportar/importar). `save` ganhou `discovered` e limites de sobrevivência. Web: aba Enciclopédia e Salvar/Carregar/Exportar/Importar (localStorage). Godot core inclui tudo. Revisão de código (5 achados corrigidos). 241 testes.
+- Reações com vfx e propagação em área: `vfx` ({color, particle, label, screen_shake}) em todas as 14 reações e `color`/`aura_name` em todos os 20 elementos (validador exige). `propagateReaction` em combat.js/combat.lua: vizinhos com `pos` dentro de `radius_m` recebem 50% do dano do golpe, o efeito da reação, aura de Fogo (Tempestade de Chamas, raio 5 m) e, no Colapso Estelar, puxão de até 2 m; Ressonância Estilhaçante agora reduz 25% da defesa de verdade (`armorShredMultiplier`). `area_shock` respeita o raio quando há posição. Retorno de castSpell/physicalAttack ganha `propagated`. tests/reactions.test.js; Lua 924 cenários; web mostra a reação na cor do vfx e treme conforme `screen_shake`.
+- Categorias de magia: `categories` (11) e `category` em todas as 31 magias em data/spells.json; validador exige categoria existente; bundle e Godot expõem `spell_categories`. Web: filtro por categoria (grimório) e, no celular, painel do inimigo antes das ações, alvos de toque de 44 px. tests/categories.test.js (172 testes).
+- godot/aethelgard-core.js agora inclui progressão, sobrevivência, inventário, economia, reputação, missões e salvamento (todas as tabelas do banco). Teste de ida e volta de save dentro do arquivo isolado.
+- Escolas novas definidas pelo usuário: matriz (linhas só como atacante) para as 7 escolas e 6 reações (REACT_009 a 014; total 14). Executados: Estase Absoluta (congela), Alinhamento Cósmico (purifica), Pesadelo Profundo (cega) e Dreno Dimensional (silêncio registrado + queima 15% da mana quando o alvo tem mana); Ressonância (redução de armadura 25%) e Colapso (puxão) ficam registrados como estado/efeito, ainda sem aplicar no cálculo. Lua em paridade (896 cenários).
+- src/save.js + tests/save.test.js: salvamento com `schema_version`, validação, padrões para campos ausentes, descarte de itens/missões inexistentes e reajuste de tempos das invocações/recargas.
+- Alvo de engine mudou de Defold para Godot (decisão do usuário): `npm run build-godot` gera godot/aethelgard-core.js; tests/godot.test.js. Ports Lua de quests, reputation e save NÃO serão feitos; defold/ fica como reserva.
+- Escolas novas: 7 elementos (Sonora, Temporal, Gravitacional, Cristalina, Sonhos, Vazio, Astral) em data/elements.json, NEUTROS (sem matriz nem reações) e 7 magias (SPELL_025 a SPELL_031, uma por escola, só dano/dano contínuo/área executados; atordoar, lentidão e puxar são descritivos). Cores novas no web. Testes: 158; Lua: 872 cenários.
+- Posição e invocação: src/position.js (posição 2D, atrás do alvo 1,5 m, piscar até 10 m), src/summons.js (sombras com tempo de vida, ataque a cada 2 s, dono ou sombra como alvo do monstro), furtividade em statuses.js (quebra ao causar dano). `castSpell` executa teletransporte (SPELL_011/021), furtividade, invocação (SPELL_010/022) e dano em área (`radius` 4 m nos `damage_aoe`, só inimigos com `pos`). Web: sombras como chips, monstro ignora herói furtivo. tests/position.test.js e tests/summons.test.js; port Lua.
+- data/spells.json: 12 magias novas (SPELL_013 a SPELL_024). combat.js e combat.lua: `lifesteal`, `bonus_vs_aura`, `bonus_vs_tags`. tests/spells.test.js; gen-golden com cenários lifesteal/wetbonus/tags (763 no total).
+- data/items.json e relics.json: `damage_type` em todas as armas, `damage_types` e 7 classes novas em `weapon_classes`, 10 armas/cajados novos. combat.js/equipment.js (e Lua): resistência e fraqueza por tipo de dano, `special.damage_bonus_vs`. dataLoader exige slot, stats e `damage_type` nas armas. tests/weapons.test.js.
+- src/reputation.js e src/quests.js (módulo 3) + testes. Valores aprovados: atributo inicial 5; `ITEM_AGUA_PURIFICADA` restaura 45% de sede (crafting.useItem e crafting.lua tratam `thirst_restore_percent` em `hydration`).
+- src/progression.js e src/survival.js (módulo 2) + tests/progression.test.js e tests/survival.test.js. Resultado de `tickSurvival` independe do tamanho do passo (integra em passos de 1 s).
+- defold/aethelgard/inventory.lua e economy.lua; bundle ganhou `meta.services`; gen-golden e run.lua com cenários `eco` (345 no total).
+- src/inventory.js e src/economy.js: inventário com slots, pilhas e peso (tudo ou nada), relíquias únicas; economia em cobre, compra/venda com NPC e taxa de leilão 5%/2%. tests/inventory.test.js e tests/economy.test.js.
+- web/: UI redesenhada (cinzas e brasas), tests/web.test.js, skill `.claude/skills/aethelgard-dev`, `docs/FILA.md`.
+
 ## 2026-12-17
 - data/: Lote 1 alinhado ao Compêndio Mestre v1.0 (13 elementos, 8 reações, itens e 5 relíquias oficiais).
 - data/: Lote 2 adicionado (`spells.json`: 7 graus + 12 escolas; `monsters.json`: 10 MOB + 4 BOSS). Materiais de drop adicionados a `items.json`.
@@ -24,3 +56,17 @@ Não registrar credenciais ou informações secretas.
 - Port Lua do motor (`defold/aethelgard/`), projeto Defold, bundle em `defold/custom/`.
 - `scripts/gen-golden.js` + `defold/tests/run.lua`: equivalência JS ↔ Lua; `tests/defold.test.js`; CI instala luajit.
 - `canEquip` reporta o 1º atributo faltante em ordem alfabética (determinístico).
+
+## Web
+- `scripts/build-web.js`, `web/`: HTML único com banco + src/ + interface.
+
+## Port GDScript
+- `godot/engine/` (12 módulos) com paridade vs golden JS em Godot 3.5.2 (1114 cenários); `scripts/test-gdscript.sh`. Godot 4 não testado; faltam save/quests/reputation/storage/encyclopedia.
+
+## Nível máximo 10000 e XP de monstro reduzido
+- `MAX_LEVEL` 100 → 10000 (JS, Lua, GDScript, C#, save); 4 faixas novas acima de 100 (nomes provisórios: Ascendente, Celestial, Primordial, Arquimago). XP por nível segue 100 x nível (aprovado).
+- `monsterXp(nível, raridade, nível do herói)`: nível do monstro x multiplicador de raridade (comum 1 … chefe_final 25, provisório); -10% por nível do herói acima de nível+5 (mín. 5%), +10% por nível do monstro acima (máx. 150%). Equivale a ~100 monstros comuns do mesmo nível por nível. Paridade golden: JS/Lua/GDScript/C#.
+
+## Mira, materiais, água, superfícies e vento (lógica pura)
+- `src/targeting.js` (TargetingManager: alcance, FOV, linha de visão, prioridade, troca por ângulo, perda com tempo, interceptação de projétil), `src/materials.js` (materiais + EnvironmentalReactionManager: fogo/água/gelo/terra/vento/relâmpago/natureza, propagação, queda de dependentes, drops de `data/items.json`), `src/water.js` (volumes, estados de nado, fôlego, congelamento de lago), `src/surfaces.js` (8 superfícies), `src/wind.js` (WindManager determinístico + amostradores).
+- Valores numéricos provisórios ficam em constantes no topo de cada módulo; testes em `tests/{targeting,materials,water,surfaces,wind}.test.js`.

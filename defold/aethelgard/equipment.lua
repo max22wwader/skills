@@ -110,6 +110,13 @@ function M.attackProfile(data, char, target, opts)
     if U.contains((target.elements or {}).primary, e) then ignoreDef = math.max(ignoreDef, v) end
   end
   if sp.damage_bonus_vs_dimensional and U.contains(target and target.tags, "dimensional") then damageMult = damageMult * (1 + sp.damage_bonus_vs_dimensional) end
+  local vs = sp.damage_bonus_vs
+  if vs and target then
+    local hit = false
+    for _, s in ipairs(vs.statuses or {}) do if target.statuses and target.statuses[s] then hit = true end end
+    for _, e in ipairs(vs.elements or {}) do if U.contains((target.elements or {}).primary, e) then hit = true end end
+    if hit then damageMult = damageMult * (1 + vs.value) end
+  end
   local c = curseOf(w)
   if c and c.effect == "damage_penalty_in_caves_or_underwater" then
     local h = char.hydration
@@ -117,7 +124,7 @@ function M.attackProfile(data, char, target, opts)
     if h <= c.requires_hydration_above then return { blocked = "hidratacao_insuficiente", element = el } end
     if environment == "cave" or environment == "underwater" then damageMult = damageMult * (1 + c.damage_percent) end
   end
-  return { element = el, damageMult = damageMult, ignoreDefensePercent = ignoreDef, bleedChance = sp.bleed_bonus or 0 }
+  return { element = el, damageMult = damageMult, ignoreDefensePercent = ignoreDef, bleedChance = sp.bleed_bonus or 0, damageType = w and w.damage_type or nil }
 end
 
 function M.attackRange(data, char)

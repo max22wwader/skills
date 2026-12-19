@@ -62,6 +62,7 @@ function useItem(data, char, itemId, now = 0) {
   }
   if (e.restore_mana) { const b = char.mana; char.mana = Math.min(char.stats.mana, char.mana + e.restore_mana); out.mana = char.mana - b; }
   if (e.hunger_restore_percent) char.satiety = Math.min(1, (char.satiety || 0) + e.hunger_restore_percent);
+  if (e.thirst_restore_percent) char.hydration = Math.min(1, (char.hydration ?? 1) + e.thirst_restore_percent);
   if (e.hp_regen_per_sec) St.addStatus(char, 'food_regen', { until: now + 600, regenFlatPerSec: e.hp_regen_per_sec });
   if (e.night_vision_seconds) St.addStatus(char, 'night_vision', { until: now + e.night_vision_seconds });
   if (e.cure && char.statuses) delete char.statuses[e.cure];

@@ -15,6 +15,8 @@ function cleanseDebuffs(entity) {
   for (const [k, s] of Object.entries(entity.statuses || {})) if (s.debuff) { delete entity.statuses[k]; n++; }
   return n;
 }
+const isStealthed = (e, now) => !!getStatus(e, 'stealth', now);
+function breakStealth(e) { if (e.statuses && e.statuses.stealth) { delete e.statuses.stealth; return true; } return false; }
 const isImmobilized = (e, now) => !!getStatus(e, 'frozen', now);
 const canDodge = (e, now) => !isImmobilized(e, now) && !getStatus(e, 'mud_locked', now);
 const canHitAtRange = (e, now) => !getStatus(e, 'blinded', now); // alvo cegado: ataques à distância falham
@@ -23,6 +25,7 @@ function moveSpeedMultiplier(e, now) {
   const s = getStatus(e, 'slowed', now);
   return s ? 1 - s.slowPercent : 1;
 }
+const armorShredMultiplier = (e, now) => { const s = getStatus(e, 'armor_shred', now); return s ? 1 - s.armorShred : 1; };
 const magicDefenseMultiplier = (e, now) => {
   const s = getStatus(e, 'corrupted', now);
   return s ? 1 - s.magicDefenseReduction : 1;
@@ -47,8 +50,10 @@ function applyReactionEffects(reaction, ctx) {
   const out = [];
   switch (reaction.effect) {
     case 'area_shock':
-      for (const t of [target, ...nearby]) addStatus(t, 'shocked', { until, debuff: true });
-      out.push({ type: 'area_shock', radius_m: reaction.radius_m, targets: 1 + nearby.length });
+      // Vizinhos com posição só são atingidos dentro do raio; sem posição, comportamento antigo (todos).
+      const hit = nearby.filter((o) => !(o.pos && target.pos) || Math.hypot(o.pos.x - target.pos.x, o.pos.y - target.pos.y) <= (reaction.radius_m || Infinity));
+      for (const t of [target, ...hit]) addStatus(t, 'shocked', { until, debuff: true });
+      out.push({ type: 'area_shock', radius_m: reaction.radius_m, targets: 1 + hit.length });
       break;
     case 'freeze':
       addStatus(target, 'frozen', { until, debuff: true, shatterAvailable: true, shatterBonus: reaction.shatter_bonus });
@@ -84,10 +89,29 @@ function applyReactionEffects(reaction, ctx) {
       out.push({ type: 'corrupt', manaLeeched: leech });
       break;
     }
+    // Reações das escolas novas (2026-12-18). Armadura reduzida, silêncio e puxão ficam registrados como estado/efeito (ainda não aplicados no cálculo).
+    case 'shatter_resonance':
+      addStatus(target, 'armor_shred', { until, debuff: true, armorShred: reaction.armor_shred });
+      out.push({ type: 'armor_shred', percent: reaction.armor_shred });
+      break;
+    case 'stellar_collapse':
+      out.push({ type: 'pull' });
+      break;
+    case 'dimension_drain': {
+      addStatus(target, 'silenced', { until, debuff: true });
+      let burned = 0;
+      if (target.mana !== undefined && target.stats && target.stats.mana) { burned = Math.min(target.mana, Math.round(target.stats.mana * (reaction.mana_burn_percent || 0))); target.mana -= burned; }
+      out.push({ type: 'dimension_drain', manaBurned: burned });
+      break;
+    }
+    case 'nightmare':
+      addStatus(target, 'blinded', { until, debuff: true });
+      out.push({ type: 'fear_or_blind', seconds: reaction.duration_seconds });
+      break;
     default:
       break;
   }
   return out;
 }
 
-module.exports = { addStatus, getStatus, cleanseDebuffs, isImmobilized, canDodge, canHitAtRange, moveSpeedMultiplier, magicDefenseMultiplier, tick, applyReactionEffects };
+module.exports = { isStealthed, breakStealth, addStatus, getStatus, cleanseDebuffs, isImmobilized, canDodge, canHitAtRange, moveSpeedMultiplier, magicDefenseMultiplier, armorShredMultiplier, tick, applyReactionEffects };

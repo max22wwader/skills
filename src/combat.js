@@ -1,6 +1,8 @@
 'use strict';
 const St = require('./statuses');
 const Eq = require('./equipment');
+const Pos = require('./position');
+const Sm = require('./summons');
 // Protótipo de combate: lógica pura (sem I/O), alimentada pelo banco em data/.
 // Constantes marcadas como PROVISÓRIAS não constam no Compêndio Mestre v1.0.
 
@@ -130,20 +132,26 @@ function physicalAttack(data, attacker, target, { element: elementArg, now = 0, 
   if (prof.blocked) return { damage: 0, isCrit: false, blocked: prof.blocked, reaction: null, effects: [] };
   element = prof.element;
   const att = attacker.equipment ? Eq.combatStats(data, attacker) : attacker.stats;
-  const tdef = (target.equipment ? Eq.combatStats(data, target).defense : target.stats.defense) * (1 - prof.ignoreDefensePercent);
+  const tdef = (target.equipment ? Eq.combatStats(data, target).defense : target.stats.defense) * (1 - prof.ignoreDefensePercent) * St.armorShredMultiplier(target, now);
   const mult = elementMultiplier(element, target, data.raw.elements.multiplier_scale, data);
   const reaction = element === 'ELEM_PHYSICAL' ? null : applyElement(data, target, element, now);
-  const shatter = damageType === 'blunt' || element === 'ELEM_EARTH' ? takeShatter(target, now) : 1;
-  const r = computeDamage(data, { base: att.attack, elemMult: mult, reactionMult: reactionMultiplier(reaction, target) * shatter * prof.damageMult * (attacker.equipment ? Eq.damageBonusFor(data, attacker, element) : 1), defense: tdef, rng: rng || attacker.rng });
+  // `damageType` explícito (opção do golpe) substitui o damage_type da arma, tanto para estilhaçar quanto para fraqueza/resistência.
+  const dtype = damageType || prof.damageType;
+  const shatter = dtype === 'blunt' || element === 'ELEM_EARTH' ? takeShatter(target, now) : 1;
+  const sc = data.raw.elements.multiplier_scale;
+  const typeMult = dtype && (target.weak_to_damage_types || []).includes(dtype) ? sc.weak : dtype && (target.resistant_to_damage_types || []).includes(dtype) ? sc.resist : 1;
+  const r = computeDamage(data, { base: att.attack, elemMult: mult, reactionMult: reactionMultiplier(reaction, target) * shatter * typeMult * prof.damageMult * (attacker.equipment ? Eq.damageBonusFor(data, attacker, element) : 1), defense: tdef, rng: rng || attacker.rng });
   target.hp -= r.damage;
   const effects = St.applyReactionEffects(reaction, { caster: attacker, target, now, damage: r.damage, allies, nearby });
+  const propagated = propagateReaction(data, reaction, target, nearby, { caster: attacker, now, damage: r.damage });
   let bleeding = false;
   if (prof.bleedChance > 0 && r.damage > 0 && (rng || attacker.rng || Math.random)() < prof.bleedChance) {
     const b = data.raw.elements.combat.bleed;
     St.addStatus(target, 'bleeding', { until: now + b.duration_seconds, debuff: true, dotPerSec: Math.max(1, Math.round(r.damage * b.dps_percent_of_hit)) });
     bleeding = true;
   }
-  return { ...r, elementMultiplier: mult, reaction, effects, bleeding };
+  if (r.damage > 0) St.breakStealth(attacker);
+  return { ...r, elementMultiplier: mult, reaction, effects, bleeding, propagated };
 }
 
 // Cura: (magic + base_power) * maestria, sobre conjurador e aliados, limitada ao HP máximo.
@@ -158,19 +166,24 @@ function castHeal(data, caster, spell, g, allies, cost, cs) {
     if ((spell.effects || []).some((e) => e.type === 'cleanse' && e.target === 'curse')) {
       for (const [k, s] of Object.entries(a.statuses || {})) if (s.curse) delete a.statuses[k];
     }
+    if ((spell.effects || []).some((e) => e.type === 'cleanse' && e.target === 'poison')) {
+      for (const [k, s] of Object.entries(a.statuses || {})) if (s.poison || k === 'poison') delete a.statuses[k];
+    }
     healed.push({ target: a, amount: a.hp - before });
   }
   return { ok: true, cost, damage: 0, healed, effects: [], reaction: null, cooldownUntil: caster.cooldowns[spell.id] };
 }
 
 // Conjura uma magia. caster: { stats:{magic,hp}, hp, mana, mastery:{ELEM_X:grau}, cooldowns:{} }
-function castSpell(data, caster, spell, target, now = 0, { allies = [], nearby = [] } = {}) {
+function castSpell(data, caster, spell, target, now = 0, { allies = [], nearby = [], ...opts } = {}) {
   const level = (caster.mastery && caster.mastery[spell.school]) || 1;
   if (level < spell.grade) return { ok: false, reason: 'dominio_insuficiente' };
   if ((caster.cooldowns || {})[spell.id] > now) return { ok: false, reason: 'em_recarga' };
   if ((caster.blockedSpells || {})[spell.id] > now) return { ok: false, reason: 'magia_bloqueada' };
   const cs = caster.equipment ? Eq.combatStats(data, caster) : caster.stats;
   if (caster.equipment && cs.blessingsBlocked && spell.school === 'ELEM_LIGHT' && (spell.effects || []).some((e) => e.type === 'heal_allies' || e.type === 'cleanse')) return { ok: false, reason: 'bencao_bloqueada' };
+  const summonEff = (spell.effects || []).find((e) => e.type === 'summon');
+  if (summonEff && !Sm.canSummon(data, caster, summonEff)) return { ok: false, reason: 'sem_criatura_derrotada' };
   const cost = spellCost(data, spell, level);
   if (cost.type === 'mana' && cs.manaCostReduction) cost.amount = Math.ceil(Math.round(cost.amount * (1 - cs.manaCostReduction) * 1e6) / 1e6);
   if (cost.type === 'mana') {
@@ -189,16 +202,82 @@ function castSpell(data, caster, spell, target, now = 0, { allies = [], nearby =
   const dealsDamage = spell.base_power !== undefined
     ? spell.base_power > 0 && !(spell.effects || []).some((e) => e.type === 'heal_allies')
     : (spell.effects || []).some((e) => e.type.startsWith('damage') || e.type === 'dot' || e.type === 'chain');
+  // Bônus da própria magia, conferidos ANTES de aplicar o elemento (que pode consumir a aura): contra alvo com aura (ex.: molhado) e contra tags (undead/demon).
+  let spellBonus = 1;
+  const win = cfg(data).reactionWindowSeconds;
+  for (const e of spell.effects || []) {
+    if (e.bonus_vs_aura && e.bonus_value && (target.auras || {})[e.bonus_vs_aura] !== undefined && now - target.auras[e.bonus_vs_aura] <= win) spellBonus *= 1 + e.bonus_value;
+    if (e.type === 'bonus_vs_tags' && (target.tags || []).some((t) => (e.tags || []).includes(t))) spellBonus *= 1 + e.value;
+  }
   const reaction = applyElement(data, target, spell.school, now);
   let damage = 0, isCrit = false;
+  const hpBefore = target.hp;
   if (dealsDamage) {
     const shatter = spell.school === 'ELEM_EARTH' ? takeShatter(target, now) : 1;
-    const defense = (target.equipment ? Eq.combatStats(data, target).defense : target.stats.defense) * St.magicDefenseMultiplier(target, now);
-    ({ damage, isCrit } = computeDamage(data, { base: cs.magic + (spell.base_power || 0), masteryMult: g.damage_multiplier, elemMult: mult, reactionMult: reactionMultiplier(reaction, target) * shatter * (caster.equipment ? Eq.damageBonusFor(data, caster, spell.school) : 1), defense, rng: caster.rng }));
+    const defense = (target.equipment ? Eq.combatStats(data, target).defense : target.stats.defense) * St.magicDefenseMultiplier(target, now) * St.armorShredMultiplier(target, now);
+    ({ damage, isCrit } = computeDamage(data, { base: cs.magic + (spell.base_power || 0), masteryMult: g.damage_multiplier, elemMult: mult, reactionMult: reactionMultiplier(reaction, target) * shatter * spellBonus * (caster.equipment ? Eq.damageBonusFor(data, caster, spell.school) : 1), defense, rng: caster.rng }));
     target.hp -= damage;
   }
+  // Dano efetivo = limitado ao HP restante do alvo (não cura sobre excesso de dano).
+  const dealt = Math.min(damage, Math.max(0, hpBefore));
+  // Dano contínuo (`dot` com duração): fração do golpe por segundo, no mesmo molde do sangramento.
+  const dotEff = (spell.effects || []).find((e) => e.type === 'dot' && e.duration && e.dps_percent_of_hit);
+  if (dotEff && damage > 0) St.addStatus(target, `dot_${dotEff.damage_type || 'generic'}`, { until: now + dotEff.duration, debuff: true, dotPerSec: Math.max(1, Math.round(damage * dotEff.dps_percent_of_hit)) });
+  // Roubo de vida: recupera parte do dano efetivo, limitado ao HP máximo.
+  let lifesteal;
+  const ls = (spell.effects || []).find((e) => e.type === 'lifesteal');
+  if (ls && damage > 0) { const before = caster.hp; caster.hp = Math.min(caster.stats.hp, caster.hp + Math.round(dealt * ls.value)); lifesteal = caster.hp - before; }
+  // Dano em área: inimigos próximos com posição dentro do raio em torno do alvo (só multiplicador elemental, sem reações).
+  const aoe = [];
+  const aoeEff = (spell.effects || []).find((e) => e.type === 'damage_aoe' && e.radius);
+  if (aoeEff && dealsDamage && Pos.has(target)) {
+    for (const o of nearby) {
+      if (o === target || !o.stats || o.hp <= 0 || !Pos.inRadius(target.pos, o, aoeEff.radius)) continue;
+      const om = elementMultiplier(spell.school, o, data.raw.elements.multiplier_scale, data);
+      const od = computeDamage(data, { base: cs.magic + (spell.base_power || 0), masteryMult: g.damage_multiplier, elemMult: om, defense: o.equipment ? Eq.combatStats(data, o).defense : o.stats.defense, rng: caster.rng });
+      o.hp -= od.damage; aoe.push({ target: o.id, damage: od.damage });
+    }
+  }
+  // Posição: teletransportes e invocações.
+  let teleport, summoned;
+  for (const e of spell.effects || []) {
+    if (e.type === 'teleport' && e.position === 'behind_target') teleport = Pos.teleportBehind(caster, target, e.behind_distance);
+    if (e.type === 'teleport_or_range_boost') {
+      const dest = opts.destination || (Pos.has(caster) && Pos.has(target) ? Pos.retreatPoint(caster, target.pos, e.default_retreat) : null);
+      teleport = dest ? Pos.blink(caster, dest, e.max_distance) : { ok: false, reason: 'sem_posicao' };
+    }
+    if (e.type === 'status' && e.status === 'stealth') St.addStatus(caster, 'stealth', { until: now + (e.duration || 3) });
+    if (e.type === 'summon') summoned = Sm.summon(data, caster, spell, e, now, cs.magic);
+  }
+  if (damage > 0 || aoe.length) St.breakStealth(caster);
   const effects = St.applyReactionEffects(reaction, { caster, target, now, damage, allies, nearby });
-  return { ok: true, cost, damage, isCrit, elementMultiplier: mult, reaction, effects, cooldownUntil: caster.cooldowns[spell.id] };
+  const propagated = propagateReaction(data, reaction, target, nearby, { caster, now, damage });
+  return { ok: true, propagated, cost, damage, isCrit, elementMultiplier: mult, reaction, effects, lifesteal, aoe, teleport, summoned, cooldownUntil: caster.cooldowns[spell.id] };
+}
+
+// Propagação de reação de área: vizinhos com posição dentro de radius_m recebem parte do dano, o efeito da reação,
+// a aura de Fogo (Tempestade de Chamas) e, no Colapso Estelar, puxão em direção ao centro. Sem `pos`, nada muda.
+function propagateReaction(data, reaction, origin, entities, { caster, now = 0, damage = 0 } = {}) {
+  const out = [];
+  if (!reaction || !origin || !origin.pos) return out;
+  const sp = (data.raw.elements.combat || {}).reaction_spread || {};
+  const radius = reaction.radius_m || 0;
+  if (!(radius > 0)) return out;
+  const ratio = sp.damage_ratio ?? 0.5, pullDist = sp.pull_distance_m ?? 2;
+  for (const e of entities) {
+    if (e === origin || !e.pos || !e.stats || e.hp <= 0) continue;
+    const d = Math.hypot(e.pos.x - origin.pos.x, e.pos.y - origin.pos.y);
+    if (d > radius) continue;
+    const dmg = damage > 0 ? Math.max(1, Math.round(damage * ratio)) : 0;
+    e.hp -= dmg;
+    let fx = [];
+    if (reaction.effect !== 'area_shock') fx = St.applyReactionEffects(reaction, { caster, target: e, now, damage: dmg, allies: [], nearby: [] });
+    if (reaction.effect === 'area_fire') { e.auras = e.auras || {}; e.auras.ELEM_FIRE = now; }
+    let pulled = 0;
+    if (reaction.effect === 'stellar_collapse' && d > 0) { pulled = Math.min(pullDist, d); const k = pulled / d; e.pos = { x: e.pos.x + (origin.pos.x - e.pos.x) * k, y: e.pos.y + (origin.pos.y - e.pos.y) * k }; }
+    out.push({ target: e.id, damage: dmg, pulled, effects: fx.map((x) => x.type) });
+  }
+  return out;
 }
 
 // Cria a instância de combate de um monstro a partir do banco.
@@ -208,4 +287,4 @@ function spawnMonster(data, monsterId) {
   return { ...m, hp: m.stats.hp, auras: {}, state: { carapaceBroken: false } };
 }
 
-module.exports = { equipment: Eq, reactionMultiplier, statuses: St, cfg, computeDamage, physicalAttack, elementMultiplier, matrixMultiplier, spellCost, spellCooldown, findReaction, applyElement, castSpell, spawnMonster };
+module.exports = { equipment: Eq, reactionMultiplier, statuses: St, cfg, computeDamage, physicalAttack, elementMultiplier, matrixMultiplier, spellCost, spellCooldown, findReaction, applyElement, castSpell, spawnMonster, propagateReaction };

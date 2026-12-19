@@ -78,9 +78,9 @@ test('reação aplica damage_multiplier (Água+Eletricidade 1.35x) no golpe que 
   assert.strictEqual(r.reaction.radius_m, 6);
   assert.strictEqual(r.damage, 267); // (100+55)*1.30*1.35 - 5 = 267.0
 });
-test('8 reações têm multiplicador definido', () => {
+test('14 reações têm multiplicador definido', () => {
   assert.ok(data.raw.elements.reactions.every((r) => typeof r.damage_multiplier === 'number'));
-  assert.strictEqual(data.raw.elements.reactions.length, 8);
+  assert.strictEqual(data.raw.elements.reactions.length, 14);
 });
 test('BOSS_003: Fogo 1.0x com carapaça de Terra, 1.5x depois de quebrada', () => {
   const t = C.spawnMonster(data, 'BOSS_003');
@@ -97,7 +97,7 @@ test('ataque físico: dano mínimo 1 e imunidade real = 0', () => {
 test('base_power soma ao magic; base_power 0 e cura não causam dano', () => {
   assert.ok(data.raw.spells.spells.every((x) => typeof x.base_power === 'number'));
   for (const id of ['SPELL_005', 'SPELL_008', 'SPELL_010', 'SPELL_011', 'SPELL_012']) {
-    const c = mkCaster({ mastery: { ELEM_EARTH: 2, ELEM_LIGHT: 3, ELEM_SPIRIT: 4, ELEM_ARCANE: 5, ELEM_BLOOD: 6 } });
+    const c = mkCaster({ defeated: ['MOB_001'], mastery: { ELEM_EARTH: 2, ELEM_LIGHT: 3, ELEM_SPIRIT: 4, ELEM_ARCANE: 5, ELEM_BLOOD: 6 } });
     assert.strictEqual(C.castSpell(data, c, spell(id), C.spawnMonster(data, 'MOB_001'), 0).damage, 0, id);
   }
   const c = mkCaster({ mastery: { ELEM_ICE: 2 } });

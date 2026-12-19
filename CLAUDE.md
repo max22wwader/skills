@@ -32,3 +32,6 @@ Próximo passo:
 
 Manter documentação técnica atualizada.
 Priorizar funcionamento, segurança e estabilidade.
+
+## Palavra-chave RG
+Quando o usuário enviar apenas "RG", responder com o zip de tudo (projeto + `RELATORIO_AETHELGARD.pdf` atualizado) via SendUserFile.

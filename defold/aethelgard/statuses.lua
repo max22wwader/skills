@@ -25,6 +25,11 @@ function M.cleanseDebuffs(entity)
   return n
 end
 
+function M.isStealthed(e, now) return M.getStatus(e, "stealth", now) ~= nil end
+function M.breakStealth(e)
+  if e.statuses and e.statuses.stealth then e.statuses.stealth = nil; return true end
+  return false
+end
 function M.isImmobilized(e, now) return M.getStatus(e, "frozen", now) ~= nil end
 function M.canDodge(e, now) return not M.isImmobilized(e, now) and not M.getStatus(e, "mud_locked", now) end
 function M.canHitAtRange(e, now) return not M.getStatus(e, "blinded", now) end
@@ -33,6 +38,12 @@ function M.moveSpeedMultiplier(e, now)
   if M.isImmobilized(e, now) then return 0 end
   local s = M.getStatus(e, "slowed", now)
   if s then return 1 - s.slowPercent end
+  return 1
+end
+
+function M.armorShredMultiplier(e, now)
+  local s = M.getStatus(e, "armor_shred", now)
+  if s then return 1 - s.armorShred end
   return 1
 end
 
@@ -66,9 +77,14 @@ function M.applyReactionEffects(reaction, ctx)
   local out = {}
   local eff = reaction.effect
   if eff == "area_shock" then
+    -- Vizinhos com posição só são atingidos dentro do raio; sem posição, comportamento antigo (todos).
+    local hit = {}
+    for _, o in ipairs(nearby) do
+      if not (o.pos and target.pos) or math.sqrt((o.pos.x - target.pos.x) ^ 2 + (o.pos.y - target.pos.y) ^ 2) <= (reaction.radius_m or math.huge) then hit[#hit + 1] = o end
+    end
     M.addStatus(target, "shocked", { expires = untilT, debuff = true })
-    for _, t in ipairs(nearby) do M.addStatus(t, "shocked", { expires = untilT, debuff = true }) end
-    out[#out + 1] = { type = "area_shock", radius_m = reaction.radius_m, targets = 1 + #nearby }
+    for _, t in ipairs(hit) do M.addStatus(t, "shocked", { expires = untilT, debuff = true }) end
+    out[#out + 1] = { type = "area_shock", radius_m = reaction.radius_m, targets = 1 + #hit }
   elseif eff == "freeze" then
     M.addStatus(target, "frozen", { expires = untilT, debuff = true, shatterAvailable = true, shatterBonus = reaction.shatter_bonus })
     out[#out + 1] = { type = "freeze", seconds = reaction.duration_seconds }
@@ -96,6 +112,22 @@ function M.applyReactionEffects(reaction, ctx)
     if caster.stats and caster.stats.mana ~= nil then cap = caster.stats.mana end
     caster.mana = math.min(cap, (caster.mana or 0) + leech)
     out[#out + 1] = { type = "corrupt", manaLeeched = leech }
+  elseif eff == "shatter_resonance" then
+    M.addStatus(target, "armor_shred", { expires = untilT, debuff = true, armorShred = reaction.armor_shred })
+    out[#out + 1] = { type = "armor_shred", percent = reaction.armor_shred }
+  elseif eff == "stellar_collapse" then
+    out[#out + 1] = { type = "pull" }
+  elseif eff == "dimension_drain" then
+    M.addStatus(target, "silenced", { expires = untilT, debuff = true })
+    local burned = 0
+    if target.mana ~= nil and target.stats and target.stats.mana and target.stats.mana ~= 0 then
+      burned = math.min(target.mana, U.round(target.stats.mana * (reaction.mana_burn_percent or 0)))
+      target.mana = target.mana - burned
+    end
+    out[#out + 1] = { type = "dimension_drain", manaBurned = burned }
+  elseif eff == "nightmare" then
+    M.addStatus(target, "blinded", { expires = untilT, debuff = true })
+    out[#out + 1] = { type = "fear_or_blind", seconds = reaction.duration_seconds }
   end
   return out
 end

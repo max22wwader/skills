@@ -79,6 +79,7 @@
       "description": "Faca inicial, gasta pelo tempo.",
       "slot": "main_hand",
       "weapon_class": "dagger",
+      "damage_type": "piercing",
       "stats": {
         "attack": 6
       },
@@ -94,6 +95,7 @@
       "description": "Lâmina simples e confiável.",
       "slot": "main_hand",
       "weapon_class": "sword",
+      "damage_type": "slashing",
       "stats": {
         "attack": 28
       },
@@ -113,6 +115,7 @@
       "description": "Arco de madeira consagrada.",
       "slot": "main_hand",
       "weapon_class": "bow",
+      "damage_type": "piercing",
       "stats": {
         "attack": 48
       },
@@ -135,6 +138,7 @@
       "description": "Lança de ponta vulcânica.",
       "slot": "main_hand",
       "weapon_class": "spear",
+      "damage_type": "piercing",
       "culture": "Inca",
       "stats": {
         "attack": 95
@@ -161,6 +165,7 @@
       "description": "Lâmina forjada em cinza negra.",
       "slot": "main_hand",
       "weapon_class": "sword",
+      "damage_type": "slashing",
       "culture": "Japonesa",
       "stats": {
         "attack": 165
@@ -726,7 +731,10 @@
       "type": "material",
       "rarity": "comum",
       "quality": "normal",
-      "description": "Material de crafting.",
+      "description": "Material de crafting. Também pode ser bebida: restaura 45% de sede.",
+      "effect": {
+        "thirst_restore_percent": 0.45
+      },
       "value_copper": 20,
       "value_provisional": true
     },
@@ -799,7 +807,13 @@
       "quality": "normal",
       "description": "Faca entregue por Mira Alvenor.",
       "slot": "main_hand",
-      "weapon_class": "dagger"
+      "weapon_class": "dagger",
+      "damage_type": "piercing",
+      "stats": {
+        "attack": 10
+      },
+      "value_copper": 15,
+      "value_provisional": true
     },
     {
       "id": "ITEM_POCAO_DE_VIDA_SIMPLES",
@@ -849,8 +863,244 @@
         "hp_regen_per_sec": 5
       },
       "value_copper": 12
+    },
+    {
+      "id": "ITEM_CAJADO_DE_MADEIRA_SIMPLES",
+      "name": "Cajado de Madeira Simples",
+      "type": "weapon",
+      "rarity": "comum",
+      "quality": "normal",
+      "description": "Cajado de madeira lisa, bom para quem começa a canalizar.",
+      "slot": "main_hand",
+      "weapon_class": "staff",
+      "damage_type": "magic",
+      "element": "ELEM_ARCANE",
+      "stats": {
+        "magic": 18,
+        "mana_cost_reduction": 0.05
+      },
+      "requirements": {
+        "attributes": {
+          "intelligence": 5
+        }
+      },
+      "value_copper": 60
+    },
+    {
+      "id": "ITEM_CAJADO_DE_BRASA_DO_BOITATA",
+      "name": "Cajado de Brasa do Boitatá",
+      "type": "weapon",
+      "rarity": "raro",
+      "quality": "boa",
+      "description": "Madeira que guarda uma brasa viva em seu núcleo.",
+      "slot": "main_hand",
+      "weapon_class": "staff",
+      "damage_type": "magic",
+      "element": "ELEM_FIRE",
+      "stats": {
+        "magic": 65,
+        "mana_cost_reduction": 0.1
+      },
+      "requirements": {
+        "attributes": {
+          "intelligence": 16,
+          "wisdom": 12
+        }
+      },
+      "value_copper": 900
+    },
+    {
+      "id": "ITEM_CAJADO_DAS_MARES_DE_IARA",
+      "name": "Cajado das Marés de Iara",
+      "type": "weapon",
+      "rarity": "raro",
+      "quality": "boa",
+      "description": "Cajado coberto de sal e conchas que sussurram com a maré.",
+      "slot": "main_hand",
+      "weapon_class": "staff",
+      "damage_type": "magic",
+      "element": "ELEM_WATER",
+      "stats": {
+        "magic": 62,
+        "mana_cost_reduction": 0.1
+      },
+      "requirements": {
+        "attributes": {
+          "intelligence": 16,
+          "spirit": 12
+        }
+      },
+      "value_copper": 880
+    },
+    {
+      "id": "ITEM_CAJADO_DA_TEMPESTADE_CELESTIAL",
+      "name": "Cajado da Tempestade Celestial",
+      "type": "weapon",
+      "rarity": "épico",
+      "quality": "excelente",
+      "description": "Um raio preso em cristal, sempre prestes a escapar.",
+      "slot": "main_hand",
+      "weapon_class": "staff",
+      "damage_type": "magic",
+      "element": "ELEM_ELECTRIC",
+      "stats": {
+        "magic": 115,
+        "mana_cost_reduction": 0.15
+      },
+      "requirements": {
+        "attributes": {
+          "intelligence": 24,
+          "wisdom": 18
+        }
+      },
+      "value_copper": 15000
+    },
+    {
+      "id": "ITEM_VARINHA_DE_CRISTAL_ARCANO",
+      "name": "Varinha de Cristal Arcano",
+      "type": "weapon",
+      "rarity": "incomum",
+      "quality": "boa",
+      "description": "Varinha leve com um cristal que vibra em resposta ao Arcano.",
+      "slot": "main_hand",
+      "weapon_class": "wand",
+      "damage_type": "magic",
+      "element": "ELEM_ARCANE",
+      "stats": {
+        "magic": 34
+      },
+      "requirements": {
+        "attributes": {
+          "intelligence": 10
+        }
+      },
+      "value_copper": 220
+    },
+    {
+      "id": "ITEM_GRIMORIO_DE_PEDRA_VIVA",
+      "name": "Grimório de Pedra Viva",
+      "type": "weapon",
+      "rarity": "épico",
+      "quality": "excelente",
+      "description": "Páginas de pedra polida que se reescrevem sozinhas.",
+      "slot": "off_hand",
+      "weapon_class": "grimoire",
+      "damage_type": "magic",
+      "element": "ELEM_ARCANE",
+      "stats": {
+        "magic": 55,
+        "mana_cost_reduction": 0.12
+      },
+      "requirements": {
+        "attributes": {
+          "intelligence": 22,
+          "wisdom": 16
+        }
+      },
+      "value_copper": 18000
+    },
+    {
+      "id": "ITEM_MACHADO_DE_GUERRA_NORDICO",
+      "name": "Machado de Guerra Nórdico",
+      "type": "weapon",
+      "rarity": "incomum",
+      "quality": "boa",
+      "description": "Machado de lâmina larga, feito para guerras no gelo.",
+      "slot": "main_hand",
+      "weapon_class": "axe",
+      "damage_type": "slashing",
+      "stats": {
+        "attack": 58
+      },
+      "requirements": {
+        "attributes": {
+          "strength": 12
+        }
+      },
+      "value_copper": 260
+    },
+    {
+      "id": "ITEM_MARTELO_DE_FERROPROFUNDO",
+      "name": "Martelo de Ferroprofundo",
+      "type": "weapon",
+      "rarity": "raro",
+      "quality": "boa",
+      "description": "Martelo forjado nas profundezas, pesado o bastante para quebrar gelo e pedra.",
+      "slot": "main_hand",
+      "weapon_class": "hammer",
+      "damage_type": "blunt",
+      "stats": {
+        "attack": 108
+      },
+      "special": {
+        "damage_bonus_vs": {
+          "value": 0.2,
+          "statuses": [
+            "frozen"
+          ],
+          "elements": [
+            "ELEM_EARTH"
+          ]
+        }
+      },
+      "requirements": {
+        "attributes": {
+          "strength": 20,
+          "resistance": 12
+        }
+      },
+      "value_copper": 950
+    },
+    {
+      "id": "ITEM_FOICE_DO_CREPUSCULO",
+      "name": "Foice do Crepúsculo",
+      "type": "weapon",
+      "rarity": "épico",
+      "quality": "excelente",
+      "description": "Lâmina curva que colhe luz e deixa sombra no lugar.",
+      "slot": "main_hand",
+      "weapon_class": "scythe",
+      "damage_type": "slashing",
+      "element": "ELEM_DARK",
+      "stats": {
+        "attack": 145,
+        "spirit": 12
+      },
+      "requirements": {
+        "attributes": {
+          "strength": 18,
+          "dexterity": 20
+        }
+      },
+      "value_copper": 16500
+    },
+    {
+      "id": "ITEM_ADAGAS_GEMEAS_DA_SOMBRA",
+      "name": "Adagas Gêmeas da Sombra",
+      "type": "weapon",
+      "rarity": "raro",
+      "quality": "boa",
+      "description": "Par de adagas que se movem como uma só sombra.",
+      "slot": "main_hand",
+      "weapon_class": "dagger",
+      "damage_type": "piercing",
+      "element": "ELEM_DARK",
+      "stats": {
+        "attack": 82
+      },
+      "special": {
+        "speed_percent": 0.08
+      },
+      "requirements": {
+        "attributes": {
+          "dexterity": 18,
+          "agility": 14
+        }
+      },
+      "value_copper": 920
     }
   ],
+  "damage_types": ["slashing", "piercing", "blunt", "magic"],
   "weapon_classes": {
     "dagger": {
       "range_m": 1.5
@@ -869,6 +1119,27 @@
     },
     "longbow": {
       "range_m": 25
+    },
+    "staff": {
+      "range_m": 2.0
+    },
+    "wand": {
+      "range_m": 1.5
+    },
+    "axe": {
+      "range_m": 1.8
+    },
+    "hammer": {
+      "range_m": 1.8
+    },
+    "scythe": {
+      "range_m": 2.5
+    },
+    "grimoire": {
+      "range_m": 1.0
+    },
+    "shield": {
+      "range_m": 1.0
     }
   }
 }

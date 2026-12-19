@@ -14,6 +14,6 @@ test('export-bundle gera JSON indexado por ID com meta e graus de maestria', () 
   assert.strictEqual(db.tables.spells.SPELL_001.base_power, 35);
   assert.strictEqual(db.tables.mastery_grades['5'].mana_cost_reduction, 0.4);
   assert.strictEqual(Object.keys(db.tables.relics).length, 5);
-  assert.strictEqual(db.meta.reactions.length, 8);
+  assert.strictEqual(db.meta.reactions.length, 14);
   assert.strictEqual(db.counts.monstros, 15);
 });

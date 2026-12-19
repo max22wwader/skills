@@ -9,55 +9,123 @@
   "elements": [
     {
       "id": "ELEM_PHYSICAL",
-      "name": "Físico"
+      "name": "Físico",
+      "color": "#b3aca0",
+      "aura_name": "Aura de Físico"
     },
     {
       "id": "ELEM_FIRE",
-      "name": "Fogo"
+      "name": "Fogo",
+      "color": "#ee6a22",
+      "aura_name": "Aura de Fogo"
     },
     {
       "id": "ELEM_WATER",
-      "name": "Água"
+      "name": "Água",
+      "color": "#4796e0",
+      "aura_name": "Aura de Água"
     },
     {
       "id": "ELEM_ICE",
-      "name": "Gelo"
+      "name": "Gelo",
+      "color": "#93dcf2",
+      "aura_name": "Aura de Gelo"
     },
     {
       "id": "ELEM_ELECTRIC",
-      "name": "Eletricidade"
+      "name": "Eletricidade",
+      "color": "#f1d12e",
+      "aura_name": "Aura de Eletricidade"
     },
     {
       "id": "ELEM_EARTH",
-      "name": "Terra"
+      "name": "Terra",
+      "color": "#b0824a",
+      "aura_name": "Aura de Terra"
     },
     {
       "id": "ELEM_AIR",
-      "name": "Ar"
+      "name": "Ar",
+      "color": "#b7d9c8",
+      "aura_name": "Aura de Ar"
     },
     {
       "id": "ELEM_NATURE",
-      "name": "Natureza"
+      "name": "Natureza",
+      "color": "#66b351",
+      "aura_name": "Aura de Natureza"
     },
     {
       "id": "ELEM_LIGHT",
-      "name": "Luz"
+      "name": "Luz",
+      "color": "#f5e6a0",
+      "aura_name": "Aura de Luz"
     },
     {
       "id": "ELEM_DARK",
-      "name": "Trevas"
+      "name": "Trevas",
+      "color": "#9170c9",
+      "aura_name": "Aura de Trevas"
     },
     {
       "id": "ELEM_SPIRIT",
-      "name": "Espírito"
+      "name": "Espírito",
+      "color": "#6fd9c4",
+      "aura_name": "Aura de Espírito"
     },
     {
       "id": "ELEM_ARCANE",
-      "name": "Arcano"
+      "name": "Arcano",
+      "color": "#cf62dc",
+      "aura_name": "Aura de Arcano"
     },
     {
       "id": "ELEM_BLOOD",
-      "name": "Sangue"
+      "name": "Sangue",
+      "color": "#d02a3a",
+      "aura_name": "Aura de Sangue"
+    },
+    {
+      "id": "ELEM_SOUND",
+      "name": "Sonora",
+      "color": "#e8a33d",
+      "aura_name": "Aura de Sonora"
+    },
+    {
+      "id": "ELEM_TIME",
+      "name": "Temporal",
+      "color": "#c9b36a",
+      "aura_name": "Aura de Temporal"
+    },
+    {
+      "id": "ELEM_GRAVITY",
+      "name": "Gravitacional",
+      "color": "#7a7fa8",
+      "aura_name": "Aura de Gravitacional"
+    },
+    {
+      "id": "ELEM_CRYSTAL",
+      "name": "Cristalina",
+      "color": "#8fe3e0",
+      "aura_name": "Aura de Cristalina"
+    },
+    {
+      "id": "ELEM_DREAM",
+      "name": "Sonhos",
+      "color": "#c58fd9",
+      "aura_name": "Aura de Sonhos"
+    },
+    {
+      "id": "ELEM_VOID",
+      "name": "Vazio",
+      "color": "#5b4a8a",
+      "aura_name": "Aura de Vazio"
+    },
+    {
+      "id": "ELEM_ASTRAL",
+      "name": "Astral",
+      "color": "#7fb0ff",
+      "aura_name": "Aura de Astral"
     }
   ],
   "matrix": {
@@ -118,9 +186,55 @@
       "ELEM_SPIRIT": 1.5,
       "ELEM_DARK": 0.5,
       "ELEM_NATURE": 0.5
+    },
+    "ELEM_SOUND": {
+      "ELEM_CRYSTAL": 1.5,
+      "ELEM_WATER": 1.5,
+      "ELEM_AIR": 1.5,
+      "ELEM_VOID": 0.5,
+      "ELEM_EARTH": 0.5
+    },
+    "ELEM_TIME": {
+      "ELEM_PHYSICAL": 1.5,
+      "ELEM_NATURE": 1.5,
+      "ELEM_VOID": 0.5,
+      "ELEM_ASTRAL": 0.5
+    },
+    "ELEM_GRAVITY": {
+      "ELEM_AIR": 1.5,
+      "ELEM_EARTH": 1.5,
+      "ELEM_WATER": 1.5,
+      "ELEM_VOID": 0.5,
+      "ELEM_SPIRIT": 0.5
+    },
+    "ELEM_CRYSTAL": {
+      "ELEM_LIGHT": 1.5,
+      "ELEM_ELECTRIC": 1.5,
+      "ELEM_SOUND": 0.5,
+      "ELEM_EARTH": 0.5
+    },
+    "ELEM_DREAM": {
+      "ELEM_SPIRIT": 1.5,
+      "ELEM_DARK": 1.5,
+      "ELEM_LIGHT": 0.5,
+      "ELEM_CRYSTAL": 0.5
+    },
+    "ELEM_VOID": {
+      "ELEM_SOUND": 1.5,
+      "ELEM_LIGHT": 1.5,
+      "ELEM_ARCANE": 1.5,
+      "ELEM_ASTRAL": 0.5,
+      "ELEM_GRAVITY": 0.5
+    },
+    "ELEM_ASTRAL": {
+      "ELEM_DARK": 1.5,
+      "ELEM_VOID": 1.5,
+      "ELEM_TIME": 1.5,
+      "ELEM_LIGHT": 0.5,
+      "ELEM_SPIRIT": 0.5
     }
   },
-  "matrix_note": "Chave = atacante; valor = multiplicador vs defensor. Omitido = 1.0. Físico, Espírito, Arcano e Sangue são neutros por design (sem relações na lore oficial).",
+  "matrix_note": "Chave = atacante; valor = multiplicador vs defensor. Omitido = 1.0. Físico, Espírito, Arcano e Sangue são neutros por design (sem relações na lore oficial). As 7 escolas novas (Sonora, Temporal, Gravitacional, Cristalina, Sonhos, Vazio, Astral) têm relações definidas pelo usuário em 2026-12-18 (linhas só como atacante).",
   "reactions": [
     {
       "id": "REACT_001",
@@ -133,7 +247,13 @@
       "description": "Eletricidade se espalha pela água e atinge todos em área.",
       "damage_multiplier": 1.35,
       "duration_seconds": 3,
-      "radius_m": 6
+      "radius_m": 6,
+      "vfx": {
+        "color": "#7fd8f5",
+        "particle": "lightning_arc",
+        "label": "DESCARGA EM ÁREA!",
+        "screen_shake": 0.3
+      }
     },
     {
       "id": "REACT_002",
@@ -146,7 +266,13 @@
       "description": "Água congela o alvo por completo.",
       "damage_multiplier": 1.2,
       "duration_seconds": 4,
-      "shatter_bonus": 0.5
+      "shatter_bonus": 0.5,
+      "vfx": {
+        "color": "#93dcf2",
+        "particle": "ice_shatter",
+        "label": "CONGELAMENTO PROFUNDO!",
+        "screen_shake": 0.2
+      }
     },
     {
       "id": "REACT_003",
@@ -159,7 +285,14 @@
       "description": "Vento alimenta o fogo e o espalha em área.",
       "damage_multiplier": 1.35,
       "duration_seconds": 0,
-      "knockback": true
+      "knockback": true,
+      "vfx": {
+        "color": "#f29a4a",
+        "particle": "fire_swirl",
+        "label": "TEMPESTADE DE CHAMAS!",
+        "screen_shake": 0.25
+      },
+      "radius_m": 5
     },
     {
       "id": "REACT_004",
@@ -172,7 +305,13 @@
       "description": "Terra e água formam lama que prende o alvo.",
       "damage_multiplier": 1.1,
       "duration_seconds": 6,
-      "slow_percent": 0.4
+      "slow_percent": 0.4,
+      "vfx": {
+        "color": "#8a6a3f",
+        "particle": "mud_splash",
+        "label": "LAMA PESADA!",
+        "screen_shake": 0.1
+      }
     },
     {
       "id": "REACT_005",
@@ -184,7 +323,13 @@
       "effect": "blind",
       "description": "Choque térmico gera vapor que cega.",
       "damage_multiplier": 1.25,
-      "duration_seconds": 4
+      "duration_seconds": 4,
+      "vfx": {
+        "color": "#d8e4ea",
+        "particle": "steam_cloud",
+        "label": "VAPOR CEGANTE!",
+        "screen_shake": 0.1
+      }
     },
     {
       "id": "REACT_006",
@@ -197,7 +342,13 @@
       "description": "Água faz a vegetação crescer e prender os alvos.",
       "damage_multiplier": 1.15,
       "duration_seconds": 5,
-      "ally_hp_regen_percent_per_sec": 0.03
+      "ally_hp_regen_percent_per_sec": 0.03,
+      "vfx": {
+        "color": "#66b351",
+        "particle": "vine_burst",
+        "label": "CRESCIMENTO SELVAGEM!",
+        "screen_shake": 0.1
+      }
     },
     {
       "id": "REACT_007",
@@ -217,6 +368,12 @@
           "demon"
         ],
         "damage_multiplier": 1.25
+      },
+      "vfx": {
+        "color": "#fff3b0",
+        "particle": "holy_burst",
+        "label": "PURIFICAÇÃO DIVINA!",
+        "screen_shake": 0.15
       }
     },
     {
@@ -231,7 +388,130 @@
       "damage_multiplier": 1.3,
       "duration_seconds": 6,
       "magic_defense_reduction": 0.25,
-      "mana_leech_percent": 0.1
+      "mana_leech_percent": 0.1,
+      "vfx": {
+        "color": "#7a5fb5",
+        "particle": "dark_spirit",
+        "label": "CORRUPÇÃO ESPIRITUAL!",
+        "screen_shake": 0.2
+      }
+    },
+    {
+      "id": "REACT_009",
+      "name": "Ressonância Estilhaçante",
+      "elements": [
+        "ELEM_SOUND",
+        "ELEM_CRYSTAL"
+      ],
+      "effect": "shatter_resonance",
+      "description": "Ressonância estilhaça o cristal e reduz a armadura do alvo.",
+      "damage_multiplier": 1.4,
+      "duration_seconds": 5,
+      "armor_shred": 0.25,
+      "vfx": {
+        "color": "#bfeff0",
+        "particle": "shard_ring",
+        "label": "RESSONÂNCIA ESTILHAÇANTE!",
+        "screen_shake": 0.3
+      },
+      "radius_m": 5
+    },
+    {
+      "id": "REACT_010",
+      "name": "Colapso Estelar",
+      "elements": [
+        "ELEM_GRAVITY",
+        "ELEM_FIRE"
+      ],
+      "effect": "stellar_collapse",
+      "description": "Gravidade comprime o fogo e puxa os alvos para o centro.",
+      "damage_multiplier": 1.45,
+      "duration_seconds": 3,
+      "pull": true,
+      "vfx": {
+        "color": "#ff9a3c",
+        "particle": "singularity",
+        "label": "COLAPSO ESTELAR!",
+        "screen_shake": 0.4
+      },
+      "radius_m": 5
+    },
+    {
+      "id": "REACT_011",
+      "name": "Estase Absoluta",
+      "elements": [
+        "ELEM_TIME",
+        "ELEM_ICE"
+      ],
+      "effect": "freeze",
+      "description": "O tempo para e o gelo prende o alvo.",
+      "damage_multiplier": 1.25,
+      "duration_seconds": 5,
+      "freeze": true,
+      "vfx": {
+        "color": "#c9d8ff",
+        "particle": "time_freeze",
+        "label": "ESTASE ABSOLUTA!",
+        "screen_shake": 0.15
+      }
+    },
+    {
+      "id": "REACT_012",
+      "name": "Dreno Dimensional",
+      "elements": [
+        "ELEM_VOID",
+        "ELEM_ARCANE"
+      ],
+      "effect": "dimension_drain",
+      "description": "O vazio engole a magia do alvo, silenciando-o.",
+      "damage_multiplier": 1.35,
+      "duration_seconds": 4,
+      "silence": true,
+      "mana_burn_percent": 0.15,
+      "vfx": {
+        "color": "#6a4fa0",
+        "particle": "void_drain",
+        "label": "DRENO DIMENSIONAL!",
+        "screen_shake": 0.2
+      }
+    },
+    {
+      "id": "REACT_013",
+      "name": "Pesadelo Profundo",
+      "elements": [
+        "ELEM_DREAM",
+        "ELEM_DARK"
+      ],
+      "effect": "nightmare",
+      "description": "Sonhos e trevas despertam o medo do alvo.",
+      "damage_multiplier": 1.3,
+      "duration_seconds": 4,
+      "fear_or_blind": true,
+      "vfx": {
+        "color": "#8a5fa8",
+        "particle": "nightmare_mist",
+        "label": "PESADELO PROFUNDO!",
+        "screen_shake": 0.2
+      }
+    },
+    {
+      "id": "REACT_014",
+      "name": "Alinhamento Cósmico",
+      "elements": [
+        "ELEM_ASTRAL",
+        "ELEM_LIGHT"
+      ],
+      "effect": "purify",
+      "description": "Luz estelar remove efeitos negativos.",
+      "damage_multiplier": 1.4,
+      "duration_seconds": 0,
+      "cleanses_debuffs": true,
+      "vfx": {
+        "color": "#a8c8ff",
+        "particle": "star_flare",
+        "label": "ALINHAMENTO CÓSMICO!",
+        "screen_shake": 0.15
+      }
     }
   ],
   "reaction_window_seconds": 5,
@@ -243,6 +523,11 @@
     "bleed": {
       "duration_seconds": 5,
       "dps_percent_of_hit": 0.1
+    },
+    "reaction_spread": {
+      "damage_ratio": 0.5,
+      "pull_distance_m": 2,
+      "note": "Propagação de reações de área (PROVISÓRIO): vizinhos com posição dentro de radius_m recebem 50% do dano do golpe, o efeito da reação e, no Colapso Estelar, puxão de 2 m."
     }
   },
   "neutral_by_design": [

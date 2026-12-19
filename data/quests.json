@@ -611,6 +611,495 @@
           "value": 0.12
         }
       }
+    },
+    {
+      "id": "QUEST_020",
+      "name": "O Rebanho de Berta",
+      "act": 2,
+      "type": "side",
+      "level_range": [
+        16,
+        24
+      ],
+      "regions": [
+        "REGION_VALE_DOURADO"
+      ],
+      "giver": "NPC_BERTA_PASTORA",
+      "summary": "Berta perdeu ovelhas para os Lobos-de-Cinza. Reunir o rebanho e proteger o aprisco até o amanhecer.",
+      "objectives": [
+        "Reunir 3 Ovelhas-de-Lã-Dourada dispersas",
+        "Derrotar o Lobo-de-Cinza que ronda o aprisco",
+        "Proteger o aprisco até o amanhecer"
+      ],
+      "profession": "Pastor/Caçador",
+      "monsters": [
+        "MOB_001"
+      ],
+      "npcs": [
+        "NPC_BERTA_PASTORA"
+      ],
+      "structures": [
+        "STRUCT_APRISCO_DO_REBANHO"
+      ],
+      "fauna": [
+        "FAUNA_OVELHA_DOURADA"
+      ],
+      "rewards": {
+        "copper": 120,
+        "items": [
+          {
+            "item_id": "ITEM_ENSOPADO_DE_CACA",
+            "qty": 2
+          }
+        ]
+      },
+      "provisional": true
+    },
+    {
+      "id": "QUEST_021",
+      "name": "Pesca no Gelo",
+      "act": 2,
+      "type": "side",
+      "level_range": [
+        18,
+        30
+      ],
+      "regions": [
+        "REGION_FERROPROFUNDO"
+      ],
+      "giver": "NPC_GRETA_PESCADORA",
+      "summary": "Greta precisa de 5 trutas, mas o lago está quebradiço. Congelar a água firma o gelo e prende os cardumes.",
+      "objectives": [
+        "Reforçar o gelo do lago (Prisão de Geada ou outro frio)",
+        "Colher 5 Trutas-de-Gelo",
+        "Evitar o Smilodon-de-Ferro na margem"
+      ],
+      "profession": "Pescador/Mago",
+      "monsters": [
+        "MOB_007"
+      ],
+      "npcs": [
+        "NPC_GRETA_PESCADORA"
+      ],
+      "structures": [
+        "STRUCT_LAGO_CONGELADO"
+      ],
+      "fauna": [
+        "FAUNA_TRUTA_DE_GELO"
+      ],
+      "rewards": {
+        "copper": 200,
+        "items": [
+          {
+            "item_id": "ITEM_ENSOPADO_DE_CACA",
+            "qty": 3
+          }
+        ]
+      },
+      "provisional": true
+    },
+    {
+      "id": "QUEST_022",
+      "name": "A Ronda da Torre de Cinzas",
+      "act": 2,
+      "type": "side",
+      "level_range": [
+        28,
+        42
+      ],
+      "regions": [
+        "REGION_ENCOSTA_DAS_CINZAS"
+      ],
+      "giver": "NPC_ELDA_VIGIA",
+      "summary": "O farol da Torre de Vigia apagou. Elda pede que alguém acenda o sinal e afaste a ameaça que desceu a encosta.",
+      "objectives": [
+        "Chegar à Torre de Vigia da Encosta",
+        "Reacender o farol de sinal",
+        "Expulsar o Oni da Encosta que rondava a torre"
+      ],
+      "profession": "Guarda/Caçador",
+      "monsters": [
+        "MOB_009"
+      ],
+      "faction_id": "FACTION_GOLDEN_VEIL",
+      "npcs": [
+        "NPC_ELDA_VIGIA"
+      ],
+      "structures": [
+        "STRUCT_TORRE_DE_VIGIA_DA_ENCOSTA"
+      ],
+      "fauna": [
+        "FAUNA_CORVO_DE_CINZA"
+      ],
+      "rewards": {
+        "copper": 350,
+        "items": [
+          {
+            "item_id": "ITEM_POCAO_DE_VIDA_SIMPLES",
+            "qty": 3
+          }
+        ]
+      },
+      "provisional": true
+    },
+    {
+      "id": "QUEST_023",
+      "name": "O Teto da Mina Velha",
+      "act": 2,
+      "type": "side",
+      "level_range": [
+        24,
+        40
+      ],
+      "regions": [
+        "REGION_FERROPROFUNDO"
+      ],
+      "giver": "NPC_KORA_MINERADORA",
+      "summary": "Kora ouve batidas na Mina Abandonada. Mapear as galerias, escorar as vigas e coletar minério.",
+      "objectives": [
+        "Escorar 3 vigas (ou criar um Pilar de Terra)",
+        "Coletar 5 Minérios de Ferro",
+        "Espantar os morcegos e afastar o Smilodon-de-Ferro"
+      ],
+      "profession": "Mineiro/Engenheiro",
+      "monsters": [
+        "MOB_007"
+      ],
+      "faction_id": "FACTION_FORGE",
+      "npcs": [
+        "NPC_KORA_MINERADORA"
+      ],
+      "structures": [
+        "STRUCT_MINA_ABANDONADA"
+      ],
+      "fauna": [
+        "FAUNA_MORCEGO_DAS_GALERIAS",
+        "FAUNA_TOUPEIRA_DE_MINERIO"
+      ],
+      "rewards": {
+        "copper": 300,
+        "items": [
+          {
+            "item_id": "ITEM_MINERIO_DE_FERRO",
+            "qty": 3
+          }
+        ]
+      },
+      "provisional": true
+    },
+    {
+      "id": "QUEST_024",
+      "name": "A Trilha dos Vagalumes",
+      "act": 2,
+      "type": "side",
+      "level_range": [
+        30,
+        45
+      ],
+      "regions": [
+        "REGION_PANTANO_DAS_VOZES_ESQUECIDAS"
+      ],
+      "giver": "NPC_JUNO_HERBOLARIO",
+      "summary": "Juno precisa de ervas que só nascem em uma ilhota. Seguir os vagalumes mostra o caminho seguro.",
+      "objectives": [
+        "Seguir os Vagalumes-do-Pântano até a ilhota",
+        "Coletar 4 Ervas-do-Pântano",
+        "Cruzar a Ponte de Cordas do Brejo sem cair"
+      ],
+      "profession": "Alquimista/Explorador",
+      "monsters": [
+        "MOB_010"
+      ],
+      "npcs": [
+        "NPC_JUNO_HERBOLARIO",
+        "NPC_MARISOL_BARQUEIRA"
+      ],
+      "structures": [
+        "STRUCT_CABANA_DO_HERBOLARIO",
+        "STRUCT_PONTE_DE_CORDAS_DO_BREJO"
+      ],
+      "fauna": [
+        "FAUNA_VAGALUME_DO_PANTANO",
+        "FAUNA_SAPO_DE_BREJO"
+      ],
+      "rewards": {
+        "copper": 400,
+        "items": [
+          {
+            "item_id": "ITEM_ELIXIR_DE_VISAO_NOTURNA",
+            "qty": 1
+          }
+        ]
+      },
+      "provisional": true
+    },
+    {
+      "id": "QUEST_025",
+      "name": "O Rastro do Búfalo",
+      "act": 3,
+      "type": "side",
+      "level_range": [
+        51,
+        65
+      ],
+      "regions": [
+        "REGION_SAVANA_DE_YSMARA"
+      ],
+      "giver": "NPC_NAYARA_RASTREADORA",
+      "summary": "Um búfalo-alfa foi ferido por um predador. Nayara quer descobrir quem o atacou sem assustar a manada.",
+      "objectives": [
+        "Seguir o rastro do Búfalo-de-Ysmara ferido",
+        "Estudar as marcas deixadas no solo",
+        "Decidir: abater o predador ou conduzir a manada"
+      ],
+      "profession": "Rastreador/Domador",
+      "monsters": [
+        "MOB_004"
+      ],
+      "npcs": [
+        "NPC_NAYARA_RASTREADORA"
+      ],
+      "structures": [
+        "STRUCT_ACAMPAMENTO_DOS_DOMADORES"
+      ],
+      "fauna": [
+        "FAUNA_BUFALO_DE_YSMARA",
+        "FAUNA_GAZELA_DA_SAVANA"
+      ],
+      "choices": [
+        {
+          "id": "ABATER",
+          "text": "Abater o predador",
+          "effects": {}
+        },
+        {
+          "id": "CONDUZIR",
+          "text": "Conduzir a manada para longe",
+          "effects": {
+            "deity_reputation": [
+              {
+                "deity_id": "DEITY_YSMARA",
+                "direction": "up"
+              }
+            ]
+          }
+        }
+      ],
+      "rewards": {
+        "copper": 900,
+        "items": [
+          {
+            "item_id": "ITEM_CRINA",
+            "qty": 3
+          }
+        ]
+      },
+      "provisional": true
+    },
+    {
+      "id": "QUEST_026",
+      "name": "A Caravana Perdida",
+      "act": 3,
+      "type": "side",
+      "level_range": [
+        52,
+        68
+      ],
+      "regions": [
+        "REGION_DESERTO_DE_MALAKOR"
+      ],
+      "giver": "NPC_KAMAL_CARAVANEIRO",
+      "summary": "Uma caravana sumiu nas dunas à noite. Kamal paga bem pela carga e pelos sobreviventes.",
+      "objectives": [
+        "Seguir o rastro da caravana até a tumba",
+        "Recuperar a carga perdida",
+        "Escapar dos Chacais de Anúbis"
+      ],
+      "profession": "Caravaneiro/Caçador",
+      "monsters": [
+        "MOB_008"
+      ],
+      "faction_id": "FACTION_MERCHANTS",
+      "npcs": [
+        "NPC_KAMAL_CARAVANEIRO"
+      ],
+      "structures": [
+        "STRUCT_OASIS_DO_CARAVANEIRO",
+        "STRUCT_TUMBA_DE_ANUBIS"
+      ],
+      "fauna": [
+        "FAUNA_RAPOSA_DO_DESERTO",
+        "FAUNA_ESCORPIAO_DE_AREIA"
+      ],
+      "rewards": {
+        "copper": 1500,
+        "items": [
+          {
+            "item_id": "ITEM_AGUA_PURIFICADA",
+            "qty": 3
+          }
+        ]
+      },
+      "provisional": true
+    },
+    {
+      "id": "QUEST_027",
+      "name": "A Prece na Tumba",
+      "act": 3,
+      "type": "side",
+      "level_range": [
+        58,
+        75
+      ],
+      "regions": [
+        "REGION_DESERTO_DE_MALAKOR"
+      ],
+      "giver": "NPC_AMENHET_SACERDOTE",
+      "summary": "Amenhet pede que a tumba seja purificada sem profanar o descanso dos mortos que Malakor protege.",
+      "objectives": [
+        "Entrar na Tumba de Anúbis",
+        "Acender os 3 braseiros rituais",
+        "Escolher entre purificar ou saquear o santuário"
+      ],
+      "profession": "Sacerdote/Arqueólogo",
+      "monsters": [
+        "MOB_008"
+      ],
+      "npcs": [
+        "NPC_AMENHET_SACERDOTE"
+      ],
+      "structures": [
+        "STRUCT_TUMBA_DE_ANUBIS"
+      ],
+      "fauna": [
+        "FAUNA_ESCARAVELHO_DOURADO"
+      ],
+      "choices": [
+        {
+          "id": "PURIFICAR",
+          "text": "Purificar o santuário",
+          "effects": {
+            "deity_reputation": [
+              {
+                "deity_id": "DEITY_MALAKOR",
+                "direction": "up"
+              }
+            ]
+          }
+        },
+        {
+          "id": "SAQUEAR",
+          "text": "Saquear o santuário",
+          "effects": {
+            "deity_reputation": [
+              {
+                "deity_id": "DEITY_MALAKOR",
+                "direction": "down"
+              }
+            ]
+          }
+        }
+      ],
+      "rewards": {
+        "copper": 2200,
+        "items": [
+          {
+            "item_id": "ITEM_BANDAGEM_AMALDICOADA",
+            "qty": 2
+          }
+        ]
+      },
+      "provisional": true
+    },
+    {
+      "id": "QUEST_028",
+      "name": "A Luz da Ermida",
+      "act": 3,
+      "type": "side",
+      "level_range": [
+        70,
+        90
+      ],
+      "regions": [
+        "REGION_AURORA_PARTIDA"
+      ],
+      "giver": "NPC_AUREN_ERMITAO",
+      "summary": "A luz da Ermida enfraquece quando a Trama estremece. Auren pede ajuda para reavivá-la.",
+      "objectives": [
+        "Subir à Ermida da Aurora",
+        "Reunir essência de luz das Borboletas-da-Aurora",
+        "Defender a ermida de ecos da Trama partida"
+      ],
+      "profession": "Eremita/Mago",
+      "monsters": [
+        "BOSS_004"
+      ],
+      "npcs": [
+        "NPC_AUREN_ERMITAO"
+      ],
+      "structures": [
+        "STRUCT_ERMIDA_DA_AURORA",
+        "STRUCT_RUINA_FLUTUANTE"
+      ],
+      "fauna": [
+        "FAUNA_BORBOLETA_DA_AURORA",
+        "FAUNA_CERVO_DE_LUZ"
+      ],
+      "rewards": {
+        "copper": 4000,
+        "items": [
+          {
+            "item_id": "ITEM_ESSENCIA_DA_AURORA",
+            "qty": 1
+          }
+        ]
+      },
+      "provisional": true
+    },
+    {
+      "id": "QUEST_029",
+      "name": "O Último Mergulho de Thalassa",
+      "act": 3,
+      "type": "side",
+      "level_range": [
+        78,
+        100
+      ],
+      "regions": [
+        "REGION_CORACAO_DE_NYXALIA"
+      ],
+      "giver": "NPC_THALASSA_MERGULHADORA",
+      "summary": "Thalassa perdeu o diário de mapeamento no Recife Submerso. Recuperá-lo exige controle de oxigênio.",
+      "objectives": [
+        "Mergulhar até o Recife Submerso",
+        "Recuperar o diário de mapeamento",
+        "Voltar à superfície antes de o oxigênio acabar"
+      ],
+      "profession": "Mergulhador/Explorador",
+      "monsters": [
+        "BOSS_002"
+      ],
+      "npcs": [
+        "NPC_THALASSA_MERGULHADORA"
+      ],
+      "structures": [
+        "STRUCT_RECIFE_SUBMERSO"
+      ],
+      "fauna": [
+        "FAUNA_POLVO_DE_RECIFE",
+        "FAUNA_MEDUSA_LUMINOSA",
+        "FAUNA_CARDUME_PRATEADO"
+      ],
+      "rewards": {
+        "copper": 8000,
+        "items": [
+          {
+            "item_id": "ITEM_PEROLA_DAS_PROFUNDEZAS",
+            "qty": 1
+          }
+        ]
+      },
+      "provisional": true
     }
   ],
   "endings": [

@@ -1,0 +1,1357 @@
+{
+  "schema_version": "1.0",
+  "_note": "Estruturas do mundo e construções mágicas (PROVISÓRIO: toda a lista é invenção de design; só IDs existentes de regiões, itens, NPCs, fauna, monstros, escolas e magias). size/collision em metros (x largura, y profundidade, z altura; caixa alinhada ao eixo, offset do centro a partir da base). material.resistances: multiplicador de dano por elemento (<1 resiste, >1 vulnerável). Limites das construções mágicas (massa, duração, mana, grau) são provisórios e ainda não executados pelo motor.",
+  "provisional": true,
+  "kinds": [
+    "vilarejo",
+    "estalagem",
+    "curral",
+    "ruina",
+    "torre",
+    "acampamento",
+    "fogueira",
+    "forja",
+    "caverna",
+    "lago",
+    "ponte",
+    "cabana",
+    "templo",
+    "fortaleza",
+    "tumba",
+    "ermida"
+  ],
+  "structures": [
+    {
+      "id": "STRUCT_VILAREJO_ESPIGA_DOURADA",
+      "name": "Vilarejo da Espiga Dourada",
+      "kind": "vilarejo",
+      "region": "REGION_VALE_DOURADO",
+      "biome": "BIOME_CAMPO",
+      "size": {
+        "x": 90,
+        "y": 70,
+        "z": 9
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 90,
+          "y": 70,
+          "z": 9
+        },
+        "offset": {
+          "x": 0,
+          "y": 4.5,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "madeira_e_pedra",
+        "durability": 800,
+        "flammable": true,
+        "resistances": {
+          "ELEM_FIRE": 0.7,
+          "ELEM_WATER": 1
+        }
+      },
+      "loot": null,
+      "npcs": [
+        "NPC_HELDA_COMERCIANTE",
+        "NPC_RENAN_GUARDA",
+        "NPC_CELESTE_CURANDEIRA"
+      ],
+      "fauna": [
+        "FAUNA_COELHO_DE_CAMPO"
+      ],
+      "monsters": [],
+      "note": "Centro do comércio local; ponto de leilão (acesso Visitante da Guilda dos Mercadores).",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_ESTALAGEM_DO_CAMINHO",
+      "name": "Estalagem do Caminho Dourado",
+      "kind": "estalagem",
+      "region": "REGION_VALE_DOURADO",
+      "biome": "BIOME_CAMPO",
+      "size": {
+        "x": 24,
+        "y": 18,
+        "z": 8
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 24,
+          "y": 18,
+          "z": 8
+        },
+        "offset": {
+          "x": 0,
+          "y": 4,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "madeira",
+        "durability": 500,
+        "flammable": true,
+        "resistances": {
+          "ELEM_FIRE": 0.6
+        }
+      },
+      "loot": {
+        "container": "bau",
+        "tier": "comum",
+        "items": [
+          {
+            "item_id": "ITEM_ENSOPADO_DE_CACA",
+            "chance": 0.5,
+            "min": 1,
+            "max": 1
+          },
+          {
+            "item_id": "ITEM_AGUA_PURIFICADA",
+            "chance": 0.4,
+            "min": 1,
+            "max": 1
+          }
+        ]
+      },
+      "npcs": [
+        "NPC_OSWIN_TAVERNEIRO",
+        "NPC_SOMBRA_INFORMANTE",
+        "NPC_SILAS_CONTRABANDISTA"
+      ],
+      "fauna": [],
+      "monsters": [],
+      "note": "Pousada (SERVICE_INN); rumores correm à noite.",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_APRISCO_DO_REBANHO",
+      "name": "Aprisco do Rebanho",
+      "kind": "curral",
+      "region": "REGION_VALE_DOURADO",
+      "biome": "BIOME_CAMPO",
+      "size": {
+        "x": 30,
+        "y": 30,
+        "z": 3
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 30,
+          "y": 30,
+          "z": 3
+        },
+        "offset": {
+          "x": 0,
+          "y": 1.5,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "madeira",
+        "durability": 200,
+        "flammable": true,
+        "resistances": {
+          "ELEM_FIRE": 0.5
+        }
+      },
+      "loot": null,
+      "npcs": [
+        "NPC_BERTA_PASTORA"
+      ],
+      "fauna": [
+        "FAUNA_OVELHA_DOURADA"
+      ],
+      "monsters": [
+        "MOB_001"
+      ],
+      "note": "Cerca baixa; os Lobos-de-Cinza rondam à noite (QUEST_002).",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_MONOLITO_DO_BOSQUE",
+      "name": "Monólito Partido do Bosque Sagrado",
+      "kind": "ruina",
+      "region": "REGION_VALE_DOURADO",
+      "biome": "BIOME_BOSQUE",
+      "size": {
+        "x": 8,
+        "y": 8,
+        "z": 6
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 8,
+          "y": 8,
+          "z": 6
+        },
+        "offset": {
+          "x": 0,
+          "y": 3,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "pedra_antiga",
+        "durability": 2500,
+        "flammable": false,
+        "resistances": {
+          "ELEM_FIRE": 1,
+          "ELEM_EARTH": 0.5,
+          "ELEM_ARCANE": 1.25
+        }
+      },
+      "loot": {
+        "container": "bau",
+        "tier": "incomum",
+        "items": [
+          {
+            "item_id": "ITEM_PEDRA_DE_RUNAS",
+            "chance": 0.15,
+            "min": 1,
+            "max": 1
+          }
+        ]
+      },
+      "npcs": [],
+      "fauna": [
+        "FAUNA_CORUJA_DO_BOSQUE"
+      ],
+      "monsters": [],
+      "note": "Ligado a QUEST_004 (símbolo de luz e sombra).",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_TORRE_DE_VIGIA_DA_ENCOSTA",
+      "name": "Torre de Vigia da Encosta",
+      "kind": "torre",
+      "region": "REGION_ENCOSTA_DAS_CINZAS",
+      "biome": "BIOME_ENCOSTA_VULCANICA",
+      "size": {
+        "x": 10,
+        "y": 10,
+        "z": 18
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 10,
+          "y": 10,
+          "z": 18
+        },
+        "offset": {
+          "x": 0,
+          "y": 9,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "pedra",
+        "durability": 1800,
+        "flammable": false,
+        "resistances": {
+          "ELEM_FIRE": 0.3,
+          "ELEM_EARTH": 0.7
+        }
+      },
+      "loot": {
+        "container": "bau",
+        "tier": "incomum",
+        "items": [
+          {
+            "item_id": "ITEM_POCAO_DE_VIDA_SIMPLES",
+            "chance": 0.4,
+            "min": 1,
+            "max": 1
+          },
+          {
+            "item_id": "ITEM_FERRO_VULCANICO",
+            "chance": 0.2,
+            "min": 1,
+            "max": 1
+          }
+        ]
+      },
+      "npcs": [
+        "NPC_ELDA_VIGIA"
+      ],
+      "fauna": [
+        "FAUNA_CORVO_DE_CINZA"
+      ],
+      "monsters": [
+        "MOB_009"
+      ],
+      "note": "Posto do Véu Dourado; avista fumaça de fendas.",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_ACAMPAMENTO_DO_CACADOR",
+      "name": "Acampamento de Caça",
+      "kind": "acampamento",
+      "region": "REGION_ENCOSTA_DAS_CINZAS",
+      "biome": "BIOME_ENCOSTA_VULCANICA",
+      "size": {
+        "x": 14,
+        "y": 14,
+        "z": 4
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 14,
+          "y": 14,
+          "z": 4
+        },
+        "offset": {
+          "x": 0,
+          "y": 2,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "couro_e_madeira",
+        "durability": 150,
+        "flammable": true,
+        "resistances": {
+          "ELEM_FIRE": 0.4
+        }
+      },
+      "loot": {
+        "container": "bau",
+        "tier": "comum",
+        "items": [
+          {
+            "item_id": "ITEM_RAW_MEAT",
+            "chance": 0.6,
+            "min": 1,
+            "max": 2
+          },
+          {
+            "item_id": "ITEM_FACA_DE_CACA_SIMPLES",
+            "chance": 0.1,
+            "min": 1,
+            "max": 1
+          }
+        ]
+      },
+      "npcs": [
+        "NPC_TOBIAS_CACADOR"
+      ],
+      "fauna": [
+        "FAUNA_CABRA_DE_CINZA",
+        "FAUNA_LAGARTIXA_DE_BRASA"
+      ],
+      "monsters": [
+        "MOB_001"
+      ],
+      "note": "Peles curtidas e armadilhas.",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_FOGUEIRA_DA_ENCOSTA",
+      "name": "Fogueira da Encosta",
+      "kind": "fogueira",
+      "region": "REGION_ENCOSTA_DAS_CINZAS",
+      "biome": "BIOME_ENCOSTA_VULCANICA",
+      "size": {
+        "x": 3,
+        "y": 3,
+        "z": 1
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 3,
+          "y": 3,
+          "z": 1
+        },
+        "offset": {
+          "x": 0,
+          "y": 0.5,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "pedra",
+        "durability": 100,
+        "flammable": false,
+        "resistances": {
+          "ELEM_WATER": 1.5
+        }
+      },
+      "loot": null,
+      "npcs": [],
+      "fauna": [],
+      "monsters": [],
+      "note": "Descanso: ponto de aquecimento (temperatura) e cozinha; apaga com chuva forte ou Água.",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_FORJA_DO_FUNDO",
+      "name": "Forja do Fundo",
+      "kind": "forja",
+      "region": "REGION_FERROPROFUNDO",
+      "biome": "BIOME_MONTANHA",
+      "size": {
+        "x": 26,
+        "y": 20,
+        "z": 10
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 26,
+          "y": 20,
+          "z": 10
+        },
+        "offset": {
+          "x": 0,
+          "y": 5,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "pedra_e_ferro",
+        "durability": 3000,
+        "flammable": false,
+        "resistances": {
+          "ELEM_FIRE": 0.2,
+          "ELEM_ICE": 1.25,
+          "ELEM_WATER": 1.25
+        }
+      },
+      "loot": {
+        "container": "bau",
+        "tier": "incomum",
+        "items": [
+          {
+            "item_id": "ITEM_MINERIO_DE_FERRO",
+            "chance": 0.6,
+            "min": 1,
+            "max": 3
+          },
+          {
+            "item_id": "ITEM_FERRO_VULCANICO",
+            "chance": 0.3,
+            "min": 1,
+            "max": 1
+          }
+        ]
+      },
+      "npcs": [
+        "NPC_BRUNO_FERREIRO"
+      ],
+      "fauna": [
+        "FAUNA_CARNEIRO_DA_MONTANHA"
+      ],
+      "monsters": [],
+      "note": "Oficina da Forja Errante (SERVICE_REPAIR).",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_MINA_ABANDONADA",
+      "name": "Mina Abandonada de Ferroprofundo",
+      "kind": "caverna",
+      "region": "REGION_FERROPROFUNDO",
+      "biome": "BIOME_CAVERNA",
+      "size": {
+        "x": 60,
+        "y": 80,
+        "z": 12
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 60,
+          "y": 80,
+          "z": 12
+        },
+        "offset": {
+          "x": 0,
+          "y": 6,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "rocha",
+        "durability": 5000,
+        "flammable": false,
+        "resistances": {
+          "ELEM_EARTH": 0.5,
+          "ELEM_SOUND": 1.5
+        }
+      },
+      "loot": {
+        "container": "bau",
+        "tier": "raro",
+        "items": [
+          {
+            "item_id": "ITEM_MINERIO_DE_FERRO",
+            "chance": 0.7,
+            "min": 2,
+            "max": 4
+          },
+          {
+            "item_id": "ITEM_PEDRA",
+            "chance": 0.7,
+            "min": 1,
+            "max": 3
+          },
+          {
+            "item_id": "ITEM_BARRA_DE_MITHRIL",
+            "chance": 0.03,
+            "min": 1,
+            "max": 1
+          }
+        ]
+      },
+      "npcs": [
+        "NPC_KORA_MINERADORA"
+      ],
+      "fauna": [
+        "FAUNA_MORCEGO_DAS_GALERIAS",
+        "FAUNA_TOUPEIRA_DE_MINERIO"
+      ],
+      "monsters": [
+        "MOB_007"
+      ],
+      "note": "Galerias que podem desabar sob vibração forte (Som/Terra).",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_LAGO_CONGELADO",
+      "name": "Lago Congelado de Ferroprofundo",
+      "kind": "lago",
+      "region": "REGION_FERROPROFUNDO",
+      "biome": "BIOME_LAGO_CONGELADO",
+      "size": {
+        "x": 70,
+        "y": 50,
+        "z": 2
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 70,
+          "y": 50,
+          "z": 2
+        },
+        "offset": {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "gelo",
+        "durability": 120,
+        "flammable": false,
+        "resistances": {
+          "ELEM_FIRE": 2,
+          "ELEM_ICE": 0.25,
+          "ELEM_SOUND": 1.5
+        }
+      },
+      "loot": null,
+      "npcs": [
+        "NPC_GRETA_PESCADORA"
+      ],
+      "fauna": [
+        "FAUNA_TRUTA_DE_GELO"
+      ],
+      "monsters": [
+        "MOB_007"
+      ],
+      "note": "Gelo quebra com fogo ou som; peixes presos quando congelado.",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_PONTE_DE_CORDAS_DO_BREJO",
+      "name": "Ponte de Cordas do Brejo",
+      "kind": "ponte",
+      "region": "REGION_PANTANO_DAS_VOZES_ESQUECIDAS",
+      "biome": "BIOME_PANTANO",
+      "size": {
+        "x": 22,
+        "y": 3,
+        "z": 2
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 22,
+          "y": 3,
+          "z": 2
+        },
+        "offset": {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "corda_e_madeira",
+        "durability": 180,
+        "flammable": true,
+        "resistances": {
+          "ELEM_FIRE": 1.5,
+          "ELEM_WATER": 0.8
+        }
+      },
+      "loot": null,
+      "npcs": [
+        "NPC_MARISOL_BARQUEIRA"
+      ],
+      "fauna": [
+        "FAUNA_SAPO_DE_BREJO"
+      ],
+      "monsters": [],
+      "note": "Liga duas ilhotas; cede sob peso acima do limite.",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_CABANA_DO_HERBOLARIO",
+      "name": "Cabana do Herbolário",
+      "kind": "cabana",
+      "region": "REGION_PANTANO_DAS_VOZES_ESQUECIDAS",
+      "biome": "BIOME_PANTANO",
+      "size": {
+        "x": 10,
+        "y": 8,
+        "z": 5
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 10,
+          "y": 8,
+          "z": 5
+        },
+        "offset": {
+          "x": 0,
+          "y": 2.5,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "madeira_umida",
+        "durability": 300,
+        "flammable": false,
+        "resistances": {
+          "ELEM_FIRE": 0.8,
+          "ELEM_WATER": 0.5
+        }
+      },
+      "loot": {
+        "container": "bau",
+        "tier": "incomum",
+        "items": [
+          {
+            "item_id": "ITEM_ERVA_DO_PANTANO",
+            "chance": 0.6,
+            "min": 1,
+            "max": 3
+          },
+          {
+            "item_id": "ITEM_ANTIDOTO_DA_NEVOA_VERMELHA",
+            "chance": 0.05,
+            "min": 1,
+            "max": 1
+          }
+        ]
+      },
+      "npcs": [
+        "NPC_JUNO_HERBOLARIO"
+      ],
+      "fauna": [
+        "FAUNA_VAGALUME_DO_PANTANO",
+        "FAUNA_JACARE_DO_BREJO"
+      ],
+      "monsters": [
+        "MOB_010"
+      ],
+      "note": "Palafita no Pântano; vagalumes marcam a trilha segura.",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_RUINA_FLUTUANTE",
+      "name": "Ruínas Flutuantes da Trama",
+      "kind": "ruina",
+      "region": "REGION_AURORA_PARTIDA",
+      "biome": "BIOME_ILHA_FLUTUANTE",
+      "size": {
+        "x": 40,
+        "y": 40,
+        "z": 14
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 40,
+          "y": 40,
+          "z": 14
+        },
+        "offset": {
+          "x": 0,
+          "y": 7,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "pedra_etrea",
+        "durability": 2200,
+        "flammable": false,
+        "resistances": {
+          "ELEM_ARCANE": 0.5,
+          "ELEM_VOID": 1.5
+        }
+      },
+      "loot": {
+        "container": "bau",
+        "tier": "epico",
+        "items": [
+          {
+            "item_id": "ITEM_FRAGMENTO_DA_TRAMA_PARTIDA",
+            "chance": 0.01,
+            "min": 1,
+            "max": 1
+          },
+          {
+            "item_id": "ITEM_ESSENCIA_DA_AURORA",
+            "chance": 0.1,
+            "min": 1,
+            "max": 1
+          }
+        ]
+      },
+      "npcs": [],
+      "fauna": [
+        "FAUNA_BORBOLETA_DA_AURORA",
+        "FAUNA_CERVO_DE_LUZ"
+      ],
+      "monsters": [
+        "BOSS_004"
+      ],
+      "note": "Palco do Espectro da Aurora (evento mundial).",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_ERMIDA_DA_AURORA",
+      "name": "Ermida da Aurora",
+      "kind": "ermida",
+      "region": "REGION_AURORA_PARTIDA",
+      "biome": "BIOME_ILHA_FLUTUANTE",
+      "size": {
+        "x": 12,
+        "y": 12,
+        "z": 8
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 12,
+          "y": 12,
+          "z": 8
+        },
+        "offset": {
+          "x": 0,
+          "y": 4,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "pedra_clara",
+        "durability": 900,
+        "flammable": false,
+        "resistances": {
+          "ELEM_LIGHT": 0.5,
+          "ELEM_DARK": 1.25
+        }
+      },
+      "loot": null,
+      "npcs": [
+        "NPC_AUREN_ERMITAO"
+      ],
+      "fauna": [
+        "FAUNA_PEIXE_DE_NUVEM"
+      ],
+      "monsters": [],
+      "note": "Abrigo de peregrinos com lago suspenso.",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_FORTALEZA_PARTIDA",
+      "name": "Fortaleza dos Cavaleiros Partidos",
+      "kind": "fortaleza",
+      "region": "REGION_CORACAO_DE_NYXALIA",
+      "biome": "BIOME_CAVERNA",
+      "size": {
+        "x": 120,
+        "y": 100,
+        "z": 40
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 120,
+          "y": 100,
+          "z": 40
+        },
+        "offset": {
+          "x": 0,
+          "y": 20,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "pedra_negra",
+        "durability": 6000,
+        "flammable": false,
+        "resistances": {
+          "ELEM_FIRE": 0.5,
+          "ELEM_DARK": 0.5,
+          "ELEM_LIGHT": 1.25
+        }
+      },
+      "loot": {
+        "container": "bau",
+        "tier": "epico",
+        "items": [
+          {
+            "item_id": "ITEM_FRAGMENTO_DA_TRAMA_PARTIDA",
+            "chance": 0.02,
+            "min": 1,
+            "max": 1
+          }
+        ]
+      },
+      "npcs": [],
+      "fauna": [],
+      "monsters": [
+        "BOSS_005"
+      ],
+      "note": "Cenário do confronto final (QUEST_014).",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_RECIFE_SUBMERSO",
+      "name": "Recife Submerso",
+      "kind": "caverna",
+      "region": "REGION_CORACAO_DE_NYXALIA",
+      "biome": "BIOME_OCEANO",
+      "size": {
+        "x": 50,
+        "y": 50,
+        "z": 20
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 50,
+          "y": 50,
+          "z": 20
+        },
+        "offset": {
+          "x": 0,
+          "y": 10,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "coral_e_rocha",
+        "durability": 1500,
+        "flammable": false,
+        "resistances": {
+          "ELEM_ELECTRIC": 1.5,
+          "ELEM_WATER": 0.5
+        }
+      },
+      "loot": {
+        "container": "bau",
+        "tier": "raro",
+        "items": [
+          {
+            "item_id": "ITEM_PEROLA_DAS_PROFUNDEZAS",
+            "chance": 0.1,
+            "min": 1,
+            "max": 1
+          },
+          {
+            "item_id": "ITEM_TINTA_ABISSAL",
+            "chance": 0.3,
+            "min": 1,
+            "max": 1
+          }
+        ]
+      },
+      "npcs": [
+        "NPC_THALASSA_MERGULHADORA"
+      ],
+      "fauna": [
+        "FAUNA_CARDUME_PRATEADO",
+        "FAUNA_POLVO_DE_RECIFE",
+        "FAUNA_MEDUSA_LUMINOSA"
+      ],
+      "monsters": [
+        "BOSS_002"
+      ],
+      "note": "Exige controle de oxigênio (QUEST_012).",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_TEMPLO_DE_PEDRA_MAIA",
+      "name": "Templo de Pedra Maia",
+      "kind": "templo",
+      "region": "REGION_SAVANA_DE_YSMARA",
+      "biome": "BIOME_SAVANA",
+      "size": {
+        "x": 36,
+        "y": 36,
+        "z": 16
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 36,
+          "y": 36,
+          "z": 16
+        },
+        "offset": {
+          "x": 0,
+          "y": 8,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "pedra_inscrita",
+        "durability": 2800,
+        "flammable": false,
+        "resistances": {
+          "ELEM_EARTH": 0.5,
+          "ELEM_ARCANE": 1,
+          "ELEM_WATER": 1
+        }
+      },
+      "loot": {
+        "container": "bau",
+        "tier": "raro",
+        "items": [
+          {
+            "item_id": "ITEM_JADE_MAIA",
+            "chance": 0.4,
+            "min": 1,
+            "max": 2
+          },
+          {
+            "item_id": "ITEM_PEDRA_DE_RUNAS",
+            "chance": 0.2,
+            "min": 1,
+            "max": 1
+          }
+        ]
+      },
+      "npcs": [
+        "NPC_ANSELMO_ESTUDIOSO"
+      ],
+      "fauna": [
+        "FAUNA_ARARA_PRISMATICA"
+      ],
+      "monsters": [
+        "MOB_004"
+      ],
+      "note": "Inscrições mencionadas em QUEST_017.",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_ACAMPAMENTO_DOS_DOMADORES",
+      "name": "Acampamento dos Domadores",
+      "kind": "acampamento",
+      "region": "REGION_SAVANA_DE_YSMARA",
+      "biome": "BIOME_SAVANA",
+      "size": {
+        "x": 20,
+        "y": 20,
+        "z": 5
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 20,
+          "y": 20,
+          "z": 5
+        },
+        "offset": {
+          "x": 0,
+          "y": 2.5,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "couro_e_madeira",
+        "durability": 200,
+        "flammable": true,
+        "resistances": {
+          "ELEM_FIRE": 0.4
+        }
+      },
+      "loot": {
+        "container": "bau",
+        "tier": "comum",
+        "items": [
+          {
+            "item_id": "ITEM_RAW_MEAT",
+            "chance": 0.5,
+            "min": 1,
+            "max": 2
+          },
+          {
+            "item_id": "ITEM_CRINA",
+            "chance": 0.3,
+            "min": 1,
+            "max": 1
+          }
+        ]
+      },
+      "npcs": [
+        "NPC_NAYARA_RASTREADORA"
+      ],
+      "fauna": [
+        "FAUNA_GAZELA_DA_SAVANA",
+        "FAUNA_BUFALO_DE_YSMARA"
+      ],
+      "monsters": [],
+      "note": "Cercado para estudar e adestrar a fauna.",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_OASIS_DO_CARAVANEIRO",
+      "name": "Oásis do Caravaneiro",
+      "kind": "acampamento",
+      "region": "REGION_DESERTO_DE_MALAKOR",
+      "biome": "BIOME_DESERTO",
+      "size": {
+        "x": 30,
+        "y": 30,
+        "z": 6
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 30,
+          "y": 30,
+          "z": 6
+        },
+        "offset": {
+          "x": 0,
+          "y": 3,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "tecido_e_madeira",
+        "durability": 150,
+        "flammable": true,
+        "resistances": {
+          "ELEM_FIRE": 0.4,
+          "ELEM_WATER": 0.5
+        }
+      },
+      "loot": {
+        "container": "bau",
+        "tier": "comum",
+        "items": [
+          {
+            "item_id": "ITEM_AGUA_PURIFICADA",
+            "chance": 0.6,
+            "min": 1,
+            "max": 2
+          }
+        ]
+      },
+      "npcs": [
+        "NPC_KAMAL_CARAVANEIRO"
+      ],
+      "fauna": [
+        "FAUNA_ESCARAVELHO_DOURADO",
+        "FAUNA_RAPOSA_DO_DESERTO"
+      ],
+      "monsters": [],
+      "note": "Ponto de partida de caravanas (SERVICE_CARAVAN).",
+      "provisional": true
+    },
+    {
+      "id": "STRUCT_TUMBA_DE_ANUBIS",
+      "name": "Tumba de Anúbis",
+      "kind": "tumba",
+      "region": "REGION_DESERTO_DE_MALAKOR",
+      "biome": "BIOME_DESERTO",
+      "size": {
+        "x": 44,
+        "y": 44,
+        "z": 18
+      },
+      "collision": {
+        "type": "box",
+        "size": {
+          "x": 44,
+          "y": 44,
+          "z": 18
+        },
+        "offset": {
+          "x": 0,
+          "y": 9,
+          "z": 0
+        }
+      },
+      "material": {
+        "type": "arenito",
+        "durability": 2600,
+        "flammable": false,
+        "resistances": {
+          "ELEM_EARTH": 0.6,
+          "ELEM_LIGHT": 0.75,
+          "ELEM_FIRE": 0.8
+        }
+      },
+      "loot": {
+        "container": "bau",
+        "tier": "raro",
+        "items": [
+          {
+            "item_id": "ITEM_BANDAGEM_AMALDICOADA",
+            "chance": 0.4,
+            "min": 1,
+            "max": 2
+          },
+          {
+            "item_id": "ITEM_PRESA_DE_CHACAL",
+            "chance": 0.15,
+            "min": 1,
+            "max": 1
+          }
+        ]
+      },
+      "npcs": [
+        "NPC_AMENHET_SACERDOTE"
+      ],
+      "fauna": [
+        "FAUNA_ESCORPIAO_DE_AREIA"
+      ],
+      "monsters": [
+        "MOB_008"
+      ],
+      "note": "Santuário a Malakor; chacais guardam o interior.",
+      "provisional": true
+    }
+  ],
+  "magic_construction_types": [
+    "barreira",
+    "escada",
+    "ponte",
+    "pilar",
+    "parede_de_raizes"
+  ],
+  "magic_constructions": [
+    {
+      "id": "MAGICBUILD_BARREIRA_DE_TERRA",
+      "name": "Barreira de Terra",
+      "type": "barreira",
+      "school": "ELEM_EARTH",
+      "spell_id": "SPELL_005",
+      "min_school": "ELEM_EARTH",
+      "min_grade": 2,
+      "mana_cost": 30,
+      "max_mass_kg": 800,
+      "max_duration_s": 45,
+      "max_size_m": {
+        "x": 4,
+        "y": 0.8,
+        "z": 2.5
+      },
+      "cooldown_s": 12,
+      "structure_hp": 400,
+      "weak_to": [
+        "ELEM_WATER",
+        "ELEM_SOUND"
+      ],
+      "note": "Bloqueia passagem e projéteis.",
+      "provisional": true
+    },
+    {
+      "id": "MAGICBUILD_BARREIRA_DE_OBSIDIANA",
+      "name": "Barreira de Obsidiana",
+      "type": "barreira",
+      "school": "ELEM_EARTH",
+      "spell_id": "SPELL_005",
+      "min_school": "ELEM_EARTH",
+      "min_grade": 3,
+      "mana_cost": 55,
+      "max_mass_kg": 2400,
+      "max_duration_s": 60,
+      "max_size_m": {
+        "x": 6,
+        "y": 1,
+        "z": 3
+      },
+      "cooldown_s": 20,
+      "structure_hp": 1200,
+      "weak_to": [
+        "ELEM_SOUND"
+      ],
+      "note": "Versão reforçada da Muralha de Obsidiana.",
+      "provisional": true
+    },
+    {
+      "id": "MAGICBUILD_ESCADA_DE_GELO",
+      "name": "Escada de Gelo",
+      "type": "escada",
+      "school": "ELEM_ICE",
+      "spell_id": "SPELL_015",
+      "min_school": "ELEM_ICE",
+      "min_grade": 3,
+      "mana_cost": 35,
+      "max_mass_kg": 500,
+      "max_duration_s": 30,
+      "max_size_m": {
+        "x": 1.2,
+        "y": 6,
+        "z": 6
+      },
+      "cooldown_s": 15,
+      "structure_hp": 150,
+      "weak_to": [
+        "ELEM_FIRE",
+        "ELEM_SOUND"
+      ],
+      "note": "Derrete com fogo; suporta um herói por vez.",
+      "provisional": true
+    },
+    {
+      "id": "MAGICBUILD_PONTE_DE_GELO",
+      "name": "Ponte de Gelo",
+      "type": "ponte",
+      "school": "ELEM_ICE",
+      "spell_id": "SPELL_003",
+      "min_school": "ELEM_ICE",
+      "min_grade": 2,
+      "mana_cost": 40,
+      "max_mass_kg": 1200,
+      "max_duration_s": 40,
+      "max_size_m": {
+        "x": 2,
+        "y": 12,
+        "z": 0.5
+      },
+      "cooldown_s": 20,
+      "structure_hp": 200,
+      "weak_to": [
+        "ELEM_FIRE",
+        "ELEM_SOUND"
+      ],
+      "note": "Atravessa água ou fendas curtas.",
+      "provisional": true
+    },
+    {
+      "id": "MAGICBUILD_PONTE_DE_CRISTAL",
+      "name": "Ponte de Cristal",
+      "type": "ponte",
+      "school": "ELEM_CRYSTAL",
+      "spell_id": "SPELL_028",
+      "min_school": "ELEM_CRYSTAL",
+      "min_grade": 3,
+      "mana_cost": 60,
+      "max_mass_kg": 2000,
+      "max_duration_s": 90,
+      "max_size_m": {
+        "x": 2.5,
+        "y": 20,
+        "z": 0.6
+      },
+      "cooldown_s": 30,
+      "structure_hp": 500,
+      "weak_to": [
+        "ELEM_SOUND"
+      ],
+      "note": "Mais longa e durável que o gelo.",
+      "provisional": true
+    },
+    {
+      "id": "MAGICBUILD_PILAR_DE_TERRA",
+      "name": "Pilar de Terra",
+      "type": "pilar",
+      "school": "ELEM_EARTH",
+      "spell_id": "SPELL_017",
+      "min_school": "ELEM_EARTH",
+      "min_grade": 4,
+      "mana_cost": 70,
+      "max_mass_kg": 3000,
+      "max_duration_s": 60,
+      "max_size_m": {
+        "x": 1.5,
+        "y": 1.5,
+        "z": 8
+      },
+      "cooldown_s": 25,
+      "structure_hp": 800,
+      "weak_to": [
+        "ELEM_WATER",
+        "ELEM_SOUND"
+      ],
+      "note": "Plataforma elevada ou apoio de teto.",
+      "provisional": true
+    },
+    {
+      "id": "MAGICBUILD_PAREDE_DE_RAIZES",
+      "name": "Parede de Raízes",
+      "type": "parede_de_raizes",
+      "school": "ELEM_NATURE",
+      "spell_id": "SPELL_007",
+      "min_school": "ELEM_NATURE",
+      "min_grade": 2,
+      "mana_cost": 25,
+      "max_mass_kg": 300,
+      "max_duration_s": 35,
+      "max_size_m": {
+        "x": 5,
+        "y": 0.6,
+        "z": 2.2
+      },
+      "cooldown_s": 10,
+      "structure_hp": 250,
+      "weak_to": [
+        "ELEM_FIRE"
+      ],
+      "note": "Prende passagem; queima facilmente.",
+      "provisional": true
+    },
+    {
+      "id": "MAGICBUILD_PAREDE_DE_RAIZES_ANCESTRAIS",
+      "name": "Parede de Raízes Ancestrais",
+      "type": "parede_de_raizes",
+      "school": "ELEM_NATURE",
+      "spell_id": "SPELL_007",
+      "min_school": "ELEM_NATURE",
+      "min_grade": 4,
+      "mana_cost": 60,
+      "max_mass_kg": 1500,
+      "max_duration_s": 75,
+      "max_size_m": {
+        "x": 8,
+        "y": 1,
+        "z": 3.5
+      },
+      "cooldown_s": 22,
+      "structure_hp": 900,
+      "weak_to": [
+        "ELEM_FIRE"
+      ],
+      "note": "Raízes densas; também sustenta peso como rampa curta.",
+      "provisional": true
+    }
+  ]
+}
