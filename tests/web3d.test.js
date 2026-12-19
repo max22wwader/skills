@@ -424,3 +424,11 @@ test('WebGL1 sem criaturas esqueletadas (evita shader textureSize e tela vazia n
   const tpl = fs.readFileSync(path.join(root, 'web3d', 'template.html'), 'utf8');
   assert.ok(/\.mapdet,\.mapfilt\{flex-shrink:0\}/.test(tpl), 'painel de detalhes do mapa não pode encolher (sobreposição)');
 });
+
+test('HUD: retrato do Kael e dica de controles (desktop) no template', () => {
+  const tpl = fs.readFileSync(path.join(root, 'web3d', 'template.html'), 'utf8');
+  assert.ok(/class="portrait"/.test(tpl), 'retrato do Kael no painel de estado');
+  assert.ok(/id="keyhint"/.test(tpl), 'dica de teclado presente');
+  assert.ok(/@media \(pointer:coarse\)\{#keyhint\{display:none\}\}/.test(tpl), 'dica oculta em telas de toque');
+  for (const id of ['hpBar', 'mpBar', 'stBar', 'xpBar', 'lvl']) assert.ok(tpl.includes(`id="${id}"`), `id ${id} preservado`);
+});

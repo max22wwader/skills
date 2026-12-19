@@ -3,6 +3,12 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-19 (fase 2 do polimento: HUD)
+- Painel de Kael com retrato em SVG (sem imagem externa) e barras à direita; ids das barras preservados.
+- Dica de controles de teclado no canto inferior esquerdo (oculta em telas de toque).
+- Teste novo em tests/web3d.test.js. Missão acompanhada e minimapa com bússola já existiam e não foram alterados.
+- Pendentes desta série: refinamento visual do Kael 3D (fase 3), animações de movimento (fase 4) e conjuração em 3 estágios (fase 5).
+
 ## 2026-12-19 (correção: celular sem WebGL2 e painel do mapa)
 - Causa da tela vazia no celular: criaturas esqueletadas (SkinnedMesh) compilam um shader com `textureSize`, que não existe no WebGL1. Sem WebGL2, `crAssign` (web3d/main3d.js) passa a usar o limite zero: as criaturas ficam como malhas low-poly, sem esqueleto. Sem erros de shader; testado com WebGL2 bloqueado no Pixel 5 (emulado).
 - three.min.js: a versão r160 (introduzida na fase 4b, antes era r187) foi mantida; o build atual é o testado. A mudança de versão não estava descrita no commit anterior.

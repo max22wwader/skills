@@ -32,6 +32,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 #me{position:absolute;left:calc(12px + var(--safe-l));top:12px;width:min(280px,46vw);padding:8px 10px}
 #me h1{margin:0 0 6px;font:600 15px var(--serif);letter-spacing:.06em;color:var(--cinza-ouro)}
 #me h1 small{font:12px var(--sans);color:var(--osso-3);letter-spacing:0;margin-left:6px}
+.mehead{display:flex;gap:10px;align-items:flex-start}.mebars{flex:1;min-width:0}
+.portrait{flex:0 0 52px;width:52px;height:52px;filter:drop-shadow(0 0 6px rgba(255,138,40,.35))}
+#keyhint{position:absolute;left:calc(12px + var(--safe-l));bottom:calc(12px + var(--safe-b));max-width:min(560px,38vw);padding:6px 10px;font:12px var(--sans);color:var(--osso-2);line-height:1.6;pointer-events:none}
+#keyhint kbd{font:600 11px var(--sans);color:var(--cinza-ouro);border:1px solid rgba(201,164,106,.45);border-radius:4px;padding:0 4px}
+@media (pointer:coarse){#keyhint{display:none}}
 .bar{position:relative;height:16px;border-radius:3px;background:#06070a;border:1px solid var(--ferro);overflow:hidden;margin-top:4px}
 .bar i{position:absolute;inset:0 auto 0 0;width:100%;transition:width .12s linear}
 .bar.hp i{background:linear-gradient(#e0554b,var(--hp-2))}
@@ -432,12 +437,20 @@ button.sl:hover{border-color:var(--ouro-vel)}
 <div id="fx" aria-hidden="true"></div>
 <div id="hud" hidden>
   <section id="me" class="panel" aria-label="Estado de Kael">
+    <div class="mehead">
+      <svg class="portrait" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#1d1c21" stroke="#c9a46a" stroke-width="2"/><path d="M14 58c3-12 10-17 18-17s15 5 18 17" fill="#2b2a30"/><ellipse cx="32" cy="30" rx="11" ry="13" fill="#b58a6a"/><path d="M19 27c0-10 6-15 13-15s13 5 13 15c-3-4-7-6-13-6s-10 2-13 6z" fill="#1f1a18"/><path d="M19 40c3 8 7 10 13 10s10-2 13-10c-2 6-6 8-13 8s-11-2-13-8z" fill="#3b312c"/><path d="M32 46l3 3-3 3-3-3z" fill="#ff8a28"/></svg>
+      <div class="mebars">
     <h1>KAEL<small id="lvl">Nv 1</small></h1>
     <div class="bar hp" role="progressbar" aria-label="Vida" aria-valuemin="0" aria-valuemax="100" id="hpBar"><i id="hpFill"></i><b id="hpTxt"></b></div>
     <div class="bar mp" role="progressbar" aria-label="Mana" aria-valuemin="0" aria-valuemax="100" id="mpBar"><i id="mpFill"></i><b id="mpTxt"></b></div>
     <div class="bar st" role="progressbar" aria-label="Energia física (estamina)" aria-valuemin="0" aria-valuemax="100" id="stBar"><i id="stFill"></i><b id="stTxt"></b></div>
     <div class="bar xp" role="progressbar" aria-label="Experiência" aria-valuemin="0" aria-valuemax="100" id="xpBar"><i id="xpFill"></i><b id="xpTxt"></b></div>
+      </div>
+    </div>
   </section>
+  <aside id="keyhint" class="panel" aria-label="Controles do teclado">
+    <kbd>WASD</kbd> andar &middot; <kbd>Shift</kbd> correr &middot; <kbd>Espaço</kbd> pular &middot; <kbd>Q</kbd> dash &middot; <kbd>E</kbd> interagir &middot; <kbd>1–9</kbd> magias
+  </aside>
   <section id="qtrack" class="panel" hidden aria-label="Missões acompanhadas"></section>
   <section id="target" class="panel" hidden aria-label="Alvo">
     <h2><span id="tName"></span><small id="tLvl"></small></h2>
