@@ -4,7 +4,7 @@
 //   SPELL_001 Lança Solar (fogo), SPELL_002 Maré Cortante (água) e SPELL_006 Corte de Vácuo (ar). Não existe magia de Natureza/Terra de grau 1 (as mais baixas são de grau 2).
 //   Cada magia exige nível mínimo = 3 x grau (grau 2 = nível 6, 3 = 9, 4 = 12, 5 = 15, 6 = 18, 7 = 21). Ao subir de nível, as que passam a valer são destravadas, ganham toast e entram na hotbar (teclas 1-9, máx. 9);
 //   as destravadas além do 9º slot ficam no Grimório (aba do painel I). Magias bloqueadas aparecem só no Grimório, com o nível exigido. O domínio (maestria) do elemento sobe para o grau da magia destravada, se maior que 5.
-//   Salvo em `discovered` do save (SPELL_*), junto com locais conhecidos (STRUCT_*), regiões visitadas (REGION_*) e áreas exploradas do mapa (EXPL:<linha>:<a>-<b>,...); src/save.js só guarda strings ali.
+//   Salvo em `discovered` do save (SPELL_*), junto com o estado do mapa de src/worldMap.js (STRUCT_*, REGION_*, EXPL:<linha>:<a>-<b>,..., MSEEN:/MCOLL:/MDISC: e filtros MAPF:); src/save.js só guarda strings ali.
 // Notificações (toasts): sem registro de ações na tela; só item ganho/coletado, erros, nível, magia destravada e missão aceita/concluída; cada uma fica 2 s e some com fade curto (máx. 3 empilhadas).
 (function () {
   'use strict';
@@ -12,7 +12,7 @@
   const Combat = require('./combat'), St = require('./statuses'), Sm = require('./summons'), Anim = require('./animation'), Cam = require('./camera'),
     Input = require('./input'), Device = require('./device'), Quality = require('./quality'), Env = require('./environment'), Chr = require('./character'),
     Save = require('./save'), Store = require('./storage'), Pos = require('./position'), Wind = require('./wind'), Tgt = require('./targeting'),
-    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests'), QJ = require('./questJournal'), Ui = require('./inventoryUi'), SB = require('./spellbookUi');
+    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests'), QJ = require('./questJournal'), Ui = require('./inventoryUi'), SB = require('./spellbookUi'), WM = require('./worldMap');
 
   // ---------- regras do jogo puras (sem DOM/WebGL; expostas em AETH_ENGINE.Game para teste) ----------
   // Fórmula PROVISÓRIA dos atributos de Kael (protótipo 3D). O nível 99 reproduz o herói fixo de antes (900 PV, 500 mana, 62 ataque/magia, 22 defesa).
@@ -87,7 +87,7 @@
   const shopPrice = (e) => Math.max(1, Math.round(e.price * coinCopper(e.currency)));
   // Módulos do motor expostos (testes sem WebGL e depuração).
   W.AETH_ENGINE = { Combat, Statuses: St, Summons: Sm, Animation: Anim, Camera: Cam, Input, Device, Quality, Environment: Env, Character: Chr, Save, Storage: Store, Position: Pos,
-    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, QuestJournal: QJ, InventoryUi: Ui, SpellbookUi: SB, Wind, Targeting: Tgt, Game: { ST, staminaMax, createStamina, spendStamina, stepStamina, heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE, STARTER_SPELLS, HOTBAR_MAX, spellMinLevel, unlockedSpellIds, packExplored, unpackExplored, ekey } };
+    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, QuestJournal: QJ, InventoryUi: Ui, SpellbookUi: SB, Wind, Targeting: Tgt, WorldMap: WM, Game: { ST, staminaMax, createStamina, spendStamina, stepStamina, heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE, STARTER_SPELLS, HOTBAR_MAX, spellMinLevel, unlockedSpellIds, packExplored, unpackExplored, ekey } };
   if (W.AETH_TEST || typeof document === 'undefined') return;
 
   const $ = (id) => document.getElementById(id);
@@ -1512,7 +1512,7 @@
   function killMonster(m) {
     m.dying = true; m.deathT = 0;
     if (m.key) killed.set(m.key, now);
-    Sm.recordDefeat(hero, m.id);
+    Sm.recordDefeat(hero, m.id); WM.markSeen(WS, m.id);
     rollDrops(m.def.drops, m.pos.x, m.pos.y); // itens viram gemas no chão (tecla E para coletar)
     grantXp(Prog.monsterXp(m.def.level, m.def.rarity, prog.level) * XP_RATE, m.def.name);
     journalEvent({ type: 'kill', id: m.id });
@@ -1763,7 +1763,7 @@
     st.defeated = hero.defeated.slice(-5); st.cooldowns = { ...hero.cooldowns }; st.position = { x: chr.pos.x, y: chr.pos.y };
     st.progression = JSON.parse(JSON.stringify(prog)); st.inventory = JSON.parse(JSON.stringify(inv)); st.equipment = { ...equipment }; st.wallet = { copper: wallet.copper };
     st.quests = JSON.parse(JSON.stringify(qlog)); st.reputation = JSON.parse(JSON.stringify(rep));
-    st.discovered = [...unlocked, SB.serialize(loadout), ...knownStructs, ...visitedRegions, ...packExplored(explored.keys())]; // src/save.js só guarda strings em `discovered`
+    st.discovered = [...unlocked, SB.serialize(loadout), ...WM.serialize(WS), WM.serializeFilters(mapFilters)]; // src/save.js só guarda strings em `discovered` (névoa EXPL:, STRUCT_/REGION_, MSEEN:/MCOLL:/MDISC:, filtros MAPF:)
     return st;
   };
   function saveNow() {
@@ -1781,9 +1781,10 @@
     dead = false; $('dead').hidden = true; anim.state = 'idle'; anim.time = 0; anim.progress = 0; kael.root.rotation.x = 0;
     const dis = s.discovered || [];
     unlocked = unlockedSpellIds(prog.level, spellList, dis.filter((x) => data.maps.spells.has(x))); loadout = SB.restore(dis, unlocked) || SB.createLoadout(unlocked); applyUnlocks(false); rebuildHotbar(); newItems.clear(); // save antigo sem HOT: => ordem padrão
-    knownStructs.clear(); visitedRegions.clear(); explored.clear(); lastExKey = -1;
-    for (const x of dis) { if (STRUCT_BY_ID.has(x)) knownStructs.add(x); else if (tb.regions[x]) visitedRegions.add(x); }
-    unpackExplored(dis, exploreCell); revealAround(true); updateTracker(); journalSync();
+    for (const set of [WS.cells, WS.found, WS.regions, WS.seen, WS.collected]) set.clear(); exColor.clear(); lastExKey = -1; mapSel = null;
+    WM.restore(dis, WS); // aceita saves antigos (EXPL:/STRUCT_/REGION_) e os novos (MSEEN:/MCOLL:/MDISC:)
+    const mf = dis.find((x) => typeof x === 'string' && x.startsWith('MAPF:')); if (mf) { mapFilters = WM.restoreFilters(mf); prefs.mapf = mf; savePrefs(); }
+    lastKS = knownStructs.size; lastVR = visitedRegions.size; revealAround(true, true); mapDirty = true; mmT = 1; updateTracker(); journalSync();
     killed.clear(); mons.slice().forEach(removeMonster); drops.length = 0; dropsDirty = true; for (const e of npcs.slice()) removeNpc(e); closePanel(); resetWorld();
     const msg = 'Jogo carregado.' + (r.recovered ? ' (cópia de segurança)' : ''); $('menuMsg').textContent = msg; savedSig = stateSig(); return true;
   }
@@ -2078,7 +2079,7 @@
     else {
       const r = Inv.addItem(inv, d.id, d.qty, data);
       if (!r.ok) { ok = false; toastBad({ peso_excedido: 'Você não aguenta mais peso.', sem_espaco: 'Inventário cheio.', item_unico: 'Você já possui este item único.' }[r.reason] || 'Não foi possível coletar (' + r.reason + ').'); }
-      else { toastItem(d.id, d.qty); journalEvent({ type: 'item', id: d.id, qty: d.qty }); }
+      else { toastItem(d.id, d.qty); for (const fid of ITEM_FAUNA.get(d.id) || []) WM.markCollected(WS, fid); WM.markCollected(WS, d.id); journalEvent({ type: 'item', id: d.id, qty: d.qty }); }
     }
     if (!ok) return;
     const i = drops.indexOf(d); if (i >= 0) drops.splice(i, 1); dropsDirty = true;
@@ -2181,7 +2182,7 @@
   }
   function killFauna(f) {
     f.dying = true; f.deathT = 0; if (f.key) killed.set(f.key, now);
-    rollDrops(f.def.drops, f.pos.x, f.pos.y);
+    WM.markSeen(WS, f.id); rollDrops(f.def.drops, f.pos.x, f.pos.y);
     grantXp(Prog.monsterXp(f.def.level, 'comum', prog.level) * XP_RATE, f.def.name);
     journalEvent({ type: 'kill', id: f.id });
     fxBurst(f.pos.x, groundY(f.pos.x, f.pos.y) + 0.4, f.pos.y, '#cfae6a', 'up', 10, 0.6);
@@ -2906,83 +2907,170 @@
   $('mapBtn').addEventListener('click', () => togglePanel('map'));
   $('minimap').addEventListener('click', () => togglePanel('map'));
 
-  // ---------- mapa e minimapa (canvas 2D) ----------
-  // Névoa de guerra: células de 16 m reveladas num raio de 56 m ao redor de Kael (cor do terreno calculada uma vez ao revelar). Locais (STRUCT_*) viram "conhecidos" a até 70 m; a até 150 m aparecem como "?".
-  // Persistência: `discovered` do save (ver cabeçalho). O minimapa redesenha a ~5 fps sem alocar (cores em cache, sem arrays/strings novas por quadro).
-  const EXP_R = 56, STRUCT_KNOW = 70, STRUCT_NEAR = 150, MM_R = 90;
-  const explored = new Map(), knownStructs = new Set(), visitedRegions = new Set();
+  // ---------- mapa e minimapa (canvas 2D; a lógica pura está em src/worldMap.js: regiões, marcadores, névoa, descoberta, filtros) ----------
+  // Névoa de guerra: células de 16 m reveladas num raio de 56 m ao redor de Kael (cor do terreno calculada só ao desenhar e guardada em cache). Estruturas viram "descobertas" a até 70 m; a até 150 m aparecem como "?".
+  // Persistência: `discovered` do save (EXPL:/STRUCT_/REGION_ como antes + MSEEN:/MCOLL:/MDISC: e MAPF: dos filtros; ver src/worldMap.js). O minimapa redesenha a ~5 fps.
+  // PROVISÓRIO: limites das regiões = anéis de distância (o terreno 3D ainda não tem regiões reais); portais e recursos de mapa não têm posição fixa nos dados (recursos = zonas aproximadas de fauna).
+  const EXP_R = 56, MM_MIN = 45, MM_MAX = 240;
+  const WS = WM.createState(), knownStructs = WS.found, visitedRegions = WS.regions, explored = WS.cells; // apelidos do estado do mapa (o diário de missões lê knownStructs/visitedRegions)
+  const MARKERS = WM.buildMarkers({ data, structPos: (id) => { const s = STRUCT_BY_ID.get(id); return s ? { x: s.x, z: s.z } : null; }, camp: CAMP, ruin: RUIN });
+  const MK_BY_ID = new Map(MARKERS.map((m) => [m.id, m]));
+  const STRUCT_CATS = new Set(['cidade', 'vilarejo', 'abrigo', 'caverna', 'masmorra', 'portal', 'exploracao']);
+  const STRUCT_TOTAL = MARKERS.filter((m) => STRUCT_CATS.has(m.categoria)).length;
+  const TOAST_DISC = new Set(['cidade', 'vilarejo', 'abrigo', 'caverna', 'masmorra', 'portal']);
+  const ITEM_FAUNA = new Map(); for (const f of data.maps.fauna.values()) for (const d of f.drops || []) (ITEM_FAUNA.get(d.item_id) || ITEM_FAUNA.set(d.item_id, []).get(d.item_id)).push(f.id);
+  let mapFilters = WM.createFilters(), mapSel = null, lastVis = [];
+  const mm = { r: 90 };
   let lastExKey = -1, lastKS = 0, lastVR = 0;
-  const REG_BANDS = [[112, 'REGION_VALE_DOURADO'], [205, 'REGION_ENCOSTA_DAS_CINZAS'], [315, 'REGION_FERROPROFUNDO'], [400, 'REGION_PANTANO_DAS_VOZES_ESQUECIDAS'], [480, 'REGION_AURORA_PARTIDA'], [570, 'REGION_CORACAO_DE_NYXALIA'], [660, 'REGION_SAVANA_DE_YSMARA'], [1e9, 'REGION_DESERTO_DE_MALAKOR']];
-  const regionAt = (x, z) => { const d = Math.hypot(x, z); for (let i = 0; i < REG_BANDS.length; i++) if (d <= REG_BANDS[i][0]) return REG_BANDS[i][1]; return REG_BANDS[REG_BANDS.length - 1][1]; };
+  const regionAt = WM.regionAt, exColor = new Map(), heroPt = { x: 0, z: 0 };
+  const hero2 = () => { heroPt.x = chr.pos.x; heroPt.z = chr.pos.y; return heroPt; };
   function biomeName(x, z) {
     const h = groundY(x, z), b = biomeAt(x, z);
     if (h < WATER) return 'Águas rasas'; if (h > 13) return 'Picos nevados'; if (h > 7.2) return 'Montanha';
     if (b < 0.33) return 'Terras de cinzas'; if (b > 0.66) return 'Vale dourado';
     return vnoise(x / 55, z / 55, SEED + 5) > 0.55 ? 'Bosque' : 'Campos verdes';
   }
-  function exploreCell(ix, iz) {
-    const k = ekey(ix, iz); if (explored.has(k)) return;
+  function cellColor(ix, iz) {
+    const k = ekey(ix, iz); let c = exColor.get(k); if (c !== undefined) return c;
     const x = (ix + 0.5) * EXP_CELL, z = (iz + 0.5) * EXP_CELL, h = groundY(x, z);
-    if (h < WATER) { explored.set(k, '#2b6f93'); return; }
-    terrainColor(x, z, h, cTmp); explored.set(k, '#' + cTmp.getHexString());
+    if (h < WATER) c = '#2b6f93'; else { terrainColor(x, z, h, cTmp); c = pathD(x, z) < 6 ? '#a8935f' : '#' + cTmp.getHexString(); } // lagos/mar em azul; estrada (caminho de terra) em areia
+    exColor.set(k, c); return c;
   }
-  function revealAround(force) {
+  // percepção: monstros e fauna a <= 40 m passam a contar como "avistados" (liberam zonas prováveis e recursos no mapa)
+  function senseNearby() {
+    const px = chr.pos.x, pz = chr.pos.y, R2 = WM.PERCEPTION * WM.PERCEPTION;
+    for (let i = 0; i < mons.length; i++) { const m = mons[i]; if (!m.dying && !WS.seen.has(m.id) && (m.pos.x - px) ** 2 + (m.pos.y - pz) ** 2 < R2) WM.markSeen(WS, m.id); }
+    for (let i = 0; i < faunaList.length; i++) { const f = faunaList[i]; if (!f.dying && !WS.seen.has(f.id) && (f.pos.x - px) ** 2 + (f.pos.y - pz) ** 2 < R2) WM.markSeen(WS, f.id); }
+  }
+  function revealAround(force, quiet) {
+    senseNearby();
     const ix0 = Math.floor(chr.pos.x / EXP_CELL), iz0 = Math.floor(chr.pos.y / EXP_CELL), k0 = ekey(ix0, iz0);
     if (!force && k0 === lastExKey) return; lastExKey = k0;
-    const r = Math.ceil(EXP_R / EXP_CELL);
-    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const dx = (ix0 + i + 0.5) * EXP_CELL - chr.pos.x, dz = (iz0 + j + 0.5) * EXP_CELL - chr.pos.y; if (dx * dx + dz * dz <= EXP_R * EXP_R) exploreCell(ix0 + i, iz0 + j); }
-    for (const st of STRUCTS) if (!knownStructs.has(st.id) && Math.hypot(st.x - chr.pos.x, st.z - chr.pos.y) < STRUCT_KNOW) knownStructs.add(st.id);
-    visitedRegions.add(regionAt(chr.pos.x, chr.pos.y));
-    if (knownStructs.size !== lastKS || visitedRegions.size !== lastVR) { lastKS = knownStructs.size; lastVR = visitedRegions.size; journalSync(); }
+    const rg = regionAt(chr.pos.x, chr.pos.y), had = visitedRegions.has(rg);
+    WM.markExplored(WS, chr.pos.x, chr.pos.y, EXP_R);
+    const nu = WM.discoverNear(WS, MARKERS, hero2());
+    if (!quiet) {
+      if (!had) toast('Região descoberta: ' + regionName(rg));
+      for (const id of nu) { const m = MK_BY_ID.get(id); if (m && TOAST_DISC.has(m.categoria)) toast('Descoberto: ' + m.nome); }
+    }
+    if (knownStructs.size !== lastKS || visitedRegions.size !== lastVR) { lastKS = knownStructs.size; lastVR = visitedRegions.size; mapDirty = true; journalSync(); }
   }
-  // desenha uma vista centrada em (cx, cz) metros; ppm = pixels por metro. full: mapa grande (rótulos, anéis das regiões); senão minimapa.
-  function drawView(g, w, h, cx, cz, ppm, full) {
-    g.fillStyle = '#0b0c0e'; g.fillRect(0, 0, w, h);
+  // ---- ícones por categoria (mesmo desenho no mapa, no minimapa e na legenda). s = meia-largura em px ----
+  const MCOL = { cidade: '#f0c75a', vilarejo: '#d9b46a', abrigo: '#f0955a', caverna: '#a9b4c6', masmorra: '#d9574b', monstro: '#e8665a', chefe: '#ff4438', recurso: '#6ee0a8', missao: '#ffd45a', portal: '#b98cff', exploracao: '#8fd3e8' };
+  const poly = (g, p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill(); g.stroke(); };
+  function drawIcon(g, cat, x, y, s) {
+    g.save(); g.translate(x, y); g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = Math.max(1, s * 0.17); g.strokeStyle = '#0b0c0e'; g.fillStyle = MCOL[cat] || '#fff';
+    const D = '#0b0c0e';
+    if (cat === 'cidade') { // castelo: muralha com ameias e duas torres
+      poly(g, [-s, s, -s, -s * 0.15, -s * 0.72, -s * 0.15, -s * 0.72, -s, -s * 0.36, -s, -s * 0.36, -s * 0.42, s * 0.36, -s * 0.42, s * 0.36, -s, s * 0.72, -s, s * 0.72, -s * 0.15, s, -s * 0.15, s, s]);
+      g.fillStyle = D; g.beginPath(); g.moveTo(-s * 0.24, s); g.lineTo(-s * 0.24, s * 0.35); g.arc(0, s * 0.35, s * 0.24, Math.PI, 0); g.lineTo(s * 0.24, s); g.fill();
+    } else if (cat === 'vilarejo') { // casas
+      poly(g, [-s, s, -s, -s * 0.05, -s * 0.55, -s * 0.6, -s * 0.1, -s * 0.05, -s * 0.1, s]);
+      poly(g, [0, s, 0, -s * 0.3, s * 0.5, -s, s, -s * 0.3, s, s]);
+      g.fillStyle = D; g.fillRect(s * 0.3, s * 0.3, s * 0.4, s * 0.7);
+    } else if (cat === 'abrigo') { // cabana/tenda
+      poly(g, [-s, s, 0, -s, s, s]); g.fillStyle = D; g.beginPath(); g.moveTo(-s * 0.26, s); g.lineTo(0, -s * 0.2); g.lineTo(s * 0.26, s); g.fill();
+    } else if (cat === 'caverna') { // montanha com abertura
+      poly(g, [-s, s, -s * 0.2, -s, s * 0.35, -s * 0.35, s * 0.65, -s * 0.7, s, s]);
+      g.fillStyle = D; g.beginPath(); g.moveTo(-s * 0.4, s); g.lineTo(-s * 0.4, s * 0.25); g.arc(0, s * 0.25, s * 0.4, Math.PI, 0); g.lineTo(s * 0.4, s); g.fill();
+    } else if (cat === 'masmorra') { // perigo: octógono com "!"
+      const a = s * 0.42; poly(g, [-a, -s, a, -s, s, -a, s, a, a, s, -a, s, -s, a, -s, -a]);
+      g.fillStyle = D; g.fillRect(-s * 0.12, -s * 0.58, s * 0.24, s * 0.7); g.fillRect(-s * 0.12, s * 0.28, s * 0.24, s * 0.26);
+    } else if (cat === 'monstro' || cat === 'chefe') { // criatura com chifres e presas; chefe: maior, coroa de espinhos e halo
+      const b = cat === 'chefe';
+      if (b) { g.strokeStyle = '#ffd45a'; g.lineWidth = Math.max(1, s * 0.14); g.beginPath(); g.arc(0, 0, s * 1.2, 0, 6.2832); g.stroke(); g.strokeStyle = D; g.lineWidth = Math.max(1, s * 0.17); }
+      poly(g, b ? [-s * 0.8, -s * 0.2, -s * 0.85, -s * 1.05, -s * 0.4, -s * 0.5, -s * 0.2, -s * 1.1, 0, -s * 0.55, s * 0.2, -s * 1.1, s * 0.4, -s * 0.5, s * 0.85, -s * 1.05, s * 0.8, -s * 0.2] : [-s * 0.7, -s * 0.3, -s * 0.95, -s * 0.95, -s * 0.2, -s * 0.5, s * 0.2, -s * 0.5, s * 0.95, -s * 0.95, s * 0.7, -s * 0.3]);
+      g.beginPath(); g.arc(0, s * 0.12, s * 0.8, 0, 6.2832); g.fill(); g.stroke();
+      g.fillStyle = D; g.beginPath(); g.arc(-s * 0.3, 0, s * 0.15, 0, 6.2832); g.arc(s * 0.3, 0, s * 0.15, 0, 6.2832); g.fill();
+      g.fillStyle = '#f4efe2'; poly(g, [-s * 0.4, s * 0.5, -s * 0.2, s * 0.5, -s * 0.3, s * 0.85]); poly(g, [s * 0.4, s * 0.5, s * 0.2, s * 0.5, s * 0.3, s * 0.85]);
+    } else if (cat === 'recurso') { // cristal
+      poly(g, [0, -s, s * 0.72, -s * 0.28, s * 0.46, s, -s * 0.46, s, -s * 0.72, -s * 0.28]);
+      g.strokeStyle = 'rgba(11,12,14,.65)'; g.lineWidth = Math.max(1, s * 0.1); g.beginPath(); g.moveTo(-s * 0.72, -s * 0.28); g.lineTo(s * 0.72, -s * 0.28); g.moveTo(0, -s); g.lineTo(-s * 0.3, -s * 0.28); g.lineTo(0, s); g.lineTo(s * 0.3, -s * 0.28); g.lineTo(0, -s); g.stroke();
+    } else if (cat === 'missao') { // estrela dourada
+      g.fillStyle = '#ffd45a'; g.strokeStyle = '#3a2a08'; g.beginPath();
+      for (let k = 0; k < 10; k++) { const a = -1.5708 + k * 0.62832, r = k % 2 ? s * 0.45 : s * 1.1; if (k) g.lineTo(Math.cos(a) * r, Math.sin(a) * r); else g.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+      g.closePath(); g.fill(); g.stroke();
+    } else if (cat === 'portal') { // círculo mágico
+      g.strokeStyle = D; g.lineWidth = s * 0.5; g.beginPath(); g.arc(0, 0, s * 0.72, 0, 6.2832); g.stroke();
+      g.strokeStyle = MCOL.portal; g.lineWidth = s * 0.28; g.beginPath(); g.arc(0, 0, s * 0.72, 0, 6.2832); g.stroke();
+      g.lineWidth = s * 0.16; g.beginPath(); g.arc(0, 0, s * 0.3, 0.5, 4.4); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, s * 0.1, 0, 6.2832); g.fill();
+    } else { // exploração: losango vazado com ponto
+      g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.8, 0); g.lineTo(0, s); g.lineTo(-s * 0.8, 0); g.closePath(); g.fillStyle = 'rgba(11,12,14,.6)'; g.fill(); g.strokeStyle = D; g.lineWidth = s * 0.5; g.stroke();
+      g.strokeStyle = MCOL.exploracao; g.lineWidth = s * 0.24; g.stroke(); g.fillStyle = MCOL.exploracao; g.beginPath(); g.arc(0, 0, s * 0.2, 0, 6.2832); g.fill();
+    }
+    g.restore();
+  }
+  // entradas visíveis agora: estruturas/missões/zonas pelas regras do módulo + monstros vivos detectados (<= 40 m), respeitando os filtros
+  const liveBuf = [];
+  function visibleNow() {
+    const hp = hero2(), out = WM.visibleMarkers(WS, MARKERS, hp, mapFilters, { quests: qlog.status });
+    if (qMarkers.length) for (let i = out.length - 1; i >= 0; i--) if (out[i].marker.categoria === 'missao') { const q = out[i].marker.quest; if (qMarkers.some((t) => t.questId === q)) out.splice(i, 1); } // a missão rastreada tem a sua estrela própria
+    liveBuf.length = 0; for (const m of mons) if (!m.dying) liveBuf.push({ id: m.def.uid, especie: m.id, nome: m.def.name, x: m.pos.x, z: m.pos.y, level: m.def.level, rarity: m.def.rarity });
+    for (const lm of WM.liveMarkers(WS, liveBuf, hp)) if (mapFilters.has(lm.categoria)) out.push({ marker: lm, dica: false, aproximado: false, nome: lm.nome, categoria: lm.categoria });
+    return out;
+  }
+  const hits = [];
+  // desenha uma vista centrada em (cx, cz) metros; ppm = pixels por metro. full: mapa grande (rótulos, limites das regiões, seleção); senão minimapa.
+  function drawView(g, w, h, cx, cz, ppm, full, k) {
+    g.fillStyle = '#0b0c0e'; g.fillRect(0, 0, w, h); // névoa: tudo que não foi explorado fica escuro
     const ox = w / 2 - cx * ppm, oz = h / 2 - cz * ppm, cp = EXP_CELL * ppm;
     const i0 = Math.floor((cx - w / 2 / ppm) / EXP_CELL), i1 = Math.floor((cx + w / 2 / ppm) / EXP_CELL), j0 = Math.floor((cz - h / 2 / ppm) / EXP_CELL), j1 = Math.floor((cz + h / 2 / ppm) / EXP_CELL);
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = explored.get(ekey(i, j)); if (c !== undefined) { g.fillStyle = c; g.fillRect(Math.floor(i * cp + ox), Math.floor(j * cp + oz), Math.ceil(cp) + 1, Math.ceil(cp) + 1); } }
-    if (full) { // anéis das regiões (tracejados) e nomes das regiões já visitadas
-      g.save(); g.strokeStyle = 'rgba(207,174,106,.22)'; g.lineWidth = 1; g.setLineDash([6, 6]);
-      for (let i = 0; i < REG_BANDS.length - 1; i++) { g.beginPath(); g.arc(ox, oz, REG_BANDS[i][0] * ppm, 0, 6.2832); g.stroke(); }
-      g.restore(); g.fillStyle = 'rgba(224,218,203,.75)'; g.font = '600 11px system-ui,sans-serif'; g.textAlign = 'center';
-      for (let i = 0; i < REG_BANDS.length; i++) { const r0 = i ? REG_BANDS[i - 1][0] : 0, r1 = Math.min(REG_BANDS[i][0], r0 + 110), id = REG_BANDS[i][1]; if (visitedRegions.has(id)) g.fillText(regionName(id).toUpperCase(), ox, oz - r1 * ppm + 12); }
+    const cs = Math.ceil(cp) + 1;
+    if ((i1 - i0 + 1) * (j1 - j0 + 1) > WS.cells.size * 2) { // zoom afastado: percorre só as células exploradas
+      for (const key of WS.cells) { const i = (key % 65536) - EXP_OFF, j = Math.floor(key / 65536) - EXP_OFF; if (i < i0 || i > i1 || j < j0 || j > j1) continue; g.fillStyle = cellColor(i, j); g.fillRect(Math.floor(i * cp + ox), Math.floor(j * cp + oz), cs, cs); }
+    } else for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { if (!WS.cells.has(ekey(i, j))) continue; g.fillStyle = cellColor(i, j); g.fillRect(Math.floor(i * cp + ox), Math.floor(j * cp + oz), cs, cs); }
+    const RG = WM.REGIONS;
+    if (full) { // limites (anéis PROVISÓRIOS) e nomes das regiões já visitadas; regiões desconhecidas ficam ocultas
+      g.save(); g.strokeStyle = 'rgba(207,174,106,.4)'; g.lineWidth = 1.2; g.setLineDash([7, 6]);
+      for (let i = 0; i < RG.length - 1; i++) if (visitedRegions.has(RG[i].id) || visitedRegions.has(RG[i + 1].id)) { g.beginPath(); g.arc(ox, oz, RG[i].r1 * ppm, 0, 6.2832); g.stroke(); }
+      g.restore(); g.font = '700 ' + Math.round(11 * k) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(11,12,14,.85)'; g.fillStyle = 'rgba(232,214,160,.92)';
+      for (let i = 0; i < RG.length; i++) if (visitedRegions.has(RG[i].id)) { const hi = Math.min(RG[i].r1, RG[i].r0 + 110), rm = RG[i].r0 === 0 ? hi * 0.62 : (RG[i].r0 + hi) / 2, ty = oz - rm * ppm, nm = regionName(RG[i].id).toUpperCase(); g.strokeText(nm, ox, ty); g.fillText(nm, ox, ty); }
     }
-    for (let n = 0; n < STRUCTS.length; n++) {
-      const st = STRUCTS[n], sx = st.x * ppm + ox, sz = st.z * ppm + oz;
-      if (sx < -20 || sz < -20 || sx > w + 20 || sz > h + 20) continue;
-      if (knownStructs.has(st.id)) {
-        g.fillStyle = '#cfae6a'; g.strokeStyle = '#0b0c0e'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(sx, sz - 6); g.lineTo(sx + 5, sz); g.lineTo(sx, sz + 6); g.lineTo(sx - 5, sz); g.closePath(); g.fill(); g.stroke();
-        if (full && ppm >= 0.45) { g.fillStyle = '#e0dacb'; g.font = '600 11px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(st.def.name, sx, sz + 18); }
-      } else if (Math.hypot(st.x - chr.pos.x, st.z - chr.pos.y) < STRUCT_NEAR) { g.fillStyle = 'rgba(207,174,106,.55)'; g.font = '700 13px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('?', sx, sz + 4); }
+    const lim = full ? 110 : mm.r;
+    for (let n = 0; n < npcs.length; n++) { const e = npcs[n]; if (Math.abs(e.pos.x - chr.pos.x) > lim || Math.abs(e.pos.y - chr.pos.y) > lim) continue; g.fillStyle = '#ffd45a'; g.fillRect(e.pos.x * ppm + ox - 2 * k, e.pos.y * ppm + oz - 2 * k, 4 * k, 4 * k); }
+    // marcadores por categoria
+    const items = visibleNow(); if (full) { lastVis = items; hits.length = 0; }
+    const isz = (full ? 10 : 5.5) * k;
+    for (let n = 0; n < items.length; n++) {
+      const it = items[n], m = it.marker, sx = m.x * ppm + ox, sz = m.z * ppm + oz;
+      if (sx < -24 || sz < -24 || sx > w + 24 || sz > h + 24) continue;
+      const boss = it.categoria === 'chefe', sel = full && mapSel === m.id, s = isz * (boss ? 1.25 : 1);
+      if (it.dica) { g.fillStyle = 'rgba(224,206,150,.8)'; g.strokeStyle = '#0b0c0e'; g.lineWidth = 3 * k; g.font = '800 ' + Math.round((full ? 15 : 11) * k) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.strokeText('?', sx, sz + 5 * k); g.fillText('?', sx, sz + 5 * k); }
+      else {
+        if (it.aproximado) { g.globalAlpha = 0.8; g.strokeStyle = 'rgba(224,218,203,.55)'; g.lineWidth = 1.2 * k; g.setLineDash([3 * k, 3 * k]); g.beginPath(); g.arc(sx, sz, s * 1.45, 0, 6.2832); g.stroke(); g.setLineDash([]); }
+        drawIcon(g, it.categoria, sx, sz, s); g.globalAlpha = 1;
+        if (full && (ppm >= 1.5 * k || sel || (ppm >= 0.4 * k && (it.categoria === 'cidade' || boss)))) { g.fillStyle = '#e0dacb'; g.strokeStyle = 'rgba(11,12,14,.85)'; g.lineWidth = 3; g.font = '600 ' + Math.round(11 * k) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.strokeText(it.nome, sx, sz + s + 13 * k); g.fillText(it.nome, sx, sz + s + 13 * k); }
+      }
+      if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 2 * k; g.beginPath(); g.arc(sx, sz, s * 1.7, 0, 6.2832); g.stroke(); }
+      if (full) hits.push({ x: sx, y: sz, r: s * 1.5, id: m.id });
     }
-    const lim = full ? 110 : MM_R;
-    for (let n = 0; n < npcs.length; n++) { const e = npcs[n]; if (Math.abs(e.pos.x - chr.pos.x) > lim || Math.abs(e.pos.y - chr.pos.y) > lim) continue; g.fillStyle = '#ffd45a'; g.fillRect(e.pos.x * ppm + ox - 2, e.pos.y * ppm + oz - 2, 4, 4); }
-    for (let n = 0; n < mons.length; n++) { const e = mons[n]; if (e.dying || Math.abs(e.pos.x - chr.pos.x) > lim || Math.abs(e.pos.y - chr.pos.y) > lim) continue; g.fillStyle = '#e0554b'; g.fillRect(e.pos.x * ppm + ox - 2, e.pos.y * ppm + oz - 2, 4, 4); }
-    for (let n = 0; n < qMarkers.length; n++) { // missões acompanhadas: estrela dourada (no minimapa, presa à borda quando fora do alcance)
+    for (let n = 0; n < qMarkers.length; n++) { // missões acompanhadas: estrela dourada com nome (no minimapa, presa à borda quando fora do alcance)
+      if (!mapFilters.has('missao')) break;
       const m = qMarkers[n]; let mx = m.x * ppm + ox, mz = m.z * ppm + oz, edge = false;
-      if (!full) { const dx = mx - w / 2, dz = mz - h / 2, r = w / 2 - 9, d = Math.hypot(dx, dz); if (d > r) { mx = w / 2 + dx / d * r; mz = h / 2 + dz / d * r; edge = true; } }
-      else if (mx < -20 || mz < -20 || mx > w + 20 || mz > h + 20) continue;
-      const R0 = edge ? 5.5 : (full ? 9 : 7); g.beginPath();
-      for (let k = 0; k < 10; k++) { const a = -1.5708 + k * 0.62832, rr = k % 2 ? R0 * 0.45 : R0; if (k) g.lineTo(mx + Math.cos(a) * rr, mz + Math.sin(a) * rr); else g.moveTo(mx + Math.cos(a) * rr, mz + Math.sin(a) * rr); }
-      g.closePath(); g.fillStyle = '#ffd45a'; g.strokeStyle = '#3a2a08'; g.lineWidth = 1.5; g.fill(); g.stroke();
-      if (full && ppm >= 0.3) { g.fillStyle = '#ffd45a'; g.font = '700 11px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(m.label, mx, mz - R0 - 4); }
+      if (!full) { const dx = mx - w / 2, dz = mz - h / 2, r = w / 2 - 9 * k, d = Math.hypot(dx, dz); if (d > r) { mx = w / 2 + dx / d * r; mz = h / 2 + dz / d * r; edge = true; } }
+      else if (mx < -24 || mz < -24 || mx > w + 24 || mz > h + 24) continue;
+      const R0 = (edge ? 5.5 : (full ? 11 : 7)) * k, selq = full && mapSel === 'QT:' + m.questId;
+      drawIcon(g, 'missao', mx, mz, R0);
+      if (selq) { g.strokeStyle = '#fff'; g.lineWidth = 2 * k; g.beginPath(); g.arc(mx, mz, R0 * 1.6, 0, 6.2832); g.stroke(); }
+      if (full) { hits.push({ x: mx, y: mz, r: R0 * 1.5, id: 'QT:' + m.questId, q: m }); if (ppm >= 0.4 * k || selq) { g.fillStyle = '#ffd45a'; g.strokeStyle = 'rgba(11,12,14,.85)'; g.lineWidth = 3; g.font = '700 ' + Math.round(11 * k) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.strokeText(m.label, mx, mz - R0 - 5 * k); g.fillText(m.label, mx, mz - R0 - 5 * k); } }
     }
-    // Kael: triângulo apontando para onde ele olha
-    const hx = chr.pos.x * ppm + ox, hz = chr.pos.y * ppm + oz, fx = chr.facing.x, fz = chr.facing.y, sz2 = full ? 8 : 7;
-    g.fillStyle = '#e8663a'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath();
+    // Kael: seta apontando para onde ele olha
+    const hx = chr.pos.x * ppm + ox, hz = chr.pos.y * ppm + oz, fx = chr.facing.x, fz = chr.facing.y, sz2 = (full ? 8 : 7) * k;
+    g.fillStyle = '#e8663a'; g.strokeStyle = '#fff'; g.lineWidth = 1.5 * k; g.beginPath();
     g.moveTo(hx + fx * sz2 * 1.3, hz + fz * sz2 * 1.3); g.lineTo(hx - fx * sz2 * 0.8 - fz * sz2 * 0.7, hz - fz * sz2 * 0.8 + fx * sz2 * 0.7); g.lineTo(hx - fx * sz2 * 0.8 + fz * sz2 * 0.7, hz - fz * sz2 * 0.8 - fx * sz2 * 0.7); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = 'rgba(224,218,203,.9)'; g.font = '700 11px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('N', w / 2, 12);
+    g.fillStyle = 'rgba(224,218,203,.9)'; g.font = '700 ' + Math.round(11 * k) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('N', w / 2, 12 * k);
   }
   const mmCv = $('minimap'), mmG = mmCv.getContext('2d'), prefs = { minimap: true, fps: true };
   let mmT = 0, mmSized = 0;
   function drawMinimap(dt) {
     if (!prefs.minimap) return;
     mmT += dt; if (mmT < 0.2) return; mmT = 0;
-    const px = Math.round(mmCv.clientWidth * Math.min(2, W.devicePixelRatio || 1));
+    const kk = Math.min(2, W.devicePixelRatio || 1), px = Math.round(mmCv.clientWidth * kk);
     if (px > 8 && px !== mmSized) { mmSized = px; mmCv.width = px; mmCv.height = px; }
-    drawView(mmG, mmCv.width, mmCv.height, chr.pos.x, chr.pos.y, mmCv.width / (2 * MM_R), false);
+    drawView(mmG, mmCv.width, mmCv.height, chr.pos.x, chr.pos.y, mmCv.width / (2 * mm.r), false, kk);
   }
-  const mapCv = $('mapCanvas'), mapG = mapCv.getContext('2d'), mapView = { cx: 0, cz: 0, z: 1 }; // z = pixels CSS por metro
+  const zoomMini = (f) => { mm.r = clamp(mm.r * f, MM_MIN, MM_MAX); prefs.mmr = Math.round(mm.r); savePrefs(); mmT = 1; $('mmIn').disabled = mm.r <= MM_MIN + 0.5; $('mmOut').disabled = mm.r >= MM_MAX - 0.5; };
+  const mapCv = $('mapCanvas'), mapG = mapCv.getContext('2d'), mapView = { cx: 0, cz: 0, z: 0.8 }; // z = pixels CSS por metro
   let mapDirty = false;
   const dprK = () => Math.min(2, W.devicePixelRatio || 1);
   function drawMap() {
@@ -2990,26 +3078,91 @@
     const k = dprK(), w = Math.round(mapCv.clientWidth * k), h = Math.round(mapCv.clientHeight * k);
     if (w < 8 || h < 8) return;
     if (mapCv.width !== w || mapCv.height !== h) { mapCv.width = w; mapCv.height = h; }
-    drawView(mapG, w, h, mapView.cx, mapView.cz, mapView.z * k, true);
+    drawView(mapG, w, h, mapView.cx, mapView.cz, mapView.z * k, true, k);
   }
-  function mapInfo() { $('mapInfo').textContent = `${regionName(regionAt(chr.pos.x, chr.pos.y))} \u00b7 ${biomeName(chr.pos.x, chr.pos.y)} \u00b7 posição ${Math.round(chr.pos.x)}, ${Math.round(chr.pos.y)} \u00b7 ${knownStructs.size} de ${STRUCTS.length} locais conhecidos`; }
-  function openMapView() { revealAround(true); mapView.cx = chr.pos.x; mapView.cz = chr.pos.y; mapInfo(); mapDirty = true; requestAnimationFrame(() => { mapDirty = true; }); }
-  const zoomMap = (f) => { mapView.z = clamp(mapView.z * f, 0.2, 5); mapDirty = true; };
+  function mapInfo() { const n = MARKERS.filter((m) => STRUCT_CATS.has(m.categoria) && WS.found.has(m.id)).length; $('mapInfo').innerHTML = `<span>${esc(regionName(regionAt(chr.pos.x, chr.pos.y)))} &middot; ${esc(biomeName(chr.pos.x, chr.pos.y))}</span><span>posição ${Math.round(chr.pos.x)}, ${Math.round(chr.pos.y)}</span><span><b>${n}</b> de ${STRUCT_TOTAL} locais</span>`; }
+  // ---- painel lateral: detalhe do marcador, filtros/legenda e lista de marcadores visíveis ----
+  function iconCanvas(cat, px) { return `<canvas class="mic" data-ic="${cat}" width="${px * 2}" height="${px * 2}" style="width:${px}px;height:${px}px" aria-hidden="true"></canvas>`; }
+  function paintIcons(root) { for (const c of root.querySelectorAll('canvas[data-ic]')) { const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); drawIcon(g, c.dataset.ic, c.width / 2, c.height / 2, c.width * 0.34); } }
+  function renderMapFilters() {
+    const box = $('mapFilters');
+    box.innerHTML = WM.CATEGORIES.map((c) => `<button type="button" class="mfil" data-mcat="${c}" aria-pressed="${mapFilters.has(c)}">${iconCanvas(c, 24)}<span>${WM.CATEGORY_LABEL[c]}</span><i class="mtg" aria-hidden="true"></i></button>`).join('');
+    paintIcons(box);
+  }
+  function renderMapList() {
+    const box = $('mapList'), hp = hero2(), arr = lastVis.filter((e) => !e.dica && !e.aproximado).sort((a, b) => Math.hypot(a.marker.x - hp.x, a.marker.z - hp.z) - Math.hypot(b.marker.x - hp.x, b.marker.z - hp.z)).slice(0, 40);
+    box.innerHTML = arr.length ? arr.map((e) => `<button type="button" class="mli" data-msel="${esc(e.marker.id)}" aria-pressed="${mapSel === e.marker.id}">${iconCanvas(e.categoria, 20)}<span>${esc(e.nome)}<small>${WM.CATEGORY_LABEL[e.categoria]} &middot; ${Math.round(Math.hypot(e.marker.x - hp.x, e.marker.z - hp.z))} m</small></span></button>`).join('') : '<p class="sm">Nenhum marcador conhecido com estes filtros. Explore o mundo para descobrir locais.</p>';
+    paintIcons(box);
+  }
+  function selMarker(id) { // entrada do marcador selecionado (visível agora) ou, para a missão rastreada, o marcador sintético
+    if (!id) return null;
+    const e = lastVis.find((x) => x.marker.id === id); if (e) return e;
+    if (id.startsWith('QT:')) { const q = qMarkers.find((m) => 'QT:' + m.questId === id); if (q) return { marker: { id, categoria: 'missao', nome: q.label, x: q.x, z: q.z, regiao: regionAt(q.x, q.z), descricao: 'Missão acompanhada: o diário indica este local.', perigo: null, provisorio: false, tipo: 'rastreada', quest: q.questId, ref: id }, dica: false, aproximado: false, nome: q.label, categoria: 'missao' }; }
+    return null;
+  }
+  function renderMapDet() {
+    const box = $('mapDet'), e = selMarker(mapSel), close = '<button class="btn shclose" type="button" data-mapdetclose aria-label="Fechar detalhes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>';
+    if (!e) { mapSel = null; box.classList.remove('open'); box.innerHTML = '<p class="sm mhint">Toque ou clique num marcador para ver nome, região, distância e estado de descoberta.</p>'; return; }
+    const m = e.marker, hp = hero2();
+    if (e.dica) { box.innerHTML = close + `<h3 class="mdn">Local desconhecido</h3><dl class="dgrid"><dt>Distância</dt><dd>${Math.round(Math.hypot(m.x - hp.x, m.z - hp.z))} m</dd><dt>Estado</dt><dd>Algo foi percebido ao longe</dd></dl><p class="sm">Aproxime-se (cerca de ${WM.DETECT_STRUCT} m) para descobrir o que há aqui.</p>`; box.classList.add('open'); return; }
+    const d = WM.markerDetail(WS, m, hp, prog.level, MARKERS), reg = WM.regionInfo(d.regiao);
+    const per = d.perigo != null ? `nível ${d.perigo}${d.perigoRotulo ? ' (' + d.perigoRotulo + ')' : ''}` : 'desconhecido';
+    box.innerHTML = close + `<div class="mdh">${iconCanvas(d.categoria, 30)}<h3 class="mdn">${esc(d.nome)}</h3></div><dl class="dgrid"><dt>Categoria</dt><dd>${esc(d.categoriaNome)}</dd><dt>Região</dt><dd>${esc(regionName(d.regiao))}</dd>${reg ? `<dt>Terreno</dt><dd>${esc(d.terreno || '')}</dd>` : ''}<dt>Distância</dt><dd>${e.aproximado ? '~' : ''}${d.distancia} m</dd><dt>Estado</dt><dd>${esc(d.estado)}</dd><dt>Perigo</dt><dd>${esc(per)}</dd></dl>${d.descricao ? `<p class="mdd">${esc(d.descricao)}</p>` : ''}${d.provisorio ? '<p class="sm">Posição provisória: o jogo ainda não fixa este local no terreno.</p>' : ''}<div class="dact"><button class="btn" type="button" data-mapfocus>Centralizar neste local</button></div>`;
+    paintIcons(box); box.classList.add('open');
+  }
+  const syncSheets = () => { const mn = document.querySelector('#mapPanel .mapmain'), d = $('mapDet').classList.contains('open'), f = $('mapFilt').classList.contains('open'); mn.classList.toggle('sheet', d || f); mn.classList.toggle('filt', f); };
+  function selectMarker(id) { mapSel = id || null; mapDirty = true; drawMap(); renderMapDet(); renderMapList(); syncSheets(); }
+  function openMapView() {
+    revealAround(true); mapView.cx = chr.pos.x; mapView.cz = chr.pos.y; mapSel = null; $('mapDet').classList.remove('open'); $('mapFilt').classList.remove('open'); $('mapFiltBtn').setAttribute('aria-expanded', 'false'); syncSheets();
+    mapInfo(); renderMapFilters(); mapDirty = true; drawMap(); renderMapDet(); renderMapList(); requestAnimationFrame(() => { mapDirty = true; });
+  }
+  const saveMapFilters = () => { prefs.mapf = WM.serializeFilters(mapFilters); savePrefs(); mapDirty = true; mmT = 1; };
+  const zoomMap = (f) => { mapView.z = clamp(mapView.z * f, 0.12, 5); mapDirty = true; };
   $('mapIn').addEventListener('click', () => zoomMap(1.4)); $('mapOut').addEventListener('click', () => zoomMap(1 / 1.4));
   $('mapCenter').addEventListener('click', () => { mapView.cx = chr.pos.x; mapView.cz = chr.pos.y; mapDirty = true; });
+  $('mmIn').addEventListener('click', (e) => { e.stopPropagation(); zoomMini(1 / 1.3); }); $('mmOut').addEventListener('click', (e) => { e.stopPropagation(); zoomMini(1.3); });
+  $('mapFiltBtn').addEventListener('click', () => { const s = $('mapFilt'), on = !s.classList.contains('open'); s.classList.toggle('open', on); $('mapFiltBtn').setAttribute('aria-expanded', String(on)); if (on) { $('mapDet').classList.remove('open'); renderMapList(); } syncSheets(); });
+  $('mapFilt').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-mcat]'), s = e.target.closest('[data-msel]'), a = e.target.closest('[data-mall]');
+    if (c) { WM.toggleFilter(mapFilters, c.dataset.mcat); saveMapFilters(); renderMapFilters(); drawMap(); renderMapDet(); renderMapList(); syncSheets(); const nb = $('mapFilters').querySelector(`[data-mcat="${c.dataset.mcat}"]`); if (nb) nb.focus(); }
+    else if (a) { mapFilters = a.dataset.mall === 'on' ? WM.createFilters() : new Set(); saveMapFilters(); renderMapFilters(); drawMap(); renderMapDet(); renderMapList(); syncSheets(); }
+    else if (s) { const m = MK_BY_ID.get(s.dataset.msel) || (lastVis.find((x) => x.marker.id === s.dataset.msel) || {}).marker; if (m) { mapView.cx = m.x; mapView.cz = m.z; } selectMarker(s.dataset.msel); if (matchMedia('(max-width:760px),(max-height:560px) and (pointer:coarse)').matches) { $('mapFilt').classList.remove('open'); syncSheets(); } }
+    else if (e.target.closest('[data-mapfiltclose]')) { $('mapFilt').classList.remove('open'); $('mapFiltBtn').setAttribute('aria-expanded', 'false'); syncSheets(); }
+  });
+  $('mapDet').addEventListener('click', (e) => {
+    if (e.target.closest('[data-mapdetclose]')) { selectMarker(null); return; }
+    if (e.target.closest('[data-mapfocus]')) { const en = selMarker(mapSel); if (en) { mapView.cx = en.marker.x; mapView.cz = en.marker.z; mapDirty = true; } }
+  });
   mapCv.addEventListener('wheel', (e) => { e.preventDefault(); zoomMap(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
-  const mdrag = { id: null, x: 0, y: 0 };
-  mapCv.addEventListener('pointerdown', (e) => { mdrag.id = e.pointerId; mdrag.x = e.clientX; mdrag.y = e.clientY; try { mapCv.setPointerCapture(e.pointerId); } catch (_) { /* ok */ } });
-  mapCv.addEventListener('pointermove', (e) => { if (e.pointerId !== mdrag.id) return; mapView.cx -= (e.clientX - mdrag.x) / mapView.z; mapView.cz -= (e.clientY - mdrag.y) / mapView.z; mdrag.x = e.clientX; mdrag.y = e.clientY; mapDirty = true; });
-  const mapUp = (e) => { if (e.pointerId === mdrag.id) mdrag.id = null; };
+  // arrastar (1 dedo/mouse), pinça (2 dedos) e toque curto para selecionar um marcador
+  const ptrs = new Map(); let pinch0 = null, tap = null;
+  mapCv.addEventListener('pointerdown', (e) => {
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { mapCv.setPointerCapture(e.pointerId); } catch (_) { /* ok */ }
+    if (ptrs.size === 1) tap = { moved: 0 }; else { tap = null; const [a, b] = [...ptrs.values()]; pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: mapView.z }; }
+  });
+  mapCv.addEventListener('pointermove', (e) => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (ptrs.size === 1) { if (tap) tap.moved += Math.abs(dx) + Math.abs(dy); mapView.cx -= dx / mapView.z; mapView.cz -= dy / mapView.z; mapDirty = true; }
+    else if (ptrs.size === 2 && pinch0) { const [a, b] = [...ptrs.values()]; mapView.z = clamp(pinch0.z * (Math.hypot(a.x - b.x, a.y - b.y) / pinch0.d), 0.12, 5); mapDirty = true; }
+  });
+  function mapPick(clientX, clientY) {
+    const r = mapCv.getBoundingClientRect(), k = mapCv.width / r.width, px = (clientX - r.left) * k, py = (clientY - r.top) * k, tol = (matchMedia('(pointer:coarse)').matches ? 20 : 12) * dprK();
+    let best = null, bd = 1e9; for (const h of hits) { const d = Math.hypot(h.x - px, h.y - py); if (d <= Math.max(h.r, tol) && d <= bd) { bd = d; best = h; } }
+    selectMarker(best ? best.id : null);
+  }
+  const mapUp = (e) => { if (!ptrs.has(e.pointerId)) return; if (e.type === 'pointerup' && ptrs.size === 1 && tap && tap.moved < 8) mapPick(e.clientX, e.clientY); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null; if (!ptrs.size) tap = null; };
   mapCv.addEventListener('pointerup', mapUp); mapCv.addEventListener('pointercancel', mapUp);
-  mapCv.addEventListener('keydown', (e) => { const st = 60 / mapView.z; if (e.key === 'ArrowLeft') mapView.cx -= st; else if (e.key === 'ArrowRight') mapView.cx += st; else if (e.key === 'ArrowUp') mapView.cz -= st; else if (e.key === 'ArrowDown') mapView.cz += st; else if (e.key === '+' || e.key === '=') zoomMap(1.4); else if (e.key === '-') zoomMap(1 / 1.4); else return; e.preventDefault(); mapDirty = true; });
+  mapCv.addEventListener('keydown', (e) => { const st = 60 / mapView.z; if (e.key === 'ArrowLeft') mapView.cx -= st; else if (e.key === 'ArrowRight') mapView.cx += st; else if (e.key === 'ArrowUp') mapView.cz -= st; else if (e.key === 'ArrowDown') mapView.cz += st; else if (e.key === '+' || e.key === '=') zoomMap(1.4); else if (e.key === '-') zoomMap(1 / 1.4); else if (e.key === 'c' || e.key === '0') { mapView.cx = chr.pos.x; mapView.cz = chr.pos.y; } else return; e.preventDefault(); mapDirty = true; });
   W.addEventListener('resize', () => { if (panel === 'map') mapDirty = true; });
   // preferências de interface (minimapa e FPS na tela), guardadas à parte do save
   const PREFS_KEY = 'aeth3d:prefs';
-  function applyPrefs() { $('minimap').hidden = !prefs.minimap; $('fps').hidden = !prefs.fps; $('mMini').checked = prefs.minimap; $('mFps').checked = prefs.fps; if (prefs.minimap) { mmT = 1; } }
+  function applyPrefs() { $('mmw').hidden = !prefs.minimap; $('fps').hidden = !prefs.fps; $('mMini').checked = prefs.minimap; $('mFps').checked = prefs.fps; if (prefs.minimap) { mmT = 1; } }
   try { Object.assign(prefs, JSON.parse(adapter.getItem(PREFS_KEY) || '{}')); } catch (_) { /* padrão */ }
   const savePrefs = () => { try { adapter.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) { /* ok */ } };
+  if (typeof prefs.mapf === 'string') mapFilters = WM.restoreFilters(prefs.mapf);
+  if (Number.isFinite(prefs.mmr)) mm.r = clamp(prefs.mmr, MM_MIN, MM_MAX);
+  zoomMini(1);
   $('mMini').addEventListener('change', (e) => { prefs.minimap = e.target.checked; applyPrefs(); savePrefs(); });
   $('mFps').addEventListener('change', (e) => { prefs.fps = e.target.checked; applyPrefs(); savePrefs(); });
 
@@ -3023,7 +3176,7 @@
       Ui.applyStackDefaults(data); // poção/comida/material empilham no jogo 3D (data/items.json só marca 4 itens; regra em src/inventoryUi.js)
       Inv.addItem(inv, 'ITEM_POCAO_DE_VIDA_SIMPLES', 3, data); Inv.addItem(inv, 'ITEM_RUSTY_KNIFE', 1, data); wallet.copper = 30; // kit inicial (provisório do protótipo): 3 poções, Faca Enferrujada (sem requisito; equipe pelo inventário) e 30 de cobre
       buildInvTabs(); savedSig = stateSig();
-      applyUnlocks(false); applyPrefs(); revealAround(true); updateTracker();
+      applyUnlocks(false); applyPrefs(); revealAround(true, true); updateTracker();
       paused = false; canvas.focus({ preventScroll: true });
       last = performance.now(); requestAnimationFrame(frame);
     } catch (err) {
@@ -3037,7 +3190,7 @@
   W.AETH3D = {
     ok: true, THREE, data, hero, chr, cam, env, anim, kael, mons, chunks, killed, particles, renderer, scene, camera, floaters, faunaList, npcs, drops, STRUCTS,
     get prog() { return prog; }, get inv() { return inv; }, equipment, Ui, heroDef, stateSig, isDirty, showTitle, requestExit, invAct, setCat, selectCell, get invCat() { return invCat; }, get wallet() { return wallet; }, get qlog() { return qlog; }, get panel() { return panel; }, get itx() { return itx; },
-    get unlocked() { return unlocked; }, explored, knownStructs, visitedRegions, newItems, toast, toastItem, applyUnlocks, revealAround, regionAt, biomeName, mapView, prefs, get hotIds() { return hotIds; }, get loadout() { return loadout; }, openGrimorio: () => openPanel('spell'), QJ, jcat, journalEvent, journalAccept, journalTrack, journalSync, updateTracker, get qMarkers() { return qMarkers; },
+    get unlocked() { return unlocked; }, explored, knownStructs, visitedRegions, WM, WS, MARKERS, mm, get mapFilters() { return mapFilters; }, get mapSel() { return mapSel; }, visibleNow, selectMarker, mapPick, drawMap, renderMapDet, saveMapFilters, setMapFilters(f) { mapFilters = f; saveMapFilters(); }, mapHits: hits, newItems, toast, toastItem, applyUnlocks, revealAround, regionAt, biomeName, mapView, prefs, get hotIds() { return hotIds; }, get loadout() { return loadout; }, openGrimorio: () => openPanel('spell'), QJ, jcat, journalEvent, journalAccept, journalTrack, journalSync, updateTracker, get qMarkers() { return qMarkers; },
     openPanel, closePanel, doInteract, openNpc, spawnFauna, grantXp, addDrop, killMonster, structPos(id) { const s = STRUCT_BY_ID.get(id); return s ? { x: s.x, z: s.z } : null; },
     get now() { return now; }, get quality() { return qState; }, get dead() { return dead; }, get paused() { return paused; }, get focus() { return focus; },
     cast: castSlot, attack, save: saveNow, load: loadNow, setMenu, groundY, spawnNear(id, d) { const a = cam.yaw; const x = chr.pos.x + Math.cos(a) * d, z = chr.pos.y + Math.sin(a) * d; const m = spawnMonster(id, x, z, null, null); return m; },

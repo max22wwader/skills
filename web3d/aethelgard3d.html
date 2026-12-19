@@ -149,8 +149,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .it .btn{min-height:40px;padding:4px 12px;font-size:13px}
 .it.locked{opacity:.55}
 .sm{font-size:12.5px;color:var(--osso-3)}
-#mapCanvas{display:block;width:100%;height:min(54vh,460px);border:1px solid var(--ferro);border-radius:6px;background:#0b0c0e;touch-action:none;cursor:grab}
-#mapCanvas:active{cursor:grabbing}
 .card .chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--osso-2);text-transform:none;letter-spacing:0}
 .card .chk input{width:20px;height:20px;accent-color:var(--brasa)}
 .qd{border:1px solid var(--ferro);border-left:4px solid var(--rc,var(--ferro-2));border-radius:5px;background:var(--a2)}
@@ -313,7 +311,66 @@ button.sl:hover{border-color:var(--ouro-vel)}
 #title h1{margin:0;font:600 34px var(--serif);letter-spacing:.12em;color:var(--cinza-ouro);text-shadow:0 0 22px rgba(232,102,58,.55)}
 #title .row,#confirm .row{justify-content:center;flex-direction:column}
 #title .btn,#confirm .btn{min-height:48px}
-/* painéis antigos (missões, NPC, mapa) com o mesmo acabamento */
+/* mapa por regiões (tela cheia, mesmo acabamento do inventário) e minimapa com zoom */
+#mapFiltBtn{display:none}
+#mmw{position:relative;pointer-events:none}#mmw[hidden]{display:none}
+#mmz{position:absolute;left:-6px;bottom:2px;display:flex;flex-direction:column;gap:3px;pointer-events:auto}
+.mzb{width:30px;height:30px;border-radius:50%;border:1px solid var(--ouro-vel);background:rgba(11,12,14,.85);color:var(--osso);font:700 17px/1 var(--sans);display:grid;place-items:center;padding:0;touch-action:manipulation}
+.mzb:disabled{opacity:.4}.mzb:hover:not(:disabled){border-color:var(--brasa-2)}
+.mapw{width:min(1240px,100%)}
+.mapmain{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 330px}
+.mapcol{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
+#mapCanvas{display:block;flex:1;width:100%;min-height:0;background:#0b0c0e;touch-action:none;cursor:grab;outline-offset:-3px}
+#mapCanvas:active{cursor:grabbing}
+.mapctl{position:absolute;right:12px;bottom:12px;display:flex;gap:6px}
+.mapctl .btn{min-height:44px;min-width:44px;background:linear-gradient(#2b251d,rgba(23,19,16,.92))}
+.fhd .stat span+span::before{content:"\00b7";margin-right:12px;color:var(--osso-3)}
+.mapside{display:flex;flex-direction:column;min-height:0;border-left:1px solid rgba(143,116,64,.35);background:rgba(0,0,0,.28);overflow:auto;scrollbar-color:var(--ouro-esc) transparent}
+.mapdet{padding:12px 14px;border-bottom:1px solid rgba(143,116,64,.3);min-height:96px}
+.mapdet .shclose{display:none}
+.mapdet .mhint{margin:2px 0}
+.mdh{display:flex;align-items:center;gap:10px}.mdn{margin:0;font:600 18px var(--serif);color:var(--cinza-ouro)}
+.mdd{margin:8px 0 4px;color:var(--osso-2);font-size:13px;line-height:1.4}
+.mapdet .dact{margin-top:8px}.mapdet .dact .btn{min-height:40px}
+.mapfilt{padding:6px 14px 14px}
+.mapfilt h3{margin:12px 0 6px;font:600 14px var(--serif);color:var(--cinza-ouro);letter-spacing:.06em}
+.mapfilt .shclose{display:none}
+.mrow{display:flex;gap:6px}
+.mfils{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}
+.mfil,.mli{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 8px;border:1px solid var(--ouro-esc);border-radius:5px;background:var(--a2);color:var(--osso);font:600 13px var(--sans);text-align:left}
+.mfil span{flex:1;min-width:0}.mfil .mtg{flex:0 0 auto;width:26px;height:14px;border-radius:8px;background:#2a2620;border:1px solid var(--ferro-2);position:relative}
+.mfil .mtg::after{content:"";position:absolute;top:1px;left:1px;width:10px;height:10px;border-radius:50%;background:var(--osso-3);transition:left .12s}
+.mfil[aria-pressed=true]{border-color:var(--ouro-vel);background:linear-gradient(90deg,rgba(232,102,58,.2),rgba(232,102,58,.03))}
+.mfil[aria-pressed=true] .mtg{background:var(--brasa)}.mfil[aria-pressed=true] .mtg::after{left:13px;background:#fff}
+.mfil[aria-pressed=false] .mic{opacity:.35}
+.mlist{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto}
+.mli{width:100%}.mli span{flex:1;min-width:0}.mli small{display:block;font-weight:400;color:var(--osso-3);font-size:11.5px}
+.mli[aria-pressed=true]{border-color:var(--brasa-2)}
+.mleg{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mleg li{display:flex;gap:8px;align-items:center;line-height:1.3}
+.mleg b{flex:0 0 22px;height:16px;display:inline-block;text-align:center;font:800 14px/16px var(--sans);color:#dcc98f}
+.lg-kael{background:#e8663a;clip-path:polygon(100% 50%,0 0,25% 50%,0 100%)}
+.lg-fog{background:linear-gradient(90deg,#0b0c0e 50%,#2b6f93 50%);border:1px solid var(--ferro-2)}
+.lg-ring{border:2px dashed rgba(207,174,106,.7);border-radius:50%}
+.lg-npc{background:radial-gradient(circle,#ffd45a 25%,transparent 30%)}
+.lg-apx{border:1.5px dashed rgba(224,218,203,.7);border-radius:50%}
+@media (max-width:1000px) and (min-width:761px){.mapmain{grid-template-columns:minmax(0,1fr) 280px}}
+@media (max-width:760px),(max-height:560px) and (pointer:coarse){
+ .mapmain{grid-template-columns:minmax(0,1fr)}
+ .mapside{display:contents}
+ .mapdet,.mapfilt{position:fixed;left:0;right:0;bottom:0;z-index:14;max-height:42vh;overflow:auto;border:0;border-top:2px solid var(--ouro-vel);border-radius:14px 14px 0 0;background:rgba(18,15,12,.985);box-shadow:0 -10px 40px #000;transform:translateY(110%);transition:transform .2s ease-out;padding:12px 14px calc(12px + var(--safe-b));visibility:hidden}
+ .mapdet.open,.mapfilt.open{transform:none;visibility:visible}
+ .mapdet .shclose,.mapfilt .shclose{display:flex}
+ .mapdet .mhint{display:none}
+ .mapctl{bottom:calc(14px + var(--safe-b));transition:bottom .2s}.mapmain.sheet .mapctl{bottom:calc(42vh + 10px)}
+ .mapfilt{max-height:58vh}.mapmain.sheet.filt .mapctl{bottom:calc(58vh + 10px)}.mapctl .btn{min-width:52px;min-height:52px;font-size:18px}
+ .mfils{grid-template-columns:1fr 1fr}
+ #mapFiltBtn{display:inline-flex;align-items:center}
+ #mapPanel .invhelp{display:none}
+ .mzb{width:34px;height:34px}
+}
+@media (prefers-reduced-motion:reduce){.mapdet,.mapfilt{transition:none}}
+/* painéis antigos (missões, NPC) com o mesmo acabamento */
 .card.wide{border-color:var(--ouro-vel);background:linear-gradient(180deg,rgba(28,22,17,.97),rgba(10,9,9,.98));box-shadow:inset 0 0 0 1px rgba(207,174,106,.12),0 14px 50px #000}
 .tab{border-color:var(--ouro-esc)}.tab[aria-pressed=true]{border-color:var(--brasa-2);background:linear-gradient(90deg,rgba(232,102,58,.24),rgba(232,102,58,.05))}
 @media (max-width:1000px) and (min-width:761px){.grmain{grid-template-columns:150px minmax(0,1fr) 280px}.invmain{grid-template-columns:150px minmax(0,1fr) 280px}.charmain{grid-template-columns:200px minmax(0,1fr) 280px}}
@@ -393,7 +450,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
       <button id="questBtn" class="ib" type="button" aria-label="Abrir missões (J)" title="Missões (J)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-4 2zM9 8h6M9 12h6"/></svg></button>
       <button id="menuBtn" class="ib" type="button" aria-label="Abrir menu e comandos (Esc)" title="Menu e comandos (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
-    <canvas id="minimap" width="112" height="112" role="img" aria-label="Minimapa. Toque para abrir o mapa (M)."></canvas>
+    <div id="mmw"><canvas id="minimap" width="112" height="112" role="img" aria-label="Minimapa com os marcadores conhecidos. Toque para abrir o mapa (M)."></canvas><div id="mmz"><button id="mmIn" class="mzb" type="button" aria-label="Ampliar minimapa" title="Ampliar minimapa">+</button><button id="mmOut" class="mzb" type="button" aria-label="Reduzir minimapa" title="Reduzir minimapa">&minus;</button></div></div>
     <div id="envinfo" class="panel"><b id="clock">08:00</b> &middot; <span id="wx">Céu limpo</span><span id="fps" aria-live="off">-- FPS</span></div>
   </div>
   <div id="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
@@ -456,6 +513,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
           <label for="mTime">Hora do dia</label>
           <select id="mTime"><option value="">Seguir o ciclo</option><option value="8">Fixar manhã</option><option value="13">Fixar meio-dia</option><option value="18.7">Fixar entardecer</option><option value="23">Fixar noite</option></select>
           <label class="chk"><input type="checkbox" id="mMini" checked> Minimapa redondo (canto superior direito)</label>
+          <p class="sm">Categorias de marcadores do mapa e do minimapa: abra o mapa (M) e use o painel de filtros.</p>
           <label class="chk"><input type="checkbox" id="mFps" checked> Mostrar FPS na tela</label>
           <p class="sm">Volume: o protótipo ainda não tem áudio (controle de volume virá com os sons).</p>
         </div>
@@ -545,13 +603,42 @@ button.sl:hover{border-color:var(--ouro-vel)}
     <div class="invhelp">&larr; &rarr;: trocar de aba &middot; &uarr; &darr;: escolher missão &middot; J ou Esc: fechar &middot; objetivos contam sozinhos ao jogar</div>
   </div>
 </div>
-<div id="mapPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="mapTitle">
-  <div class="card wide">
-    <div class="hd"><h2 id="mapTitle">Mapa</h2><button class="btn" type="button" data-close aria-label="Fechar mapa">Fechar</button></div>
-    <p class="sm" id="mapInfo" aria-live="polite"></p>
-    <canvas id="mapCanvas" tabindex="0" role="img" aria-label="Mapa do mundo com as áreas já exploradas. Arraste para mover, use os botões para ampliar."></canvas>
-    <div class="row"><button class="btn" type="button" id="mapIn" aria-label="Ampliar">+</button><button class="btn" type="button" id="mapOut" aria-label="Reduzir">&minus;</button><button class="btn" type="button" id="mapCenter">Centralizar</button></div>
-    <p class="sm">Arraste para mover &middot; roda do mouse ou +/&minus; para o zoom. Cinza escuro = ainda não explorado. Triângulo = Kael; losango dourado = local conhecido; estrela dourada = missão acompanhada; &ldquo;?&rdquo; = local próximo ainda não descoberto; ponto amarelo = NPC; ponto vermelho = monstro.</p>
+<div id="mapPanel" class="screen win" hidden role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+  <div class="fwin mapw">
+    <header class="fhd">
+      <h2 id="mapTitle">Mapa</h2>
+      <span class="sp"></span>
+      <div class="stat" id="mapInfo" aria-live="polite"></div>
+      <button class="btn sm" type="button" id="mapFiltBtn" aria-expanded="false" aria-controls="mapFilt">Filtros</button>
+      <button class="btn close" type="button" data-close aria-label="Fechar mapa (M ou Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>Fechar</button>
+    </header>
+    <div class="mapmain">
+      <section class="mapcol" aria-label="Mapa do mundo">
+        <canvas id="mapCanvas" tabindex="0" role="img" aria-label="Mapa do mundo com as áreas já exploradas e os marcadores descobertos. Arraste para mover, pince ou use os botões para ampliar; toque num marcador para ver os detalhes."></canvas>
+        <div class="mapctl"><button class="btn" type="button" id="mapIn" aria-label="Ampliar">+</button><button class="btn" type="button" id="mapOut" aria-label="Reduzir">&minus;</button><button class="btn" type="button" id="mapCenter">Centralizar</button></div>
+      </section>
+      <div class="mapside">
+        <aside class="mapdet" id="mapDet" aria-label="Detalhes do marcador" aria-live="polite"></aside>
+        <aside class="mapfilt" id="mapFilt" aria-label="Filtros e legenda">
+          <button class="btn shclose" type="button" data-mapfiltclose aria-label="Fechar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+          <h3>Categorias <span class="sm">(ligar/desligar)</span></h3>
+          <div class="mrow"><button class="btn sm" type="button" data-mall="on">Todas</button><button class="btn sm" type="button" data-mall="off">Nenhuma</button></div>
+          <div id="mapFilters" class="mfils"></div>
+          <h3>Marcadores conhecidos</h3>
+          <div id="mapList" class="mlist"></div>
+          <h3>Legenda</h3>
+          <ul class="mleg sm">
+            <li><b class="lg-kael" aria-hidden="true"></b> Seta laranja: Kael e a direção para onde ele olha</li>
+            <li><b class="lg-fog" aria-hidden="true"></b> Escuro: ainda não explorado (névoa); azul: lagos e mar; areia: estradas</li>
+            <li><b class="lg-q" aria-hidden="true">?</b> Local próximo ainda não descoberto</li>
+            <li><b class="lg-ring" aria-hidden="true"></b> Anéis tracejados: limites das regiões (PROVISÓRIO: o terreno ainda não tem regiões reais)</li>
+            <li><b class="lg-npc" aria-hidden="true"></b> Ponto amarelo: pessoa por perto</li>
+            <li><b class="lg-apx" aria-hidden="true"></b> Círculo tracejado: posição aproximada (zona de ocorrência, provisório)</li>
+          </ul>
+        </aside>
+      </div>
+    </div>
+    <div class="invhelp">Arraste: mover &middot; roda do mouse, pinça ou +/&minus;: zoom &middot; clique num marcador: detalhes &middot; setas: mover &middot; C: centralizar &middot; M ou Esc: fechar</div>
   </div>
 </div>
 <div id="npcPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="npcTitle">
@@ -7056,6 +7143,250 @@ function discover(enc, discovered, id) {
 module.exports = { SECTIONS, buildEncyclopedia, view, sectionEntries, search, discover };
 
 };
+defs["worldMap"]=function(module,exports,require){
+'use strict';
+// Mapa por regiões (puro, sem DOM): regiões, marcadores derivados dos dados reais, névoa de exploração, descoberta e filtros.
+// Funciona em Node e embutido no navegador (CommonJS como os demais src/). Não conhece o terreno: o 3D entrega as posições reais em `world`.
+//
+// GEOGRAFIA (PROVISÓRIO: as regiões AINDA NÃO existem no terreno 3D; só os "anéis" de distância já usados por web3d/main3d.js — REG_BANDS/RING):
+//   cada região é um anel centrado na origem (0,0) do mundo 3D (x, z em metros; o motor 2D chama z de y). regionAt(x,z) usa a distância ao ponto
+//   (0,0) — igual ao regionAt do main3d. Vale Dourado = disco r<=112 e cobre o ponto inicial de Kael (0,4). Quando o terreno ganhar regiões reais,
+//   troque só REGIONS (r0/r1) ou regionAt; o resto do módulo depende apenas de regionAt().
+//
+// MARCADORES: derivados SÓ de objetos reais: estruturas (data/structures.json + posição do 3D), fogueira/ruína iniciais (world.camp / world.ruin),
+//   monstros/chefes (data/monsters.json: "toca" na estrutura que os lista; senão zona da região), fauna (data/fauna.json: zona da região) e missões
+//   (data/quests.json: structures[] ou NPC dador -> estrutura-lar). NPCs aparecem só na descrição da estrutura. Portais: não existem nos dados ainda
+//   (a categoria existe, nenhum marcador é criado). Zonas de monstro/fauna são PROVISÓRIAS: o 3D gera spawns por chunk aleatório, sem posição fixa.
+//
+// CONHECIMENTO (névoa): grade de células (CELL=16 m, a MESMA do main3d: o formato antigo do save continua válido).
+//   estruturas (cidade/vilarejo/abrigo/caverna/masmorra/portal/exploração): visíveis se descobertas OU a <= DETECT_STRUCT m (se descobrem ao chegar);
+//     a <= HINT_STRUCT m aparecem como "?" (sem nome/categoria precisa).
+//   monstro/chefe: NUNCA com posição exata fora de detecção: só (a) ao vivo, dentro de PERCEPTION m (liveMarkers), ou (b) espécie já avistada/derrotada
+//     E região já visitada (marcador provável, "zona", provisório) ou toca em estrutura descoberta. Região desconhecida => nada.
+//   recurso: só depois de avistado/coletado (state.seen/state.collected) e região visitada.   missão: ativa => sempre; disponível => se o local é conhecido.
+//
+// SAVE (compatível com `discovered`, só strings): serialize(state) devolve 'EXPL:<linha>:<a>-<b>,...' (idêntico ao do main3d), 'STRUCT_*' (estruturas
+//   descobertas), 'REGION_*' (visitadas) e novos 'MSEEN:<id espécie>', 'MCOLL:<id>', 'MDISC:<id marcador não-estrutura>'. restore ignora o que não conhece.
+//   Integração: no main3d, trocar explored/knownStructs/visitedRegions por um state de createState(); toState: discovered=[...outros, ...WM.serialize(state)];
+//   loadNow: state=WM.restore(dis). A cada passo: WM.markExplored(state,x,z,56); WM.discoverNear(state,markers,hero) ; ao matar/avistar: markSeen.
+//   Filtros: WM.serializeFilters(f) -> string curta para guardar em prefs (ex.: 'MAPF:cidade,abrigo').
+
+const CELL = 16, EXP_OFF = 32768;
+const PERCEPTION = 40;     // raio (m) em que monstros vivos são detectados (liveMarkers)
+const DETECT_STRUCT = 70;  // raio (m) em que uma estrutura é percebida/descoberta (igual STRUCT_KNOW do main3d)
+const HINT_STRUCT = 150;   // raio (m) do "?" (igual STRUCT_NEAR do main3d)
+
+const CATEGORIES = ['cidade', 'vilarejo', 'abrigo', 'caverna', 'masmorra', 'monstro', 'chefe', 'recurso', 'missao', 'portal', 'exploracao'];
+const CATEGORY_LABEL = { cidade: 'Cidade', vilarejo: 'Vilarejo', abrigo: 'Abrigo', caverna: 'Caverna', masmorra: 'Masmorra', monstro: 'Monstro', chefe: 'Chefe', recurso: 'Recurso', missao: 'Missão', portal: 'Portal', exploracao: 'Exploração' };
+const STRUCT_CATEGORIES = new Set(['cidade', 'vilarejo', 'abrigo', 'caverna', 'masmorra', 'portal', 'exploracao']);
+
+// Anéis (m a partir de (0,0)); r1 igual ao teto de REG_BANDS do main3d. `terreno`/`bioma` PROVISÓRIOS (biomas de data/biomes; ver BIOME_* em structures/fauna).
+const REGIONS = [
+  { id: 'REGION_VALE_DOURADO', r0: 0, r1: 112, bioma: 'BIOME_CAMPO', terreno: 'Campos dourados e bosques suaves' },
+  { id: 'REGION_ENCOSTA_DAS_CINZAS', r0: 112, r1: 205, bioma: 'BIOME_ENCOSTA_VULCANICA', terreno: 'Encosta vulcânica de cinzas' },
+  { id: 'REGION_FERROPROFUNDO', r0: 205, r1: 315, bioma: 'BIOME_MONTANHA', terreno: 'Montanhas, minas e lagos congelados' },
+  { id: 'REGION_PANTANO_DAS_VOZES_ESQUECIDAS', r0: 315, r1: 400, bioma: 'BIOME_PANTANO', terreno: 'Pântano e brejos' },
+  { id: 'REGION_AURORA_PARTIDA', r0: 400, r1: 480, bioma: 'BIOME_ILHA_FLUTUANTE', terreno: 'Ilhas e ruínas flutuantes' },
+  { id: 'REGION_CORACAO_DE_NYXALIA', r0: 480, r1: 570, bioma: 'BIOME_OCEANO', terreno: 'Costa, recifes e fortaleza partida' },
+  { id: 'REGION_SAVANA_DE_YSMARA', r0: 570, r1: 660, bioma: 'BIOME_SAVANA', terreno: 'Savana aberta' },
+  { id: 'REGION_DESERTO_DE_MALAKOR', r0: 660, r1: 1e9, bioma: 'BIOME_DESERTO', terreno: 'Deserto e oásis' },
+];
+const REGION_BY_ID = new Map(REGIONS.map((r) => [r.id, r]));
+const PROVISIONAL_GEOGRAPHY = true;
+
+function regionAt(x, z) {
+  const d = Math.hypot(x, z);
+  for (let i = 0; i < REGIONS.length; i++) if (d <= REGIONS[i].r1) return REGIONS[i].id;
+  return REGIONS[REGIONS.length - 1].id;
+}
+const regionInfo = (id) => REGION_BY_ID.get(id) || null;
+// Ponto de âncora de uma região (raio médio, ângulo dado): usado só por zonas provisórias.
+function regionAnchor(id, angle) {
+  const r = REGION_BY_ID.get(id), hi = Math.min(r.r1, r.r0 + 110), rr = r.r0 === 0 ? 0.6 * hi : (r.r0 + hi) / 2;
+  return { x: Math.cos(angle) * rr, z: Math.sin(angle) * rr };
+}
+function hashAngle(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return ((h >>> 0) / 4294967296) * Math.PI * 2; }
+
+// ---- marcadores ----
+function structCategory(def) {
+  const k = def.kind, hasMon = (def.monsters || []).length > 0;
+  if (k === 'vilarejo') return def.size && def.size.x >= 80 ? 'cidade' : 'vilarejo'; // PROVISÓRIO: vilarejo de >= 80 m é "cidade"
+  if (k === 'estalagem' || k === 'acampamento' || k === 'fogueira' || k === 'cabana' || k === 'ermida') return 'abrigo';
+  if (k === 'caverna') return 'caverna';
+  if (k === 'fortaleza' || k === 'tumba') return 'masmorra';
+  if (k === 'ruina' && hasMon) return 'masmorra';
+  return 'exploracao'; // curral, forja, torre, lago, ponte, templo, ruína sem monstros
+}
+const BOSS_RARITY = new Set(['chefe_mundial', 'elite_chefe', 'chefe_final', 'raro_alfa']);
+const arr = (m) => (m instanceof Map ? [...m.values()] : Array.isArray(m) ? m : Object.values(m || {}));
+
+// world = { data: db do dataLoader (db.maps), structPos(id)->{x,z}|null, npcPos?(id), camp?:{x,z}, ruin?:{x,z} }
+function buildMarkers(world) {
+  const db = world.data, out = [], ids = new Set();
+  const push = (m) => { if (!m || ids.has(m.id)) return; if (!Number.isFinite(m.x) || !Number.isFinite(m.z)) return; m.regiao = m.regiao || regionAt(m.x, m.z); ids.add(m.id); out.push(m); };
+  const structs = arr(db.maps.structures), monsters = arr(db.maps.monsters), fauna = arr(db.maps.fauna), npcs = arr(db.maps.npcs), quests = arr(db.maps.quests);
+  const monById = new Map(monsters.map((m) => [m.id, m])), npcById = new Map(npcs.map((n) => [n.id, n])), structById = new Map(structs.map((s) => [s.id, s]));
+  const npcsIn = new Map(); for (const n of npcs) { const s = n.home_structure_id; if (s) (npcsIn.get(s) || npcsIn.set(s, []).get(s)).push(n.name); }
+  const levelsOf = (def) => (def.monsters || []).map((id) => (monById.get(id) || {}).level).filter(Number.isFinite);
+  for (const def of structs) {
+    const p = world.structPos(def.id); if (!p) continue;
+    const lv = levelsOf(def), who = npcsIn.get(def.id) || [];
+    push({ id: def.id, categoria: structCategory(def), nome: def.name, regiao: def.region, x: p.x, z: p.z, descricao: (def.note || '') + (who.length ? ' NPCs: ' + who.join(', ') + '.' : ''), perigo: lv.length ? Math.max(...lv) : null, provisorio: !!def.provisional, tipo: def.kind, ref: def.id });
+  }
+  if (world.camp) push({ id: 'LM_ACAMPAMENTO_KAEL', categoria: 'abrigo', nome: 'Acampamento de Kael', x: world.camp.x, z: world.camp.z, descricao: 'Fogueira inicial.', perigo: null, provisorio: true, tipo: 'fogueira', ref: 'LM_ACAMPAMENTO_KAEL' });
+  if (world.ruin) push({ id: 'LM_RUINA_INICIAL', categoria: 'exploracao', nome: 'Ruína de pedra', x: world.ruin.x, z: world.ruin.z, descricao: 'Ruína perto do ponto inicial.', perigo: null, provisorio: true, tipo: 'ruina', ref: 'LM_RUINA_INICIAL' });
+  // monstros/chefes: toca na estrutura que os lista; senão zona (âncora provisória) em cada região
+  const lair = new Set();
+  for (const def of structs) {
+    const p = world.structPos(def.id); if (!p) continue;
+    for (const mid of def.monsters || []) { const m = monById.get(mid); if (!m) continue; lair.add(mid + '|' + def.region); push({ id: 'ML:' + mid + ':' + def.id, categoria: BOSS_RARITY.has(m.rarity) ? 'chefe' : 'monstro', nome: m.name, regiao: def.region, x: p.x + 6, z: p.z + 6, descricao: 'Covil em ' + def.name + '.', perigo: m.level, provisorio: true, tipo: 'toca', especie: mid, ref: def.id }); }
+  }
+  for (const m of monsters) for (const rg of m.regions || []) {
+    if (!REGION_BY_ID.has(rg) || lair.has(m.id + '|' + rg)) continue;
+    const a = regionAnchor(rg, hashAngle(m.id + rg));
+    push({ id: 'MZ:' + m.id + ':' + rg, categoria: BOSS_RARITY.has(m.rarity) ? 'chefe' : 'monstro', nome: m.name, regiao: rg, x: a.x, z: a.z, descricao: 'Zona de ocorrência (aproximada).', perigo: m.level, provisorio: true, tipo: 'zona', especie: m.id, ref: m.id });
+  }
+  for (const f of fauna) for (const rg of f.regions || []) {
+    if (!REGION_BY_ID.has(rg)) continue;
+    const a = regionAnchor(rg, hashAngle(f.id + rg));
+    push({ id: 'FZ:' + f.id + ':' + rg, categoria: 'recurso', nome: f.name, regiao: rg, x: a.x, z: a.z, descricao: 'Fauna (' + f.behavior + '); drops: ' + (f.drops || []).map((d) => d.item_id).join(', ') + '.', perigo: null, provisorio: true, tipo: 'zona', especie: f.id, ref: f.id });
+  }
+  // missões com localização conhecida
+  for (const q of quests) {
+    let sid = (q.structures || []).find((s) => world.structPos(s)), via = 'estrutura';
+    if (!sid && q.giver) { const n = npcById.get(q.giver), hs = n && n.home_structure_id; if (hs && world.structPos(hs)) { sid = hs; via = 'dador'; } }
+    if (!sid) continue;
+    const p = world.structPos(sid), s = structById.get(sid);
+    push({ id: 'QM:' + q.id, categoria: 'missao', nome: q.name, regiao: (s && s.region) || regionAt(p.x, p.z), x: p.x, z: p.z, descricao: q.summary || '', perigo: Array.isArray(q.level_range) ? q.level_range[1] : null, provisorio: via === 'dador', tipo: via, quest: q.id, ref: sid });
+  }
+  return out;
+}
+
+// ---- estado de descoberta ----
+const ckey = (ix, iz) => (iz + EXP_OFF) * 65536 + (ix + EXP_OFF);
+const cellOf = (v) => Math.floor(v / CELL);
+function createState() { return { cells: new Set(), found: new Set(), regions: new Set(), seen: new Set(), collected: new Set() }; }
+// Revela células cujo centro está a <= radius de (x,z). Retorna quantas são novas. Marca a região atual como visitada.
+function markExplored(state, x, z, radius) {
+  const r = Math.ceil(radius / CELL), ix0 = cellOf(x), iz0 = cellOf(z); let n = 0;
+  for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+    const dx = (ix0 + i + 0.5) * CELL - x, dz = (iz0 + j + 0.5) * CELL - z; if (dx * dx + dz * dz > radius * radius) continue;
+    const k = ckey(ix0 + i, iz0 + j); if (!state.cells.has(k)) { state.cells.add(k); n++; }
+  }
+  state.regions.add(regionAt(x, z)); return n;
+}
+const isExplored = (state, x, z) => state.cells.has(ckey(cellOf(x), cellOf(z)));
+const exploredCount = (state) => state.cells.size;
+function discoverMarker(state, id) { if (state.found.has(id)) return false; state.found.add(id); return true; }
+const isDiscovered = (state, id) => state.found.has(id);
+const markSeen = (state, speciesId) => { if (state.seen.has(speciesId)) return false; state.seen.add(speciesId); return true; }; // avistada OU derrotada
+const markCollected = (state, id) => { if (state.collected.has(id)) return false; state.collected.add(id); return true; };
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+// Descobre estruturas a <= DETECT_STRUCT de Kael; retorna ids novos (para toast/diário).
+function discoverNear(state, markers, hero) {
+  const out = [];
+  for (const m of markers) if (STRUCT_CATEGORIES.has(m.categoria) && !state.found.has(m.id) && dist(m, hero) <= DETECT_STRUCT) { state.found.add(m.id); out.push(m.id); }
+  return out;
+}
+
+// ---- serialização ('discovered' do save) ----
+function serialize(state) {
+  const rows = new Map(), out = [];
+  for (const k of state.cells) { const z = Math.floor(k / 65536) - EXP_OFF, x = (k % 65536) - EXP_OFF; (rows.get(z) || rows.set(z, []).get(z)).push(x); }
+  for (const [z, xs] of [...rows.entries()].sort((a, b) => a[0] - b[0])) {
+    xs.sort((a, b) => a - b); const runs = []; let a = xs[0], b = xs[0];
+    for (let i = 1; i < xs.length; i++) { if (xs[i] === b + 1) b = xs[i]; else { runs.push(a + '-' + b); a = b = xs[i]; } }
+    runs.push(a + '-' + b); out.push('EXPL:' + z + ':' + runs.join(','));
+  }
+  for (const id of state.found) out.push(id.startsWith('STRUCT_') ? id : 'MDISC:' + id);
+  for (const r of state.regions) out.push(r);
+  for (const s of state.seen) out.push('MSEEN:' + s);
+  for (const c of state.collected) out.push('MCOLL:' + c);
+  return out;
+}
+function restore(lines, state) {
+  const st = state || createState();
+  for (const ln of Array.isArray(lines) ? lines : []) {
+    const s = String(ln); let m;
+    if ((m = /^EXPL:(-?\d+):(.+)$/.exec(s))) {
+      const z = Number(m[1]); for (const r of m[2].split(',')) { const p = /^(-?\d+)-(-?\d+)$/.exec(r); if (!p) continue; const a = Number(p[1]), b = Number(p[2]); for (let x = a; x <= b && x - a < 4096; x++) st.cells.add(ckey(x, z)); }
+    } else if (s.startsWith('STRUCT_')) st.found.add(s);
+    else if (s.startsWith('MDISC:')) st.found.add(s.slice(6));
+    else if (s.startsWith('MSEEN:')) st.seen.add(s.slice(6));
+    else if (s.startsWith('MCOLL:')) st.collected.add(s.slice(6));
+    else if (REGION_BY_ID.has(s)) st.regions.add(s);
+  }
+  return st;
+}
+
+// ---- filtros ----
+const createFilters = (active) => new Set(active || CATEGORIES);
+function toggleFilter(f, cat) { if (!CATEGORIES.includes(cat)) return f; if (f.has(cat)) f.delete(cat); else f.add(cat); return f; }
+const serializeFilters = (f) => 'MAPF:' + CATEGORIES.filter((c) => f.has(c)).join(',');
+function restoreFilters(s) { const m = /^MAPF:(.*)$/.exec(String(s || '')); return m ? new Set(m[1].split(',').filter((c) => CATEGORIES.includes(c))) : createFilters(); }
+
+// ---- visibilidade ----
+// ctx (opcional): { quests: { [questId]: 'active'|'available'|... } }.  Retorna [{ marker, dica, nome, categoria, aproximado }].
+//   dica=true => só "?" (nome oculto). aproximado=true => zona provável, não posição exata.
+function visibleMarkers(state, markers, hero, filters, ctx) {
+  const out = [], f = filters || createFilters(), q = (ctx && ctx.quests) || {};
+  const add = (m, dica, aprox) => out.push({ marker: m, dica: !!dica, aproximado: !!aprox, nome: dica ? '?' : m.nome, categoria: dica ? 'exploracao' : m.categoria });
+  for (const m of markers) {
+    if (!f.has(m.categoria)) continue;
+    const c = m.categoria, d = hero ? dist(m, hero) : Infinity;
+    if (STRUCT_CATEGORIES.has(c)) {
+      if (state.found.has(m.id) || d <= DETECT_STRUCT) add(m, false, false); else if (d <= HINT_STRUCT) add(m, true, false);
+    } else if (c === 'monstro' || c === 'chefe') {
+      if (!state.seen.has(m.especie)) continue;                    // nunca avistada/derrotada: invisível
+      if (m.tipo === 'toca' ? state.found.has(m.ref) : state.regions.has(m.regiao)) add(m, false, true);
+    } else if (c === 'recurso') {
+      if ((state.seen.has(m.especie) || state.collected.has(m.especie)) && state.regions.has(m.regiao)) add(m, false, true);
+    } else if (c === 'missao') {
+      const s = q[m.quest]; if (s === 'active' || (s === 'available' && (state.found.has(m.ref) || d <= DETECT_STRUCT))) add(m, false, m.tipo === 'dador');
+    }
+  }
+  return out;
+}
+// Monstros vivos perto (do jogo): live = [{ id, especie, nome, x, z, level, rarity }]. Só dentro de PERCEPTION; efêmero (não entra no save). Marca a espécie como avistada.
+function liveMarkers(state, live, hero, perception) {
+  const r = perception || PERCEPTION, out = [];
+  for (const e of live || []) {
+    if (dist(e, hero) > r) continue; markSeen(state, e.especie);
+    out.push({ id: 'LV:' + e.id, categoria: BOSS_RARITY.has(e.rarity) ? 'chefe' : 'monstro', nome: e.nome, regiao: regionAt(e.x, e.z), x: e.x, z: e.z, descricao: 'Detectado por perto.', perigo: e.level == null ? null : e.level, provisorio: false, tipo: 'vivo', especie: e.especie, ref: e.id });
+  }
+  return out;
+}
+
+// ---- painel de detalhe ----
+function dangerLabel(heroLevel, level) {
+  if (!Number.isFinite(level) || !Number.isFinite(heroLevel)) return null;
+  const d = level - heroLevel; return d <= -5 ? 'trivial' : d <= -2 ? 'baixo' : d <= 2 ? 'equilibrado' : d <= 6 ? 'alto' : 'mortal';
+}
+// perigo só é informado quando conhecido: monstros avistados; estruturas descobertas cujos monstros todos foram avistados (ou sem monstros => null).
+function markerDetail(state, marker, hero, heroLevel, allMarkers) {
+  const reg = REGION_BY_ID.get(marker.regiao);
+  let known = false, perigo = null;
+  if (marker.categoria === 'monstro' || marker.categoria === 'chefe') known = state.seen.has(marker.especie);
+  else if (STRUCT_CATEGORIES.has(marker.categoria) && marker.perigo != null) {
+    const ml = (allMarkers || []).filter((x) => x.tipo === 'toca' && x.ref === marker.id);
+    known = state.found.has(marker.id) && ml.length > 0 && ml.every((x) => state.seen.has(x.especie));
+  } else if (marker.categoria === 'missao') known = true;
+  if (known) perigo = marker.perigo;
+  const estado = STRUCT_CATEGORIES.has(marker.categoria) ? (state.found.has(marker.id) ? 'descoberto' : 'não descoberto')
+    : marker.tipo === 'vivo' ? 'detectado' : marker.categoria === 'missao' ? 'missão' : 'avistado (posição aproximada)';
+  return { id: marker.id, nome: marker.nome, categoria: marker.categoria, categoriaNome: CATEGORY_LABEL[marker.categoria], regiao: marker.regiao,
+    terreno: reg ? reg.terreno : null, descricao: marker.descricao, distancia: hero ? Math.round(dist(marker, hero)) : null, perigo, perigoRotulo: known ? dangerLabel(heroLevel, perigo) : null, estado, provisorio: !!marker.provisorio };
+}
+
+module.exports = {
+  CELL, PERCEPTION, DETECT_STRUCT, HINT_STRUCT, CATEGORIES, CATEGORY_LABEL, REGIONS, PROVISIONAL_GEOGRAPHY,
+  regionAt, regionInfo, regionAnchor, structCategory, buildMarkers,
+  createState, markExplored, isExplored, exploredCount, discoverMarker, isDiscovered, markSeen, markCollected, discoverNear,
+  serialize, restore, createFilters, toggleFilter, serializeFilters, restoreFilters,
+  visibleMarkers, liveMarkers, dangerLabel, markerDetail,
+};
+
+};
 defs["animation"]=function(module,exports,require){
 'use strict';
 // Máquina de estados de animação (pura, passo fixo; separada da lógica de combate).
@@ -10562,7 +10893,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
 //   SPELL_001 Lança Solar (fogo), SPELL_002 Maré Cortante (água) e SPELL_006 Corte de Vácuo (ar). Não existe magia de Natureza/Terra de grau 1 (as mais baixas são de grau 2).
 //   Cada magia exige nível mínimo = 3 x grau (grau 2 = nível 6, 3 = 9, 4 = 12, 5 = 15, 6 = 18, 7 = 21). Ao subir de nível, as que passam a valer são destravadas, ganham toast e entram na hotbar (teclas 1-9, máx. 9);
 //   as destravadas além do 9º slot ficam no Grimório (aba do painel I). Magias bloqueadas aparecem só no Grimório, com o nível exigido. O domínio (maestria) do elemento sobe para o grau da magia destravada, se maior que 5.
-//   Salvo em `discovered` do save (SPELL_*), junto com locais conhecidos (STRUCT_*), regiões visitadas (REGION_*) e áreas exploradas do mapa (EXPL:<linha>:<a>-<b>,...); src/save.js só guarda strings ali.
+//   Salvo em `discovered` do save (SPELL_*), junto com o estado do mapa de src/worldMap.js (STRUCT_*, REGION_*, EXPL:<linha>:<a>-<b>,..., MSEEN:/MCOLL:/MDISC: e filtros MAPF:); src/save.js só guarda strings ali.
 // Notificações (toasts): sem registro de ações na tela; só item ganho/coletado, erros, nível, magia destravada e missão aceita/concluída; cada uma fica 2 s e some com fade curto (máx. 3 empilhadas).
 (function () {
   'use strict';
@@ -10570,7 +10901,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
   const Combat = require('./combat'), St = require('./statuses'), Sm = require('./summons'), Anim = require('./animation'), Cam = require('./camera'),
     Input = require('./input'), Device = require('./device'), Quality = require('./quality'), Env = require('./environment'), Chr = require('./character'),
     Save = require('./save'), Store = require('./storage'), Pos = require('./position'), Wind = require('./wind'), Tgt = require('./targeting'),
-    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests'), QJ = require('./questJournal'), Ui = require('./inventoryUi'), SB = require('./spellbookUi');
+    Prog = require('./progression'), Inv = require('./inventory'), Econ = require('./economy'), Surv = require('./survival'), Rep = require('./reputation'), Q = require('./quests'), QJ = require('./questJournal'), Ui = require('./inventoryUi'), SB = require('./spellbookUi'), WM = require('./worldMap');
 
   // ---------- regras do jogo puras (sem DOM/WebGL; expostas em AETH_ENGINE.Game para teste) ----------
   // Fórmula PROVISÓRIA dos atributos de Kael (protótipo 3D). O nível 99 reproduz o herói fixo de antes (900 PV, 500 mana, 62 ataque/magia, 22 defesa).
@@ -10645,7 +10976,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
   const shopPrice = (e) => Math.max(1, Math.round(e.price * coinCopper(e.currency)));
   // Módulos do motor expostos (testes sem WebGL e depuração).
   W.AETH_ENGINE = { Combat, Statuses: St, Summons: Sm, Animation: Anim, Camera: Cam, Input, Device, Quality, Environment: Env, Character: Chr, Save, Storage: Store, Position: Pos,
-    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, QuestJournal: QJ, InventoryUi: Ui, SpellbookUi: SB, Wind, Targeting: Tgt, Game: { ST, staminaMax, createStamina, spendStamina, stepStamina, heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE, STARTER_SPELLS, HOTBAR_MAX, spellMinLevel, unlockedSpellIds, packExplored, unpackExplored, ekey } };
+    Progression: Prog, Inventory: Inv, Economy: Econ, Survival: Surv, Reputation: Rep, Quests: Q, QuestJournal: QJ, InventoryUi: Ui, SpellbookUi: SB, Wind, Targeting: Tgt, WorldMap: WM, Game: { ST, staminaMax, createStamina, spendStamina, stepStamina, heroStats, effLevel, routineSlot, isDay, shopPrice, XP_RATE, STARTER_SPELLS, HOTBAR_MAX, spellMinLevel, unlockedSpellIds, packExplored, unpackExplored, ekey } };
   if (W.AETH_TEST || typeof document === 'undefined') return;
 
   const $ = (id) => document.getElementById(id);
@@ -12070,7 +12401,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
   function killMonster(m) {
     m.dying = true; m.deathT = 0;
     if (m.key) killed.set(m.key, now);
-    Sm.recordDefeat(hero, m.id);
+    Sm.recordDefeat(hero, m.id); WM.markSeen(WS, m.id);
     rollDrops(m.def.drops, m.pos.x, m.pos.y); // itens viram gemas no chão (tecla E para coletar)
     grantXp(Prog.monsterXp(m.def.level, m.def.rarity, prog.level) * XP_RATE, m.def.name);
     journalEvent({ type: 'kill', id: m.id });
@@ -12321,7 +12652,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
     st.defeated = hero.defeated.slice(-5); st.cooldowns = { ...hero.cooldowns }; st.position = { x: chr.pos.x, y: chr.pos.y };
     st.progression = JSON.parse(JSON.stringify(prog)); st.inventory = JSON.parse(JSON.stringify(inv)); st.equipment = { ...equipment }; st.wallet = { copper: wallet.copper };
     st.quests = JSON.parse(JSON.stringify(qlog)); st.reputation = JSON.parse(JSON.stringify(rep));
-    st.discovered = [...unlocked, SB.serialize(loadout), ...knownStructs, ...visitedRegions, ...packExplored(explored.keys())]; // src/save.js só guarda strings em `discovered`
+    st.discovered = [...unlocked, SB.serialize(loadout), ...WM.serialize(WS), WM.serializeFilters(mapFilters)]; // src/save.js só guarda strings em `discovered` (névoa EXPL:, STRUCT_/REGION_, MSEEN:/MCOLL:/MDISC:, filtros MAPF:)
     return st;
   };
   function saveNow() {
@@ -12339,9 +12670,10 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
     dead = false; $('dead').hidden = true; anim.state = 'idle'; anim.time = 0; anim.progress = 0; kael.root.rotation.x = 0;
     const dis = s.discovered || [];
     unlocked = unlockedSpellIds(prog.level, spellList, dis.filter((x) => data.maps.spells.has(x))); loadout = SB.restore(dis, unlocked) || SB.createLoadout(unlocked); applyUnlocks(false); rebuildHotbar(); newItems.clear(); // save antigo sem HOT: => ordem padrão
-    knownStructs.clear(); visitedRegions.clear(); explored.clear(); lastExKey = -1;
-    for (const x of dis) { if (STRUCT_BY_ID.has(x)) knownStructs.add(x); else if (tb.regions[x]) visitedRegions.add(x); }
-    unpackExplored(dis, exploreCell); revealAround(true); updateTracker(); journalSync();
+    for (const set of [WS.cells, WS.found, WS.regions, WS.seen, WS.collected]) set.clear(); exColor.clear(); lastExKey = -1; mapSel = null;
+    WM.restore(dis, WS); // aceita saves antigos (EXPL:/STRUCT_/REGION_) e os novos (MSEEN:/MCOLL:/MDISC:)
+    const mf = dis.find((x) => typeof x === 'string' && x.startsWith('MAPF:')); if (mf) { mapFilters = WM.restoreFilters(mf); prefs.mapf = mf; savePrefs(); }
+    lastKS = knownStructs.size; lastVR = visitedRegions.size; revealAround(true, true); mapDirty = true; mmT = 1; updateTracker(); journalSync();
     killed.clear(); mons.slice().forEach(removeMonster); drops.length = 0; dropsDirty = true; for (const e of npcs.slice()) removeNpc(e); closePanel(); resetWorld();
     const msg = 'Jogo carregado.' + (r.recovered ? ' (cópia de segurança)' : ''); $('menuMsg').textContent = msg; savedSig = stateSig(); return true;
   }
@@ -12636,7 +12968,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
     else {
       const r = Inv.addItem(inv, d.id, d.qty, data);
       if (!r.ok) { ok = false; toastBad({ peso_excedido: 'Você não aguenta mais peso.', sem_espaco: 'Inventário cheio.', item_unico: 'Você já possui este item único.' }[r.reason] || 'Não foi possível coletar (' + r.reason + ').'); }
-      else { toastItem(d.id, d.qty); journalEvent({ type: 'item', id: d.id, qty: d.qty }); }
+      else { toastItem(d.id, d.qty); for (const fid of ITEM_FAUNA.get(d.id) || []) WM.markCollected(WS, fid); WM.markCollected(WS, d.id); journalEvent({ type: 'item', id: d.id, qty: d.qty }); }
     }
     if (!ok) return;
     const i = drops.indexOf(d); if (i >= 0) drops.splice(i, 1); dropsDirty = true;
@@ -12739,7 +13071,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
   }
   function killFauna(f) {
     f.dying = true; f.deathT = 0; if (f.key) killed.set(f.key, now);
-    rollDrops(f.def.drops, f.pos.x, f.pos.y);
+    WM.markSeen(WS, f.id); rollDrops(f.def.drops, f.pos.x, f.pos.y);
     grantXp(Prog.monsterXp(f.def.level, 'comum', prog.level) * XP_RATE, f.def.name);
     journalEvent({ type: 'kill', id: f.id });
     fxBurst(f.pos.x, groundY(f.pos.x, f.pos.y) + 0.4, f.pos.y, '#cfae6a', 'up', 10, 0.6);
@@ -13464,83 +13796,170 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
   $('mapBtn').addEventListener('click', () => togglePanel('map'));
   $('minimap').addEventListener('click', () => togglePanel('map'));
 
-  // ---------- mapa e minimapa (canvas 2D) ----------
-  // Névoa de guerra: células de 16 m reveladas num raio de 56 m ao redor de Kael (cor do terreno calculada uma vez ao revelar). Locais (STRUCT_*) viram "conhecidos" a até 70 m; a até 150 m aparecem como "?".
-  // Persistência: `discovered` do save (ver cabeçalho). O minimapa redesenha a ~5 fps sem alocar (cores em cache, sem arrays/strings novas por quadro).
-  const EXP_R = 56, STRUCT_KNOW = 70, STRUCT_NEAR = 150, MM_R = 90;
-  const explored = new Map(), knownStructs = new Set(), visitedRegions = new Set();
+  // ---------- mapa e minimapa (canvas 2D; a lógica pura está em src/worldMap.js: regiões, marcadores, névoa, descoberta, filtros) ----------
+  // Névoa de guerra: células de 16 m reveladas num raio de 56 m ao redor de Kael (cor do terreno calculada só ao desenhar e guardada em cache). Estruturas viram "descobertas" a até 70 m; a até 150 m aparecem como "?".
+  // Persistência: `discovered` do save (EXPL:/STRUCT_/REGION_ como antes + MSEEN:/MCOLL:/MDISC: e MAPF: dos filtros; ver src/worldMap.js). O minimapa redesenha a ~5 fps.
+  // PROVISÓRIO: limites das regiões = anéis de distância (o terreno 3D ainda não tem regiões reais); portais e recursos de mapa não têm posição fixa nos dados (recursos = zonas aproximadas de fauna).
+  const EXP_R = 56, MM_MIN = 45, MM_MAX = 240;
+  const WS = WM.createState(), knownStructs = WS.found, visitedRegions = WS.regions, explored = WS.cells; // apelidos do estado do mapa (o diário de missões lê knownStructs/visitedRegions)
+  const MARKERS = WM.buildMarkers({ data, structPos: (id) => { const s = STRUCT_BY_ID.get(id); return s ? { x: s.x, z: s.z } : null; }, camp: CAMP, ruin: RUIN });
+  const MK_BY_ID = new Map(MARKERS.map((m) => [m.id, m]));
+  const STRUCT_CATS = new Set(['cidade', 'vilarejo', 'abrigo', 'caverna', 'masmorra', 'portal', 'exploracao']);
+  const STRUCT_TOTAL = MARKERS.filter((m) => STRUCT_CATS.has(m.categoria)).length;
+  const TOAST_DISC = new Set(['cidade', 'vilarejo', 'abrigo', 'caverna', 'masmorra', 'portal']);
+  const ITEM_FAUNA = new Map(); for (const f of data.maps.fauna.values()) for (const d of f.drops || []) (ITEM_FAUNA.get(d.item_id) || ITEM_FAUNA.set(d.item_id, []).get(d.item_id)).push(f.id);
+  let mapFilters = WM.createFilters(), mapSel = null, lastVis = [];
+  const mm = { r: 90 };
   let lastExKey = -1, lastKS = 0, lastVR = 0;
-  const REG_BANDS = [[112, 'REGION_VALE_DOURADO'], [205, 'REGION_ENCOSTA_DAS_CINZAS'], [315, 'REGION_FERROPROFUNDO'], [400, 'REGION_PANTANO_DAS_VOZES_ESQUECIDAS'], [480, 'REGION_AURORA_PARTIDA'], [570, 'REGION_CORACAO_DE_NYXALIA'], [660, 'REGION_SAVANA_DE_YSMARA'], [1e9, 'REGION_DESERTO_DE_MALAKOR']];
-  const regionAt = (x, z) => { const d = Math.hypot(x, z); for (let i = 0; i < REG_BANDS.length; i++) if (d <= REG_BANDS[i][0]) return REG_BANDS[i][1]; return REG_BANDS[REG_BANDS.length - 1][1]; };
+  const regionAt = WM.regionAt, exColor = new Map(), heroPt = { x: 0, z: 0 };
+  const hero2 = () => { heroPt.x = chr.pos.x; heroPt.z = chr.pos.y; return heroPt; };
   function biomeName(x, z) {
     const h = groundY(x, z), b = biomeAt(x, z);
     if (h < WATER) return 'Águas rasas'; if (h > 13) return 'Picos nevados'; if (h > 7.2) return 'Montanha';
     if (b < 0.33) return 'Terras de cinzas'; if (b > 0.66) return 'Vale dourado';
     return vnoise(x / 55, z / 55, SEED + 5) > 0.55 ? 'Bosque' : 'Campos verdes';
   }
-  function exploreCell(ix, iz) {
-    const k = ekey(ix, iz); if (explored.has(k)) return;
+  function cellColor(ix, iz) {
+    const k = ekey(ix, iz); let c = exColor.get(k); if (c !== undefined) return c;
     const x = (ix + 0.5) * EXP_CELL, z = (iz + 0.5) * EXP_CELL, h = groundY(x, z);
-    if (h < WATER) { explored.set(k, '#2b6f93'); return; }
-    terrainColor(x, z, h, cTmp); explored.set(k, '#' + cTmp.getHexString());
+    if (h < WATER) c = '#2b6f93'; else { terrainColor(x, z, h, cTmp); c = pathD(x, z) < 6 ? '#a8935f' : '#' + cTmp.getHexString(); } // lagos/mar em azul; estrada (caminho de terra) em areia
+    exColor.set(k, c); return c;
   }
-  function revealAround(force) {
+  // percepção: monstros e fauna a <= 40 m passam a contar como "avistados" (liberam zonas prováveis e recursos no mapa)
+  function senseNearby() {
+    const px = chr.pos.x, pz = chr.pos.y, R2 = WM.PERCEPTION * WM.PERCEPTION;
+    for (let i = 0; i < mons.length; i++) { const m = mons[i]; if (!m.dying && !WS.seen.has(m.id) && (m.pos.x - px) ** 2 + (m.pos.y - pz) ** 2 < R2) WM.markSeen(WS, m.id); }
+    for (let i = 0; i < faunaList.length; i++) { const f = faunaList[i]; if (!f.dying && !WS.seen.has(f.id) && (f.pos.x - px) ** 2 + (f.pos.y - pz) ** 2 < R2) WM.markSeen(WS, f.id); }
+  }
+  function revealAround(force, quiet) {
+    senseNearby();
     const ix0 = Math.floor(chr.pos.x / EXP_CELL), iz0 = Math.floor(chr.pos.y / EXP_CELL), k0 = ekey(ix0, iz0);
     if (!force && k0 === lastExKey) return; lastExKey = k0;
-    const r = Math.ceil(EXP_R / EXP_CELL);
-    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const dx = (ix0 + i + 0.5) * EXP_CELL - chr.pos.x, dz = (iz0 + j + 0.5) * EXP_CELL - chr.pos.y; if (dx * dx + dz * dz <= EXP_R * EXP_R) exploreCell(ix0 + i, iz0 + j); }
-    for (const st of STRUCTS) if (!knownStructs.has(st.id) && Math.hypot(st.x - chr.pos.x, st.z - chr.pos.y) < STRUCT_KNOW) knownStructs.add(st.id);
-    visitedRegions.add(regionAt(chr.pos.x, chr.pos.y));
-    if (knownStructs.size !== lastKS || visitedRegions.size !== lastVR) { lastKS = knownStructs.size; lastVR = visitedRegions.size; journalSync(); }
+    const rg = regionAt(chr.pos.x, chr.pos.y), had = visitedRegions.has(rg);
+    WM.markExplored(WS, chr.pos.x, chr.pos.y, EXP_R);
+    const nu = WM.discoverNear(WS, MARKERS, hero2());
+    if (!quiet) {
+      if (!had) toast('Região descoberta: ' + regionName(rg));
+      for (const id of nu) { const m = MK_BY_ID.get(id); if (m && TOAST_DISC.has(m.categoria)) toast('Descoberto: ' + m.nome); }
+    }
+    if (knownStructs.size !== lastKS || visitedRegions.size !== lastVR) { lastKS = knownStructs.size; lastVR = visitedRegions.size; mapDirty = true; journalSync(); }
   }
-  // desenha uma vista centrada em (cx, cz) metros; ppm = pixels por metro. full: mapa grande (rótulos, anéis das regiões); senão minimapa.
-  function drawView(g, w, h, cx, cz, ppm, full) {
-    g.fillStyle = '#0b0c0e'; g.fillRect(0, 0, w, h);
+  // ---- ícones por categoria (mesmo desenho no mapa, no minimapa e na legenda). s = meia-largura em px ----
+  const MCOL = { cidade: '#f0c75a', vilarejo: '#d9b46a', abrigo: '#f0955a', caverna: '#a9b4c6', masmorra: '#d9574b', monstro: '#e8665a', chefe: '#ff4438', recurso: '#6ee0a8', missao: '#ffd45a', portal: '#b98cff', exploracao: '#8fd3e8' };
+  const poly = (g, p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill(); g.stroke(); };
+  function drawIcon(g, cat, x, y, s) {
+    g.save(); g.translate(x, y); g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = Math.max(1, s * 0.17); g.strokeStyle = '#0b0c0e'; g.fillStyle = MCOL[cat] || '#fff';
+    const D = '#0b0c0e';
+    if (cat === 'cidade') { // castelo: muralha com ameias e duas torres
+      poly(g, [-s, s, -s, -s * 0.15, -s * 0.72, -s * 0.15, -s * 0.72, -s, -s * 0.36, -s, -s * 0.36, -s * 0.42, s * 0.36, -s * 0.42, s * 0.36, -s, s * 0.72, -s, s * 0.72, -s * 0.15, s, -s * 0.15, s, s]);
+      g.fillStyle = D; g.beginPath(); g.moveTo(-s * 0.24, s); g.lineTo(-s * 0.24, s * 0.35); g.arc(0, s * 0.35, s * 0.24, Math.PI, 0); g.lineTo(s * 0.24, s); g.fill();
+    } else if (cat === 'vilarejo') { // casas
+      poly(g, [-s, s, -s, -s * 0.05, -s * 0.55, -s * 0.6, -s * 0.1, -s * 0.05, -s * 0.1, s]);
+      poly(g, [0, s, 0, -s * 0.3, s * 0.5, -s, s, -s * 0.3, s, s]);
+      g.fillStyle = D; g.fillRect(s * 0.3, s * 0.3, s * 0.4, s * 0.7);
+    } else if (cat === 'abrigo') { // cabana/tenda
+      poly(g, [-s, s, 0, -s, s, s]); g.fillStyle = D; g.beginPath(); g.moveTo(-s * 0.26, s); g.lineTo(0, -s * 0.2); g.lineTo(s * 0.26, s); g.fill();
+    } else if (cat === 'caverna') { // montanha com abertura
+      poly(g, [-s, s, -s * 0.2, -s, s * 0.35, -s * 0.35, s * 0.65, -s * 0.7, s, s]);
+      g.fillStyle = D; g.beginPath(); g.moveTo(-s * 0.4, s); g.lineTo(-s * 0.4, s * 0.25); g.arc(0, s * 0.25, s * 0.4, Math.PI, 0); g.lineTo(s * 0.4, s); g.fill();
+    } else if (cat === 'masmorra') { // perigo: octógono com "!"
+      const a = s * 0.42; poly(g, [-a, -s, a, -s, s, -a, s, a, a, s, -a, s, -s, a, -s, -a]);
+      g.fillStyle = D; g.fillRect(-s * 0.12, -s * 0.58, s * 0.24, s * 0.7); g.fillRect(-s * 0.12, s * 0.28, s * 0.24, s * 0.26);
+    } else if (cat === 'monstro' || cat === 'chefe') { // criatura com chifres e presas; chefe: maior, coroa de espinhos e halo
+      const b = cat === 'chefe';
+      if (b) { g.strokeStyle = '#ffd45a'; g.lineWidth = Math.max(1, s * 0.14); g.beginPath(); g.arc(0, 0, s * 1.2, 0, 6.2832); g.stroke(); g.strokeStyle = D; g.lineWidth = Math.max(1, s * 0.17); }
+      poly(g, b ? [-s * 0.8, -s * 0.2, -s * 0.85, -s * 1.05, -s * 0.4, -s * 0.5, -s * 0.2, -s * 1.1, 0, -s * 0.55, s * 0.2, -s * 1.1, s * 0.4, -s * 0.5, s * 0.85, -s * 1.05, s * 0.8, -s * 0.2] : [-s * 0.7, -s * 0.3, -s * 0.95, -s * 0.95, -s * 0.2, -s * 0.5, s * 0.2, -s * 0.5, s * 0.95, -s * 0.95, s * 0.7, -s * 0.3]);
+      g.beginPath(); g.arc(0, s * 0.12, s * 0.8, 0, 6.2832); g.fill(); g.stroke();
+      g.fillStyle = D; g.beginPath(); g.arc(-s * 0.3, 0, s * 0.15, 0, 6.2832); g.arc(s * 0.3, 0, s * 0.15, 0, 6.2832); g.fill();
+      g.fillStyle = '#f4efe2'; poly(g, [-s * 0.4, s * 0.5, -s * 0.2, s * 0.5, -s * 0.3, s * 0.85]); poly(g, [s * 0.4, s * 0.5, s * 0.2, s * 0.5, s * 0.3, s * 0.85]);
+    } else if (cat === 'recurso') { // cristal
+      poly(g, [0, -s, s * 0.72, -s * 0.28, s * 0.46, s, -s * 0.46, s, -s * 0.72, -s * 0.28]);
+      g.strokeStyle = 'rgba(11,12,14,.65)'; g.lineWidth = Math.max(1, s * 0.1); g.beginPath(); g.moveTo(-s * 0.72, -s * 0.28); g.lineTo(s * 0.72, -s * 0.28); g.moveTo(0, -s); g.lineTo(-s * 0.3, -s * 0.28); g.lineTo(0, s); g.lineTo(s * 0.3, -s * 0.28); g.lineTo(0, -s); g.stroke();
+    } else if (cat === 'missao') { // estrela dourada
+      g.fillStyle = '#ffd45a'; g.strokeStyle = '#3a2a08'; g.beginPath();
+      for (let k = 0; k < 10; k++) { const a = -1.5708 + k * 0.62832, r = k % 2 ? s * 0.45 : s * 1.1; if (k) g.lineTo(Math.cos(a) * r, Math.sin(a) * r); else g.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+      g.closePath(); g.fill(); g.stroke();
+    } else if (cat === 'portal') { // círculo mágico
+      g.strokeStyle = D; g.lineWidth = s * 0.5; g.beginPath(); g.arc(0, 0, s * 0.72, 0, 6.2832); g.stroke();
+      g.strokeStyle = MCOL.portal; g.lineWidth = s * 0.28; g.beginPath(); g.arc(0, 0, s * 0.72, 0, 6.2832); g.stroke();
+      g.lineWidth = s * 0.16; g.beginPath(); g.arc(0, 0, s * 0.3, 0.5, 4.4); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, s * 0.1, 0, 6.2832); g.fill();
+    } else { // exploração: losango vazado com ponto
+      g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.8, 0); g.lineTo(0, s); g.lineTo(-s * 0.8, 0); g.closePath(); g.fillStyle = 'rgba(11,12,14,.6)'; g.fill(); g.strokeStyle = D; g.lineWidth = s * 0.5; g.stroke();
+      g.strokeStyle = MCOL.exploracao; g.lineWidth = s * 0.24; g.stroke(); g.fillStyle = MCOL.exploracao; g.beginPath(); g.arc(0, 0, s * 0.2, 0, 6.2832); g.fill();
+    }
+    g.restore();
+  }
+  // entradas visíveis agora: estruturas/missões/zonas pelas regras do módulo + monstros vivos detectados (<= 40 m), respeitando os filtros
+  const liveBuf = [];
+  function visibleNow() {
+    const hp = hero2(), out = WM.visibleMarkers(WS, MARKERS, hp, mapFilters, { quests: qlog.status });
+    if (qMarkers.length) for (let i = out.length - 1; i >= 0; i--) if (out[i].marker.categoria === 'missao') { const q = out[i].marker.quest; if (qMarkers.some((t) => t.questId === q)) out.splice(i, 1); } // a missão rastreada tem a sua estrela própria
+    liveBuf.length = 0; for (const m of mons) if (!m.dying) liveBuf.push({ id: m.def.uid, especie: m.id, nome: m.def.name, x: m.pos.x, z: m.pos.y, level: m.def.level, rarity: m.def.rarity });
+    for (const lm of WM.liveMarkers(WS, liveBuf, hp)) if (mapFilters.has(lm.categoria)) out.push({ marker: lm, dica: false, aproximado: false, nome: lm.nome, categoria: lm.categoria });
+    return out;
+  }
+  const hits = [];
+  // desenha uma vista centrada em (cx, cz) metros; ppm = pixels por metro. full: mapa grande (rótulos, limites das regiões, seleção); senão minimapa.
+  function drawView(g, w, h, cx, cz, ppm, full, k) {
+    g.fillStyle = '#0b0c0e'; g.fillRect(0, 0, w, h); // névoa: tudo que não foi explorado fica escuro
     const ox = w / 2 - cx * ppm, oz = h / 2 - cz * ppm, cp = EXP_CELL * ppm;
     const i0 = Math.floor((cx - w / 2 / ppm) / EXP_CELL), i1 = Math.floor((cx + w / 2 / ppm) / EXP_CELL), j0 = Math.floor((cz - h / 2 / ppm) / EXP_CELL), j1 = Math.floor((cz + h / 2 / ppm) / EXP_CELL);
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = explored.get(ekey(i, j)); if (c !== undefined) { g.fillStyle = c; g.fillRect(Math.floor(i * cp + ox), Math.floor(j * cp + oz), Math.ceil(cp) + 1, Math.ceil(cp) + 1); } }
-    if (full) { // anéis das regiões (tracejados) e nomes das regiões já visitadas
-      g.save(); g.strokeStyle = 'rgba(207,174,106,.22)'; g.lineWidth = 1; g.setLineDash([6, 6]);
-      for (let i = 0; i < REG_BANDS.length - 1; i++) { g.beginPath(); g.arc(ox, oz, REG_BANDS[i][0] * ppm, 0, 6.2832); g.stroke(); }
-      g.restore(); g.fillStyle = 'rgba(224,218,203,.75)'; g.font = '600 11px system-ui,sans-serif'; g.textAlign = 'center';
-      for (let i = 0; i < REG_BANDS.length; i++) { const r0 = i ? REG_BANDS[i - 1][0] : 0, r1 = Math.min(REG_BANDS[i][0], r0 + 110), id = REG_BANDS[i][1]; if (visitedRegions.has(id)) g.fillText(regionName(id).toUpperCase(), ox, oz - r1 * ppm + 12); }
+    const cs = Math.ceil(cp) + 1;
+    if ((i1 - i0 + 1) * (j1 - j0 + 1) > WS.cells.size * 2) { // zoom afastado: percorre só as células exploradas
+      for (const key of WS.cells) { const i = (key % 65536) - EXP_OFF, j = Math.floor(key / 65536) - EXP_OFF; if (i < i0 || i > i1 || j < j0 || j > j1) continue; g.fillStyle = cellColor(i, j); g.fillRect(Math.floor(i * cp + ox), Math.floor(j * cp + oz), cs, cs); }
+    } else for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { if (!WS.cells.has(ekey(i, j))) continue; g.fillStyle = cellColor(i, j); g.fillRect(Math.floor(i * cp + ox), Math.floor(j * cp + oz), cs, cs); }
+    const RG = WM.REGIONS;
+    if (full) { // limites (anéis PROVISÓRIOS) e nomes das regiões já visitadas; regiões desconhecidas ficam ocultas
+      g.save(); g.strokeStyle = 'rgba(207,174,106,.4)'; g.lineWidth = 1.2; g.setLineDash([7, 6]);
+      for (let i = 0; i < RG.length - 1; i++) if (visitedRegions.has(RG[i].id) || visitedRegions.has(RG[i + 1].id)) { g.beginPath(); g.arc(ox, oz, RG[i].r1 * ppm, 0, 6.2832); g.stroke(); }
+      g.restore(); g.font = '700 ' + Math.round(11 * k) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(11,12,14,.85)'; g.fillStyle = 'rgba(232,214,160,.92)';
+      for (let i = 0; i < RG.length; i++) if (visitedRegions.has(RG[i].id)) { const hi = Math.min(RG[i].r1, RG[i].r0 + 110), rm = RG[i].r0 === 0 ? hi * 0.62 : (RG[i].r0 + hi) / 2, ty = oz - rm * ppm, nm = regionName(RG[i].id).toUpperCase(); g.strokeText(nm, ox, ty); g.fillText(nm, ox, ty); }
     }
-    for (let n = 0; n < STRUCTS.length; n++) {
-      const st = STRUCTS[n], sx = st.x * ppm + ox, sz = st.z * ppm + oz;
-      if (sx < -20 || sz < -20 || sx > w + 20 || sz > h + 20) continue;
-      if (knownStructs.has(st.id)) {
-        g.fillStyle = '#cfae6a'; g.strokeStyle = '#0b0c0e'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(sx, sz - 6); g.lineTo(sx + 5, sz); g.lineTo(sx, sz + 6); g.lineTo(sx - 5, sz); g.closePath(); g.fill(); g.stroke();
-        if (full && ppm >= 0.45) { g.fillStyle = '#e0dacb'; g.font = '600 11px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(st.def.name, sx, sz + 18); }
-      } else if (Math.hypot(st.x - chr.pos.x, st.z - chr.pos.y) < STRUCT_NEAR) { g.fillStyle = 'rgba(207,174,106,.55)'; g.font = '700 13px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('?', sx, sz + 4); }
+    const lim = full ? 110 : mm.r;
+    for (let n = 0; n < npcs.length; n++) { const e = npcs[n]; if (Math.abs(e.pos.x - chr.pos.x) > lim || Math.abs(e.pos.y - chr.pos.y) > lim) continue; g.fillStyle = '#ffd45a'; g.fillRect(e.pos.x * ppm + ox - 2 * k, e.pos.y * ppm + oz - 2 * k, 4 * k, 4 * k); }
+    // marcadores por categoria
+    const items = visibleNow(); if (full) { lastVis = items; hits.length = 0; }
+    const isz = (full ? 10 : 5.5) * k;
+    for (let n = 0; n < items.length; n++) {
+      const it = items[n], m = it.marker, sx = m.x * ppm + ox, sz = m.z * ppm + oz;
+      if (sx < -24 || sz < -24 || sx > w + 24 || sz > h + 24) continue;
+      const boss = it.categoria === 'chefe', sel = full && mapSel === m.id, s = isz * (boss ? 1.25 : 1);
+      if (it.dica) { g.fillStyle = 'rgba(224,206,150,.8)'; g.strokeStyle = '#0b0c0e'; g.lineWidth = 3 * k; g.font = '800 ' + Math.round((full ? 15 : 11) * k) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.strokeText('?', sx, sz + 5 * k); g.fillText('?', sx, sz + 5 * k); }
+      else {
+        if (it.aproximado) { g.globalAlpha = 0.8; g.strokeStyle = 'rgba(224,218,203,.55)'; g.lineWidth = 1.2 * k; g.setLineDash([3 * k, 3 * k]); g.beginPath(); g.arc(sx, sz, s * 1.45, 0, 6.2832); g.stroke(); g.setLineDash([]); }
+        drawIcon(g, it.categoria, sx, sz, s); g.globalAlpha = 1;
+        if (full && (ppm >= 1.5 * k || sel || (ppm >= 0.4 * k && (it.categoria === 'cidade' || boss)))) { g.fillStyle = '#e0dacb'; g.strokeStyle = 'rgba(11,12,14,.85)'; g.lineWidth = 3; g.font = '600 ' + Math.round(11 * k) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.strokeText(it.nome, sx, sz + s + 13 * k); g.fillText(it.nome, sx, sz + s + 13 * k); }
+      }
+      if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 2 * k; g.beginPath(); g.arc(sx, sz, s * 1.7, 0, 6.2832); g.stroke(); }
+      if (full) hits.push({ x: sx, y: sz, r: s * 1.5, id: m.id });
     }
-    const lim = full ? 110 : MM_R;
-    for (let n = 0; n < npcs.length; n++) { const e = npcs[n]; if (Math.abs(e.pos.x - chr.pos.x) > lim || Math.abs(e.pos.y - chr.pos.y) > lim) continue; g.fillStyle = '#ffd45a'; g.fillRect(e.pos.x * ppm + ox - 2, e.pos.y * ppm + oz - 2, 4, 4); }
-    for (let n = 0; n < mons.length; n++) { const e = mons[n]; if (e.dying || Math.abs(e.pos.x - chr.pos.x) > lim || Math.abs(e.pos.y - chr.pos.y) > lim) continue; g.fillStyle = '#e0554b'; g.fillRect(e.pos.x * ppm + ox - 2, e.pos.y * ppm + oz - 2, 4, 4); }
-    for (let n = 0; n < qMarkers.length; n++) { // missões acompanhadas: estrela dourada (no minimapa, presa à borda quando fora do alcance)
+    for (let n = 0; n < qMarkers.length; n++) { // missões acompanhadas: estrela dourada com nome (no minimapa, presa à borda quando fora do alcance)
+      if (!mapFilters.has('missao')) break;
       const m = qMarkers[n]; let mx = m.x * ppm + ox, mz = m.z * ppm + oz, edge = false;
-      if (!full) { const dx = mx - w / 2, dz = mz - h / 2, r = w / 2 - 9, d = Math.hypot(dx, dz); if (d > r) { mx = w / 2 + dx / d * r; mz = h / 2 + dz / d * r; edge = true; } }
-      else if (mx < -20 || mz < -20 || mx > w + 20 || mz > h + 20) continue;
-      const R0 = edge ? 5.5 : (full ? 9 : 7); g.beginPath();
-      for (let k = 0; k < 10; k++) { const a = -1.5708 + k * 0.62832, rr = k % 2 ? R0 * 0.45 : R0; if (k) g.lineTo(mx + Math.cos(a) * rr, mz + Math.sin(a) * rr); else g.moveTo(mx + Math.cos(a) * rr, mz + Math.sin(a) * rr); }
-      g.closePath(); g.fillStyle = '#ffd45a'; g.strokeStyle = '#3a2a08'; g.lineWidth = 1.5; g.fill(); g.stroke();
-      if (full && ppm >= 0.3) { g.fillStyle = '#ffd45a'; g.font = '700 11px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(m.label, mx, mz - R0 - 4); }
+      if (!full) { const dx = mx - w / 2, dz = mz - h / 2, r = w / 2 - 9 * k, d = Math.hypot(dx, dz); if (d > r) { mx = w / 2 + dx / d * r; mz = h / 2 + dz / d * r; edge = true; } }
+      else if (mx < -24 || mz < -24 || mx > w + 24 || mz > h + 24) continue;
+      const R0 = (edge ? 5.5 : (full ? 11 : 7)) * k, selq = full && mapSel === 'QT:' + m.questId;
+      drawIcon(g, 'missao', mx, mz, R0);
+      if (selq) { g.strokeStyle = '#fff'; g.lineWidth = 2 * k; g.beginPath(); g.arc(mx, mz, R0 * 1.6, 0, 6.2832); g.stroke(); }
+      if (full) { hits.push({ x: mx, y: mz, r: R0 * 1.5, id: 'QT:' + m.questId, q: m }); if (ppm >= 0.4 * k || selq) { g.fillStyle = '#ffd45a'; g.strokeStyle = 'rgba(11,12,14,.85)'; g.lineWidth = 3; g.font = '700 ' + Math.round(11 * k) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.strokeText(m.label, mx, mz - R0 - 5 * k); g.fillText(m.label, mx, mz - R0 - 5 * k); } }
     }
-    // Kael: triângulo apontando para onde ele olha
-    const hx = chr.pos.x * ppm + ox, hz = chr.pos.y * ppm + oz, fx = chr.facing.x, fz = chr.facing.y, sz2 = full ? 8 : 7;
-    g.fillStyle = '#e8663a'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath();
+    // Kael: seta apontando para onde ele olha
+    const hx = chr.pos.x * ppm + ox, hz = chr.pos.y * ppm + oz, fx = chr.facing.x, fz = chr.facing.y, sz2 = (full ? 8 : 7) * k;
+    g.fillStyle = '#e8663a'; g.strokeStyle = '#fff'; g.lineWidth = 1.5 * k; g.beginPath();
     g.moveTo(hx + fx * sz2 * 1.3, hz + fz * sz2 * 1.3); g.lineTo(hx - fx * sz2 * 0.8 - fz * sz2 * 0.7, hz - fz * sz2 * 0.8 + fx * sz2 * 0.7); g.lineTo(hx - fx * sz2 * 0.8 + fz * sz2 * 0.7, hz - fz * sz2 * 0.8 - fx * sz2 * 0.7); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = 'rgba(224,218,203,.9)'; g.font = '700 11px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('N', w / 2, 12);
+    g.fillStyle = 'rgba(224,218,203,.9)'; g.font = '700 ' + Math.round(11 * k) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('N', w / 2, 12 * k);
   }
   const mmCv = $('minimap'), mmG = mmCv.getContext('2d'), prefs = { minimap: true, fps: true };
   let mmT = 0, mmSized = 0;
   function drawMinimap(dt) {
     if (!prefs.minimap) return;
     mmT += dt; if (mmT < 0.2) return; mmT = 0;
-    const px = Math.round(mmCv.clientWidth * Math.min(2, W.devicePixelRatio || 1));
+    const kk = Math.min(2, W.devicePixelRatio || 1), px = Math.round(mmCv.clientWidth * kk);
     if (px > 8 && px !== mmSized) { mmSized = px; mmCv.width = px; mmCv.height = px; }
-    drawView(mmG, mmCv.width, mmCv.height, chr.pos.x, chr.pos.y, mmCv.width / (2 * MM_R), false);
+    drawView(mmG, mmCv.width, mmCv.height, chr.pos.x, chr.pos.y, mmCv.width / (2 * mm.r), false, kk);
   }
-  const mapCv = $('mapCanvas'), mapG = mapCv.getContext('2d'), mapView = { cx: 0, cz: 0, z: 1 }; // z = pixels CSS por metro
+  const zoomMini = (f) => { mm.r = clamp(mm.r * f, MM_MIN, MM_MAX); prefs.mmr = Math.round(mm.r); savePrefs(); mmT = 1; $('mmIn').disabled = mm.r <= MM_MIN + 0.5; $('mmOut').disabled = mm.r >= MM_MAX - 0.5; };
+  const mapCv = $('mapCanvas'), mapG = mapCv.getContext('2d'), mapView = { cx: 0, cz: 0, z: 0.8 }; // z = pixels CSS por metro
   let mapDirty = false;
   const dprK = () => Math.min(2, W.devicePixelRatio || 1);
   function drawMap() {
@@ -13548,26 +13967,91 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
     const k = dprK(), w = Math.round(mapCv.clientWidth * k), h = Math.round(mapCv.clientHeight * k);
     if (w < 8 || h < 8) return;
     if (mapCv.width !== w || mapCv.height !== h) { mapCv.width = w; mapCv.height = h; }
-    drawView(mapG, w, h, mapView.cx, mapView.cz, mapView.z * k, true);
+    drawView(mapG, w, h, mapView.cx, mapView.cz, mapView.z * k, true, k);
   }
-  function mapInfo() { $('mapInfo').textContent = `${regionName(regionAt(chr.pos.x, chr.pos.y))} \u00b7 ${biomeName(chr.pos.x, chr.pos.y)} \u00b7 posição ${Math.round(chr.pos.x)}, ${Math.round(chr.pos.y)} \u00b7 ${knownStructs.size} de ${STRUCTS.length} locais conhecidos`; }
-  function openMapView() { revealAround(true); mapView.cx = chr.pos.x; mapView.cz = chr.pos.y; mapInfo(); mapDirty = true; requestAnimationFrame(() => { mapDirty = true; }); }
-  const zoomMap = (f) => { mapView.z = clamp(mapView.z * f, 0.2, 5); mapDirty = true; };
+  function mapInfo() { const n = MARKERS.filter((m) => STRUCT_CATS.has(m.categoria) && WS.found.has(m.id)).length; $('mapInfo').innerHTML = `<span>${esc(regionName(regionAt(chr.pos.x, chr.pos.y)))} &middot; ${esc(biomeName(chr.pos.x, chr.pos.y))}</span><span>posição ${Math.round(chr.pos.x)}, ${Math.round(chr.pos.y)}</span><span><b>${n}</b> de ${STRUCT_TOTAL} locais</span>`; }
+  // ---- painel lateral: detalhe do marcador, filtros/legenda e lista de marcadores visíveis ----
+  function iconCanvas(cat, px) { return `<canvas class="mic" data-ic="${cat}" width="${px * 2}" height="${px * 2}" style="width:${px}px;height:${px}px" aria-hidden="true"></canvas>`; }
+  function paintIcons(root) { for (const c of root.querySelectorAll('canvas[data-ic]')) { const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); drawIcon(g, c.dataset.ic, c.width / 2, c.height / 2, c.width * 0.34); } }
+  function renderMapFilters() {
+    const box = $('mapFilters');
+    box.innerHTML = WM.CATEGORIES.map((c) => `<button type="button" class="mfil" data-mcat="${c}" aria-pressed="${mapFilters.has(c)}">${iconCanvas(c, 24)}<span>${WM.CATEGORY_LABEL[c]}</span><i class="mtg" aria-hidden="true"></i></button>`).join('');
+    paintIcons(box);
+  }
+  function renderMapList() {
+    const box = $('mapList'), hp = hero2(), arr = lastVis.filter((e) => !e.dica && !e.aproximado).sort((a, b) => Math.hypot(a.marker.x - hp.x, a.marker.z - hp.z) - Math.hypot(b.marker.x - hp.x, b.marker.z - hp.z)).slice(0, 40);
+    box.innerHTML = arr.length ? arr.map((e) => `<button type="button" class="mli" data-msel="${esc(e.marker.id)}" aria-pressed="${mapSel === e.marker.id}">${iconCanvas(e.categoria, 20)}<span>${esc(e.nome)}<small>${WM.CATEGORY_LABEL[e.categoria]} &middot; ${Math.round(Math.hypot(e.marker.x - hp.x, e.marker.z - hp.z))} m</small></span></button>`).join('') : '<p class="sm">Nenhum marcador conhecido com estes filtros. Explore o mundo para descobrir locais.</p>';
+    paintIcons(box);
+  }
+  function selMarker(id) { // entrada do marcador selecionado (visível agora) ou, para a missão rastreada, o marcador sintético
+    if (!id) return null;
+    const e = lastVis.find((x) => x.marker.id === id); if (e) return e;
+    if (id.startsWith('QT:')) { const q = qMarkers.find((m) => 'QT:' + m.questId === id); if (q) return { marker: { id, categoria: 'missao', nome: q.label, x: q.x, z: q.z, regiao: regionAt(q.x, q.z), descricao: 'Missão acompanhada: o diário indica este local.', perigo: null, provisorio: false, tipo: 'rastreada', quest: q.questId, ref: id }, dica: false, aproximado: false, nome: q.label, categoria: 'missao' }; }
+    return null;
+  }
+  function renderMapDet() {
+    const box = $('mapDet'), e = selMarker(mapSel), close = '<button class="btn shclose" type="button" data-mapdetclose aria-label="Fechar detalhes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>';
+    if (!e) { mapSel = null; box.classList.remove('open'); box.innerHTML = '<p class="sm mhint">Toque ou clique num marcador para ver nome, região, distância e estado de descoberta.</p>'; return; }
+    const m = e.marker, hp = hero2();
+    if (e.dica) { box.innerHTML = close + `<h3 class="mdn">Local desconhecido</h3><dl class="dgrid"><dt>Distância</dt><dd>${Math.round(Math.hypot(m.x - hp.x, m.z - hp.z))} m</dd><dt>Estado</dt><dd>Algo foi percebido ao longe</dd></dl><p class="sm">Aproxime-se (cerca de ${WM.DETECT_STRUCT} m) para descobrir o que há aqui.</p>`; box.classList.add('open'); return; }
+    const d = WM.markerDetail(WS, m, hp, prog.level, MARKERS), reg = WM.regionInfo(d.regiao);
+    const per = d.perigo != null ? `nível ${d.perigo}${d.perigoRotulo ? ' (' + d.perigoRotulo + ')' : ''}` : 'desconhecido';
+    box.innerHTML = close + `<div class="mdh">${iconCanvas(d.categoria, 30)}<h3 class="mdn">${esc(d.nome)}</h3></div><dl class="dgrid"><dt>Categoria</dt><dd>${esc(d.categoriaNome)}</dd><dt>Região</dt><dd>${esc(regionName(d.regiao))}</dd>${reg ? `<dt>Terreno</dt><dd>${esc(d.terreno || '')}</dd>` : ''}<dt>Distância</dt><dd>${e.aproximado ? '~' : ''}${d.distancia} m</dd><dt>Estado</dt><dd>${esc(d.estado)}</dd><dt>Perigo</dt><dd>${esc(per)}</dd></dl>${d.descricao ? `<p class="mdd">${esc(d.descricao)}</p>` : ''}${d.provisorio ? '<p class="sm">Posição provisória: o jogo ainda não fixa este local no terreno.</p>' : ''}<div class="dact"><button class="btn" type="button" data-mapfocus>Centralizar neste local</button></div>`;
+    paintIcons(box); box.classList.add('open');
+  }
+  const syncSheets = () => { const mn = document.querySelector('#mapPanel .mapmain'), d = $('mapDet').classList.contains('open'), f = $('mapFilt').classList.contains('open'); mn.classList.toggle('sheet', d || f); mn.classList.toggle('filt', f); };
+  function selectMarker(id) { mapSel = id || null; mapDirty = true; drawMap(); renderMapDet(); renderMapList(); syncSheets(); }
+  function openMapView() {
+    revealAround(true); mapView.cx = chr.pos.x; mapView.cz = chr.pos.y; mapSel = null; $('mapDet').classList.remove('open'); $('mapFilt').classList.remove('open'); $('mapFiltBtn').setAttribute('aria-expanded', 'false'); syncSheets();
+    mapInfo(); renderMapFilters(); mapDirty = true; drawMap(); renderMapDet(); renderMapList(); requestAnimationFrame(() => { mapDirty = true; });
+  }
+  const saveMapFilters = () => { prefs.mapf = WM.serializeFilters(mapFilters); savePrefs(); mapDirty = true; mmT = 1; };
+  const zoomMap = (f) => { mapView.z = clamp(mapView.z * f, 0.12, 5); mapDirty = true; };
   $('mapIn').addEventListener('click', () => zoomMap(1.4)); $('mapOut').addEventListener('click', () => zoomMap(1 / 1.4));
   $('mapCenter').addEventListener('click', () => { mapView.cx = chr.pos.x; mapView.cz = chr.pos.y; mapDirty = true; });
+  $('mmIn').addEventListener('click', (e) => { e.stopPropagation(); zoomMini(1 / 1.3); }); $('mmOut').addEventListener('click', (e) => { e.stopPropagation(); zoomMini(1.3); });
+  $('mapFiltBtn').addEventListener('click', () => { const s = $('mapFilt'), on = !s.classList.contains('open'); s.classList.toggle('open', on); $('mapFiltBtn').setAttribute('aria-expanded', String(on)); if (on) { $('mapDet').classList.remove('open'); renderMapList(); } syncSheets(); });
+  $('mapFilt').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-mcat]'), s = e.target.closest('[data-msel]'), a = e.target.closest('[data-mall]');
+    if (c) { WM.toggleFilter(mapFilters, c.dataset.mcat); saveMapFilters(); renderMapFilters(); drawMap(); renderMapDet(); renderMapList(); syncSheets(); const nb = $('mapFilters').querySelector(`[data-mcat="${c.dataset.mcat}"]`); if (nb) nb.focus(); }
+    else if (a) { mapFilters = a.dataset.mall === 'on' ? WM.createFilters() : new Set(); saveMapFilters(); renderMapFilters(); drawMap(); renderMapDet(); renderMapList(); syncSheets(); }
+    else if (s) { const m = MK_BY_ID.get(s.dataset.msel) || (lastVis.find((x) => x.marker.id === s.dataset.msel) || {}).marker; if (m) { mapView.cx = m.x; mapView.cz = m.z; } selectMarker(s.dataset.msel); if (matchMedia('(max-width:760px),(max-height:560px) and (pointer:coarse)').matches) { $('mapFilt').classList.remove('open'); syncSheets(); } }
+    else if (e.target.closest('[data-mapfiltclose]')) { $('mapFilt').classList.remove('open'); $('mapFiltBtn').setAttribute('aria-expanded', 'false'); syncSheets(); }
+  });
+  $('mapDet').addEventListener('click', (e) => {
+    if (e.target.closest('[data-mapdetclose]')) { selectMarker(null); return; }
+    if (e.target.closest('[data-mapfocus]')) { const en = selMarker(mapSel); if (en) { mapView.cx = en.marker.x; mapView.cz = en.marker.z; mapDirty = true; } }
+  });
   mapCv.addEventListener('wheel', (e) => { e.preventDefault(); zoomMap(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
-  const mdrag = { id: null, x: 0, y: 0 };
-  mapCv.addEventListener('pointerdown', (e) => { mdrag.id = e.pointerId; mdrag.x = e.clientX; mdrag.y = e.clientY; try { mapCv.setPointerCapture(e.pointerId); } catch (_) { /* ok */ } });
-  mapCv.addEventListener('pointermove', (e) => { if (e.pointerId !== mdrag.id) return; mapView.cx -= (e.clientX - mdrag.x) / mapView.z; mapView.cz -= (e.clientY - mdrag.y) / mapView.z; mdrag.x = e.clientX; mdrag.y = e.clientY; mapDirty = true; });
-  const mapUp = (e) => { if (e.pointerId === mdrag.id) mdrag.id = null; };
+  // arrastar (1 dedo/mouse), pinça (2 dedos) e toque curto para selecionar um marcador
+  const ptrs = new Map(); let pinch0 = null, tap = null;
+  mapCv.addEventListener('pointerdown', (e) => {
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { mapCv.setPointerCapture(e.pointerId); } catch (_) { /* ok */ }
+    if (ptrs.size === 1) tap = { moved: 0 }; else { tap = null; const [a, b] = [...ptrs.values()]; pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: mapView.z }; }
+  });
+  mapCv.addEventListener('pointermove', (e) => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (ptrs.size === 1) { if (tap) tap.moved += Math.abs(dx) + Math.abs(dy); mapView.cx -= dx / mapView.z; mapView.cz -= dy / mapView.z; mapDirty = true; }
+    else if (ptrs.size === 2 && pinch0) { const [a, b] = [...ptrs.values()]; mapView.z = clamp(pinch0.z * (Math.hypot(a.x - b.x, a.y - b.y) / pinch0.d), 0.12, 5); mapDirty = true; }
+  });
+  function mapPick(clientX, clientY) {
+    const r = mapCv.getBoundingClientRect(), k = mapCv.width / r.width, px = (clientX - r.left) * k, py = (clientY - r.top) * k, tol = (matchMedia('(pointer:coarse)').matches ? 20 : 12) * dprK();
+    let best = null, bd = 1e9; for (const h of hits) { const d = Math.hypot(h.x - px, h.y - py); if (d <= Math.max(h.r, tol) && d <= bd) { bd = d; best = h; } }
+    selectMarker(best ? best.id : null);
+  }
+  const mapUp = (e) => { if (!ptrs.has(e.pointerId)) return; if (e.type === 'pointerup' && ptrs.size === 1 && tap && tap.moved < 8) mapPick(e.clientX, e.clientY); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null; if (!ptrs.size) tap = null; };
   mapCv.addEventListener('pointerup', mapUp); mapCv.addEventListener('pointercancel', mapUp);
-  mapCv.addEventListener('keydown', (e) => { const st = 60 / mapView.z; if (e.key === 'ArrowLeft') mapView.cx -= st; else if (e.key === 'ArrowRight') mapView.cx += st; else if (e.key === 'ArrowUp') mapView.cz -= st; else if (e.key === 'ArrowDown') mapView.cz += st; else if (e.key === '+' || e.key === '=') zoomMap(1.4); else if (e.key === '-') zoomMap(1 / 1.4); else return; e.preventDefault(); mapDirty = true; });
+  mapCv.addEventListener('keydown', (e) => { const st = 60 / mapView.z; if (e.key === 'ArrowLeft') mapView.cx -= st; else if (e.key === 'ArrowRight') mapView.cx += st; else if (e.key === 'ArrowUp') mapView.cz -= st; else if (e.key === 'ArrowDown') mapView.cz += st; else if (e.key === '+' || e.key === '=') zoomMap(1.4); else if (e.key === '-') zoomMap(1 / 1.4); else if (e.key === 'c' || e.key === '0') { mapView.cx = chr.pos.x; mapView.cz = chr.pos.y; } else return; e.preventDefault(); mapDirty = true; });
   W.addEventListener('resize', () => { if (panel === 'map') mapDirty = true; });
   // preferências de interface (minimapa e FPS na tela), guardadas à parte do save
   const PREFS_KEY = 'aeth3d:prefs';
-  function applyPrefs() { $('minimap').hidden = !prefs.minimap; $('fps').hidden = !prefs.fps; $('mMini').checked = prefs.minimap; $('mFps').checked = prefs.fps; if (prefs.minimap) { mmT = 1; } }
+  function applyPrefs() { $('mmw').hidden = !prefs.minimap; $('fps').hidden = !prefs.fps; $('mMini').checked = prefs.minimap; $('mFps').checked = prefs.fps; if (prefs.minimap) { mmT = 1; } }
   try { Object.assign(prefs, JSON.parse(adapter.getItem(PREFS_KEY) || '{}')); } catch (_) { /* padrão */ }
   const savePrefs = () => { try { adapter.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) { /* ok */ } };
+  if (typeof prefs.mapf === 'string') mapFilters = WM.restoreFilters(prefs.mapf);
+  if (Number.isFinite(prefs.mmr)) mm.r = clamp(prefs.mmr, MM_MIN, MM_MAX);
+  zoomMini(1);
   $('mMini').addEventListener('change', (e) => { prefs.minimap = e.target.checked; applyPrefs(); savePrefs(); });
   $('mFps').addEventListener('change', (e) => { prefs.fps = e.target.checked; applyPrefs(); savePrefs(); });
 
@@ -13581,7 +14065,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
       Ui.applyStackDefaults(data); // poção/comida/material empilham no jogo 3D (data/items.json só marca 4 itens; regra em src/inventoryUi.js)
       Inv.addItem(inv, 'ITEM_POCAO_DE_VIDA_SIMPLES', 3, data); Inv.addItem(inv, 'ITEM_RUSTY_KNIFE', 1, data); wallet.copper = 30; // kit inicial (provisório do protótipo): 3 poções, Faca Enferrujada (sem requisito; equipe pelo inventário) e 30 de cobre
       buildInvTabs(); savedSig = stateSig();
-      applyUnlocks(false); applyPrefs(); revealAround(true); updateTracker();
+      applyUnlocks(false); applyPrefs(); revealAround(true, true); updateTracker();
       paused = false; canvas.focus({ preventScroll: true });
       last = performance.now(); requestAnimationFrame(frame);
     } catch (err) {
@@ -13595,7 +14079,7 @@ module.exports = { DEFAULT_MAX_RANGE, DEFAULT_FOV_DEG, DEFAULT_LOSS_TIME, DEFAUL
   W.AETH3D = {
     ok: true, THREE, data, hero, chr, cam, env, anim, kael, mons, chunks, killed, particles, renderer, scene, camera, floaters, faunaList, npcs, drops, STRUCTS,
     get prog() { return prog; }, get inv() { return inv; }, equipment, Ui, heroDef, stateSig, isDirty, showTitle, requestExit, invAct, setCat, selectCell, get invCat() { return invCat; }, get wallet() { return wallet; }, get qlog() { return qlog; }, get panel() { return panel; }, get itx() { return itx; },
-    get unlocked() { return unlocked; }, explored, knownStructs, visitedRegions, newItems, toast, toastItem, applyUnlocks, revealAround, regionAt, biomeName, mapView, prefs, get hotIds() { return hotIds; }, get loadout() { return loadout; }, openGrimorio: () => openPanel('spell'), QJ, jcat, journalEvent, journalAccept, journalTrack, journalSync, updateTracker, get qMarkers() { return qMarkers; },
+    get unlocked() { return unlocked; }, explored, knownStructs, visitedRegions, WM, WS, MARKERS, mm, get mapFilters() { return mapFilters; }, get mapSel() { return mapSel; }, visibleNow, selectMarker, mapPick, drawMap, renderMapDet, saveMapFilters, setMapFilters(f) { mapFilters = f; saveMapFilters(); }, mapHits: hits, newItems, toast, toastItem, applyUnlocks, revealAround, regionAt, biomeName, mapView, prefs, get hotIds() { return hotIds; }, get loadout() { return loadout; }, openGrimorio: () => openPanel('spell'), QJ, jcat, journalEvent, journalAccept, journalTrack, journalSync, updateTracker, get qMarkers() { return qMarkers; },
     openPanel, closePanel, doInteract, openNpc, spawnFauna, grantXp, addDrop, killMonster, structPos(id) { const s = STRUCT_BY_ID.get(id); return s ? { x: s.x, z: s.z } : null; },
     get now() { return now; }, get quality() { return qState; }, get dead() { return dead; }, get paused() { return paused; }, get focus() { return focus; },
     cast: castSlot, attack, save: saveNow, load: loadNow, setMenu, groundY, spawnNear(id, d) { const a = cam.yaw; const x = chr.pos.x + Math.cos(a) * d, z = chr.pos.y + Math.sin(a) * d; const m = spawnMonster(id, x, z, null, null); return m; },

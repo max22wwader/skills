@@ -344,3 +344,38 @@ test('web3d: diário de missões (abas, rastreador na HUD, marcador no mapa, eve
   const [, game] = scripts(h), sandbox = { AETH_TEST: true, console }; sandbox.window = sandbox; vm.createContext(sandbox); vm.runInContext(game, sandbox);
   const E = sandbox.AETH_ENGINE; assert.ok(E.QuestJournal && typeof E.QuestJournal.applyEvent === 'function');
 });
+
+test('web3d: mapa por regiões (tela cheia, minimapa com zoom, filtros, legenda, folhas no celular) usa src/worldMap', () => {
+  const h = build(), src = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  for (const id of ['mapPanel', 'mapCanvas', 'mapDet', 'mapFilt', 'mapFilters', 'mapList', 'mapFiltBtn', 'mapIn', 'mapOut', 'mapCenter', 'mmIn', 'mmOut', 'minimap']) assert.ok(h.includes('id="' + id + '"'), id);
+  assert.ok(h.includes('defs["worldMap"]'), 'módulo embutido no bundle');
+  assert.ok(/<div id="mapPanel" class="screen win"/.test(h) && /<div class="fwin mapw">/.test(h), 'mesmo acabamento do inventário (fwin)');
+  assert.ok(/<button class="btn close" type="button" data-close aria-label="Fechar mapa/.test(h), 'botão Fechar do mapa (.fhd .close tem mínimo de 48 px)');
+  assert.ok(/\.mapdet,\.mapfilt\{position:fixed/.test(h) && /\.mapfilt\{max-height/.test(h), 'filtros e detalhe viram folha inferior no celular');
+  assert.ok(/data-go="map"/.test(h) && /keyboard: \['m'\]/.test(src), 'botão do menu de pausa e tecla M continuam');
+  // lógica única: o mapa usa o estado/marcadores do módulo puro; a névoa/descobertas antigas foram removidas
+  for (const k of ["require('./worldMap')", 'WM.buildMarkers', 'WM.visibleMarkers', 'WM.liveMarkers', 'WM.markExplored', 'WM.discoverNear', 'WM.markerDetail', 'WM.serialize(WS)', 'WM.restore(dis, WS)', 'WM.markSeen(WS, m.id)', 'WM.markCollected', 'WM.serializeFilters', 'WM.restoreFilters']) assert.ok(src.includes(k), k);
+  assert.ok(!/const explored = new Map|knownStructs = new Set|visitedRegions = new Set|const REG_BANDS/.test(src), 'sem a névoa/regiões duplicadas do main3d');
+  // um ícone distinto por categoria (a última, exploração, é o desenho padrão)
+  const WM = require('../src/worldMap');
+  for (const c of WM.CATEGORIES) assert.ok(c === 'exploracao' || src.includes(`cat === '${c}'`), 'ícone de ' + c);
+  assert.ok(/MCOL = \{[^}]*cidade[^}]*exploracao[^}]*\}/.test(src), 'cor por categoria');
+  assert.ok(src.includes('Região descoberta: ') && src.includes("'Descoberto: ' + m.nome"), 'toasts de descoberta (2 s, pelo toast comum)');
+});
+
+test('web3d: save do mapa: saves antigos (EXPL/STRUCT_/REGION_) carregam e os novos prefixos fazem ida e volta no bundle', () => {
+  const [, game] = scripts(build()), sandbox = { AETH_TEST: true, console }; sandbox.window = sandbox; vm.createContext(sandbox); vm.runInContext(game, sandbox);
+  const E = sandbox.AETH_ENGINE, WM = E.WorldMap; assert.ok(WM && typeof WM.markerDetail === 'function', 'módulo no AETH_ENGINE');
+  const G = E.Game, old = ['SPELL_001', 'EXPL:3:-2-4,7-9', 'STRUCT_MINA_ABANDONADA', 'REGION_VALE_DOURADO'];
+  const st = WM.restore(old); assert.ok(st.cells.has(G.ekey(-2, 3)) && st.cells.has(G.ekey(9, 3)) && !st.cells.has(G.ekey(5, 3)), 'EXPL antigo');
+  assert.ok(st.found.has('STRUCT_MINA_ABANDONADA') && st.regions.has('REGION_VALE_DOURADO'), 'STRUCT_/REGION_ antigos');
+  assert.strictEqual(JSON.stringify([...G.packExplored(st.cells)].sort()), JSON.stringify(WM.serialize(st).filter((x) => x.startsWith('EXPL:')).sort()), 'mesmo formato de névoa do motor');
+  WM.markSeen(st, 'MOB_001'); WM.markCollected(st, 'FAUNA_COELHO_DE_CAMPO'); WM.discoverMarker(st, 'LM_ACAMPAMENTO_KAEL');
+  const f = WM.createFilters(); WM.toggleFilter(f, 'abrigo'); WM.toggleFilter(f, 'monstro');
+  const lines = [...WM.serialize(st), WM.serializeFilters(f)], back = WM.restore(lines), f2 = WM.restoreFilters(lines.find((x) => x.startsWith('MAPF:')));
+  assert.ok(back.seen.has('MOB_001') && back.collected.has('FAUNA_COELHO_DE_CAMPO') && back.found.has('LM_ACAMPAMENTO_KAEL') && back.found.has('STRUCT_MINA_ABANDONADA'), 'MSEEN/MCOLL/MDISC');
+  assert.strictEqual(back.cells.size, st.cells.size);
+  assert.ok(!f2.has('abrigo') && !f2.has('monstro') && f2.has('cidade') && f2.size === 9, 'filtros MAPF');
+  const sv = E.Save.defaultState(sandbox.AETH_BUNDLE ? require('../src/dataLoader').loadData() : null); sv.discovered = lines;
+  assert.strictEqual(JSON.stringify([...E.Save.load(E.Save.serialize(sv, { gameTime: 1 }), require('../src/dataLoader').loadData(), { now: 1 }).state.discovered].sort()), JSON.stringify([...new Set(lines)].sort()), 'save.js guarda as linhas do mapa');
+});

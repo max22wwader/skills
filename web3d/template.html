@@ -149,8 +149,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .it .btn{min-height:40px;padding:4px 12px;font-size:13px}
 .it.locked{opacity:.55}
 .sm{font-size:12.5px;color:var(--osso-3)}
-#mapCanvas{display:block;width:100%;height:min(54vh,460px);border:1px solid var(--ferro);border-radius:6px;background:#0b0c0e;touch-action:none;cursor:grab}
-#mapCanvas:active{cursor:grabbing}
 .card .chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--osso-2);text-transform:none;letter-spacing:0}
 .card .chk input{width:20px;height:20px;accent-color:var(--brasa)}
 .qd{border:1px solid var(--ferro);border-left:4px solid var(--rc,var(--ferro-2));border-radius:5px;background:var(--a2)}
@@ -313,7 +311,66 @@ button.sl:hover{border-color:var(--ouro-vel)}
 #title h1{margin:0;font:600 34px var(--serif);letter-spacing:.12em;color:var(--cinza-ouro);text-shadow:0 0 22px rgba(232,102,58,.55)}
 #title .row,#confirm .row{justify-content:center;flex-direction:column}
 #title .btn,#confirm .btn{min-height:48px}
-/* painéis antigos (missões, NPC, mapa) com o mesmo acabamento */
+/* mapa por regiões (tela cheia, mesmo acabamento do inventário) e minimapa com zoom */
+#mapFiltBtn{display:none}
+#mmw{position:relative;pointer-events:none}#mmw[hidden]{display:none}
+#mmz{position:absolute;left:-6px;bottom:2px;display:flex;flex-direction:column;gap:3px;pointer-events:auto}
+.mzb{width:30px;height:30px;border-radius:50%;border:1px solid var(--ouro-vel);background:rgba(11,12,14,.85);color:var(--osso);font:700 17px/1 var(--sans);display:grid;place-items:center;padding:0;touch-action:manipulation}
+.mzb:disabled{opacity:.4}.mzb:hover:not(:disabled){border-color:var(--brasa-2)}
+.mapw{width:min(1240px,100%)}
+.mapmain{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 330px}
+.mapcol{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
+#mapCanvas{display:block;flex:1;width:100%;min-height:0;background:#0b0c0e;touch-action:none;cursor:grab;outline-offset:-3px}
+#mapCanvas:active{cursor:grabbing}
+.mapctl{position:absolute;right:12px;bottom:12px;display:flex;gap:6px}
+.mapctl .btn{min-height:44px;min-width:44px;background:linear-gradient(#2b251d,rgba(23,19,16,.92))}
+.fhd .stat span+span::before{content:"\00b7";margin-right:12px;color:var(--osso-3)}
+.mapside{display:flex;flex-direction:column;min-height:0;border-left:1px solid rgba(143,116,64,.35);background:rgba(0,0,0,.28);overflow:auto;scrollbar-color:var(--ouro-esc) transparent}
+.mapdet{padding:12px 14px;border-bottom:1px solid rgba(143,116,64,.3);min-height:96px}
+.mapdet .shclose{display:none}
+.mapdet .mhint{margin:2px 0}
+.mdh{display:flex;align-items:center;gap:10px}.mdn{margin:0;font:600 18px var(--serif);color:var(--cinza-ouro)}
+.mdd{margin:8px 0 4px;color:var(--osso-2);font-size:13px;line-height:1.4}
+.mapdet .dact{margin-top:8px}.mapdet .dact .btn{min-height:40px}
+.mapfilt{padding:6px 14px 14px}
+.mapfilt h3{margin:12px 0 6px;font:600 14px var(--serif);color:var(--cinza-ouro);letter-spacing:.06em}
+.mapfilt .shclose{display:none}
+.mrow{display:flex;gap:6px}
+.mfils{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}
+.mfil,.mli{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 8px;border:1px solid var(--ouro-esc);border-radius:5px;background:var(--a2);color:var(--osso);font:600 13px var(--sans);text-align:left}
+.mfil span{flex:1;min-width:0}.mfil .mtg{flex:0 0 auto;width:26px;height:14px;border-radius:8px;background:#2a2620;border:1px solid var(--ferro-2);position:relative}
+.mfil .mtg::after{content:"";position:absolute;top:1px;left:1px;width:10px;height:10px;border-radius:50%;background:var(--osso-3);transition:left .12s}
+.mfil[aria-pressed=true]{border-color:var(--ouro-vel);background:linear-gradient(90deg,rgba(232,102,58,.2),rgba(232,102,58,.03))}
+.mfil[aria-pressed=true] .mtg{background:var(--brasa)}.mfil[aria-pressed=true] .mtg::after{left:13px;background:#fff}
+.mfil[aria-pressed=false] .mic{opacity:.35}
+.mlist{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto}
+.mli{width:100%}.mli span{flex:1;min-width:0}.mli small{display:block;font-weight:400;color:var(--osso-3);font-size:11.5px}
+.mli[aria-pressed=true]{border-color:var(--brasa-2)}
+.mleg{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mleg li{display:flex;gap:8px;align-items:center;line-height:1.3}
+.mleg b{flex:0 0 22px;height:16px;display:inline-block;text-align:center;font:800 14px/16px var(--sans);color:#dcc98f}
+.lg-kael{background:#e8663a;clip-path:polygon(100% 50%,0 0,25% 50%,0 100%)}
+.lg-fog{background:linear-gradient(90deg,#0b0c0e 50%,#2b6f93 50%);border:1px solid var(--ferro-2)}
+.lg-ring{border:2px dashed rgba(207,174,106,.7);border-radius:50%}
+.lg-npc{background:radial-gradient(circle,#ffd45a 25%,transparent 30%)}
+.lg-apx{border:1.5px dashed rgba(224,218,203,.7);border-radius:50%}
+@media (max-width:1000px) and (min-width:761px){.mapmain{grid-template-columns:minmax(0,1fr) 280px}}
+@media (max-width:760px),(max-height:560px) and (pointer:coarse){
+ .mapmain{grid-template-columns:minmax(0,1fr)}
+ .mapside{display:contents}
+ .mapdet,.mapfilt{position:fixed;left:0;right:0;bottom:0;z-index:14;max-height:42vh;overflow:auto;border:0;border-top:2px solid var(--ouro-vel);border-radius:14px 14px 0 0;background:rgba(18,15,12,.985);box-shadow:0 -10px 40px #000;transform:translateY(110%);transition:transform .2s ease-out;padding:12px 14px calc(12px + var(--safe-b));visibility:hidden}
+ .mapdet.open,.mapfilt.open{transform:none;visibility:visible}
+ .mapdet .shclose,.mapfilt .shclose{display:flex}
+ .mapdet .mhint{display:none}
+ .mapctl{bottom:calc(14px + var(--safe-b));transition:bottom .2s}.mapmain.sheet .mapctl{bottom:calc(42vh + 10px)}
+ .mapfilt{max-height:58vh}.mapmain.sheet.filt .mapctl{bottom:calc(58vh + 10px)}.mapctl .btn{min-width:52px;min-height:52px;font-size:18px}
+ .mfils{grid-template-columns:1fr 1fr}
+ #mapFiltBtn{display:inline-flex;align-items:center}
+ #mapPanel .invhelp{display:none}
+ .mzb{width:34px;height:34px}
+}
+@media (prefers-reduced-motion:reduce){.mapdet,.mapfilt{transition:none}}
+/* painéis antigos (missões, NPC) com o mesmo acabamento */
 .card.wide{border-color:var(--ouro-vel);background:linear-gradient(180deg,rgba(28,22,17,.97),rgba(10,9,9,.98));box-shadow:inset 0 0 0 1px rgba(207,174,106,.12),0 14px 50px #000}
 .tab{border-color:var(--ouro-esc)}.tab[aria-pressed=true]{border-color:var(--brasa-2);background:linear-gradient(90deg,rgba(232,102,58,.24),rgba(232,102,58,.05))}
 @media (max-width:1000px) and (min-width:761px){.grmain{grid-template-columns:150px minmax(0,1fr) 280px}.invmain{grid-template-columns:150px minmax(0,1fr) 280px}.charmain{grid-template-columns:200px minmax(0,1fr) 280px}}
@@ -393,7 +450,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
       <button id="questBtn" class="ib" type="button" aria-label="Abrir missões (J)" title="Missões (J)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-4 2zM9 8h6M9 12h6"/></svg></button>
       <button id="menuBtn" class="ib" type="button" aria-label="Abrir menu e comandos (Esc)" title="Menu e comandos (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
-    <canvas id="minimap" width="112" height="112" role="img" aria-label="Minimapa. Toque para abrir o mapa (M)."></canvas>
+    <div id="mmw"><canvas id="minimap" width="112" height="112" role="img" aria-label="Minimapa com os marcadores conhecidos. Toque para abrir o mapa (M)."></canvas><div id="mmz"><button id="mmIn" class="mzb" type="button" aria-label="Ampliar minimapa" title="Ampliar minimapa">+</button><button id="mmOut" class="mzb" type="button" aria-label="Reduzir minimapa" title="Reduzir minimapa">&minus;</button></div></div>
     <div id="envinfo" class="panel"><b id="clock">08:00</b> &middot; <span id="wx">Céu limpo</span><span id="fps" aria-live="off">-- FPS</span></div>
   </div>
   <div id="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
@@ -456,6 +513,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
           <label for="mTime">Hora do dia</label>
           <select id="mTime"><option value="">Seguir o ciclo</option><option value="8">Fixar manhã</option><option value="13">Fixar meio-dia</option><option value="18.7">Fixar entardecer</option><option value="23">Fixar noite</option></select>
           <label class="chk"><input type="checkbox" id="mMini" checked> Minimapa redondo (canto superior direito)</label>
+          <p class="sm">Categorias de marcadores do mapa e do minimapa: abra o mapa (M) e use o painel de filtros.</p>
           <label class="chk"><input type="checkbox" id="mFps" checked> Mostrar FPS na tela</label>
           <p class="sm">Volume: o protótipo ainda não tem áudio (controle de volume virá com os sons).</p>
         </div>
@@ -545,13 +603,42 @@ button.sl:hover{border-color:var(--ouro-vel)}
     <div class="invhelp">&larr; &rarr;: trocar de aba &middot; &uarr; &darr;: escolher missão &middot; J ou Esc: fechar &middot; objetivos contam sozinhos ao jogar</div>
   </div>
 </div>
-<div id="mapPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="mapTitle">
-  <div class="card wide">
-    <div class="hd"><h2 id="mapTitle">Mapa</h2><button class="btn" type="button" data-close aria-label="Fechar mapa">Fechar</button></div>
-    <p class="sm" id="mapInfo" aria-live="polite"></p>
-    <canvas id="mapCanvas" tabindex="0" role="img" aria-label="Mapa do mundo com as áreas já exploradas. Arraste para mover, use os botões para ampliar."></canvas>
-    <div class="row"><button class="btn" type="button" id="mapIn" aria-label="Ampliar">+</button><button class="btn" type="button" id="mapOut" aria-label="Reduzir">&minus;</button><button class="btn" type="button" id="mapCenter">Centralizar</button></div>
-    <p class="sm">Arraste para mover &middot; roda do mouse ou +/&minus; para o zoom. Cinza escuro = ainda não explorado. Triângulo = Kael; losango dourado = local conhecido; estrela dourada = missão acompanhada; &ldquo;?&rdquo; = local próximo ainda não descoberto; ponto amarelo = NPC; ponto vermelho = monstro.</p>
+<div id="mapPanel" class="screen win" hidden role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+  <div class="fwin mapw">
+    <header class="fhd">
+      <h2 id="mapTitle">Mapa</h2>
+      <span class="sp"></span>
+      <div class="stat" id="mapInfo" aria-live="polite"></div>
+      <button class="btn sm" type="button" id="mapFiltBtn" aria-expanded="false" aria-controls="mapFilt">Filtros</button>
+      <button class="btn close" type="button" data-close aria-label="Fechar mapa (M ou Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>Fechar</button>
+    </header>
+    <div class="mapmain">
+      <section class="mapcol" aria-label="Mapa do mundo">
+        <canvas id="mapCanvas" tabindex="0" role="img" aria-label="Mapa do mundo com as áreas já exploradas e os marcadores descobertos. Arraste para mover, pince ou use os botões para ampliar; toque num marcador para ver os detalhes."></canvas>
+        <div class="mapctl"><button class="btn" type="button" id="mapIn" aria-label="Ampliar">+</button><button class="btn" type="button" id="mapOut" aria-label="Reduzir">&minus;</button><button class="btn" type="button" id="mapCenter">Centralizar</button></div>
+      </section>
+      <div class="mapside">
+        <aside class="mapdet" id="mapDet" aria-label="Detalhes do marcador" aria-live="polite"></aside>
+        <aside class="mapfilt" id="mapFilt" aria-label="Filtros e legenda">
+          <button class="btn shclose" type="button" data-mapfiltclose aria-label="Fechar filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+          <h3>Categorias <span class="sm">(ligar/desligar)</span></h3>
+          <div class="mrow"><button class="btn sm" type="button" data-mall="on">Todas</button><button class="btn sm" type="button" data-mall="off">Nenhuma</button></div>
+          <div id="mapFilters" class="mfils"></div>
+          <h3>Marcadores conhecidos</h3>
+          <div id="mapList" class="mlist"></div>
+          <h3>Legenda</h3>
+          <ul class="mleg sm">
+            <li><b class="lg-kael" aria-hidden="true"></b> Seta laranja: Kael e a direção para onde ele olha</li>
+            <li><b class="lg-fog" aria-hidden="true"></b> Escuro: ainda não explorado (névoa); azul: lagos e mar; areia: estradas</li>
+            <li><b class="lg-q" aria-hidden="true">?</b> Local próximo ainda não descoberto</li>
+            <li><b class="lg-ring" aria-hidden="true"></b> Anéis tracejados: limites das regiões (PROVISÓRIO: o terreno ainda não tem regiões reais)</li>
+            <li><b class="lg-npc" aria-hidden="true"></b> Ponto amarelo: pessoa por perto</li>
+            <li><b class="lg-apx" aria-hidden="true"></b> Círculo tracejado: posição aproximada (zona de ocorrência, provisório)</li>
+          </ul>
+        </aside>
+      </div>
+    </div>
+    <div class="invhelp">Arraste: mover &middot; roda do mouse, pinça ou +/&minus;: zoom &middot; clique num marcador: detalhes &middot; setas: mover &middot; C: centralizar &middot; M ou Esc: fechar</div>
   </div>
 </div>
 <div id="npcPanel" class="screen" hidden role="dialog" aria-modal="true" aria-labelledby="npcTitle">
