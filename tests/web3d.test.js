@@ -447,3 +447,11 @@ test('fase 4: mecânicas de terreno (nado, escalada, deslize) ligadas ao herói 
   assert.ok(/function poseTerrain\(/.test(src), 'poseTerrain ausente');
   assert.ok(/WATER - 0\.6/.test(src), 'Kael deve baixar ao nadar');
 });
+
+test('fase 5: conjuração em 3 etapas (formação, lançamento, resíduo)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(/function castFx\(/.test(src), 'castFx ausente');
+  assert.ok(/castFx\(col, hp0\)/.test(src), 'castFx deve ser chamado na conjuração');
+  assert.ok(/after\(0\.25, /.test(src) && /after\(0\.4, /.test(src), 'marcos de tempo das etapas ausentes');
+  assert.ok(/function castPulse\(/.test(src) && /castPulse\(anim\.progress\)/.test(src));
+});

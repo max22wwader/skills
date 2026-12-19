@@ -1200,7 +1200,11 @@
       case 'fall': o.lL = 0.35; o.lR = -0.25; o.aL = -0.9; o.aR = -0.8; o.aLz = 0.9; o.aRz = -0.9; o.cape = 1.0; break;
       case 'land': o.crouch = 0.16 * (1 - p); o.lL = -0.5; o.lR = -0.5; o.aL = -0.5; o.aR = -0.4; o.lean = 0.2; break;
       case 'interact': o.aR = swingKey(p); o.twist = p < 0.3 ? -0.5 * (p / 0.3) : lerp(-0.5, 0.4, clamp((p - 0.3) / 0.25, 0, 1)) * (1 - clamp((p - 0.6) / 0.4, 0, 1)); o.aL = -0.3; o.lean = p > 0.3 && p < 0.6 ? 0.25 : 0; o.lL = -0.25; o.lR = 0.25; break;
-      case 'cast': o.aL = o.aR = p < 0.35 ? lerp(-0.4, -1.0, p / 0.35) : -1.5; o.aLz = 0.25; o.aRz = -0.25; o.lean = p < 0.35 ? -0.15 : 0.18; o.lL = -0.2; o.lR = 0.2; o.cape = 0.5; break;
+      case 'cast': // 3 etapas (cast dura MIN_TIME.cast = 0,5 s): formação 0–50%, lançamento 50–80%, resíduo 80–100%
+        if (p < 0.5) { o.aL = o.aR = lerp(-0.4, -1.4, p / 0.5); o.lean = -0.15 + 0.1 * (p / 0.5); }
+        else if (p < 0.8) { o.aL = o.aR = -1.9; o.lean = 0.3; }
+        else { const q = (p - 0.8) / 0.2; o.aL = o.aR = lerp(-1.9, -0.6, q); o.lean = 0.3 - 0.3 * q; }
+        o.aLz = 0.25; o.aRz = -0.25; o.lL = -0.2; o.lR = 0.2; o.cape = 0.5; break;
       case 'hurt': o.lean = -0.35; o.aL = 0.5; o.aR = 0.7; o.aLz = 0.5; o.aRz = -0.5; o.bob = -0.03; o.lL = 0.3; o.lR = -0.3; o.cape = 0.6; break;
       case 'death': o.aL = 0.4; o.aR = 0.4; o.aLz = 0.7; o.aRz = -0.7; o.cape = 0.2; break;
       default: break;
@@ -1215,6 +1219,8 @@
     else if (m === 'slide') { o.lean = 0.45; o.aL = -0.2; o.aR = -0.2; o.aLz = 0.9; o.aRz = -0.9; o.lL = -0.35; o.lR = -0.35; o.cape = 0.9; }
     return o;
   }
+  // brilho do cristal ao longo da conjuração: sobe na formação, pica no lançamento, dissipa no resíduo
+  function castPulse(p) { if (p < 0.5) return 1 + (p / 0.5) * 0.5; if (p < 0.8) return 1.5 + Math.sin((p - 0.5) / 0.3 * Math.PI) * 0.4; return 1.5 * (1 - (p - 0.8) / 0.2) + 0.9 * ((p - 0.8) / 0.2); }
   const ease = (cur, tar, k) => cur + (tar - cur) * k;
   const _tip = new THREE.Vector3();
   const staffTip = (out) => { kael.orb.getWorldPosition(out); return out; };
@@ -1234,7 +1240,7 @@
     R.cape.rotation.z = ease(R.cape.rotation.z, swing + R.swayV * 0.9, k); R.capeLow.rotation.z = ease(R.capeLow.rotation.z, -swing * 1.4 + R.swayV * 1.6, k * 0.6);
     // brilho das runas e do cristal; pulso ao conjurar
     R.pulse = Math.max(0, R.pulse - dt * 2.4);
-    const pul = st === 'cast' ? 1 + Math.sin(anim.progress * 14) * 0.25 + anim.progress * 0.6 : 1 + Math.sin(t * 3) * 0.06;
+    const pul = st === 'cast' ? castPulse(anim.progress) : 1 + Math.sin(t * 3) * 0.06;
     R.orb.scale.set(0.2 * pul * (1 + R.pulse * 0.5), 0.32 * pul * (1 + R.pulse * 0.5), 0.2 * pul * (1 + R.pulse * 0.5));
     R.orb.rotation.y = t * 1.4;
     R.orbCol.lerp(R.orbTarget, 1 - Math.exp(-7 * dt));
@@ -1554,6 +1560,7 @@
       chr.facing = { x: aimDir.x, y: aimDir.y };
       const col = ecolor(sp.school), hp0 = handPos(); kael.orbTarget.set(col); kael.pulse = 1;
       fxBurst(hp0.x, hp0.y, hp0.z, col, 'spark', 8, 0.4);
+      castFx(col, hp0);
       projectiles.push({ x0: hp0.x, y0: hp0.y, z0: hp0.z, tgt: null, free: { x: aimDir.x, z: aimDir.y }, t0: now + 0.12, dur: 0.55, color: col, pattern: 'spark', last: 0 });
       toastBad('Sem alvo: o feitiço se dissipa.');
       return;
@@ -1568,6 +1575,7 @@
     const col = ecolor(sp.school), el = sp.school.replace('ELEM_', '').toLowerCase(), hp0 = handPos();
     kael.orbTarget.set(col); kael.pulse = 1; // cristal, halo e luz mudam para a cor do elemento; pulso de luz e fagulhas saem do cajado
     fxBurst(hp0.x, hp0.y, hp0.z, col, 'spark', 12, 0.5); fxRing(hp0.x, hp0.y - 0.3, hp0.z, col, 0.35, 10);
+    castFx(col, hp0);
     if (heal) {
       after(0.2, () => { const gy = groundY(chr.pos.x, chr.pos.y); fxBurst(chr.pos.x, gy, chr.pos.y, col, 'up', 36, 1); fxRing(chr.pos.x, gy, chr.pos.y, col, 1.4, 22); const gain = Math.round(hero.hp - hpHero); floatText(gain > 0 ? '+' + gain : 'Vida cheia', chr.pos.x, gy + 2.2, chr.pos.y, 'good', '#9be07a'); });
       return;
@@ -1960,6 +1968,13 @@
   let sprintMult = 1;
   const stepCtx = { colliders: null, terrain: (p) => (groundY(p.x, p.y) < WATER + 0.25 ? 0.5 : 1) * sprintMult };
   const exhaustToast = () => toastBad('Sem fôlego');
+  // efeitos de chão das 3 etapas da conjuração: círculo de runas (formação), onda de pressão (lançamento) e aura que se dissipa (resíduo)
+  function castFx(col, hp) {
+    const gy0 = groundY(chr.pos.x, chr.pos.y), cx = chr.pos.x, cz = chr.pos.y;
+    fxRing(cx, gy0 + 0.05, cz, col, 0.9, 14);
+    after(0.25, () => { const g = groundY(cx, cz); fxRing(cx, g + 0.05, cz, col, 2.2, 22); fxBurst(cx, g + 0.1, cz, col, 'spark', 14, 0.5); });
+    after(0.4, () => fxBurst(hp.x, hp.y, hp.z, col, 'spark', 6, 0.6));
+  }
   function tryDash(wx, wy, moving) {
     if (dash.cd > 0 || dash.t > 0 || paused) return;
     if (stam.cur < ST.DASH_COST) { exhaustToast(); return; }

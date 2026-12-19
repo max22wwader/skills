@@ -680,7 +680,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
 // Painel de erro global: qualquer falha do script (inclusive ao carregar) mostra a mensagem e a versão em vez de tela vazia. Não envia nem guarda dados do jogador.
 (function () {
   var shown = false;
-  window.AETH_BUILD = '0.1.0-a2e41475';
+  window.AETH_BUILD = '0.1.0-e127f6f4';
   function fatal(msg) {
     try {
       if (shown) return; shown = true;
@@ -13646,10 +13646,19 @@ void main() {
         o.lR = 0.25;
         break;
       case "cast":
-        o.aL = o.aR = p < 0.35 ? lerp(-0.4, -1, p / 0.35) : -1.5;
+        if (p < 0.5) {
+          o.aL = o.aR = lerp(-0.4, -1.4, p / 0.5);
+          o.lean = -0.15 + 0.1 * (p / 0.5);
+        } else if (p < 0.8) {
+          o.aL = o.aR = -1.9;
+          o.lean = 0.3;
+        } else {
+          const q = (p - 0.8) / 0.2;
+          o.aL = o.aR = lerp(-1.9, -0.6, q);
+          o.lean = 0.3 - 0.3 * q;
+        }
         o.aLz = 0.25;
         o.aRz = -0.25;
-        o.lean = p < 0.35 ? -0.15 : 0.18;
         o.lL = -0.2;
         o.lR = 0.2;
         o.cape = 0.5;
@@ -13710,6 +13719,11 @@ void main() {
     }
     return o;
   }
+  function castPulse(p) {
+    if (p < 0.5) return 1 + p / 0.5 * 0.5;
+    if (p < 0.8) return 1.5 + Math.sin((p - 0.5) / 0.3 * Math.PI) * 0.4;
+    return 1.5 * (1 - (p - 0.8) / 0.2) + 0.9 * ((p - 0.8) / 0.2);
+  }
   const ease = (cur, tar, k) => cur + (tar - cur) * k;
   const _tip = new THREE.Vector3();
   const staffTip = (out) => {
@@ -13735,7 +13749,7 @@ void main() {
     R.cape.rotation.z = ease(R.cape.rotation.z, swing + R.swayV * 0.9, k);
     R.capeLow.rotation.z = ease(R.capeLow.rotation.z, -swing * 1.4 + R.swayV * 1.6, k * 0.6);
     R.pulse = Math.max(0, R.pulse - dt * 2.4);
-    const pul = st === "cast" ? 1 + Math.sin(anim2.progress * 14) * 0.25 + anim2.progress * 0.6 : 1 + Math.sin(t * 3) * 0.06;
+    const pul = st === "cast" ? castPulse(anim2.progress) : 1 + Math.sin(t * 3) * 0.06;
     R.orb.scale.set(0.2 * pul * (1 + R.pulse * 0.5), 0.32 * pul * (1 + R.pulse * 0.5), 0.2 * pul * (1 + R.pulse * 0.5));
     R.orb.rotation.y = t * 1.4;
     R.orbCol.lerp(R.orbTarget, 1 - Math.exp(-7 * dt));
@@ -14245,6 +14259,7 @@ void main() {
       kael.orbTarget.set(col2);
       kael.pulse = 1;
       fxBurst(hp02.x, hp02.y, hp02.z, col2, "spark", 8, 0.4);
+      castFx(col2, hp02);
       projectiles.push({ x0: hp02.x, y0: hp02.y, z0: hp02.z, tgt: null, free: { x: aimDir.x, z: aimDir.y }, t0: now + 0.12, dur: 0.55, color: col2, pattern: "spark", last: 0 });
       toastBad("Sem alvo: o feitiço se dissipa.");
       return;
@@ -14269,6 +14284,7 @@ void main() {
     kael.pulse = 1;
     fxBurst(hp0.x, hp0.y, hp0.z, col, "spark", 12, 0.5);
     fxRing(hp0.x, hp0.y - 0.3, hp0.z, col, 0.35, 10);
+    castFx(col, hp0);
     if (heal) {
       after(0.2, () => {
         const gy = groundY(chr.pos.x, chr.pos.y);
@@ -15077,6 +15093,16 @@ void main() {
   let sprintMult = 1;
   const stepCtx = { colliders: null, terrain: (p) => (groundY(p.x, p.y) < WATER + 0.25 ? 0.5 : 1) * sprintMult };
   const exhaustToast = () => toastBad("Sem fôlego");
+  function castFx(col, hp) {
+    const gy0 = groundY(chr.pos.x, chr.pos.y), cx = chr.pos.x, cz = chr.pos.y;
+    fxRing(cx, gy0 + 0.05, cz, col, 0.9, 14);
+    after(0.25, () => {
+      const g = groundY(cx, cz);
+      fxRing(cx, g + 0.05, cz, col, 2.2, 22);
+      fxBurst(cx, g + 0.1, cz, col, "spark", 14, 0.5);
+    });
+    after(0.4, () => fxBurst(hp.x, hp.y, hp.z, col, "spark", 6, 0.6));
+  }
   function tryDash(wx, wy, moving) {
     if (dash.cd > 0 || dash.t > 0 || paused) return;
     if (stam.cur < ST.DASH_COST) {

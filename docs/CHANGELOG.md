@@ -3,6 +3,12 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-19 (fase 5 do polimento: conjuração em 3 etapas)
+
+- Conjuração em três etapas, dentro dos 0,5 s do estado `cast`: formação (50%, braços erguidos e cristal crescendo com círculo de runas no chão), lançamento (30%, braços para a frente e onda de pressão no chão) e resíduo (20%, aura de faíscas e cristal dissipando).
+- Funções: `castFx` e `castPulse` em `web3d/main3d.js`; teste em `tests/web3d.test.js`.
+- Testes: `npm test` com 397 passando.
+
 ## 2026-12-19 (fase 4 do polimento: mecânicas de terreno)
 
 - Novo `src/terrainMoves.js` (puro, testado em `tests/terrainMoves.test.js`): nado em água funda (Kael abaixo da superfície, velocidade ×0,5), escalada em parede íngreme (gasta estamina, 14 por subida) e deslize em declive forte (acelera e freia sozinho). Valores provisórios, a ajustar em teste de jogo.
