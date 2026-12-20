@@ -25,6 +25,7 @@ Atualizar somente após mudanças relevantes.
 
 ## Problemas
 - Nenhum confirmado.
+- Teste intermitente (não reproduzido): `tests/web.test.js`, teste "JS embutido executa em ambiente simulado" falhou uma vez no CI (commit 1921070, "bundle/require não definidos: Unexpected token ';'") e passou no re-run. Verificado localmente: build determinístico (mesmo hash em duas execuções), JS embutido faz parse, 8 execuções em paralelo com `defold`/`export` sem falha. Hipótese não confirmada: escrita concorrente de `defold/custom/aethelgard-db.json` por `export-bundle.js`. Se voltar a falhar, registrar aqui o log completo.
 
 ## Pendências
 - Fase 4b: refinamento visual do Kael (ombreiras, runas, animações de conjuração) não feito; .glb carregado não recebe pose nem animação; o arquivo não é guardado no save.
