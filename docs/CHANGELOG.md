@@ -3,6 +3,15 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (3D: câmera 1ª/3ª pessoa, arma na mão, nado e arbustos — rodada 17)
+
+- Câmera: tecla V ou botão do olho alterna 1ª e 3ª pessoa (escolha salva). Em 1ª pessoa a câmera fica nos olhos do Kael, na mesma direção da câmera de trás; corpo e capa somem.
+- Arma na mão segue o equipamento: o cajado agora é o item "Cajado de Madeira Simples", equipado no início (saves antigos recebem uma vez, marcador `KIT:CAJADO`). Equipar outra arma devolve o cajado à bolsa e mostra a arma nova (adaga, espada, arco, martelo, lança ou tomo); sem arma, a mão fica vazia. Provisório: o cajado dá +18 de magia (dados do item), o que o enfeite antigo não dava.
+- Drops de armas e equipamentos com modelo 3D (espada, adaga, cajado, arco, martelo, lança, tomo, elmo, peitoral, botas, capa, escudo, anel), maiores no chão.
+- Nado: a lógica usa o nível desenhado da água (antes ficava 0,55 m abaixo e o Kael andava com água no peito). Nadando, ombros na linha d'água.
+- Arbustos: em dobro e maiores (1,15 a 2,1x); a grama alta escondia os antigos.
+- Testes: 446 com Postgres, 0 falhas; `validate-data` ok.
+
 ## 2026-12-20 (3D: drops com forma própria, ruínas, árvores secas e grama cheia — rodada 16)
 
 - Drops: cada item que cai de monstro ou animal tem modelo 3D pela forma (presa, chifre, coração, olho, pele, carne, escama, pena, cauda, essência, ferradura, runa, pérola, cristal, cogumelo, madeira, erva, minério, poção, moeda) e cor pelo nome (vermelha, gelo, dourado, esmeralda, fogo...), com anel no chão na cor da raridade. Forma e cor em `src/inventoryUi.js` (`dropKind`, `dropLook`); a bolsa usa ícones novos pela mesma forma.

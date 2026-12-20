@@ -445,7 +445,7 @@ test('fase 4: mecânicas de terreno (nado, escalada, deslize) ligadas ao herói 
   assert.ok(/TM = require\('\.\/terrainMoves'\)/.test(src), 'main3d.js deve importar terrainMoves');
   assert.ok(/TM\.terrainMode\(/.test(src) && /TM\.stepClimb\(/.test(src) && /TM\.stepSlide\(/.test(src));
   assert.ok(/function poseTerrain\(/.test(src), 'poseTerrain ausente');
-  assert.ok(/WATER - 0\.6/.test(src), 'Kael deve baixar ao nadar');
+  assert.ok(/WATER_VIS - 1\.2/.test(src) && /waterZ: WATER_VIS/.test(src), 'Kael nada pelo nível desenhado da água e baixa ao nadar');
 });
 
 test('fase 5: conjuração em 3 etapas (formação, lançamento, resíduo)', () => {
@@ -600,4 +600,15 @@ test('rodada 16: drops por forma, ruínas, árvores secas e grama cheia', () => 
   assert.ok(src.includes('dead: [0, 1].map((v) => tpl(DEAD_PARTS(v)))') && src.includes('ruinWall: tpl(') && src.includes('ruinCol: tpl(') && src.includes('ruinArch: tpl('), 'modelos de ruína e árvore seca');
   assert.ok(src.includes('// ruínas espalhadas (rodada 16)') && src.includes('// árvores secas soltas nos campos (rodada 16)'), 'ruínas e árvores secas espalhadas');
   assert.ok(src.includes('const grassClump = (x, z) => 0.7 + 0.3 *') && src.includes('widthMul: 1.7') && src.includes('medium: { grassD: 5,'), 'grama cheia');
+});
+
+test('rodada 17: 1ª/3ª pessoa, arma na mão segue o equipamento, nado no nível da água e arbustos maiores', () => {
+  const src = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  const tpl = fs.readFileSync(path.join(root, 'web3d', 'template.html'), 'utf8');
+  assert.ok(src.includes("bindings.pov = { keyboard: ['v']") && /'g', 'v', 'Escape'/.test(src) && tpl.includes('id="povBtn"'), 'tecla V e botão da câmera');
+  assert.ok(src.includes('if (firstPerson && !camDebug)') && src.includes('kael.root.visible = !firstPerson'), 'primeira pessoa esconde o corpo');
+  assert.ok(src.includes("R.held = { staff };") && src.includes('for (const n in kael.held) kael.held[n].visible = n === hk;'), 'arma na mão segue main_hand');
+  assert.ok(src.includes('equipment.main_hand = STAFF_ID') && src.includes("'KIT:CAJADO'"), 'cajado é item equipado (kit e saves antigos)');
+  assert.ok(src.includes('waterZ: WATER_VIS') && src.includes('const WATER_VIS = WATER + 0.55;'), 'nado pelo nível desenhado da água');
+  assert.ok(src.includes('Math.round(14 * veg); i++) { // arbustos') && src.includes('sc = 1.15 + rng() * 0.95'), 'arbustos maiores e em dobro');
 });

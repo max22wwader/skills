@@ -844,8 +844,8 @@
       stamp(T.rock[v], x, h - 0.1, z, sc, sc, sc, ry, g, g, g);
       ch.colliders.push({ type: 'circle', x, y: z, r: 0.8 * sc, shore: h < WATER + 1.2 }); // pedra na margem: gera espuma ao redor (rodada 11)
     }
-    for (let i = 0; i < Math.round(7 * veg); i++) { // arbustos
-      const x = cx * CS + rng() * CS, z = cz * CS + rng() * CS, h = groundY(x, z), sc = 0.6 + rng() * 0.7, ry = rng() * 6.28, bm = biomeAt(x, z);
+    for (let i = 0; i < Math.round(14 * veg); i++) { // arbustos (rodada 17: maiores e em dobro; a grama alta escondia os de 0,5-1 m)
+      const x = cx * CS + rng() * CS, z = cz * CS + rng() * CS, h = groundY(x, z), sc = 1.15 + rng() * 0.95, ry = rng() * 6.28, bm = biomeAt(x, z);
       if (h < WATER + 0.6 || h > 9 || Math.hypot(x, z) < 8 || pathD(x, z) < 2.6 || nearLandmark(x, z, -1)) continue;
       const c = (bm < 0.35 ? LEAF.ash : bm > 0.65 ? LEAF.gold : LEAF.green)[(rng() * 4) | 0];
       stamp(T.bush, x, h - 0.05, z, sc, sc, sc, ry, c.r, c.g, c.b);
@@ -1303,6 +1303,16 @@
     const orb = part(U.octa, orbMat, [0, 1.38, 0], [0.2, 0.32, 0.2]); staff.add(orb); R.orb = orb;
     const haloMat = new THREE.MeshBasicMaterial({ color: '#ff7a2a', map: glowTex(), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }); R.haloMat = haloMat;
     const halo = part(new THREE.PlaneGeometry(1, 1), haloMat, [0, 1.38, 0], [1.2, 1.2, 1]); halo.renderOrder = 4; staff.add(halo); R.halo = halo;
+    // armas na mão direita (pedido do usuário): só aparece a da mão principal equipada; o cajado é o item ITEM_CAJADO_DE_MADEIRA_SIMPLES
+    R.held = { staff };
+    const hold = (k, parts) => { const g = new THREE.Group(); g.position.set(0, -0.54, 0.02); g.visible = false; g.add(mesh(parts, bodyMat)); R.armR.add(g); R.held[k] = g; };
+    hold('dagger', [[U.box, '#3a2a1e', [0, -0.02, 0], [0.05, 0.16, 0.05]], [U.box, ST, [0, 0.08, 0], [0.14, 0.03, 0.05]], [U.cone4, '#a7a9ac', [0, 0.27, 0], [0.06, 0.34, 0.025]]]);
+    hold('sword', [[U.box, '#3a2a1e', [0, -0.02, 0], [0.05, 0.2, 0.05]], [U.box, ST, [0, 0.1, 0], [0.24, 0.04, 0.06]], [U.box, '#b9bcc0', [0, 0.55, 0], [0.07, 0.85, 0.02]], [U.cone4, '#b9bcc0', [0, 1.02, 0], [0.07, 0.12, 0.02]]]);
+    hold('bow', [[U.box, '#5a3d26', [0, 0, 0], [0.05, 0.3, 0.05]], [U.box, '#5a3d26', [0, 0.42, 0.12], [0.045, 0.6, 0.045], [-0.35, 0, 0]], [U.box, '#5a3d26', [0, -0.42, 0.12], [0.045, 0.6, 0.045], [0.35, 0, 0]], [U.box, '#e8e0cc', [0, 0, 0.27], [0.012, 1.3, 0.012]]]);
+    hold('hammer', [[cylG(0.03, 0.03, 1.0, 6), '#4a3626', [0, 0.25, 0]], [U.box, ST2, [0, 0.78, 0], [0.34, 0.2, 0.2]]]);
+    hold('spear', [[cylG(0.025, 0.025, 2.0, 6), '#4a3626', [0, 0.4, 0]], [U.cone4, '#b9bcc0', [0, 1.5, 0], [0.08, 0.28, 0.04]]]);
+    hold('book', [[U.box, '#5a2a2a', [0, 0.05, 0.05], [0.22, 0.28, 0.06]], [U.box, '#e8e0cc', [0, 0.05, 0.085], [0.2, 0.26, 0.01]]]);
+    staff.visible = false;
     // espada curta no quadril
     const sword = new THREE.Group(); sword.position.set(-0.22, 0.02, -0.03); sword.rotation.set(0.32, 0, 0.06); body.add(sword);
     sword.add(mesh([[U.box, '#2a2220', [0, -0.36, 0], [0.05, 0.62, 0.07]], [U.box, ST, [0, -0.04, 0], [0.04, 0.05, 0.075]], [U.box, ST, [0, 0.03, 0], [0.17, 0.03, 0.05]], [cylG(0.02, 0.02, 0.15, 6), LE2, [0, 0.12, 0]], [U.box, ST, [0, -0.66, 0], [0.06, 0.05, 0.085]]], bodyMat));
@@ -1574,6 +1584,10 @@
   const chr = Chr.createCharacter({ pos: { x: 0, y: 4 }, facing: { x: 0, y: -1 } });
   hero.pos = chr.pos;
   const anim = Anim.createAnimation('idle');
+  const WATER_VIS = WATER + 0.55; // superfície desenhada da água (water.position.y)
+  const STAFF_ID = 'ITEM_CAJADO_DE_MADEIRA_SIMPLES'; // cajado inicial do Kael (item real: volta à bolsa ao equipar outra arma)
+  let firstPerson = false, heldId; // câmera em 1ª pessoa (V ou botão do olho); arma mostrada na mão
+  const _fpD = new THREE.Vector3();
   let now = 0, dead = false, lastHit = -99, camYaw = -Math.PI / 2, pitchScale = 1, paused = true, timeLock = null, forcedWeather = null;
   const cam = Cam.createCamera({ yaw: camYaw, focus: { x: chr.pos.x, y: chr.pos.y }, pos: { x: chr.pos.x, y: chr.pos.y + 8 } });
   let focus = null;
@@ -2046,13 +2060,14 @@
   bindings.quests = { keyboard: ['j'], gamepad: [], touch: ['btn_quests'] };
   bindings.spellbook = { keyboard: ['g'], gamepad: [], touch: ['btn_spellbook'] };
   bindings.map = { keyboard: ['m'], gamepad: [], touch: ['btn_map'] };
+  bindings.pov = { keyboard: ['v'], gamepad: [], touch: ['btn_pov'] }; // 1ª / 3ª pessoa
   bindings.dash = { keyboard: ['q'], gamepad: ['button_x'], touch: ['btn_dash'] };
   bindings.target = { keyboard: ['Tab'], gamepad: ['button_y'], touch: ['btn_target'] }; // trocar alvo (Shift+Tab: anterior)
   const imap = Input.createInputMap(bindings), held = new Set(), raw = [];
   const stick = { on: false, id: null, dx: 0, dy: 0 };
   let walkSlow = false;
   const keyOf = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
-  const HANDLED = new Set(['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'f', 'q', 'e', 'i', 'j', 'm', 'g', 'Escape', 'Tab', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+  const HANDLED = new Set(['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'f', 'q', 'e', 'i', 'j', 'm', 'g', 'v', 'Escape', 'Tab', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
   W.addEventListener('keydown', (e) => {
     if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     if (e.key === 'Shift') { walkSlow = true; shiftHeld = true; }
@@ -2126,7 +2141,7 @@
     st.defeated = hero.defeated.slice(-5); st.cooldowns = { ...hero.cooldowns }; st.position = { x: chr.pos.x, y: chr.pos.y };
     st.progression = JSON.parse(JSON.stringify(prog)); st.inventory = JSON.parse(JSON.stringify(inv)); st.equipment = { ...equipment }; st.wallet = { copper: wallet.copper };
     st.quests = JSON.parse(JSON.stringify(qlog)); st.reputation = JSON.parse(JSON.stringify(rep));
-    st.discovered = [...unlocked, SB.serialize(loadout), ...WM.serialize(WS), WM.serializeFilters(mapFilters)]; // src/save.js só guarda strings em `discovered` (névoa EXPL:, STRUCT_/REGION_, MSEEN:/MCOLL:/MDISC:, filtros MAPF:)
+    st.discovered = [...unlocked, SB.serialize(loadout), ...WM.serialize(WS), WM.serializeFilters(mapFilters), 'KIT:CAJADO']; // src/save.js só guarda strings em `discovered` (névoa EXPL:, STRUCT_/REGION_, MSEEN:/MCOLL:/MDISC:, filtros MAPF:)
     return st;
   };
   function saveNow() {
@@ -2139,7 +2154,7 @@
     if (!r.ok) { const msg = r.reason === 'sem_save' ? 'Nenhum jogo salvo ainda.' : 'Save inválido (' + r.reason + ').'; $('menuMsg').textContent = msg; return false; }
     const s = r.state;
     chr.pos = { x: s.position.x, y: s.position.y }; chr.vel = { x: 0, y: 0 }; hero.pos = chr.pos; cam.focus = { ...chr.pos };
-    prog = s.progression; inv = s.inventory; for (const k of Object.keys(equipment)) delete equipment[k]; Object.assign(equipment, Ui.sanitizeEquipment(data, s.equipment)); wallet = s.wallet; qlog = s.quests; QJ.restore(qlog, jcat); rep = s.reputation; hbuff.left = 0; recalcHero(true);
+    prog = s.progression; inv = s.inventory; for (const k of Object.keys(equipment)) delete equipment[k]; Object.assign(equipment, Ui.sanitizeEquipment(data, s.equipment)); if (!(s.discovered || []).includes('KIT:CAJADO')) { if (!equipment.main_hand) equipment.main_hand = STAFF_ID; else Inv.addItem(inv, STAFF_ID, 1, data); } wallet = s.wallet; qlog = s.quests; QJ.restore(qlog, jcat); rep = s.reputation; hbuff.left = 0; recalcHero(true);
     hero.hp = Math.min(hero.stats.hp, Math.max(1, s.survival.hp)); hero.mana = Math.min(hero.stats.mana, s.survival.mana); hero.cooldowns = { ...s.cooldowns }; hero.defeated = (s.defeated || []).slice();
     dead = false; $('dead').hidden = true; anim.state = 'idle'; anim.time = 0; anim.progress = 0; kael.root.rotation.x = 0;
     const dis = s.discovered || [];
@@ -2245,6 +2260,7 @@
       else if (a.action === 'quests') togglePanel('quest');
       else if (a.action === 'spellbook') togglePanel('spell');
       else if (a.action === 'map') togglePanel('map');
+      else if (a.action === 'pov') togglePov();
       else if (a.action === 'jump') jump = true;
       else if (a.action === 'dash') wantDash = true;
       else if (a.action === 'attack') attack();
@@ -2272,7 +2288,7 @@
     // terreno: nado (água profunda), escalada (parede íngreme, gasta estamina) e deslize (declive forte)
     const gr = TM.gradientAt(groundY, chr.pos.x, chr.pos.y);
     const towardUp = gr.up.x * wx + gr.up.y * wy;
-    let tmode = dead ? 'walk' : TM.terrainMode({ grade: gr.grade, groundZ: groundY(chr.pos.x, chr.pos.y), waterZ: WATER, wantsForward: moving && towardUp > 0.5, stamina: stam.cur });
+    let tmode = dead ? 'walk' : TM.terrainMode({ grade: gr.grade, groundZ: groundY(chr.pos.x, chr.pos.y), waterZ: WATER_VIS, wantsForward: moving && towardUp > 0.5, stamina: stam.cur }); // nível desenhado da água (antes WATER: andava com água no peito)
     const cl = TM.stepClimb(stam.cur, dt);
     if (tmode === 'climb' && !(cl.ok && spendStamina(stam, cl.cost))) tmode = 'slide';
     hero.terrain = tmode;
@@ -2349,7 +2365,7 @@
     if (ccx !== lastCC[0] || ccz !== lastCC[1] || backlog > 0) { const c0 = performance.now(); streamChunks(false, 1); const c = performance.now() - c0; perf.chunk = c; if (c > perf.chunkMax) perf.chunkMax = c; }
     // visual do herói
     const gy = groundY(chr.pos.x, chr.pos.y);
-    kael.root.position.set(chr.pos.x, hero.terrain === 'swim' ? WATER - 0.6 : gy + chr.z, chr.pos.y);
+    kael.root.position.set(chr.pos.x, hero.terrain === 'swim' ? WATER_VIS - 1.2 + Math.sin(now * 2.4) * 0.05 : gy + chr.z, chr.pos.y); // nadando: ombros na linha d'água
     if (!paused || dead) poseKael(kael, anim, Math.min(dt, 0.05), Math.hypot(chr.vel.x, chr.vel.y), now, chr.facing, hero.terrain);
     if (!paused) { const vdt = Math.min(dt, 0.05); updateVegetation(vdt); crUpdate(vdt); updateCape(vdt); }
     // câmera (src/camera.js decide posição, foco, distância e tremor)
@@ -2359,6 +2375,17 @@
     const fy = groundY(cam.focus.x, cam.focus.y), cpx = cam.pos.x + cam.offset.x, cpz = cam.pos.y + cam.offset.y;
     camera.position.set(cpx, Math.max(fy + cam.height * pitchScale * 0.55 + chr.z * 0.5 + 0.8, groundY(cpx, cpz) + 1.0), cpz);
     camera.lookAt(cam.focus.x, gy + chr.z + 1.3, cam.focus.y);
+    if (firstPerson && !camDebug) { // 1ª pessoa: olhos do Kael, mesma direção da câmera de 3ª pessoa (o joystick anda para onde se olha)
+      const kp = kael.root.position, ey = kp.y + 1.62;
+      _fpD.set(cam.focus.x - camera.position.x, 0, cam.focus.y - camera.position.z); if (_fpD.lengthSq() < 1e-4) _fpD.set(chr.facing.x, 0, chr.facing.y); _fpD.normalize();
+      camera.position.set(kp.x + _fpD.x * 0.25, ey, kp.z + _fpD.z * 0.25); camera.lookAt(kp.x + _fpD.x * 10, ey - 0.9, kp.z + _fpD.z * 10);
+    }
+    kael.root.visible = !firstPerson; if (cape) cape.mesh.visible = !firstPerson;
+    if (heldId !== (equipment.main_hand || null)) { // arma na mão segue o equipamento (equipar, desequipar, carregar, reiniciar)
+      heldId = equipment.main_hand || null; const hd = heldId ? itemDef(heldId) : null, hk = hd ? Ui.iconOf(hd) : null;
+      for (const n in kael.held) kael.held[n].visible = n === hk;
+    }
+    if (staffLight) staffLight.visible = kael.held.staff.visible;
     if (camDebug) { camera.position.set(camDebug.x, camDebug.y, camDebug.z); camera.lookAt(camDebug.lx, camDebug.ly, camDebug.lz); camera.updateMatrixWorld(); }
     applyEnv(Math.min(dt, 0.05), chr.pos.x, chr.pos.y);
     // marcador de alvo: anel no chão + seta flutuante (vermelhos quando a linha de visão está bloqueada)
@@ -2537,7 +2564,22 @@
     flask: [[U.ico, W1, [0, -0.08, 0], [0.48, 0.48, 0.48]], [U.cyl6, W1, [0, 0.24, 0], [0.16, 0.24, 0.16]], [U.cyl6, '#7a5a3c', [0, 0.4, 0], [0.19, 0.09, 0.19]]],
     gem: [[U.octa, W1, [0, 0, 0], [1, 1.35, 1]]],
     coin: [[U.cyl8, W1, [0, 0, 0], [0.62, 0.09, 0.62], [Math.PI / 2, 0, 0]], [U.cyl8, SH, [0, 0, 0.05], [0.42, 0.02, 0.42], [Math.PI / 2, 0, 0]]],
+    // armas e equipamentos (cores próprias; o anel mostra a raridade)
+    sword: [[U.box, '#3a2a1e', [0, -0.45, 0], [0.07, 0.22, 0.07]], [U.box, '#9aa0a8', [0, -0.32, 0], [0.32, 0.05, 0.08]], [U.box, '#c9ccd0', [0, 0.15, 0], [0.1, 0.9, 0.03]], [U.cone4, '#c9ccd0', [0, 0.66, 0], [0.1, 0.14, 0.03]], [U.octa, '#9aa0a8', [0, -0.58, 0], [0.09, 0.09, 0.09]]],
+    dagger: [[U.box, '#3a2a1e', [0, -0.25, 0], [0.07, 0.2, 0.07]], [U.box, '#9aa0a8', [0, -0.14, 0], [0.2, 0.04, 0.07]], [U.cone4, '#b9bcc0', [0, 0.1, 0], [0.09, 0.46, 0.03]]],
+    staff: [[U.cyl6, '#5a4030', [0, -0.05, 0], [0.06, 1.35, 0.06]], [U.cyl6, '#9aa0a8', [0, 0.64, 0], [0.1, 0.06, 0.1]], [U.octa, '#ff7a2a', [0, 0.8, 0], [0.17, 0.27, 0.17]], [U.cone, '#9aa0a8', [0.08, 0.78, 0], [0.05, 0.22, 0.05], [0, 0, -0.3]], [U.cone, '#9aa0a8', [-0.08, 0.78, 0], [0.05, 0.22, 0.05], [0, 0, 0.3]]],
+    bow: [[U.box, '#5a3d26', [0, 0, 0], [0.07, 0.3, 0.07]], [U.box, '#6a4a30', [0, 0.38, 0.1], [0.06, 0.55, 0.06], [-0.35, 0, 0]], [U.box, '#6a4a30', [0, -0.38, 0.1], [0.06, 0.55, 0.06], [0.35, 0, 0]], [U.box, '#e8e0cc', [0, 0, 0.21], [0.015, 1.2, 0.015]]],
+    hammer: [[U.cyl6, '#4a3626', [0, -0.1, 0], [0.06, 0.95, 0.06]], [U.box, '#6f7178', [0, 0.42, 0], [0.42, 0.24, 0.24]], [U.box, '#9aa0a8', [0, 0.42, 0], [0.46, 0.06, 0.26]]],
+    spear: [[U.cyl6, '#4a3626', [0, -0.05, 0], [0.05, 1.45, 0.05]], [U.cone4, '#c9ccd0', [0, 0.82, 0], [0.11, 0.3, 0.04]], [U.box, '#8a2a20', [0, 0.62, 0], [0.08, 0.1, 0.08]]],
+    book: [[U.box, '#5a2a2a', [0, 0, 0], [0.42, 0.52, 0.12]], [U.box, '#e8e0cc', [0.03, 0, 0], [0.38, 0.48, 0.13]], [U.octa, '#e0b84a', [0, 0.05, 0.07], [0.1, 0.13, 0.04]]],
+    helm: [[U.ico, '#9aa0a8', [0, 0.05, 0], [0.55, 0.46, 0.55]], [U.cyl8, '#7d838b', [0, -0.13, 0], [0.62, 0.07, 0.62]], [U.box, '#7d838b', [0, -0.05, 0.27], [0.06, 0.26, 0.04]]],
+    armor: [[U.box, '#8a8f96', [0, 0, 0], [0.6, 0.62, 0.3]], [U.ico, '#9aa0a8', [-0.36, 0.22, 0], [0.26, 0.2, 0.32]], [U.ico, '#9aa0a8', [0.36, 0.22, 0], [0.26, 0.2, 0.32]], [U.box, '#5a3a24', [0, -0.24, 0], [0.62, 0.08, 0.32]]],
+    boots: [[U.box, '#5a3a24', [-0.15, 0.02, 0], [0.18, 0.42, 0.2]], [U.box, '#4a2f1d', [-0.15, -0.16, 0.1], [0.18, 0.1, 0.36]], [U.box, '#5a3a24', [0.15, 0.02, 0], [0.18, 0.42, 0.2]], [U.box, '#4a2f1d', [0.15, -0.16, 0.1], [0.18, 0.1, 0.36]]],
+    cloak: [[U.cone6, '#3a3945', [0, -0.05, 0], [0.72, 0.9, 0.42]], [U.box, '#9aa0a8', [0, 0.36, 0.18], [0.1, 0.06, 0.04]]],
+    shield: [[U.cyl8, '#7a5a3c', [0, 0, 0], [0.72, 0.08, 0.72], [Math.PI / 2, 0, 0]], [U.cyl8, '#9aa0a8', [0, 0, -0.01], [0.78, 0.05, 0.78], [Math.PI / 2, 0, 0]], [U.ico, '#9aa0a8', [0, 0, 0.06], [0.18, 0.18, 0.1]]],
+    ring: [[new THREE.TorusGeometry(0.25, 0.06, 6, 14), '#e0b84a', [0, 0, 0]], [U.octa, '#8fd0ff', [0, 0.3, 0], [0.14, 0.18, 0.14]]],
   };
+  const DROP_GEAR = new Set(['sword', 'dagger', 'bow', 'staff', 'hammer', 'spear', 'book', 'helm', 'armor', 'boots', 'cloak', 'shield', 'ring']); // maiores no chão
   const DROP_GLOW = { essence: 1, crystal: 1, gem: 1 }; // formas que brilham (sem luz): essências, cristais e a gema genérica
   const dropMeshes = {};
   for (const k of Ui.DROP_KIND_LIST) {
@@ -2570,7 +2612,7 @@
     const cnt = {};
     for (let i = 0; i < drops.length; i++) {
       const d = drops[i], im = dropMeshes[d.kind] || dropMeshes.gem, k = cnt[d.kind] = (cnt[d.kind] || 0) + 1, j = k - 1;
-      const sc = d.coin ? 0.5 : d.kind === 'gem' ? 0.45 : 0.72, y = d.y + 0.34 + Math.sin(now * 2.2 + d.ph) * 0.06;
+      const sc = d.coin ? 0.5 : d.kind === 'gem' ? 0.45 : DROP_GEAR.has(d.kind) ? 1.0 : 0.72, y = d.y + 0.34 + Math.sin(now * 2.2 + d.ph) * 0.06;
       _dO.position.set(d.x, y, d.z); _dO.rotation.set(0, now * 1.6 + d.ph, d.kind === 'hide' || d.kind === 'scale' ? 0.3 : 0); _dO.scale.setScalar(sc); _dO.updateMatrix();
       im.setMatrixAt(j, _dO.matrix);
       const rc = RCOL[d.rar] || RCOL.comum;
@@ -3429,6 +3471,8 @@
   slotsEl.addEventListener('click', (e) => { const b = e.target.closest('[data-open-grim]'); if (b) { grimSel = null; openPanel('spell'); } });
   $('questBtn').addEventListener('click', () => togglePanel('quest'));
   $('mapBtn').addEventListener('click', () => togglePanel('map'));
+  function togglePov() { firstPerson = !firstPerson; prefs.fp = firstPerson; savePrefs(); $('povBtn').setAttribute('aria-pressed', String(firstPerson)); toast(firstPerson ? 'Câmera em primeira pessoa (V para voltar).' : 'Câmera em terceira pessoa.'); }
+  $('povBtn').addEventListener('click', togglePov);
   $('minimap').addEventListener('click', () => togglePanel('map'));
 
   // ---------- mapa e minimapa (canvas 2D; a lógica pura está em src/worldMap.js: regiões, marcadores, névoa, descoberta, filtros) ----------
@@ -3683,7 +3727,8 @@
   const PREFS_KEY = 'aeth3d:prefs';
   function applyPrefs() { $('mmw').hidden = !prefs.minimap; $('fps').hidden = !prefs.fps; $('mMini').checked = prefs.minimap; $('mFps').checked = prefs.fps; $('mPixel').checked = pixelArt; if (prefs.minimap) { mmT = 1; } }
   try { Object.assign(prefs, JSON.parse(adapter.getItem(PREFS_KEY) || '{}')); } catch (_) { /* padrão */ }
-  if (typeof prefs.pixel === 'boolean') pixelArt = prefs.pixel; // padrão: resolução cheia; o menu guarda a escolha
+  if (typeof prefs.pixel === 'boolean') pixelArt = prefs.pixel;
+  if (prefs.fp === true) { firstPerson = true; $('povBtn').setAttribute('aria-pressed', 'true'); } // padrão: resolução cheia; o menu guarda a escolha
   const savePrefs = () => { try { adapter.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) { /* ok */ } };
   if (typeof prefs.mapf === 'string') mapFilters = WM.restoreFilters(prefs.mapf);
   if (Number.isFinite(prefs.mmr)) mm.r = clamp(prefs.mmr, MM_MIN, MM_MAX);
@@ -3700,7 +3745,7 @@
       streamChunks(true, 1e9);
       $('loading').hidden = true; $('lvl').textContent = 'Nv ' + hero.level;
       Ui.applyStackDefaults(data); // poção/comida/material empilham no jogo 3D (data/items.json só marca 4 itens; regra em src/inventoryUi.js)
-      Inv.addItem(inv, 'ITEM_POCAO_DE_VIDA_SIMPLES', 3, data); Inv.addItem(inv, 'ITEM_RUSTY_KNIFE', 1, data); wallet.copper = 30; // kit inicial (provisório do protótipo): 3 poções, Faca Enferrujada (sem requisito; equipe pelo inventário) e 30 de cobre
+      Inv.addItem(inv, 'ITEM_POCAO_DE_VIDA_SIMPLES', 3, data); Inv.addItem(inv, 'ITEM_RUSTY_KNIFE', 1, data); if (!equipment.main_hand) equipment.main_hand = STAFF_ID; wallet.copper = 30; // kit inicial (provisório do protótipo): 3 poções, Faca Enferrujada (sem requisito; equipe pelo inventário) e 30 de cobre
       buildInvTabs(); savedSig = stateSig();
       applyUnlocks(false); applyPrefs(); revealAround(true, true); updateTracker();
       updateHud(0.1); $('hud').hidden = false; // vida, mana, estamina e XP já preenchidas antes de mostrar a HUD

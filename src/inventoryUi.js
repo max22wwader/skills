@@ -86,7 +86,8 @@ const DROP_KINDS = [
   ['pearl', /PEROLA/], ['crystal', /(CRISTAL|GEMA|JADE|FRAGMENTO)/], ['mushroom', /COGUMELO/], ['wood', /(MADEIRA|RAIZ)/],
   ['herb', /(ERVA|FOLHA|FLOR|MUSGO|FRUTA|SEIVA)/], ['ore', /(MINERIO|_ORE|FERRO|PEDRA|MITHRIL|BARRA_DE)/],
 ];
-const DROP_KIND_LIST = ['fang', 'horn', 'heart', 'eye', 'hide', 'meat', 'scale', 'feather', 'tail', 'essence', 'horseshoe', 'rune', 'pearl', 'crystal', 'mushroom', 'wood', 'herb', 'ore', 'flask', 'gem', 'coin'];
+const GEAR_KINDS = ['sword', 'dagger', 'bow', 'staff', 'hammer', 'spear', 'book', 'helm', 'armor', 'boots', 'cloak', 'shield', 'ring'];
+const DROP_KIND_LIST = ['fang', 'horn', 'heart', 'eye', 'hide', 'meat', 'scale', 'feather', 'tail', 'essence', 'horseshoe', 'rune', 'pearl', 'crystal', 'mushroom', 'wood', 'herb', 'ore', 'flask', 'gem', 'coin'].concat(GEAR_KINDS);
 // Cor por palavra do id (material) ou, sem palavra, a cor típica da forma.
 const DROP_TINTS = [
   [/VERMELH|SANGUE/, '#b8432f'], [/GELO|NEVE/, '#a8d4ec'], [/DOURAD|OURO|SOLAR/, '#e0b84a'], [/ESMERALDA|JADE|VIVA|MAIA/, '#3fae6a'],
@@ -99,7 +100,7 @@ function dropKind(def) {
   if (!def) return 'gem';
   if (def.type === 'potion') return 'flask';
   if (def.type === 'food') return 'meat';
-  if (def.slot || def.weapon_class || def.type === 'weapon' || def.type === 'armor' || def.type === 'accessory') return 'gem';
+  if (def.slot || def.weapon_class || def.type === 'weapon' || def.type === 'armor' || def.type === 'accessory') { const ic = iconOf(def); return GEAR_KINDS.includes(ic) ? ic : 'gem'; } // arma/equipamento: modelo 3D pela classe
   const id = String(def.id || '').toUpperCase();
   for (const [k, re] of DROP_KINDS) if (re.test(id)) return k;
   return 'gem';
@@ -108,6 +109,7 @@ function dropKind(def) {
 function dropLook(def) {
   const kind = dropKind(def), id = String((def && def.id) || '').toUpperCase();
   if (kind === 'gem') return { kind, color: null };
+  if (GEAR_KINDS.includes(kind)) return { kind, color: '#ffffff' }; // arma/equipamento: cores do próprio modelo; raridade no anel
   for (const [re, c] of DROP_TINTS) if (re.test(id)) return { kind, color: c };
   return { kind, color: KIND_COLOR[kind] || null };
 }

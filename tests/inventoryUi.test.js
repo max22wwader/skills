@@ -209,9 +209,11 @@ test('drops: forma e cor por item (rodada 16)', () => {
   assert.strictEqual(k('ITEM_PEDRA_DE_RUNAS'), 'rune', 'runa vem antes de pedra');
   assert.strictEqual(k('ITEM_MINERIO_DE_FERRO'), 'ore');
   assert.strictEqual(k('ITEM_POCAO_DE_VIDA_SIMPLES'), 'flask');
-  assert.strictEqual(k('ITEM_IRON_SWORD'), 'gem', 'equipamento usa a gema por raridade');
+  assert.strictEqual(k('ITEM_IRON_SWORD'), 'sword', 'arma tem modelo pela classe');
+  assert.strictEqual(k('ITEM_RUSTY_KNIFE'), 'dagger');
+  assert.strictEqual(k('ITEM_CAJADO_DE_MADEIRA_SIMPLES'), 'staff');
   assert.strictEqual(U.dropLook(db.maps.items.get('ITEM_PELE_VERMELHA_ESPESSA')).color, '#b8432f');
-  assert.strictEqual(U.dropLook(db.maps.items.get('ITEM_IRON_SWORD')).color, null);
+  assert.strictEqual(U.dropLook(db.maps.items.get('ITEM_IRON_SWORD')).color, '#ffffff', 'arma usa as cores do modelo');
   // todo item que cai de monstro ou animal tem forma própria (não a gema genérica)
   const ids = new Set();
   for (const m of db.raw.monsters.monsters) for (const d of m.drops || []) ids.add(d.item_id);
@@ -219,4 +221,14 @@ test('drops: forma e cor por item (rodada 16)', () => {
   const gen = [...ids].filter((id) => db.maps.items.has(id) && U.dropKind(db.maps.items.get(id)) === 'gem');
   assert.deepStrictEqual(gen, [], 'sem forma: ' + gen.join(','));
   for (const id of ids) if (db.maps.items.has(id)) assert.ok(U.DROP_KIND_LIST.includes(U.dropKind(db.maps.items.get(id))), id);
+});
+
+test('equipar outra arma devolve o cajado para a bolsa', () => {
+  const state = { inv: Inv.createInventory ? Inv.createInventory() : { maxWeight: 200, maxSlots: 40, slots: [] }, equipment: { main_hand: 'ITEM_CAJADO_DE_MADEIRA_SIMPLES' } };
+  Inv.addItem(state.inv, 'ITEM_RUSTY_KNIFE', 1, db);
+  const r = U.equipItem(state, db, { level: 1, attributes: {}, stats: {}, equipment: state.equipment }, 'ITEM_RUSTY_KNIFE');
+  assert.ok(r.ok, r.reason);
+  assert.strictEqual(r.replaced, 'ITEM_CAJADO_DE_MADEIRA_SIMPLES');
+  assert.strictEqual(state.equipment.main_hand, 'ITEM_RUSTY_KNIFE');
+  assert.strictEqual(Inv.getItemCount(state.inv, 'ITEM_CAJADO_DE_MADEIRA_SIMPLES'), 1, 'cajado volta para a bolsa');
 });
