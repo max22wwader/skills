@@ -680,7 +680,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
 // Painel de erro global: qualquer falha do script (inclusive ao carregar) mostra a mensagem e a versão em vez de tela vazia. Não envia nem guarda dados do jogador.
 (function () {
   var shown = false;
-  window.AETH_BUILD = '0.1.0-5deaa0a8';
+  window.AETH_BUILD = '0.1.0-0c135778';
   function fatal(msg) {
     try {
       if (shown) return; shown = true;
@@ -13371,8 +13371,8 @@ void main() {
       [U.box, LE2, [0, 0.36, 0.158], [0.045, 0.62, 0.02], [0, 0, 0.52]],
       [U.box, LE2, [0, 0.36, 0.158], [0.045, 0.62, 0.02], [0, 0, -0.52]],
       [U.box, LE, [-0.17, 0.045, 0.1], [0.1, 0.12, 0.1]],
-      [cylG(0.15, 0.255, 0.17, 8), "#383540", [0, 0.67, 0], [1, 1, 0.9]],
-      [U.ico, "#383540", [0, 0.64, -0.13], [0.42, 0.4, 0.3]],
+      [cylG(0.15, 0.255, 0.17, 8), "#2b2a30", [0, 0.67, 0], [1, 1, 0.9]],
+      [U.ico, "#2b2a30", [0, 0.64, -0.13], [0.42, 0.4, 0.3]],
       [U.ico0, ST2, [-0.305, 0.635, 0], [0.34, 0.15, 0.32], [0, 0, 0.3]],
       [U.ico0, ST2, [0.305, 0.635, 0], [0.34, 0.15, 0.32], [0, 0, -0.3]],
       [U.ico0, ST22, [-0.325, 0.56, 0], [0.28, 0.11, 0.27], [0, 0, 0.45]],
@@ -13389,13 +13389,18 @@ void main() {
       [U.octa, "#ffffff", [0, 0.073, 0.147], [0.1, 0.13, 0.045]],
       [U.box, "#ffffff", [0, -0.14, 0.222], [0.016, 0.36, 0.01]],
       [U.octa, "#ffffff", [-0.31, 0.72, 0.02], [0.06, 0.09, 0.05]],
-      [U.octa, "#ffffff", [0.31, 0.72, 0.02], [0.06, 0.09, 0.05]]
+      [U.octa, "#ffffff", [0.31, 0.72, 0.02], [0.06, 0.09, 0.05]],
+      // fissuras emissivas nas ombreiras (artbook: três placas de aço com rachaduras laranja)
+      [U.box, "#ffffff", [-0.3, 0.6, 0.15], [0.012, 0.11, 0.012], [0, 0, 0.7]],
+      [U.box, "#ffffff", [-0.24, 0.5, 0.15], [0.012, 0.08, 0.012], [0, 0, -0.5]],
+      [U.box, "#ffffff", [0.3, 0.6, 0.15], [0.012, 0.11, 0.012], [0, 0, -0.7]],
+      [U.box, "#ffffff", [0.24, 0.5, 0.15], [0.012, 0.08, 0.012], [0, 0, 0.5]]
     ], glowMat));
     const head = new THREE.Group();
     head.position.set(0, 0.74, 0);
     upper.add(head);
     R.head = head;
-    const HR = "#221c25", SK2 = "#dcab84";
+    const HR = "#3b312c", SK2 = "#dcab84";
     const hp = [
       [U.ico, SK2, [0, 0.1, 0], [0.3, 0.34, 0.32]],
       [U.ico0, SK2, [-0.16, 0.09, 0], [0.06, 0.1, 0.08]],
@@ -13410,7 +13415,9 @@ void main() {
       [U.tetra, "#c59270", [0, 0.07, 0.172], [0.06, 0.09, 0.06]],
       [U.cone, HR, [-0.09, 0.2, 0.15], [0.09, 0.14, 0.07], [Math.PI, 0, 0.2]],
       [U.cone, HR, [0.02, 0.22, 0.16], [0.09, 0.15, 0.07], [Math.PI, 0, -0.1]],
-      [U.cone, HR, [0.1, 0.2, 0.14], [0.08, 0.13, 0.07], [Math.PI, 0, -0.3]]
+      [U.cone, HR, [0.1, 0.2, 0.14], [0.08, 0.13, 0.07], [Math.PI, 0, -0.3]],
+      [U.cone, HR, [-0.15, 0.27, 0.05], [0.07, 0.16, 0.06], [0.5, 0, 0.7]],
+      [U.cone, HR, [0.16, 0.29, 0.02], [0.07, 0.15, 0.06], [0.3, 0, -0.8]]
     ];
     for (let i = 0; i < 6; i++) {
       const a = i / 6 * 6.283 + 0.4;
@@ -13504,10 +13511,10 @@ void main() {
       body.add(p);
       p.add(mesh([
         [cylG(0.105, 0.085, 0.46, 6), "#4c423b", [0, -0.24, 0]],
-        [cylG(0.108, 0.088, 0.42, 6), "#3b2f2a", [0, -0.66, 0]],
+        [cylG(0.108, 0.088, 0.42, 6), "#5a3a24", [0, -0.66, 0]],
         [cylG(0.112, 0.112, 0.04, 6), ST2, [0, -0.52, 0]],
         [cylG(0.095, 0.095, 0.04, 6), ST2, [0, -0.78, 0]],
-        [U.box, "#3b2f2a", [0, -0.83, 0.07], [0.19, 0.09, 0.34]],
+        [U.box, "#4a301c", [0, -0.83, 0.07], [0.19, 0.09, 0.34]],
         [U.octa, ST2, [0, -0.44, 0.085], [0.15, 0.17, 0.11]],
         [U.box, ST22, [0, -0.85, 0.2], [0.14, 0.05, 0.06]]
       ], bodyMat));
@@ -13813,6 +13820,7 @@ void main() {
     R.upper.rotation.x = ease(R.upper.rotation.x, o.lean, k);
     R.upper.rotation.y = ease(R.upper.rotation.y, o.twist, k);
     R.body.position.y = ease(R.body.position.y, 0.88 + o.bob - o.crouch, k);
+    R.upper.scale.y = 1 + (st === "idle" ? Math.sin(t * 2.2) * 0.012 : 0);
     const sw = Math.sin(t * 5) * 0.05 * (0.3 + speed * 0.2), swing = Math.sin(R.phase * 0.5) * 0.1 * Math.min(1, speed * 0.3);
     R.cape.rotation.x = ease(R.cape.rotation.x, o.cape + sw, k);
     R.capeLow.rotation.x = ease(R.capeLow.rotation.x, o.cape * 0.55 + Math.sin(t * 4.2 - 1.2) * 0.1 * (0.35 + speed * 0.25), k * 0.6);

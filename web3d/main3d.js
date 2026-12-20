@@ -1029,7 +1029,7 @@
     }
   }
 
-  // ---------- Kael (personagem procedural, fiel ao turnaround: manto carvão com runas de brasa, ombreiras, cinto com losango) ----------
+  // ---------- Kael (personagem procedural, fiel ao turnaround do artbook: cabelo castanho-escuro bagunçado, gola carvão, ombreiras de aço com fissuras, cinto com losango, botas de couro, manto carvão com runas de brasa) ----------
   const heroMats = [];
   const part = (g, m, p, s) => { const o = new THREE.Mesh(g, m); o.position.set(...p); if (s) o.scale.set(...s); return o; };
   const cylCache = {};
@@ -1071,8 +1071,8 @@
       [U.box, ST, [0, -0.4, 0.2], [0.13, 0.13, 0.035], [0, 0, Math.PI / 4]],
       [U.box, LE2, [0, 0.36, 0.158], [0.045, 0.62, 0.02], [0, 0, 0.52]], [U.box, LE2, [0, 0.36, 0.158], [0.045, 0.62, 0.02], [0, 0, -0.52]],
       [U.box, LE, [-0.17, 0.045, 0.1], [0.1, 0.12, 0.1]],
-      [cylG(0.15, 0.255, 0.17, 8), '#383540', [0, 0.67, 0], [1, 1, 0.9]],
-      [U.ico, '#383540', [0, 0.64, -0.13], [0.42, 0.4, 0.3]],
+      [cylG(0.15, 0.255, 0.17, 8), '#2b2a30', [0, 0.67, 0], [1, 1, 0.9]],
+      [U.ico, '#2b2a30', [0, 0.64, -0.13], [0.42, 0.4, 0.3]],
       [U.ico0, ST, [-0.305, 0.635, 0], [0.34, 0.15, 0.32], [0, 0, 0.3]], [U.ico0, ST, [0.305, 0.635, 0], [0.34, 0.15, 0.32], [0, 0, -0.3]],
       [U.ico0, ST2, [-0.325, 0.56, 0], [0.28, 0.11, 0.27], [0, 0, 0.45]], [U.ico0, ST2, [0.325, 0.56, 0], [0.28, 0.11, 0.27], [0, 0, -0.45]],
       [U.cone, ST, [-0.42, 0.66, 0], [0.05, 0.1, 0.05], [0, 0, 1.1]], [U.cone, ST, [0.42, 0.66, 0], [0.05, 0.1, 0.05], [0, 0, -1.1]],
@@ -1084,17 +1084,21 @@
       [U.octa, '#ffffff', [0, 0.073, 0.147], [0.1, 0.13, 0.045]],
       [U.box, '#ffffff', [0, -0.14, 0.222], [0.016, 0.36, 0.01]],
       [U.octa, '#ffffff', [-0.31, 0.72, 0.02], [0.06, 0.09, 0.05]], [U.octa, '#ffffff', [0.31, 0.72, 0.02], [0.06, 0.09, 0.05]],
+      // fissuras emissivas nas ombreiras (artbook: três placas de aço com rachaduras laranja)
+      [U.box, '#ffffff', [-0.3, 0.6, 0.15], [0.012, 0.11, 0.012], [0, 0, 0.7]], [U.box, '#ffffff', [-0.24, 0.5, 0.15], [0.012, 0.08, 0.012], [0, 0, -0.5]],
+      [U.box, '#ffffff', [0.3, 0.6, 0.15], [0.012, 0.11, 0.012], [0, 0, -0.7]], [U.box, '#ffffff', [0.24, 0.5, 0.15], [0.012, 0.08, 0.012], [0, 0, 0.5]],
     ], glowMat));
-    // cabeça: pele, cabelo preto curto, barba, olhos
+    // cabeça: pele, cabelo castanho-escuro bagunçado, barba curta, olhos
     const head = new THREE.Group(); head.position.set(0, 0.74, 0); upper.add(head); R.head = head;
-    const HR = '#221c25', SK = '#dcab84';
+    const HR = '#3b312c', SK = '#dcab84'; // cabelo castanho-escuro (artbook: #3b312c)
     const hp = [[U.ico, SK, [0, 0.1, 0], [0.3, 0.34, 0.32]], [U.ico0, SK, [-0.16, 0.09, 0], [0.06, 0.1, 0.08]], [U.ico0, SK, [0.16, 0.09, 0], [0.06, 0.1, 0.08]],
       [U.ico, HR, [0, 0.19, -0.075], [0.35, 0.3, 0.33]],
       [U.ico, HR, [0, -0.03, 0.1], [0.25, 0.17, 0.2]], [U.box, HR, [0, 0.03, 0.18], [0.13, 0.03, 0.04]],
       [U.box, '#100c0d', [-0.07, 0.115, 0.158], [0.05, 0.028, 0.02]], [U.box, '#100c0d', [0.07, 0.115, 0.158], [0.05, 0.028, 0.02]],
       [U.box, HR, [-0.07, 0.15, 0.16], [0.08, 0.022, 0.02], [0, 0, 0.2]], [U.box, HR, [0.07, 0.15, 0.16], [0.08, 0.022, 0.02], [0, 0, -0.2]],
       [U.tetra, '#c59270', [0, 0.07, 0.172], [0.06, 0.09, 0.06]],
-      [U.cone, HR, [-0.09, 0.2, 0.15], [0.09, 0.14, 0.07], [Math.PI, 0, 0.2]], [U.cone, HR, [0.02, 0.22, 0.16], [0.09, 0.15, 0.07], [Math.PI, 0, -0.1]], [U.cone, HR, [0.1, 0.2, 0.14], [0.08, 0.13, 0.07], [Math.PI, 0, -0.3]]];
+      [U.cone, HR, [-0.09, 0.2, 0.15], [0.09, 0.14, 0.07], [Math.PI, 0, 0.2]], [U.cone, HR, [0.02, 0.22, 0.16], [0.09, 0.15, 0.07], [Math.PI, 0, -0.1]], [U.cone, HR, [0.1, 0.2, 0.14], [0.08, 0.13, 0.07], [Math.PI, 0, -0.3]],
+      [U.cone, HR, [-0.15, 0.27, 0.05], [0.07, 0.16, 0.06], [0.5, 0, 0.7]], [U.cone, HR, [0.16, 0.29, 0.02], [0.07, 0.15, 0.06], [0.3, 0, -0.8]]]; // mechas bagunçadas
     for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.4; hp.push([U.cone, HR, [Math.sin(a) * 0.13, 0.28, Math.cos(a) * 0.13 - 0.05], [0.1, 0.11, 0.1], [Math.cos(a) * 1.15, 0, -Math.sin(a) * 1.15]]); }
     head.add(mesh(hp, bodyMat));
     // capa: seção de cima (R.cape) + seção de baixo (R.capeLow, balança com atraso)
@@ -1147,8 +1151,8 @@
     // pernas: calça, bota alta, joelheira, cintas
     const leg = (sx) => {
       const p = new THREE.Group(); p.position.set(sx * 0.13, 0, 0); body.add(p);
-      p.add(mesh([[cylG(0.105, 0.085, 0.46, 6), '#4c423b', [0, -0.24, 0]], [cylG(0.108, 0.088, 0.42, 6), '#3b2f2a', [0, -0.66, 0]], [cylG(0.112, 0.112, 0.04, 6), ST, [0, -0.52, 0]], [cylG(0.095, 0.095, 0.04, 6), ST, [0, -0.78, 0]],
-        [U.box, '#3b2f2a', [0, -0.83, 0.07], [0.19, 0.09, 0.34]], [U.octa, ST, [0, -0.44, 0.085], [0.15, 0.17, 0.11]], [U.box, ST2, [0, -0.85, 0.2], [0.14, 0.05, 0.06]]], bodyMat));
+      p.add(mesh([[cylG(0.105, 0.085, 0.46, 6), '#4c423b', [0, -0.24, 0]], [cylG(0.108, 0.088, 0.42, 6), '#5a3a24', [0, -0.66, 0]], [cylG(0.112, 0.112, 0.04, 6), ST, [0, -0.52, 0]], [cylG(0.095, 0.095, 0.04, 6), ST, [0, -0.78, 0]],
+        [U.box, '#4a301c', [0, -0.83, 0.07], [0.19, 0.09, 0.34]], [U.octa, ST, [0, -0.44, 0.085], [0.15, 0.17, 0.11]], [U.box, ST2, [0, -0.85, 0.2], [0.14, 0.05, 0.06]]], bodyMat));
       return p;
     };
     R.legL = leg(-1); R.legR = leg(1);
@@ -1269,6 +1273,7 @@
     R.legL.rotation.x = ease(R.legL.rotation.x, o.lL, k); R.legR.rotation.x = ease(R.legR.rotation.x, o.lR, k);
     R.upper.rotation.x = ease(R.upper.rotation.x, o.lean, k); R.upper.rotation.y = ease(R.upper.rotation.y, o.twist, k);
     R.body.position.y = ease(R.body.position.y, 0.88 + o.bob - o.crouch, k);
+    R.upper.scale.y = 1 + (st === 'idle' ? Math.sin(t * 2.2) * 0.012 : 0); // respiração contínua no idle (o peito sobe e desce)
     // capa: seção de cima segue a pose; a de baixo balança com atraso (e inclina para o lado ao girar)
     const sw = Math.sin(t * 5) * 0.05 * (0.3 + speed * 0.2), swing = Math.sin(R.phase * 0.5) * 0.1 * Math.min(1, speed * 0.3);
     R.cape.rotation.x = ease(R.cape.rotation.x, o.cape + sw, k);

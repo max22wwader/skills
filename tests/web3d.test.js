@@ -500,6 +500,15 @@ test('loop visual, rodada 6: sombras de contato (acampamento, tenda, tora e pés
   assert.ok(/R\.blob\.visible = true;/.test(src), 'sombra dos pés do Kael deve ficar sempre visível');
 });
 
+test('Kael rodada 8: cabelo castanho, mechas, fissuras nas ombreiras, botas de couro e respiração no idle', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(/const HR = '#3b312c'/.test(src), 'cabelo deve ser castanho-escuro (artbook)');
+  assert.ok(/mechas bagunçadas/.test(src), 'mechas bagunçadas ausentes');
+  assert.ok(/fissuras emissivas nas ombreiras/.test(src), 'fissuras emissivas das ombreiras ausentes');
+  assert.ok(/'#5a3a24', \[0, -0\.66, 0\]/.test(src), 'botas devem ser de couro marrom');
+  assert.ok(/R\.upper\.scale\.y = 1 \+ \(st === 'idle'/.test(src), 'respiração contínua no idle ausente');
+});
+
 test('loop visual, rodada 7: luz quente da fogueira e cintilação da tocha (só perfil alto, sem sombra)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'web3d', 'main3d.js'), 'utf8');
   assert.ok(/campLight = new THREE\.PointLight\('#ff7b29'/.test(src), 'luz da fogueira ausente ou cor fora do tom quente');

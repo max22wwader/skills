@@ -3,6 +3,13 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (loop visual, rodada 8: Kael com detalhes do turnaround)
+
+- Cabelo castanho-escuro (`#3b312c`, artbook) com mechas bagunçadas; gola carvão; botas de couro marrom; fissuras emissivas nas ombreiras de aço.
+- Respiração contínua no idle (peito sobe e desce, `poseKael`).
+- Pendentes do Kael: silhueta ainda em blocos (não virou low-poly de verdade), pele mantida (`#dcab84`, o artbook pede `#b58a6a`), capa sem pontas rasgadas novas.
+- Testes: 406 passando. Captura em PC sem erros de console.
+
 ## 2026-12-20 (loop visual, rodada 7: luz da fogueira e cintilação da tocha)
 
 - Luz pontual quente `#ff7b29` na fogueira do acampamento (`campLight` em `web3d/main3d.js`): intensidade e alcance oscilam em tempo real e crescem à noite. Só no perfil alto e sem sombra projetada.
