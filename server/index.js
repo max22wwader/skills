@@ -1,5 +1,5 @@
 'use strict';
-// Servidor HTTP do Aetherion (Node 22, sem dependências). Porta em process.env.PORT (Render).
+// Servidor HTTP do Aetherion (Node 22; driver pg só para Postgres). Porta em process.env.PORT (Render).
 // Cliente envia intenções; o servidor decide (posição, alcance, recarga, mana, posse, relíquias).
 // Rotas (JSON). Ações do jogador exigem `Authorization: Bearer <token>`:
 //   POST /players                      {name}                 -> {id, token}
@@ -16,6 +16,7 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const { loadData } = require('../src/dataLoader');
 const { createStore } = require('./store');
+const { createPgStore } = require('./pgStore');
 const G = require('./game');
 const Inv = require('../src/inventory');
 
@@ -181,18 +182,37 @@ function createApp({ data, store, clock = Date.now }) {
   };
 }
 
+// Com DATABASE_URL (Render) usa Postgres; sem ela, arquivo JSON local (dev e testes).
+// PGSSL=require liga TLS para bancos acessados de fora da rede interna.
+function chooseStore(env = process.env) {
+  if (env.DATABASE_URL) {
+    const ssl = env.PGSSL === 'require' ? { rejectUnauthorized: false } : undefined;
+    return createPgStore({ url: env.DATABASE_URL, ssl });
+  }
+  return createStore(env.DATA_FILE || path.join(__dirname, '..', 'server-data', 'db.json'));
+}
+
+// O store precisa estar inicializado (init) antes do servidor atender pedidos.
 function createServer(opts = {}) {
   const data = opts.data || loadData();
-  const dataFile = opts.dataFile || process.env.DATA_FILE || path.join(__dirname, '..', 'server-data', 'db.json');
-  const store = opts.store || createStore(dataFile);
+  const store = opts.store || chooseStore();
   return http.createServer(createApp({ data, store, clock: opts.clock }));
 }
 
-if (require.main === module) {
+async function main() {
+  const store = chooseStore();
+  await store.init(); // falha cedo: banco inacessível, URL inválida ou JSON corrompido
   const port = Number(process.env.PORT) || 3000;
-  createServer().listen(port, '0.0.0.0', () => {
-    console.log(`Aetherion server ouvindo na porta ${port}`);
+  createServer({ store }).listen(port, '0.0.0.0', () => {
+    console.log(`Aetherion server ouvindo na porta ${port} (banco: ${store.kind})`);
   });
 }
 
-module.exports = { createServer, createApp };
+if (require.main === module) {
+  main().catch((e) => {
+    console.error('falha ao iniciar:', e.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { createServer, createApp, chooseStore };

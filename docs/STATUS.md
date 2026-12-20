@@ -24,13 +24,15 @@ Atualizar somente após mudanças relevantes.
 - Testes (`npm test`, 146) e CI no GitHub Actions.
 
 ## Servidor Node.js (Render)
-- Arquivo: `server/index.js` (HTTP sem dependências), regras em `server/game.js`, banco em arquivo JSON `server/store.js` (`DATA_FILE`, padrão `server-data/db.json`, ignorado pelo git).
+- Arquivo: `server/index.js` (HTTP), regras em `server/game.js`. Banco: Postgres em `server/pgStore.js` quando há `DATABASE_URL` (Render); sem ela, arquivo JSON `server/store.js` (`DATA_FILE`, padrão `server-data/db.json`, ignorado pelo git) para dev e testes.
+- Variáveis no Render: `DATABASE_URL` (Postgres interno; o servidor cria as tabelas no boot). `PGSSL=require` liga TLS para acesso de fora da rede interna. `PORT` é lida do ambiente.
+- Persistência: jogadores, hash do token, estado e a trava 1/1 de relíquias (`relic_owners`, chave primária) ficam no Postgres. A trava é um `INSERT ... ON CONFLICT DO NOTHING`, então só um jogador ganha mesmo com pedidos simultâneos. Se a gravação falha, a resposta é 500 e a relíquia é desfeita e liberada.
+- Boot: se o banco estiver inacessível ou o JSON corrompido, o processo para com erro (não sobe vazio).
 - Start: `npm start` (`node server/index.js`); porta vem de `process.env.PORT` (padrão 3000).
 - Usa `src/` (combat, equipment, inventory, economy, progression, survival, reputation, quests); não há lógica duplicada.
 - Anti-cheat: posição validada por velocidade de corrida (+25% e 0,5 m de folga); ataque exige alvo do próprio jogador, alcance da arma (+0,5 m), recarga de 600 ms pelo relógio do servidor; magia exige mana (ou HP, se o custo for de HP) e alcance de 25 m; equipar e vender exigem o item no inventário; vender recusa equipado e relíquia; relíquias RELIC_001 a RELIC_005 têm trava global 1/1 (`relic_owners`) e checam requisitos.
 - Provisórios: atributos base do personagem (100 HP, 100 mana, ataque 10, defesa 5); monstros de encontro existem só em memória (somem ao reiniciar); magias com invocação ou teleporte são recusadas pelo servidor; sem limite de taxa de requisições; origem real das relíquias (missão, drop) ainda não ligada, a reivindicação é a rota `/players/:id/relics/claim`.
-- Render: disco do serviço é efêmero; sem disco persistente o banco some a cada deploy. Próximo passo: Postgres ou disco persistente.
-- Testes: `tests/server.test.js` (11 casos, HTTP real em porta efêmera).
+- Testes: `tests/server.test.js` (16 casos, HTTP real em porta efêmera, arquivo JSON) e `tests/pgStore.test.js` (5 casos, Postgres real). Os de Postgres rodam com `TEST_DATABASE_URL` (CI com serviço `postgres:16`) e são pulados sem ela. Validado com reinício real: jogador e token sobrevivem.
 
 ## Problemas
 - Nenhum confirmado.
@@ -49,6 +51,7 @@ Atualizar somente após mudanças relevantes.
 - Valores provisórios a confirmar com a lore: alcance por classe de arma, preços de materiais por raridade, parâmetros do sangramento (5s, 10% do golpe/s), tag `dimensional` (BOSS_004/BOSS_005), raridade/qualidade dos itens oficiais.
 
 ## Última atualização
+- 2026-12-20: persistência em Postgres (`DATABASE_URL`), trava 1/1 atômica de relíquias; 430 testes com Postgres (426 + 4 pulados sem ele); `npm start` para o Render.
 - 2026-12-20: servidor Node.js local (JSON), anti-cheat básico e relíquias 1/1; 420 testes; `npm start` para o Render.
 - 2026-12-19: fase 4b (Kael .glb opcional com validação, atributos resistance/perception no 2D, status do modelo no painel Personagem; 385 testes). Pendente: refinamento visual de Kael (ombreiras, runas, animações de conjuração); golden ainda com endurance/charisma.
 - 2026-12-18: módulos 1 e 2 da fila, port Lua de inventário/economia, UI web redesenhada, testes da UI (101 testes).

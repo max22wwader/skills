@@ -258,3 +258,9 @@ test('relíquia 1/1 com pedidos simultâneos: exatamente um vence', async () => 
     assert.strictEqual([ra.status, rb.status].filter((s) => s === 200).length, 1);
   } finally { await h.close(); }
 });
+
+test('escolha do banco: sem DATABASE_URL usa arquivo; com ela usa Postgres', () => {
+  const { chooseStore } = require('../server/index');
+  assert.strictEqual(chooseStore({}).kind, 'file');
+  assert.strictEqual(chooseStore({ DATABASE_URL: 'postgres://u:p@127.0.0.1:5432/x' }).kind, 'postgres');
+});

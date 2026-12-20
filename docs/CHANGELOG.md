@@ -3,6 +3,17 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (persistência em Postgres)
+
+- Novo `server/pgStore.js`: Postgres via `DATABASE_URL` (driver `pg`). Tabelas `players` (JSONB, nome único sem diferença de caixa) e `relic_owners` (chave primária por relíquia). O servidor escolhe o banco no boot (`chooseStore`); sem `DATABASE_URL`, segue com o JSON.
+- `server/store.js` ganhou a mesma interface assíncrona (`init`, `insertPlayer`, `savePlayer`, `claimRelic`, `releaseRelic`).
+- Relíquia 1/1: checagem pura (`checkRelicClaim`), trava atômica no banco (`claimRelic`), entrega (`grantRelic`) e gravação. Falha de gravação desfaz o item e libera a trava.
+- Falha de escrita responde 500 (nunca 200 falso). Nome duplicado em corrida: só um cadastro vence.
+- CI com serviço `postgres:16` e `TEST_DATABASE_URL`.
+- Testes: 430 com Postgres (426 + 4 pulados sem ele). Validado localmente com reinício do servidor contra Postgres 16.
+- Pendente: origem real das relíquias (drop/missão), próxima etapa.
+- Plano: `docs/superpowers/plans/2026-12-20-persistencia-postgres.md`.
+
 ## 2026-12-20 (fase do servidor Node.js)
 
 - Novo `server/`: `index.js` (HTTP, `process.env.PORT`), `game.js` (regras autoritativas reutilizando `src/`), `store.js` (JSON com escrita atômica; recusa arquivo corrompido em vez de sobrescrever).
