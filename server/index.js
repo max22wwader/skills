@@ -17,6 +17,7 @@ const path = require('node:path');
 const { loadData } = require('../src/dataLoader');
 const { createStore } = require('./store');
 const G = require('./game');
+const Inv = require('../src/inventory');
 
 const MAX_BODY = 10 * 1024;
 const TOKEN_BYTES = 24;
@@ -105,7 +106,7 @@ function createApp({ data, store, clock = Date.now }) {
     }
     if (req.method !== 'POST' || !action) throw new HttpError(404, 'rota_inexistente');
 
-    const { db, p } = authed(req, id);
+    const { p } = authed(req, id);
     const body = await readBody(req);
     let out;
     switch (action) {
@@ -139,7 +140,22 @@ function createApp({ data, store, clock = Date.now }) {
       }
       case 'relics': {
         if (parts[3] !== 'claim') throw new HttpError(404, 'rota_inexistente');
-        out = act(G.claimRelic(data, p, db.relic_owners, body.relicId, id));
+        const relicId = body.relicId;
+        act(G.checkRelicClaim(data, p, relicId));
+        // Trava atômica no store: só um jogador ganha a relíquia, mesmo com pedidos simultâneos.
+        if (!(await store.claimRelic(relicId, id))) {
+          const dono = store.load().relic_owners[relicId];
+          throw new HttpError(CODES.rule, dono === id ? 'relicao_ja_reivindicada_por_voce' : 'relicao_ja_possuida');
+        }
+        try {
+          out = act(G.grantRelic(data, p, relicId));
+          await store.savePlayer(id);
+        } catch (e) {
+          // Não gravou: desfaz o item em memória e libera a trava, para a relíquia não ficar presa.
+          Inv.removeItem(p.inventory, relicId, 1);
+          await store.releaseRelic(relicId, id);
+          throw e;
+        }
         break;
       }
       default: throw new HttpError(404, 'rota_inexistente');

@@ -215,3 +215,46 @@ test('store de arquivo recusa nome duplicado sem diferença de caixa', async () 
   await assert.rejects(store.insertPlayer('a2', { name: 'kael', tokenHash: 'y' }), { code: 'NAME_TAKEN' });
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('falha de escrita vira 500, nunca sucesso falso', async () => {
+  const h = await harness();
+  try {
+    const p = await newPlayer(h, 'Sem Disco');
+    h.store.savePlayer = async () => { throw new Error('disco cheio'); };
+    h.clock.t += 1000; // movimento de 1 m precisa de tempo decorrido para ser válido
+    const r = await h.call('POST', `/players/${p.id}/move`, { token: p.token, body: { x: 1, y: 0 } });
+    assert.strictEqual(r.status, 500);
+    assert.strictEqual(r.body.reason, 'erro_interno');
+  } finally { await h.close(); }
+});
+
+test('relíquia não gravada: trava é liberada e o item não fica no inventário', async () => {
+  const h = await harness();
+  try {
+    const relicId = data.raw.relics.relics[0].id;
+    const p = await newPlayer(h, 'Sem Relíquia');
+    const db = h.store.load();
+    Object.assign(db.players[p.id].progression.attributes, { strength: 30, wisdom: 20 });
+    h.store.savePlayer = async () => { throw new Error('disco cheio'); };
+    const r = await h.call('POST', `/players/${p.id}/relics/claim`, { token: p.token, body: { relicId } });
+    assert.strictEqual(r.status, 500);
+    assert.strictEqual(h.store.load().relic_owners[relicId], undefined, 'trava liberada');
+    assert.strictEqual(Inv.getItemCount(db.players[p.id].inventory, relicId), 0, 'item desfeito');
+  } finally { await h.close(); }
+});
+
+test('relíquia 1/1 com pedidos simultâneos: exatamente um vence', async () => {
+  const h = await harness();
+  try {
+    const relicId = data.raw.relics.relics[0].id;
+    const a = await newPlayer(h, 'Corrida A');
+    const b = await newPlayer(h, 'Corrida B');
+    const db = h.store.load();
+    for (const pl of [a, b]) Object.assign(db.players[pl.id].progression.attributes, { strength: 30, wisdom: 20 });
+    const [ra, rb] = await Promise.all([
+      h.call('POST', `/players/${a.id}/relics/claim`, { token: a.token, body: { relicId } }),
+      h.call('POST', `/players/${b.id}/relics/claim`, { token: b.token, body: { relicId } }),
+    ]);
+    assert.strictEqual([ra.status, rb.status].filter((s) => s === 200).length, 1);
+  } finally { await h.close(); }
+});

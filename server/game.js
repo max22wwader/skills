@@ -155,20 +155,23 @@ function sell(data, p, itemId, qty) {
   return Econ.sellToNpc(p.wallet, p.inventory, itemId, qty, data);
 }
 
-// Relíquias únicas (1/1 no mundo): reivindicação exclusiva com trava global em `relicOwners`.
-function claimRelic(data, p, relicOwners, relicId, playerId) {
+// Relíquias únicas (1/1): etapa 1, regras puras (existe, requisitos atendidos). A trava global é do store.
+function checkRelicClaim(data, p, relicId) {
   if (!isRelic(data, relicId)) return fail('relicao_inexistente');
-  if (relicOwners[relicId] && relicOwners[relicId] !== playerId) return fail('relicao_ja_possuida');
-  if (relicOwners[relicId] === playerId) return fail('relicao_ja_reivindicada_por_voce');
   const chk = Eq.canEquip(data, combatChar(p), relicId);
   if (!chk.ok) return chk;
+  return { ok: true };
+}
+
+// Relíquias: etapa 2, entregar ao inventário depois que o store concedeu a trava.
+function grantRelic(data, p, relicId) {
   const r = Inv.addItem(p.inventory, relicId, 1, data);
   if (!r.ok) return r;
-  relicOwners[relicId] = playerId;
   return { ok: true, relicId };
 }
 
 module.exports = {
   ATTACK_COOLDOWN_MS, ATTACK_TOLERANCE_M, CAST_RANGE_M, MAX_ACTIVE_MONSTERS, BASE_STATS,
-  validName, createPlayer, combatChar, validateMove, spawnEncounter, attack, cast, equip, sell, claimRelic,
+  validName, createPlayer, combatChar, validateMove, spawnEncounter, attack, cast, equip, sell,
+  checkRelicClaim, grantRelic,
 };
