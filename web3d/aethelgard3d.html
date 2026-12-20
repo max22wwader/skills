@@ -680,7 +680,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
 // Painel de erro global: qualquer falha do script (inclusive ao carregar) mostra a mensagem e a versão em vez de tela vazia. Não envia nem guarda dados do jogador.
 (function () {
   var shown = false;
-  window.AETH_BUILD = '0.1.0-9d88a8d4';
+  window.AETH_BUILD = '0.1.0-22f7e14a';
   function fatal(msg) {
     try {
       if (shown) return; shown = true;
@@ -11877,7 +11877,14 @@ void main() {
     astral: '<path d="m12 2 2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17l-5.9 3.2 1.2-6.6L2.5 9l6.6-.9z"/>'
   };
   const glyph = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${G[String(id).replace("ELEM_", "").toLowerCase()] || '<path d="M12 3l9 9-9 9-9-9z"/>'}</svg>`;
-  const devInfo = () => ({ userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints || 0, width: W.innerWidth, height: W.innerHeight, pixelRatio: W.devicePixelRatio || 1, deviceMemory: navigator.deviceMemory, hardwareConcurrency: navigator.hardwareConcurrency, hasGamepad: !!(navigator.getGamepads && [...navigator.getGamepads()].some(Boolean)) });
+  const hasGamepadSafe = () => {
+    try {
+      return !!(navigator.getGamepads && [...navigator.getGamepads()].some(Boolean));
+    } catch (e) {
+      return false;
+    }
+  };
+  const devInfo = () => ({ userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints || 0, width: W.innerWidth, height: W.innerHeight, pixelRatio: W.devicePixelRatio || 1, deviceMemory: navigator.deviceMemory, hardwareConcurrency: navigator.hardwareConcurrency, hasGamepad: hasGamepadSafe() });
   const device = Device.detectDevice(devInfo());
   const capAuto = (s) => s.auto && s.profile === "high" ? { ...s, profile: "medium" } : s;
   let qState = capAuto(Quality.autoProfile(device));

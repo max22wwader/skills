@@ -128,7 +128,9 @@
   const glyph = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${G[String(id).replace('ELEM_', '').toLowerCase()] || '<path d="M12 3l9 9-9 9-9-9z"/>'}</svg>`;
 
   // ---------- dispositivo, qualidade e renderer ----------
-  const devInfo = () => ({ userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints || 0, width: W.innerWidth, height: W.innerHeight, pixelRatio: W.devicePixelRatio || 1, deviceMemory: navigator.deviceMemory, hardwareConcurrency: navigator.hardwareConcurrency, hasGamepad: !!(navigator.getGamepads && [...navigator.getGamepads()].some(Boolean)) });
+  // Permissions Policy (ex.: WebView, content:// no Android) pode bloquear navigator.getGamepads e lançar SecurityError: sem gamepad, não derruba o jogo.
+  const hasGamepadSafe = () => { try { return !!(navigator.getGamepads && [...navigator.getGamepads()].some(Boolean)); } catch (e) { return false; } };
+  const devInfo = () => ({ userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints || 0, width: W.innerWidth, height: W.innerHeight, pixelRatio: W.devicePixelRatio || 1, deviceMemory: navigator.deviceMemory, hardwareConcurrency: navigator.hardwareConcurrency, hasGamepad: hasGamepadSafe() });
   const device = Device.detectDevice(devInfo());
   const capAuto = (s) => (s.auto && s.profile === 'high' ? { ...s, profile: 'medium' } : s); // automático nunca passa de média (PC fraco primeiro)
   let qState = capAuto(Quality.autoProfile(device));

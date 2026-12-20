@@ -546,3 +546,12 @@ test('água rodada 11: espuma em volta de pedras e estruturas na margem, acompan
   assert.ok(/anel de ~1,2 m em volta da base/.test(src), 'anel de espuma ao redor da base ausente');
   assert.ok(/\(0\.6 \+ 0\.4 \* crest\)/.test(src), 'espuma deve acompanhar a crista das ondas');
 });
+
+test('gamepad: getGamepads bloqueado por Permissions Policy não derruba o jogo (só chamada protegida)', () => {
+  const src = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  const calls = src.split('\n').filter((l) => l.includes('getGamepads') && !l.trim().startsWith('//'));
+  assert.strictEqual(calls.length, 1, 'uma única chamada a getGamepads, no helper');
+  const i = src.indexOf('const hasGamepadSafe');
+  assert.ok(i >= 0 && src.slice(i, i + 400).includes('try {') && src.slice(i, i + 400).includes('catch (e) { return false; }'), 'helper com try/catch');
+  assert.ok(src.includes('hasGamepad: hasGamepadSafe()'), 'devInfo usa o helper');
+});
