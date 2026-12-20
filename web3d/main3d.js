@@ -188,6 +188,7 @@
   // aplica tone mapping + sRGB, reduz a paleta com pontilhado Bayer 4x4 e escreve no canvas, que o CSS amplia sem suavizar.
   // A HUD é HTML e continua nítida. Shaders próprios sem chunks de cor (partículas, estrelas, folhas) saem um pouco mais claros neste modo.
   let pixelArt = true;
+  let smokeFx = null; // fumaça (rodada 14); criada depois da cena, usada aqui no resize
   const pixSize = () => Math.max(2, Math.round(Math.min(W.innerWidth, W.innerHeight) / 200));
   const pix = { rt: null, scene: new THREE.Scene(), mat: new THREE.ShaderMaterial({
     uniforms: { tDiffuse: { value: null }, uLevels: { value: 10 } },
@@ -217,6 +218,7 @@
     }
     camera.aspect = w / h; fovBase = w / h < 1 ? 72 : 55; camera.fov = fovBase + 7 * sprintK; camera.updateProjectionMatrix();
     if (particles) particles.mat.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    if (smokeFx) smokeFx.mat.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
   }
   // Resolução dinâmica: ajusta o pixel ratio por FPS médio (janelas de 0,8 s, passos de 0,05, com histerese e recuo exponencial para não oscilar).
   const dr = { acc: 0, n: 0, hold: 2.5, back: 6, since: 0, lock: false };
@@ -386,9 +388,15 @@
     for (let i = 0; i < n; i++) { const t = n === 1 ? 0 : i / (n - 1) - 0.5; if (w >= d) C.push([cx + t * (w - 2 * r), cz, r]); else C.push([cx, cz + t * (d - 2 * r), r]); }
   }
   const WALLS = ['#a89574', '#b8a07a', '#9c8a6c'], ROOFS = ['#8f4a36', '#7a5236', '#5f5a55'];
-  // casa de telhado de duas águas; alt = 1 gira a cumeeira
-  function house(P, C, cx, cz, w, d, h, wall, roof, alt) {
+  // casa de telhado de duas águas; alt = 1 gira a cumeeira; chim = chaminé de pedra com fumaça (rodada 14)
+  let smokeOut = null; // emissores de fumaça [x, y, z] locais da estrutura em geração (genStruct)
+  function house(P, C, cx, cz, w, d, h, wall, roof, alt, chim) {
     const rh = Math.min(w, d) * 0.38, ex = 0.45;
+    if (chim) {
+      const kx = alt ? cx - w * 0.25 : cx + w * 0.22, kz = alt ? cz + d * 0.22 : cz - d * 0.25, top = h + rh + 0.9;
+      P.push([U.box, '#6a625a', [kx, (h + top) / 2, kz], [0.7, top - h, 0.7]], [U.box, '#4f4943', [kx, top + 0.06, kz], [0.85, 0.12, 0.85]]);
+      if (smokeOut) smokeOut.push([kx, top + 0.15, kz]);
+    }
     P.push([U.box, wall, [cx, h / 2, cz], [w, h, d]], [U.box, '#3d2c20', [cx, 0.9, cz + (alt ? 0 : d / 2 + 0.01)], alt ? [0.01, 1.8, 1.1] : [1.1, 1.8, 0.02]]);
     if (!alt) { const th = Math.atan2(rh, w / 2), L = Math.hypot(w / 2, rh) + ex; P.push([U.box, roof, [cx - w / 4, h + rh / 2, cz], [L, 0.18, d + ex], [0, 0, th]], [U.box, roof, [cx + w / 4, h + rh / 2, cz], [L, 0.18, d + ex], [0, 0, -th]]); }
     else { const th = Math.atan2(rh, d / 2), L = Math.hypot(d / 2, rh) + ex; P.push([U.box, roof, [cx, h + rh / 2, cz - d / 4], [w + ex, 0.18, L], [-th, 0, 0]], [U.box, roof, [cx, h + rh / 2, cz + d / 4], [w + ex, 0.18, L], [th, 0, 0]]); }
@@ -413,19 +421,20 @@
     }
   };
   function genStruct(st) {
-    const P = [], G = [], C = [], k = st.def.kind, w = st.vx, d = st.vd, h = st.vh, rng = Env.mulberry32(strHash(st.id));
+    const P = [], G = [], C = [], S = [], k = st.def.kind, w = st.vx, d = st.vd, h = st.vh, rng = Env.mulberry32(strHash(st.id));
+    smokeOut = S;
     const STONE = '#8d8a84', STONE2 = '#6f6d68', WOOD = '#7a5a3c';
     const fire = (x, z, s) => { G.push([U.cone6, '#ff6a1a', [x, 0.5 * s, z], [0.5 * s, 1.0 * s, 0.5 * s]], [U.cone6, '#ffcf5a', [x, 0.35 * s, z], [0.28 * s, 0.7 * s, 0.28 * s]]); };
     const ring = (x, z, r, n) => { for (let i = 0; i < n; i++) { const a = (i / n) * 6.283; P.push([U.dodeca, i % 2 ? '#8b8882' : '#a29e95', [x + Math.cos(a) * r, 0.14, z + Math.sin(a) * r], [0.4, 0.3, 0.38], [0, a, 0]]); } };
     switch (k) {
       case 'vilarejo': {
-        for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.3, cx = Math.cos(a) * w * 0.37, cz = Math.sin(a) * d * 0.37; house(P, C, cx, cz, 6 + rng() * 2, 5 + rng() * 1.5, 3.2 + rng() * 0.8, WALLS[i % 3], ROOFS[i % 3], i % 2); }
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.3, cx = Math.cos(a) * w * 0.37, cz = Math.sin(a) * d * 0.37; house(P, C, cx, cz, 6 + rng() * 2, 5 + rng() * 1.5, 3.2 + rng() * 0.8, WALLS[i % 3], ROOFS[i % 3], i % 2, i % 3 !== 2); } // 4 de 6 casas com chaminé
         P.push([U.cyl8, STONE, [0, 0.5, 0], [1.9, 1.0, 1.9]], [U.cyl8, '#2a3a4a', [0, 0.95, 0], [1.4, 0.1, 1.4]], [U.box, WOOD, [-0.95, 1.5, 0], [0.14, 1.6, 0.14]], [U.box, WOOD, [0.95, 1.5, 0], [0.14, 1.6, 0.14]], [U.box, ROOFS[1], [0, 2.4, 0], [2.4, 0.16, 1.2]]); C.push([0, 0, 1.15]);
         for (let i = 0; i < 4; i++) { const a = i * 1.7 + 0.5; P.push([U.ico0, '#d6b44e', [Math.cos(a) * w * 0.2, 0.5, Math.sin(a) * d * 0.2 + 2], [1.4, 1.0, 1.4]]); }
         for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.283 + 0.8, x = Math.cos(a) * 8.5, z = Math.sin(a) * 7; P.push([U.cyl, WOOD, [x, 1.1, z], [0.14, 2.2, 0.14]]); G.push([U.octa, '#ffb44a', [x, 2.35, z], [0.3, 0.4, 0.3]]); C.push([x, z, 0.25]); }
         break;
       }
-      case 'estalagem': house(P, C, 0, 0, w * 0.7, d * 0.7, Math.max(4.5, h * 0.55), '#b09a76', ROOFS[0], 0); P.push([U.box, STONE, [w * 0.2, 5.4, -d * 0.12], [1.0, 3, 1.0]], [U.cyl, WOOD, [w * 0.45, 1.3, d * 0.5], [0.15, 2.6, 0.15]], [U.box, '#c9a35a', [w * 0.45, 2.3, d * 0.5], [1.1, 0.6, 0.1]]); G.push([U.octa, '#ffb44a', [-w * 0.2, 1.8, d * 0.35 + 0.1], [0.4, 0.5, 0.2]]); C.push([w * 0.45, d * 0.5, 0.3]); break;
+      case 'estalagem': house(P, C, 0, 0, w * 0.7, d * 0.7, Math.max(4.5, h * 0.55), '#b09a76', ROOFS[0], 0); P.push([U.box, STONE, [w * 0.2, 5.4, -d * 0.12], [1.0, 3, 1.0]], [U.cyl, WOOD, [w * 0.45, 1.3, d * 0.5], [0.15, 2.6, 0.15]], [U.box, '#c9a35a', [w * 0.45, 2.3, d * 0.5], [1.1, 0.6, 0.1]]); G.push([U.octa, '#ffb44a', [-w * 0.2, 1.8, d * 0.35 + 0.1], [0.4, 0.5, 0.2]]); C.push([w * 0.45, d * 0.5, 0.3]); S.push([w * 0.2, 7.05, -d * 0.12]); break; // fumaça da chaminé de pedra
       case 'curral': {
         const hw = w / 2, hd = d / 2;
         fenceRow(P, C, -hw, -hd, hw, -hd, -1, -1); fenceRow(P, C, -hw, -hd, -hw, hd, -1, -1); fenceRow(P, C, hw, -hd, hw, hd, -1, -1); fenceRow(P, C, -hw, hd, hw, hd, 0.36, 0.64);
@@ -471,7 +480,7 @@
         for (const sz of [-1, 1]) { P.push([U.box, '#a8956b', [0, 1.1, sz * 1.0], [w, 0.06, 0.06]]); for (let i = 0; i <= 6; i++) P.push([U.cyl, WOOD, [-w / 2 + (i / 6) * w, 0.7, sz * 1.0], [0.12, 1.1, 0.12]]); }
         break;
       }
-      case 'cabana': house(P, C, 0, 0, w * 0.8, d * 0.75, 3.1, '#8a7656', '#6b8a3a', 0); P.push([U.box, STONE, [w * 0.25, 4, -d * 0.1], [0.8, 2.2, 0.8]], [U.cyl6, '#6b5039', [w * 0.55, 0.4, d * 0.4], [1.2, 0.8, 1.2]]); G.push([U.octa, '#8aff9a', [-w * 0.2, 1.5, d * 0.38 + 0.1], [0.3, 0.4, 0.2]]); break;
+      case 'cabana': house(P, C, 0, 0, w * 0.8, d * 0.75, 3.1, '#8a7656', '#6b8a3a', 0); P.push([U.box, STONE, [w * 0.25, 4, -d * 0.1], [0.8, 2.2, 0.8]], [U.cyl6, '#6b5039', [w * 0.55, 0.4, d * 0.4], [1.2, 0.8, 1.2]]); G.push([U.octa, '#8aff9a', [-w * 0.2, 1.5, d * 0.38 + 0.1], [0.3, 0.4, 0.2]]); S.push([w * 0.25, 5.25, -d * 0.1]); break;
       case 'tumba': P.push([U.box, '#c9b27a', [0, h * 0.2, 0], [w, h * 0.4, d]], [U.box, '#d3bd86', [0, h * 0.55, 0], [w * 0.7, h * 0.3, d * 0.7]], [U.box, '#dcc790', [0, h * 0.82, 0], [w * 0.4, h * 0.26, d * 0.4]], [U.box, '#1a1612', [0, 1.4, d / 2 + 0.05], [2.4, 2.8, 0.2]]); G.push([U.octa, '#ffcf5a', [0, h + 0.3, 0], [0.6, 0.9, 0.6]]); circBox(C, 0, 0, w, d); break;
       case 'ermida': house(P, C, 0, 0, w * 0.7, d * 0.7, 4, '#d9d3c4', '#7c8fb0', 0); P.push([U.cone4, '#7c8fb0', [0, 7.0, 0], [2.4, 3.4, 2.4], [0, 0.78, 0]]); G.push([U.octa, '#9fe0ff', [0, 8.9, 0], [0.4, 0.7, 0.4]], [U.octa, '#9fe0ff', [0, 1.6, d * 0.35 + 0.1], [0.5, 0.8, 0.2]]); break;
       case 'fortaleza': {
@@ -483,7 +492,8 @@
       }
       default: P.push([U.box, STONE, [0, h / 2, 0], [w, h, d]]); circBox(C, 0, 0, w, d);
     }
-    return { P, G, C };
+    smokeOut = null;
+    return { P, G, C, S };
   }
   const glowMatS = new THREE.MeshBasicMaterial({ vertexColors: true });
 
@@ -846,6 +856,7 @@
     mesh.position.set(st.x, st.y, st.z); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); ch.structs.push(mesh);
     if (g.G.length) { const gm = new THREE.Mesh(bake(g.G), glowMatS); gm.position.copy(mesh.position); scene.add(gm); ch.structs.push(gm); }
     for (const c of g.C) ch.colliders.push({ type: 'circle', x: st.x + c[0], y: st.z + c[1], r: c[2], shore: st.y < WATER + 1.5 });
+    for (const e of g.S) (ch.smoke || (ch.smoke = [])).push({ x: st.x + e[0], y: st.y + e[1], z: st.z + e[2], t: Math.random(), rate: 4, a: 0.55 });
   }
   const pickId = (d, rng) => { const pool = TIER_POOLS[Math.min(3, Math.floor(d / 110))]; return pool[Math.floor(rng() * pool.length)]; };
   function disposeChunk(ch) {
@@ -1034,6 +1045,51 @@
   // Padrões de partícula por nome (data/elements.json: reactions[].vfx.particle) e fallback por elemento.
   const PATTERN = { lightning_arc: 'spark', ice_shatter: 'shards', fire_swirl: 'swirl', mud_splash: 'splash', steam_cloud: 'mist', vine_burst: 'burst', holy_burst: 'up', dark_spirit: 'swirl', shard_ring: 'ring', singularity: 'implode', time_freeze: 'ring', void_drain: 'implode', nightmare_mist: 'mist', star_flare: 'burst' };
   const ELEM_PATTERN = { fire: 'up', water: 'splash', ice: 'shards', electric: 'spark', earth: 'splash', air: 'swirl', nature: 'burst', light: 'up', dark: 'implode', spirit: 'mist', arcane: 'ring', blood: 'splash', sound: 'ring', time: 'ring', gravity: 'implode', crystal: 'shards', dream: 'mist', void: 'implode', astral: 'burst' };
+  // ---------- fumaça (rodada 14): chaminés e fogueira ----------
+  // Partículas próprias com mistura normal (as de fxBurst são aditivas e só clareiam): sobem, abrem, derivam com o vento e somem.
+  // Têm névoa e luz do dia (uLight), então ficam escuras à noite e somem no horizonte. Emissores: fogueira e ch.smoke (estruturas) a até 80 m.
+  const SMOKE_MAX = 280;
+  smokeFx = (() => {
+    const geo = new THREE.BufferGeometry(), pos = new Float32Array(SMOKE_MAX * 3), size = new Float32Array(SMOKE_MAX), alpha = new Float32Array(SMOKE_MAX), shade = new Float32Array(SMOKE_MAX);
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(35048));
+    geo.setAttribute('ssize', new THREE.BufferAttribute(size, 1).setUsage(35048));
+    geo.setAttribute('salpha', new THREE.BufferAttribute(alpha, 1).setUsage(35048));
+    geo.setAttribute('sshade', new THREE.BufferAttribute(shade, 1).setUsage(35048));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: Object.assign({ uScale: { value: 600 }, uCol: { value: new THREE.Color('#5f6369') }, uLight: { value: 1 } }, THREE.UniformsLib.fog),
+      fog: true, transparent: true, depthWrite: false,
+      vertexShader: 'attribute float ssize;attribute float salpha;attribute float sshade;varying float vA;varying float vS;uniform float uScale;\n#include <fog_pars_vertex>\nvoid main(){vA=salpha;vS=sshade;vec4 mvPosition=modelViewMatrix*vec4(position,1.0);gl_PointSize=min(ssize*uScale/max(-mvPosition.z,0.5),160.0);gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
+      fragmentShader: 'uniform vec3 uCol;uniform float uLight;varying float vA;varying float vS;\n#include <fog_pars_fragment>\nvoid main(){vec2 p=gl_PointCoord-0.5;float r=length(p);if(r>0.5)discard;gl_FragColor=vec4(uCol*vS*uLight,vA*smoothstep(0.5,0.12,r));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}',
+    });
+    const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 4; scene.add(pts);
+    return { geo, mat, pts, pos, size, alpha, shade, list: [] };
+  })();
+  function smokePuff(e) {
+    const L = smokeFx.list; if (L.length >= SMOKE_MAX) return;
+    L.push({ x: e.x + rnd(-0.12, 0.12), y: e.y, z: e.z + rnd(-0.12, 0.12), vx: rnd(-0.15, 0.15), vy: rnd(0.9, 1.4), vz: rnd(-0.15, 0.15), age: 0, life: rnd(3.4, 5), s0: rnd(0.7, 1.05), a: e.a, sh: rnd(0.72, 1.12) });
+  }
+  const campSmoke = { x: 0, y: 0, z: 0, t: 0, rate: 7, a: 0.62 };
+  function updateSmoke(dt) {
+    const F = smokeFx; if (!F) return;
+    const k = qState.profile === 'verylow' ? 0.35 : lowish() ? 0.6 : 1, px = chr.pos.x, pz = chr.pos.y;
+    if (!RM) {
+      const emit = (e) => { if ((e.x - px) ** 2 + (e.z - pz) ** 2 > 6400) return; e.t += dt * e.rate * k; while (e.t >= 1) { e.t -= 1; smokePuff(e); } };
+      campSmoke.x = CAMP.x; campSmoke.z = CAMP.z; campSmoke.y = camp.gy + 1.1; emit(campSmoke);
+      for (const ch of chunks.values()) if (ch.smoke) for (const e of ch.smoke) emit(e);
+    }
+    const ew = env.wind || {}, ws = (ew.strength || 0.2) * 1.6, wx = Math.cos(ew.direction || 0) * ws, wz = Math.sin(ew.direction || 0) * ws;
+    const L = F.list; let n = 0;
+    for (let i = 0; i < L.length; i++) {
+      const p = L[i]; p.age += dt; if (p.age >= p.life) continue;
+      const t = p.age / p.life, drift = Math.min(1, p.age * 0.6);
+      p.x += (p.vx + wx * drift) * dt; p.y += p.vy * dt; p.z += (p.vz + wz * drift) * dt; p.vy *= 1 - 0.18 * dt;
+      F.pos[n * 3] = p.x; F.pos[n * 3 + 1] = p.y; F.pos[n * 3 + 2] = p.z;
+      F.size[n] = p.s0 * (1 + 3.8 * t); F.alpha[n] = p.a * Math.min(1, t / 0.12) * (1 - t) * (1 - t); F.shade[n] = p.sh;
+      L[n++] = p;
+    }
+    L.length = n; F.geo.setDrawRange(0, n);
+    if (n) for (const a of ['position', 'ssize', 'salpha', 'sshade']) F.geo.attributes[a].needsUpdate = true;
+  }
   function fxBurst(x, y, z, color, pattern, n, power) {
     n = Math.max(4, Math.round(n * pscale())); power = power || 1;
     for (let i = 0; i < n; i++) {
@@ -1916,6 +1972,7 @@
     const wu = waterMat.uniforms; // água: cor profunda segue o céu; a rasa e o brilho acompanham a luz
     wu.uDeep.value.copy(W_DAY).lerp(horCol, 0.12); wu.uShallow.value.copy(W_DAY).lerp(WATER_SHALLOW, 0.4); wu.uSky.value.copy(horCol);
     wu.uLight.value = 0.3 + 0.7 * lightK;
+    if (smokeFx) smokeFx.mat.uniforms.uLight.value = 0.22 + 0.78 * lightK;
     // chuva
     const raining = env.weather === 'rain' || env.weather === 'storm';
     rain.visible = raining && qState.profile !== 'verylow';
@@ -2267,6 +2324,7 @@
     ambientFx(dt);
     particles.update(Math.min(dt, 0.05));
     updateFrac(Math.min(dt, 0.05));
+    updateSmoke(Math.min(dt, 0.05));
     updateFloaters(dt);
     updateHud(dt);
     if (!paused) { revealAround(false); drawMinimap(rawDt); } if (mapDirty && panel === 'map') drawMap();

@@ -3,6 +3,12 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (3D: fogueira e chaminés com fumaça — rodada 14)
+
+- Chaminés de pedra em 4 de cada 6 casas das vilas; estalagem e cabana (que já tinham chaminé) também soltam fumaça.
+- Sistema de fumaça próprio (mistura normal; as partículas antigas são aditivas e só clareiam): sobe, abre, deriva com o vento, some no fim, recebe névoa e escurece à noite. Fogueira mais densa (7 nuvens/s) que chaminés (4/s); só emissores a até 80 m; menos fumaça nos perfis baixos; desligada com movimento reduzido.
+- Testes: 441 com Postgres, 0 falhas; `validate-data` ok.
+
 ## 2026-12-20 (3D: pixel art padrão e fratura 3D — rodada 13)
 
 - Pixel art é o visual padrão: cena num render target de resolução baixa (pixel de 2 px no celular), passe final com tone mapping, sRGB, paleta de 10 níveis por canal e pontilhado Bayer 4x4; canvas ampliado sem suavizar. HUD continua nítida. Resolução dinâmica desligada nesse modo. Menu: "Visual pixel art" (desligar volta ao visual suave; escolha salva).

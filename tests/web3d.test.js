@@ -570,3 +570,14 @@ test('pixel art padrão e fratura 3D (rodada 13)', () => {
   const tpl = fs.readFileSync(path.join(root, 'web3d', 'template.html'), 'utf8');
   assert.ok(tpl.includes('id="mPixel"') && tpl.includes('image-rendering:pixelated'), 'opção no menu e ampliação sem suavizar');
 });
+
+test('fogueira e chaminés com fumaça (rodada 14)', () => {
+  const src = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(src.includes('function house(P, C, cx, cz, w, d, h, wall, roof, alt, chim)'), 'casa aceita chaminé');
+  assert.ok(src.includes('i % 3 !== 2); } // 4 de 6 casas com chaminé'), 'vila com chaminés');
+  assert.ok(src.includes('return { P, G, C, S };'), 'estrutura devolve emissores de fumaça');
+  assert.ok(src.includes('emit(campSmoke)'), 'fogueira solta fumaça');
+  assert.ok(src.includes('updateSmoke(Math.min(dt, 0.05));'), 'fumaça atualizada no laço');
+  const blk = src.slice(src.indexOf('smokeFx = (() => {'), src.indexOf('function smokePuff'));
+  assert.ok(!blk.includes('AdditiveBlending') && blk.includes('fog: true'), 'fumaça com mistura normal e névoa');
+});
