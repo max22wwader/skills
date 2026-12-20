@@ -485,3 +485,9 @@ test('loop visual, rodada 4: grama dessaturada (pontas sem verde-limão)', () =>
   assert.ok(/function dessat\(hex, k\)/.test(src), 'dessaturação da grama ausente');
   assert.ok(/dessat\(B\.tip, 0\.45\)/.test(src));
 });
+
+test('loop visual, rodada 5: grama em tufos orgânicos (ruído, sem fileiras)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(/const grassClump = \(x, z\) =>/.test(src), 'grassClump ausente');
+  assert.ok(/vegMask\(x, z, groundY\(x, z\)\) \* grassClump\(x, z\)/.test(src), 'máscara da grama deve usar o ruído');
+});

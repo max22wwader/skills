@@ -3,6 +3,11 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (loop visual, rodada 5: grama em tufos orgânicos)
+
+- Densidade da grama modulada por ruído (`grassClump` em `web3d/main3d.js`): manchas densas e clareiras no lugar de fileiras. A densidade média caiu um pouco.
+- Pendentes: sombras de contato, luz da fogueira e da tocha, névoa mais fria no médio plano, modelos low-poly (Kael, árvores, barraca).
+
 ## 2026-12-20 (loop visual, rodada 4: grama dessaturada)
 
 - Cores da grama (`web3d/lib/foliage-grass.js`, todos os biomas) dessaturadas em 45%, mantendo o gradiente base->ponta. Pontas de verde-limão viram oliva-sálvia.

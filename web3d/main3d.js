@@ -528,13 +528,15 @@
     const s = windMgr.strengthAt(0);
     fwind.params.gust = clamp(0.25 + s * 0.9, 0.2, 1.2); fwind.params.turbulence = clamp(0.12 + s * 0.35 + (env.weather === 'storm' ? 0.3 : 0), 0.1, 0.9);
   }
+  // grama em tufos orgânicos (ruído, não grade): manchas densas e clareiras, em vez de fileiras regulares (artbook, rodada 5)
+  const grassClump = (x, z) => 0.2 + 0.8 * smooth(0.3, 0.7, vnoise(x / 7, z / 7, SEED + 77));
   const vegMask = (x, z, h) => (h < WATER + 0.8 || h > 8.5 ? 0 : pathD(x, z) < 1.7 || structNear(x, z, -1) || Math.hypot(x - CAMP.x, z - CAMP.z) < 2.2 ? 0 : 1);
   const grassBiome = (x, z) => { const b = biomeAt(x, z); return b < 0.35 ? 'forest' : b > 0.65 ? 'desert' : 'meadow'; };
   function setupVegetation() {
     if (VG) disposeVegetation();
     const fq = FQ[qState.profile], q = qState.profile;
     const grass = new AF.Grass(THREE, fwind, { quality: q === 'verylow' ? 'low' : q, density: fq.grassD, segments: fq.grassSeg, chunkSize: 16, maxDist: fq.grassDist, heightAt: groundY,
-      maskAt: (x, z) => vegMask(x, z, groundY(x, z)), biomeAt: grassBiome, seed: SEED & 0xffff });
+      maskAt: (x, z) => vegMask(x, z, groundY(x, z)) * grassClump(x, z), biomeAt: grassBiome, seed: SEED & 0xffff });
     scene.add(grass.group);
     const flowers = new AF.Flowers(THREE, fwind, { quality: q === 'verylow' ? 'low' : q, maxDist: fq.grassDist + 10 }); scene.add(flowers.group);
     // pólen só em médio/alto; folhas e pétalas soltas vêm de src/vegetationAnim.js (limite por perfil, animação só até 25 m de Kael)
