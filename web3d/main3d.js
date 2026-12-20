@@ -581,12 +581,15 @@
   // grama em tufos orgânicos (ruído, não grade): manchas densas e clareiras, em vez de fileiras regulares (artbook, rodada 5)
   const grassClump = (x, z) => 0.2 + 0.8 * smooth(0.3, 0.7, vnoise(x / 7, z / 7, SEED + 77));
   const vegMask = (x, z, h) => (h < WATER + 0.8 || h > 8.5 ? 0 : pathD(x, z) < 1.7 || structNear(x, z, -1) || Math.hypot(x - CAMP.x, z - CAMP.z) < 2.2 ? 0 : 1);
+  // Rodada 15 (referência: grama alta e escura dos lados da trilha): altura 1,25x a ~1,95x por tufos de ruído, mais alta na beira da trilha.
+  const grassTall = (x, z) => 1.25 + 0.35 * vnoise(x / 9, z / 9, SEED + 41) + 0.35 * smooth(4.5, 1.9, pathD(x, z));
   const grassBiome = (x, z) => { const b = biomeAt(x, z); return b < 0.35 ? 'forest' : b > 0.65 ? 'desert' : 'meadow'; };
   function setupVegetation() {
     if (VG) disposeVegetation();
     const fq = FQ[qState.profile], q = qState.profile;
     const grass = new AF.Grass(THREE, fwind, { quality: q === 'verylow' ? 'low' : q, density: fq.grassD, segments: fq.grassSeg, chunkSize: 16, maxDist: fq.grassDist, heightAt: groundY,
-      maskAt: (x, z) => vegMask(x, z, groundY(x, z)) * grassClump(x, z), biomeAt: grassBiome, seed: SEED & 0xffff });
+      maskAt: (x, z) => vegMask(x, z, groundY(x, z)) * grassClump(x, z), biomeAt: grassBiome, seed: SEED & 0xffff,
+      heightMul: grassTall, tone: 0.82, extraDry: 0.12 }); // grama alta, mais escura e com palha
     scene.add(grass.group);
     const flowers = new AF.Flowers(THREE, fwind, { quality: q === 'verylow' ? 'low' : q, maxDist: fq.grassDist + 10 }); scene.add(flowers.group);
     // pólen só em médio/alto; folhas e pétalas soltas vêm de src/vegetationAnim.js (limite por perfil, animação só até 25 m de Kael)
@@ -830,6 +833,14 @@
       if (h < WATER + 0.6 || h > 9 || Math.hypot(x, z) < 8 || pathD(x, z) < 2.6 || nearLandmark(x, z, -1)) continue;
       const c = (bm < 0.35 ? LEAF.ash : bm > 0.65 ? LEAF.gold : LEAF.green)[(rng() * 4) | 0];
       stamp(T.bush, x, h - 0.05, z, sc, sc, sc, ry, c.r, c.g, c.b);
+    }
+    for (let i = 0; i < Math.round(70 * veg); i++) { // trilha (rodada 15): pedrinhas achatadas no leito de terra e pedras maiores na beira, sem colisão
+      const x = cx * CS + rng() * CS, z = cz * CS + rng() * CS, pd = pathD(x, z), ry = rng() * 6.28, v = rng() < 0.5 ? 0 : 1, g = 0.7 + rng() * 0.3, s0 = rng();
+      if (pd > 2.9) continue;
+      const h = groundY(x, z); if (h < WATER + 0.9 || nearLandmark(x, z, -3)) continue;
+      const edge = pd > 1.9, sc = edge ? 0.3 + s0 * 0.3 : 0.1 + s0 * 0.2;
+      if (!edge && rng() < 0.35) continue;
+      stamp(T.rock[v], x, h - 0.03 - sc * 0.15, z, sc * 1.2, sc * (edge ? 0.7 : 0.45), sc, ry, g, g * 0.97, g * 0.92);
     }
     if (sN > 0) { const pm = new THREE.Mesh(flushStamp(), propMat); pm.castShadow = true; pm.receiveShadow = true; scene.add(pm); ch.props = pm; for (const t of ch.trees) t.geo = pm.geometry; } else ch.trees.length = 0;
 

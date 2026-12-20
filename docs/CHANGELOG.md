@@ -3,6 +3,12 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (3D: grama alta e trilha — rodada 15)
+
+- Grama 1,25x a ~1,95x mais alta (tufos por ruído, mais alta na beira da trilha), 18% mais escura e com mais lâminas secas (palha). Opções novas e retrocompatíveis em `web3d/lib/foliage-grass.js`: `heightMul`, `tone`, `extraDry`.
+- Trilha: pedrinhas achatadas no leito de terra e pedras maiores na beira (props do chunk, sem colisão).
+- Testes: 442 com Postgres, 0 falhas; `validate-data` ok.
+
 ## 2026-12-20 (3D: fogueira e chaminés com fumaça — rodada 14)
 
 - Chaminés de pedra em 4 de cada 6 casas das vilas; estalagem e cabana (que já tinham chaminé) também soltam fumaça.

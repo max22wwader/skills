@@ -54,6 +54,9 @@
     this.heightAt = opts.heightAt || null; // (x,z)->y
     this.maskAt = opts.maskAt || null;     // (x,z)->0..1 densidade
     this.biomeAt = opts.biomeAt || null;   // (x,z)->nome do bioma
+    this.heightMul = opts.heightMul || null; // (x,z)->multiplicador de altura (grama alta, rodada 15)
+    this.tone = opts.tone != null ? opts.tone : 1; // brilho geral das laminas
+    this.extraDry = opts.extraDry || 0;    // chance extra de lamina seca (palha)
     this.biome = opts.biome || 'meadow';
     this.seed = opts.seed != null ? opts.seed : 1337;
     this.group = new THREE.Group(); this.group.name = 'grass';
@@ -91,7 +94,7 @@
       if (r() > mask) continue;
       var y = this.heightAt ? this.heightAt(x, z) : 0;
       var bn = this.biomeAt ? this.biomeAt(x, z) : this.biome, B = BIOMES[bn] || BIOMES.meadow;
-      var h = U.lerp(B.h[0], B.h[1], Math.pow(r(), 1.4)), w = U.lerp(B.w[0], B.w[1], r());
+      var h = U.lerp(B.h[0], B.h[1], Math.pow(r(), 1.4)) * (this.heightMul ? this.heightMul(x, z) : 1), w = U.lerp(B.w[0], B.w[1], r());
       e.set((r() - 0.5) * B.lean * 1.4, r() * 6.2832, (r() - 0.5) * B.lean * 1.4, 'YXZ');
       q.setFromEuler(e);
       v.set(x, y - 0.02, z); s.set(w, h, w);
@@ -99,8 +102,8 @@
       var c = cache[bn] || (cache[bn] = { base: new THREE.Color().setHex(B.base), tip: new THREE.Color().setHex(B.tip), alt: new THREE.Color().setHex(B.alt) });
       // cor: mistura base->ponta (a ponta clara vem do gradiente vertical), variacao por lamina e laminas secas
       col.copy(c.base).lerp(c.tip, 0.35 + 0.65 * r());
-      if (r() < B.dry) col.lerp(c.alt, 0.5 + 0.5 * r());
-      var br = 0.8 + 0.4 * r(); col.r *= br; col.g *= br; col.b *= br;
+      if (r() < B.dry + this.extraDry) col.lerp(c.alt, 0.5 + 0.5 * r());
+      var br = (0.8 + 0.4 * r()) * this.tone; col.r *= br; col.g *= br; col.b *= br;
       ic[k * 3] = col.r; ic[k * 3 + 1] = col.g; ic[k * 3 + 2] = col.b;
       if (y < minY) minY = y; if (y > maxY) maxY = y;
       k++;

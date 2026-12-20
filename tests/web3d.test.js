@@ -581,3 +581,12 @@ test('fogueira e chaminés com fumaça (rodada 14)', () => {
   const blk = src.slice(src.indexOf('smokeFx = (() => {'), src.indexOf('function smokePuff'));
   assert.ok(!blk.includes('AdditiveBlending') && blk.includes('fog: true'), 'fumaça com mistura normal e névoa');
 });
+
+test('grama alta e trilha com pedras (rodada 15)', () => {
+  const src = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  const lib = fs.readFileSync(path.join(root, 'web3d', 'lib', 'foliage-grass.js'), 'utf8');
+  assert.ok(/this\.heightMul = opts\.heightMul \|\| null;/.test(lib) && /B\.dry \+ this\.extraDry/.test(lib) && /\* this\.tone;/.test(lib), 'opções de altura, palha e tom na grama');
+  assert.ok(src.includes('heightMul: grassTall, tone: 0.82, extraDry: 0.12'), 'grama do jogo alta, escura e com palha');
+  assert.ok(src.includes('const grassTall = (x, z) =>') && src.includes('smooth(4.5, 1.9, pathD(x, z))'), 'mais alta na beira da trilha');
+  assert.ok(src.includes('// trilha (rodada 15): pedrinhas'), 'pedras na trilha');
+});
