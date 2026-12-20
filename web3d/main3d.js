@@ -313,6 +313,7 @@
   }
   const nearLandmark = (x, z, m) => Math.hypot(x - CAMP.x, z - CAMP.z) < 6 + m || Math.hypot(x - RUIN.x, z - RUIN.z) < 8 + m || structNear(x, z, m);
   const cTmp = new THREE.Color();
+  const C_UNDER = new THREE.Color('#3d5a2c');
   const C_ASH = new THREE.Color('#8f8c86'), C_GREEN = new THREE.Color('#6fa44a'), C_GREEN2 = new THREE.Color('#4d8a3e'), C_GOLD = new THREE.Color('#cdb256'), C_SAND = new THREE.Color('#d3c087'), C_WET = new THREE.Color('#6d604a'), C_ROCK = new THREE.Color('#8d8a85'), C_SNOW = new THREE.Color('#eef0f6'), C_DIRT = new THREE.Color('#a07f55');
   const _grey = new THREE.Color(); // cinza de referência para dessaturar grama, terra e estruturas
   function terrainColor(x, z, h, out) {
@@ -326,6 +327,7 @@
     if (h < WATER + 1.1) out.lerp(h < WATER ? C_WET : C_SAND, smooth(WATER + 1.1, WATER + 0.2, h));
     const pm = smooth(3.4, 1.4, pathD(x, z)) * (0.7 + 0.3 * vnoise(x / 5, z / 5, SEED + 31));
     if (pm > 0.01 && h > WATER + 0.9) out.lerp(C_DIRT, pm);
+    else if (h > WATER + 1.1 && h < 6) out.lerp(C_UNDER, 0.3); // grama cheia: chão sob a grama em verde escuro, frestas não parecem terra
     out.multiplyScalar(0.94 + hash2(Math.floor(x * 0.5), Math.floor(z * 0.5), SEED + 4) * 0.12);
     { const L = out.r * 0.3 + out.g * 0.59 + out.b * 0.11; out.lerp(_grey.setRGB(L, L, L), 0.3); } // artbook: grama e terra dessaturadas
     return out;
@@ -510,7 +512,21 @@
     }
     return { p: new Float32Array(P), c: new Float32Array(C), f: new Uint8Array(F), n: F.length };
   }
+  // Rodada 16: árvore seca retorcida (sem folhas, casca escura) e peças de ruína (parede quebrada, coluna com tambor caído, arco com a viga tombada).
+  const DEAD_PARTS = (v) => [
+    [U.cyl, '#4a423b', [0, 1.4, 0], [0.3, 2.8, 0.3], [0, 0, 0.06 * (v ? -1 : 1)]],
+    [U.cyl, '#4a423b', [0.45, 2.3, 0], [0.13, 1.4, 0.13], [0, 0, -1.0]], [U.cyl, '#4a423b', [-0.45, 2.0 + v * 0.3, 0.15], [0.12, 1.2, 0.12], [0.2, 0, 1.0]],
+    [U.cyl, '#4a423b', [0.1, 3.1, -0.35], [0.1, 1.2, 0.1], [0.9, 0, 0.15]], [U.cyl, '#554c44', [0.95, 2.95, 0], [0.07, 0.8, 0.07], [0, 0, -0.4]],
+    [U.cyl, '#554c44', [-0.85, 2.6 + v * 0.3, 0.2], [0.06, 0.7, 0.06], [0, 0, 0.5]], [U.cyl, '#554c44', [0.15, 3.6, 0.25], [0.06, 0.8, 0.06], [-0.5, 0, -0.2]],
+  ].concat(v ? [[U.cyl, '#3f3832', [0.2, 0.25, 0.5], [0.12, 0.6, 0.12], [1.2, 0.5, 0]]] : []);
   const T = {
+    dead: [0, 1].map((v) => tpl(DEAD_PARTS(v))),
+    ruinWall: tpl([[U.box, '#8d8a84', [0, 0.9, 0], [3.2, 1.8, 0.6], null, 1], [U.box, '#7d7a73', [-0.9, 2.0, 0], [1.3, 0.5, 0.6], null, 1], [U.box, '#a19e96', [0.4, 1.85, 0], [0.8, 0.3, 0.62], [0, 0, 0.15], 1],
+      [U.dodeca, '#8b877f', [1.9, 0.2, 0.4], [0.7, 0.45, 0.6], [0.3, 0.4, 0], 1], [U.dodeca, '#a39f95', [-1.8, 0.18, -0.5], [0.55, 0.4, 0.5], [0, 1, 0.2], 1], [U.ico0, '#5f7a42', [0.3, 0.1, 0.55], [1.2, 0.3, 0.6]]]),
+    ruinCol: tpl([[U.cyl8, '#a09c92', [0, 1.2, 0], [0.75, 2.4, 0.75], null, 1], [U.box, '#8f8b82', [0, 0.15, 0], [1.05, 0.3, 1.05], null, 1], [U.box, '#8f8b82', [0, 2.45, 0], [0.95, 0.2, 0.95], [0, 0.3, 0.1], 1],
+      [U.cyl8, '#a09c92', [1.0, 0.32, 0.4], [0.7, 1.5, 0.7], [1.5, 0.6, 0], 1], [U.dodeca, '#8b877f', [-0.7, 0.2, 0.5], [0.5, 0.35, 0.5], null, 1]]),
+    ruinArch: tpl([[U.box, '#9a968e', [-1.3, 1.4, 0], [0.7, 2.8, 0.7], null, 1], [U.box, '#9a968e', [1.3, 1.1, 0], [0.7, 2.2, 0.7], null, 1], [U.box, '#8a877f', [-0.45, 2.95, 0], [2.2, 0.45, 0.7], [0, 0, -0.12], 1],
+      [U.box, '#8a877f', [1.6, 0.2, 0.9], [1.3, 0.4, 0.6], [0, 0.5, 0.08], 1], [U.dodeca, '#a39f95', [0.2, 0.2, -0.7], [0.6, 0.4, 0.5], null, 1], [U.ico0, '#5f7a42', [-1.3, 0.1, 0.5], [1.0, 0.25, 0.6]]]),
     round: [0, 1].map((v) => tpl([
       [U.cyl, '#6a4a34', [0, 0.6, 0], [0.34, 1.2, 0.34]],
       [U.ico0, '#c9c9c9', [0, 1.75, 0], [2.5 + v * 0.3, 1.5, 2.5 + v * 0.3], [0.2, 0.4 * v, 0], 1],
@@ -566,9 +582,9 @@
   // Orçamento por qualidade. grassD = lâminas por m² | trees = árvores por partes vivas ao mesmo tempo (as demais continuam como props mescladas) | treeLod = distâncias dos LODs.
   const FQ = {
     verylow: { grassD: 0, grassSeg: 1, grassDist: 8, flowers: 0, trees: 0, treeNear: 0, treeLod: [5, 10], leaves: 0, pollen: 0, none: true },
-    low: { grassD: 1.7, grassSeg: 2, grassDist: 30, flowers: 26, trees: 3, treeNear: 18, treeLod: [5, 10], leaves: 0, pollen: 0 },
-    medium: { grassD: 2.6, grassSeg: 3, grassDist: 44, flowers: 44, trees: 8, treeNear: 32, treeLod: [11, 26], leaves: 50, pollen: 80 },
-    high: { grassD: 6.5, grassSeg: 5, grassDist: 64, flowers: 90, trees: 14, treeNear: 50, treeLod: [20, 44], leaves: 120, pollen: 180 },
+    low: { grassD: 3.2, grassSeg: 2, grassDist: 30, flowers: 26, trees: 3, treeNear: 18, treeLod: [5, 10], leaves: 0, pollen: 0 },
+    medium: { grassD: 5, grassSeg: 3, grassDist: 44, flowers: 44, trees: 8, treeNear: 32, treeLod: [11, 26], leaves: 50, pollen: 80 },
+    high: { grassD: 9, grassSeg: 5, grassDist: 64, flowers: 90, trees: 14, treeNear: 50, treeLod: [20, 44], leaves: 120, pollen: 180 },
   };
   let VG = null; // { grass, flowers, particles, trees:{slots, models}, fq }
   let windBiome = 'campo';
@@ -579,7 +595,7 @@
     fwind.params.gust = clamp(0.25 + s * 0.9, 0.2, 1.2); fwind.params.turbulence = clamp(0.12 + s * 0.35 + (env.weather === 'storm' ? 0.3 : 0), 0.1, 0.9);
   }
   // grama em tufos orgânicos (ruído, não grade): manchas densas e clareiras, em vez de fileiras regulares (artbook, rodada 5)
-  const grassClump = (x, z) => 0.2 + 0.8 * smooth(0.3, 0.7, vnoise(x / 7, z / 7, SEED + 77));
+  const grassClump = (x, z) => 0.7 + 0.3 * smooth(0.3, 0.7, vnoise(x / 7, z / 7, SEED + 77)); // grama cheia: tufos variam a densidade, sem clareiras (antes 0,2..1)
   const vegMask = (x, z, h) => (h < WATER + 0.8 || h > 8.5 ? 0 : pathD(x, z) < 1.7 || structNear(x, z, -1) || Math.hypot(x - CAMP.x, z - CAMP.z) < 2.2 ? 0 : 1);
   // Rodada 15 (referência: grama alta e escura dos lados da trilha): altura 1,25x a ~1,95x por tufos de ruído, mais alta na beira da trilha.
   const grassTall = (x, z) => 1.25 + 0.35 * vnoise(x / 9, z / 9, SEED + 41) + 0.35 * smooth(4.5, 1.9, pathD(x, z));
@@ -589,7 +605,7 @@
     const fq = FQ[qState.profile], q = qState.profile;
     const grass = new AF.Grass(THREE, fwind, { quality: q === 'verylow' ? 'low' : q, density: fq.grassD, segments: fq.grassSeg, chunkSize: 16, maxDist: fq.grassDist, heightAt: groundY,
       maskAt: (x, z) => vegMask(x, z, groundY(x, z)) * grassClump(x, z), biomeAt: grassBiome, seed: SEED & 0xffff,
-      heightMul: grassTall, tone: 0.82, extraDry: 0.12 }); // grama alta, mais escura e com palha
+      heightMul: grassTall, tone: 0.82, extraDry: 0.12, widthMul: 1.7 }); // grama alta, cheia (lâminas mais largas), mais escura e com palha
     scene.add(grass.group);
     const flowers = new AF.Flowers(THREE, fwind, { quality: q === 'verylow' ? 'low' : q, maxDist: fq.grassDist + 10 }); scene.add(flowers.group);
     // pólen só em médio/alto; folhas e pétalas soltas vêm de src/vegetationAnim.js (limite por perfil, animação só até 25 m de Kael)
@@ -842,6 +858,31 @@
       if (!edge && rng() < 0.35) continue;
       stamp(T.rock[v], x, h - 0.03 - sc * 0.15, z, sc * 1.2, sc * (edge ? 0.7 : 0.45), sc, ry, g, g * 0.97, g * 0.92);
     }
+    if (rng() < 0.3) { // ruínas espalhadas (rodada 16): grupo de 2 a 4 peças com árvores secas por perto
+      const x0 = cx * CS + 6 + rng() * (CS - 12), z0 = cz * CS + 6 + rng() * (CS - 12), h0 = groundY(x0, z0);
+      if (h0 > WATER + 1 && h0 < 9 && pathD(x0, z0) > 4.5 && !nearLandmark(x0, z0, 4) && Math.hypot(x0, z0) > 16) {
+        const nP = 2 + Math.floor(rng() * 3);
+        for (let i = 0; i < nP; i++) {
+          const a = rng() * 6.28, r = i ? 2.5 + rng() * 4 : 0, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r, h = groundY(x, z), k = rng(), ry = rng() * 6.28, g = 0.82 + rng() * 0.22, sc = 0.8 + rng() * 0.5;
+          if (pathD(x, z) < 3) continue;
+          const t = k < 0.45 ? T.ruinWall : k < 0.8 ? T.ruinCol : T.ruinArch;
+          stamp(t, x, h - 0.15, z, sc, sc, sc, ry, g, g, g * 0.96);
+          ch.colliders.push({ type: 'circle', x, y: z, r: (t === T.ruinCol ? 0.6 : 1.1) * sc });
+        }
+        for (let i = 0; i < 2; i++) {
+          const a = rng() * 6.28, r = 5 + rng() * 4, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r, h = groundY(x, z), sc = 0.85 + rng() * 0.5;
+          if (pathD(x, z) < 3 || h < WATER + 0.8) continue;
+          stamp(T.dead[i], x, h - 0.05, z, sc, sc, sc, rng() * 6.28, 1, 1, 1); ch.colliders.push({ type: 'circle', x, y: z, r: 0.3 * sc });
+        }
+      }
+    }
+    for (let i = 0; i < 3; i++) { // árvores secas soltas nos campos (rodada 16)
+      const x = cx * CS + rng() * CS, z = cz * CS + rng() * CS, sc = 0.8 + rng() * 0.6, ry = rng() * 6.28, v = rng() < 0.5 ? 0 : 1, keep = rng();
+      if (keep > 0.55) continue;
+      const h = groundY(x, z);
+      if (h < WATER + 0.8 || h > 10 || pathD(x, z) < 3 || nearLandmark(x, z, 0) || Math.hypot(x, z) < 10) continue;
+      stamp(T.dead[v], x, h - 0.05, z, sc, sc * (0.9 + keep * 0.4), sc, ry, 1, 1, 1); ch.colliders.push({ type: 'circle', x, y: z, r: 0.3 * sc });
+    }
     if (sN > 0) { const pm = new THREE.Mesh(flushStamp(), propMat); pm.castShadow = true; pm.receiveShadow = true; scene.add(pm); ch.props = pm; for (const t of ch.trees) t.geo = pm.geometry; } else ch.trees.length = 0;
 
     // monstros determinísticos do chunk (não perto do ponto inicial); fluxo próprio de números aleatórios (independe da vegetação)
@@ -975,6 +1016,7 @@
     });
     parts.push([U.box, '#97938a', [0, 0.2 + 3.7, -2.0], [7.0, 0.55, 0.9]], [U.box, '#868278', [-1.1, 0.2 + 4.2, -2.0], [2.4, 0.5, 0.8], [0, 0, 0.1]]);
     for (let i = 0; i < 9; i++) { const a = i * 1.9; parts.push([U.dodeca, i % 3 ? '#8b877f' : '#a39f95', [Math.cos(a) * (1.5 + (i % 4)), 0.3, Math.sin(a) * (1.2 + (i % 3)) + 0.4], [0.9 + (i % 3) * 0.3, 0.6, 0.8], [0.2 * i, a, 0.1 * i]]); }
+    for (const [ox, oz, v] of [[-5.6, -3.4, 0], [5.9, 2.7, 1], [4.7, -4.3, 0]]) for (const q of DEAD_PARTS(v)) parts.push([q[0], q[1], [q[2][0] + ox, q[2][1], q[2][2] + oz], q[3], q[4]]); // árvores secas (rodada 16)
     for (let i = 0; i < 6; i++) parts.push([U.ico0, '#5f8a42', [-3.4 + i * 1.3, 0.34 + (i % 2) * 0.08, 2.3 - (i % 3)], [1.1, 0.4, 1.0], [0, i, 0]]);
     const mesh = new THREE.Mesh(bake(parts), lit(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
     mesh.position.set(RUIN.x, gy0, RUIN.z); mesh.rotation.y = 0.25; mesh.castShadow = true; mesh.receiveShadow = true; landmarks.add(mesh);
@@ -2468,16 +2510,50 @@
     }
   }
 
-  // ---------- drops no chão: gema instanciada (1 chamada de desenho), cor por raridade ----------
+  // ---------- drops no chão (rodada 16): modelo por forma do item (presa, pele, carne, olho, escama...) + anel na cor da raridade ----------
+  // Forma e cor vêm de src/inventoryUi.js (dropKind/dropLook); um InstancedMesh por forma (só desenha as formas presentes) e um para os anéis.
   const DROP_MAX = 48, drops = [];
   let dropsDirty = false;
-  const dropGeo = (() => { const g = new THREE.OctahedronGeometry(0.5, 0), p = g.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const k = p.getY(i) >= 0 ? 1 : 0.6; c.push(k, k, k); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g; })();
-  const dropIM = new THREE.InstancedMesh(dropGeo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: true }), DROP_MAX);
-  dropIM.instanceMatrix.setUsage(35048); dropIM.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(DROP_MAX * 3), 3); dropIM.count = 0; dropIM.frustumCulled = false; scene.add(dropIM);
+  const W1 = '#ffffff', SH = '#bdbdbd', DK2 = '#1a1a1a';
+  const DROP_SHAPES = {
+    fang: [[U.cone6, W1, [0, 0.12, 0], [0.32, 0.85, 0.32], [0, 0, 0.35]], [U.cyl6, SH, [0.14, -0.3, 0], [0.36, 0.16, 0.36], [0, 0, 0.35]]],
+    horn: [[U.cone6, W1, [0, 0.05, 0], [0.38, 0.55, 0.38], [0, 0, 0.25]], [U.cone6, W1, [0.2, 0.45, 0], [0.24, 0.5, 0.24], [0, 0, 0.8]], [U.cyl6, SH, [-0.06, -0.26, 0], [0.42, 0.12, 0.42], [0, 0, 0.25]]],
+    heart: [[U.ico, W1, [-0.15, 0.12, 0], [0.44, 0.44, 0.38]], [U.ico, W1, [0.15, 0.12, 0], [0.44, 0.44, 0.38]], [U.cone6, W1, [0, -0.2, 0], [0.62, 0.52, 0.4], [Math.PI, 0, 0]]],
+    eye: [[U.ico, W1, [0, 0, 0], [0.62, 0.62, 0.62]], [U.cyl8, SH, [0, 0, 0.26], [0.32, 0.06, 0.32], [Math.PI / 2, 0, 0]], [U.cyl8, DK2, [0, 0, 0.3], [0.15, 0.05, 0.15], [Math.PI / 2, 0, 0]]],
+    hide: [[U.box, W1, [0, 0, 0], [0.9, 0.08, 0.65]], [U.box, SH, [0.12, 0.08, 0.04], [0.55, 0.07, 0.5], [0, 0.4, 0.15]], [U.box, W1, [-0.36, 0.02, 0.3], [0.22, 0.06, 0.2], [0, 0.6, 0]]],
+    meat: [[U.ico0, W1, [-0.08, 0, 0], [0.7, 0.5, 0.55]], [U.cyl6, '#e9e0cc', [0.38, 0, 0], [0.12, 0.42, 0.12], [0, 0, Math.PI / 2]], [U.ico0, '#e9e0cc', [0.62, 0, 0], [0.2, 0.2, 0.2]]],
+    scale: [[U.cyl6, W1, [0, 0, 0], [0.75, 0.07, 0.85], [0.4, 0, 0]], [U.cyl6, SH, [0, 0.05, 0.03], [0.45, 0.06, 0.5], [0.4, 0, 0]]],
+    feather: [[U.box, SH, [0, 0, 0], [0.05, 1.0, 0.05], [0, 0, 0.3]], [U.box, W1, [0.06, 0.1, 0], [0.32, 0.72, 0.03], [0, 0, 0.3]]],
+    tail: [[U.ico0, W1, [-0.25, -0.2, 0], [0.42, 0.42, 0.42]], [U.ico0, W1, [0, -0.05, 0], [0.34, 0.34, 0.34]], [U.ico0, W1, [0.18, 0.15, 0], [0.26, 0.26, 0.26]], [U.ico0, SH, [0.28, 0.36, 0], [0.18, 0.18, 0.18]]],
+    essence: [[U.ico, W1, [0, 0, 0], [0.5, 0.64, 0.5]], [U.tetra, W1, [0.32, 0.3, 0], [0.12, 0.12, 0.12]], [U.tetra, W1, [-0.3, -0.25, 0.1], [0.1, 0.1, 0.1]]],
+    horseshoe: [[U.box, W1, [-0.25, -0.05, 0], [0.11, 0.55, 0.11]], [U.box, W1, [0.25, -0.05, 0], [0.11, 0.55, 0.11]], [U.box, W1, [0, 0.24, 0], [0.61, 0.11, 0.11]]],
+    rune: [[U.box, SH, [0, 0, 0], [0.55, 0.72, 0.14]], [U.box, W1, [0, 0, 0.08], [0.08, 0.48, 0.02]], [U.box, W1, [0, 0.05, 0.08], [0.32, 0.06, 0.02], [0, 0, 0.6]]],
+    pearl: [[U.ico, W1, [0, 0, 0], [0.5, 0.5, 0.5]]],
+    crystal: [[U.octa, W1, [0, 0.1, 0], [0.34, 0.9, 0.34]], [U.octa, SH, [0.2, -0.08, 0.05], [0.22, 0.55, 0.22], [0, 0, -0.4]], [U.octa, SH, [-0.18, -0.1, -0.05], [0.2, 0.45, 0.2], [0, 0, 0.45]]],
+    mushroom: [[U.cyl8, '#efe6d0', [0, -0.15, 0], [0.18, 0.4, 0.18]], [U.ico, W1, [0, 0.1, 0], [0.62, 0.28, 0.62]]],
+    wood: [[U.cyl8, W1, [0, 0, 0], [0.3, 0.9, 0.3], [0, 0, 1.3]], [U.box, SH, [0.1, 0.12, 0], [0.06, 0.3, 0.06], [0, 0, -0.4]]],
+    herb: [[U.box, W1, [-0.08, 0.05, 0], [0.13, 0.6, 0.04], [0, 0, 0.35]], [U.box, W1, [0.08, 0.05, 0], [0.13, 0.6, 0.04], [0, 0, -0.35]], [U.box, SH, [0, 0.08, 0.05], [0.13, 0.62, 0.04], [0.35, 0, 0]], [U.cyl6, '#4a3a2a', [0, -0.3, 0], [0.06, 0.2, 0.06]]],
+    ore: [[U.dodeca, SH, [0, 0, 0], [0.72, 0.56, 0.62]], [U.octa, W1, [0.2, 0.2, 0.12], [0.2, 0.26, 0.2]], [U.octa, W1, [-0.18, 0.12, -0.1], [0.16, 0.2, 0.16]]],
+    flask: [[U.ico, W1, [0, -0.08, 0], [0.48, 0.48, 0.48]], [U.cyl6, W1, [0, 0.24, 0], [0.16, 0.24, 0.16]], [U.cyl6, '#7a5a3c', [0, 0.4, 0], [0.19, 0.09, 0.19]]],
+    gem: [[U.octa, W1, [0, 0, 0], [1, 1.35, 1]]],
+    coin: [[U.cyl8, W1, [0, 0, 0], [0.62, 0.09, 0.62], [Math.PI / 2, 0, 0]], [U.cyl8, SH, [0, 0, 0.05], [0.42, 0.02, 0.42], [Math.PI / 2, 0, 0]]],
+  };
+  const DROP_GLOW = { essence: 1, crystal: 1, gem: 1 }; // formas que brilham (sem luz): essências, cristais e a gema genérica
+  const dropMeshes = {};
+  for (const k of Ui.DROP_KIND_LIST) {
+    const mat = DROP_GLOW[k] ? new THREE.MeshBasicMaterial({ vertexColors: true, fog: true }) : lit(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+    const im = new THREE.InstancedMesh(bake(DROP_SHAPES[k] || DROP_SHAPES.gem), mat, DROP_MAX);
+    im.instanceMatrix.setUsage(35048); im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(DROP_MAX * 3), 3);
+    im.count = 0; im.visible = false; im.frustumCulled = false; scene.add(im); dropMeshes[k] = im;
+  }
+  const dropRing = new THREE.InstancedMesh(new THREE.RingGeometry(0.34, 0.5, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.7, depthWrite: false, fog: true }), DROP_MAX);
+  dropRing.instanceMatrix.setUsage(35048); dropRing.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(DROP_MAX * 3), 3); dropRing.count = 0; dropRing.frustumCulled = false; dropRing.renderOrder = 3; scene.add(dropRing);
+  const _dO = new THREE.Object3D();
   function addDrop(itemId, qty, x, z) {
     for (const d of drops) if (d.id === itemId && Math.hypot(d.x - x, d.z - z) < 1.4) { d.qty += qty; d.t0 = now; return d; }
     if (drops.length >= DROP_MAX) drops.shift();
-    const def = itemDef(itemId) || {}, d = { id: itemId, qty, x, z, y: groundY(x, z), t0: now, ph: Math.random() * 6.28, rar: rk(def.rarity), coin: data.maps.currencies.has(itemId) };
+    const def = itemDef(itemId) || {}, coin = data.maps.currencies.has(itemId), look = coin ? { kind: 'coin', color: '#ffd45a' } : Ui.dropLook(def);
+    const d = { id: itemId, qty, x, z, y: groundY(x, z), t0: now, ph: Math.random() * 6.28, rar: rk(def.rarity), coin, kind: look.kind, col: look.color };
     drops.push(d); dropsDirty = true; return d;
   }
   function rollDrops(list, x, z) {
@@ -2489,16 +2565,22 @@
     }
     return got;
   }
-  let lastDropN = 0;
   function updateDrops() {
     for (let i = drops.length - 1; i >= 0; i--) if (now - drops[i].t0 > 240) { drops.splice(i, 1); dropsDirty = true; }
-    const n = drops.length, m = dropIM.instanceMatrix.array;
-    if (dropsDirty) { const ca = dropIM.instanceColor.array; for (let i = 0; i < n; i++) { _col.set(drops[i].coin ? '#ffd45a' : RCOL[drops[i].rar] || RCOL.comum); ca[i * 3] = _col.r; ca[i * 3 + 1] = _col.g; ca[i * 3 + 2] = _col.b; } dropIM.instanceColor.needsUpdate = true; dropsDirty = false; }
-    for (let i = 0; i < n; i++) {
-      const d = drops[i], o = i * 16, a = now * 1.6 + d.ph, sc = d.coin ? 0.4 : 0.52, c = Math.cos(a) * sc, s = Math.sin(a) * sc, y = d.y + 0.5 + Math.sin(now * 2.2 + d.ph) * 0.08;
-      m[o] = c; m[o + 1] = 0; m[o + 2] = -s; m[o + 3] = 0; m[o + 4] = 0; m[o + 5] = sc * 1.35; m[o + 6] = 0; m[o + 7] = 0; m[o + 8] = s; m[o + 9] = 0; m[o + 10] = c; m[o + 11] = 0; m[o + 12] = d.x; m[o + 13] = y; m[o + 14] = d.z; m[o + 15] = 1;
+    const cnt = {};
+    for (let i = 0; i < drops.length; i++) {
+      const d = drops[i], im = dropMeshes[d.kind] || dropMeshes.gem, k = cnt[d.kind] = (cnt[d.kind] || 0) + 1, j = k - 1;
+      const sc = d.coin ? 0.5 : d.kind === 'gem' ? 0.45 : 0.72, y = d.y + 0.34 + Math.sin(now * 2.2 + d.ph) * 0.06;
+      _dO.position.set(d.x, y, d.z); _dO.rotation.set(0, now * 1.6 + d.ph, d.kind === 'hide' || d.kind === 'scale' ? 0.3 : 0); _dO.scale.setScalar(sc); _dO.updateMatrix();
+      im.setMatrixAt(j, _dO.matrix);
+      const rc = RCOL[d.rar] || RCOL.comum;
+      im.setColorAt(j, _col.set(d.col || (d.coin ? '#ffd45a' : rc)));
+      _dO.position.set(d.x, d.y + 0.04, d.z); _dO.rotation.set(0, 0, 0); _dO.scale.setScalar(0.9 + Math.sin(now * 3 + d.ph) * 0.06); _dO.updateMatrix();
+      dropRing.setMatrixAt(i, _dO.matrix); dropRing.setColorAt(i, _col.set(d.coin ? '#ffd45a' : rc));
     }
-    dropIM.count = n; if (n > 0 || lastDropN > 0) dropIM.instanceMatrix.needsUpdate = true; lastDropN = n;
+    for (const k in dropMeshes) { const im = dropMeshes[k], n = cnt[k] || 0; im.count = n; im.visible = n > 0; if (n) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; } }
+    dropRing.count = drops.length; if (drops.length) { dropRing.instanceMatrix.needsUpdate = true; dropRing.instanceColor.needsUpdate = true; }
+    dropsDirty = false;
   }
   function pickDrop(d) {
     let ok = true;
@@ -2869,7 +2951,15 @@
     compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     leaf: '<path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15zM5 19l9-9"/>', gem: '<path d="M6 4h12l4 6-10 11L2 10zM2 10h20M9 4l3 6 3-6M12 10v11"/>',
     fang: '<path d="M6 4c0 8 3 14 6 17 3-3 6-9 6-17-4 2-8 2-12 0z"/>', scroll: '<path d="M6 4h11a2 2 0 0 1 2 2v13H8a2 2 0 0 1-2-2zM6 4a2 2 0 0 0 0 4h2M10 10h6M10 14h6"/>',
-    star: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>',
+    star: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/>',
+    // rodada 16: forma de cada parte de criatura, erva e minério (src/inventoryUi.js dropKind)
+    horn: '<path d="M6 20c0-8 4-14 13-16-3 3-5 7-5 12M6 20h8"/>', heart: '<path d="M12 20S4 14.5 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 5.5-8 11-8 11z"/>',
+    eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', hide: '<path d="M6 4l3 2h6l3-2 1 5-2 3 2 4-3 4H8l-3-4 2-4-2-3z"/>',
+    scale: '<path d="M12 3c5 2 7 7 7 11a7 7 0 0 1-14 0c0-4 2-9 7-11zM12 8v10M8 13h8"/>', feather: '<path d="M20 4C10 5 5 11 5 19L4 20M20 4c-2 7-7 12-15 15M9 15h5M11 11h5"/>',
+    tail: '<path d="M4 18c4 0 6-3 6-6s2-6 6-6c2 0 4 1 4 3-2 0-4 1-4 3 0 5-6 8-12 6z"/>', essence: '<path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/><circle cx="12" cy="14" r="2"/>',
+    horseshoe: '<path d="M7 20v-9a5 5 0 0 1 10 0v9M4 20h6M14 20h6"/>', rune: '<path d="M6 3h12v18H6zM12 7v10M9 9l6 6M15 9l-6 6"/>',
+    pearl: '<circle cx="12" cy="13" r="7"/><circle cx="9.5" cy="10.5" r="1.5"/>', mushroom: '<path d="M3 12a9 7 0 0 1 18 0zM10 12v7a2 2 0 0 0 4 0v-7"/>',
+    wood: '<path d="M4 15L15 4l5 5L9 20zM15 4a3.5 3.5 0 0 0 5 5"/>', ore: '<path d="M4 15l3-8 7-3 6 5-1 9-9 2zM7 7l5 5 7-3M12 12l-2 8"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>',
   };
   const svgIcon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ICONS.cube}</svg>`;
   const S = () => ({ inv, equipment });

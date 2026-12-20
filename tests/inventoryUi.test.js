@@ -198,3 +198,25 @@ test('linhas de texto e entradas por aba incluem equipados e pilhas', () => {
   assert.ok(U.statLines(db.maps.items.get('ITEM_IRON_SWORD')).includes('Ataque +28'));
   assert.ok(U.statLines(db.maps.items.get('ITEM_POCAO_DE_VIDA_SIMPLES')).some((l) => /120/.test(l)));
 });
+
+test('drops: forma e cor por item (rodada 16)', () => {
+  const k = (id) => U.dropKind(db.maps.items.get(id));
+  assert.strictEqual(k('ITEM_WOLF_FANG'), 'fang');
+  assert.strictEqual(k('ITEM_GARRAS_DE_RAIZ'), 'fang', 'garra vem antes de raiz');
+  assert.strictEqual(k('ITEM_PELE_VERMELHA_ESPESSA'), 'hide');
+  assert.strictEqual(k('ITEM_RAW_MEAT'), 'meat');
+  assert.strictEqual(k('ITEM_CORACAO_DE_MITHRIL_FUNDIDO'), 'heart', 'coração vem antes de mithril');
+  assert.strictEqual(k('ITEM_PEDRA_DE_RUNAS'), 'rune', 'runa vem antes de pedra');
+  assert.strictEqual(k('ITEM_MINERIO_DE_FERRO'), 'ore');
+  assert.strictEqual(k('ITEM_POCAO_DE_VIDA_SIMPLES'), 'flask');
+  assert.strictEqual(k('ITEM_IRON_SWORD'), 'gem', 'equipamento usa a gema por raridade');
+  assert.strictEqual(U.dropLook(db.maps.items.get('ITEM_PELE_VERMELHA_ESPESSA')).color, '#b8432f');
+  assert.strictEqual(U.dropLook(db.maps.items.get('ITEM_IRON_SWORD')).color, null);
+  // todo item que cai de monstro ou animal tem forma própria (não a gema genérica)
+  const ids = new Set();
+  for (const m of db.raw.monsters.monsters) for (const d of m.drops || []) ids.add(d.item_id);
+  for (const f of db.raw.fauna.fauna || []) for (const d of f.drops || []) ids.add(d.item_id);
+  const gen = [...ids].filter((id) => db.maps.items.has(id) && U.dropKind(db.maps.items.get(id)) === 'gem');
+  assert.deepStrictEqual(gen, [], 'sem forma: ' + gen.join(','));
+  for (const id of ids) if (db.maps.items.has(id)) assert.ok(U.DROP_KIND_LIST.includes(U.dropKind(db.maps.items.get(id))), id);
+});

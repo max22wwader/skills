@@ -61,3 +61,7 @@ Ordem proposta: (A) vento global + grama interativa (curva ao herói, shader) + 
 - Revisar junto: origens provisórias de RELIC_002 (QUEST_029), RELIC_003 (QUEST_017) e RELIC_004 (QUEST_025), em `server/relicSources.js`.
 - Validação de objetivos de missão no servidor (hoje confiada ao cliente).
 - Dreno pela metade da maldição da RELIC_001 no servidor (flag `reforged` já gravada).
+
+## 6. Renderização do mapa inteiro e casas por dentro (PENDENTE, pedido em 2026-12-20)
+- Renderização: deixar a qualidade uniforme no mapa inteiro (distância de desenho, névoa, nível de detalhe das árvores e da grama longe do início; sem trechos vazios ou ralos).
+- Casas: telhado sem falhas (fechar as frestas entre as águas, a cumeeira e as paredes) e casa com parte de dentro e de fora: paredes com espessura, piso, porta que abre, móveis simples e telhado que some ao entrar.

@@ -57,6 +57,7 @@
     this.heightMul = opts.heightMul || null; // (x,z)->multiplicador de altura (grama alta, rodada 15)
     this.tone = opts.tone != null ? opts.tone : 1; // brilho geral das laminas
     this.extraDry = opts.extraDry || 0;    // chance extra de lamina seca (palha)
+    this.widthMul = opts.widthMul || 1;    // largura das laminas (grama cheia com menos laminas)
     this.biome = opts.biome || 'meadow';
     this.seed = opts.seed != null ? opts.seed : 1337;
     this.group = new THREE.Group(); this.group.name = 'grass';
@@ -94,7 +95,7 @@
       if (r() > mask) continue;
       var y = this.heightAt ? this.heightAt(x, z) : 0;
       var bn = this.biomeAt ? this.biomeAt(x, z) : this.biome, B = BIOMES[bn] || BIOMES.meadow;
-      var h = U.lerp(B.h[0], B.h[1], Math.pow(r(), 1.4)) * (this.heightMul ? this.heightMul(x, z) : 1), w = U.lerp(B.w[0], B.w[1], r());
+      var h = U.lerp(B.h[0], B.h[1], Math.pow(r(), 1.4)) * (this.heightMul ? this.heightMul(x, z) : 1), w = U.lerp(B.w[0], B.w[1], r()) * this.widthMul;
       e.set((r() - 0.5) * B.lean * 1.4, r() * 6.2832, (r() - 0.5) * B.lean * 1.4, 'YXZ');
       q.setFromEuler(e);
       v.set(x, y - 0.02, z); s.set(w, h, w);

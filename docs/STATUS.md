@@ -55,6 +55,7 @@ Atualizar somente após mudanças relevantes.
 - Valores provisórios a confirmar com a lore: alcance por classe de arma, preços de materiais por raridade, parâmetros do sangramento (5s, 10% do golpe/s), tag `dimensional` (BOSS_004/BOSS_005), raridade/qualidade dos itens oficiais.
 
 ## Última atualização
+- 2026-12-20: rodada 16 — drops com forma própria, ruínas, árvores secas e grama cheia; renderização do mapa e casas por dentro na fila. Atenção: densidade da grama dobrou, conferir FPS no celular.
 - 2026-12-20: resolução cheia é o padrão de novo; pixel art opcional e mais fino.
 - 2026-12-20: rodada 15 — grama alta e escura com palha, trilha com pedras; 442 testes.
 - 2026-12-20: rodada 14 — fumaça na fogueira e nas chaminés da vila; 441 testes.

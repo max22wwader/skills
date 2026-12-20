@@ -78,7 +78,43 @@ function categoryOf(def) {
   return 'materiais';
 }
 
-// Ícone (chave em web3d/main3d.js) por item: categoria + subtipo (classe da arma, slot da armadura).
+// Forma do item (modelo no chão quando cai de um monstro/animal e ícone na bolsa), por palavra-chave do id, na ordem (rodada 16).
+const DROP_KINDS = [
+  ['fang', /(PRESA|FANG|GARRA|CLAW|DENTE)/], ['horn', /CHIFRE/], ['heart', /CORACAO/], ['eye', /(OLHO|_EYE)/],
+  ['hide', /(PELE|LEATHER|COURO|CRINA|BANDAGEM)/], ['meat', /(MEAT|CARNE)/], ['scale', /ESCAMA/], ['feather', /PENA/],
+  ['tail', /CAUDA/], ['essence', /(ESSENCIA|GAS_|TINTA)/], ['horseshoe', /FERRADURA/], ['rune', /RUNA/],
+  ['pearl', /PEROLA/], ['crystal', /(CRISTAL|GEMA|JADE|FRAGMENTO)/], ['mushroom', /COGUMELO/], ['wood', /(MADEIRA|RAIZ)/],
+  ['herb', /(ERVA|FOLHA|FLOR|MUSGO|FRUTA|SEIVA)/], ['ore', /(MINERIO|_ORE|FERRO|PEDRA|MITHRIL|BARRA_DE)/],
+];
+const DROP_KIND_LIST = ['fang', 'horn', 'heart', 'eye', 'hide', 'meat', 'scale', 'feather', 'tail', 'essence', 'horseshoe', 'rune', 'pearl', 'crystal', 'mushroom', 'wood', 'herb', 'ore', 'flask', 'gem', 'coin'];
+// Cor por palavra do id (material) ou, sem palavra, a cor típica da forma.
+const DROP_TINTS = [
+  [/VERMELH|SANGUE/, '#b8432f'], [/GELO|NEVE/, '#a8d4ec'], [/DOURAD|OURO|SOLAR/, '#e0b84a'], [/ESMERALDA|JADE|VIVA|MAIA/, '#3fae6a'],
+  [/FOGO|INCANDESC|BRASA|VULCAN|FURIA|BOITATA/, '#ff7a2a'], [/ABISSAL|KRAKEN|LEVIATA|PROFUNDEZA/, '#5a4fa0'], [/CELEST|AURORA|ETEREA|ARCO_IRIS|VENTO/, '#9fd6ff'],
+  [/ASH|CINZ|SCORCHED|MALDIT|AMALDI/, '#6a5f55'], [/ESPECTRO|FATUO/, '#bfc7ff'], [/MITHRIL/, '#cfe3ea'], [/TRAMA/, '#b05cff'], [/PANTANO/, '#7f9a4a'],
+];
+const KIND_COLOR = { fang: '#ece2c6', horn: '#cbb894', heart: '#a8323a', eye: '#efe7d2', hide: '#8a5a36', meat: '#b0413a', scale: '#5f8a6a', feather: '#e2dacb', tail: '#a07850',
+  essence: '#ffb44a', horseshoe: '#7a7570', rune: '#9a968e', pearl: '#f2eee6', crystal: '#8fd0ff', mushroom: '#c8a070', wood: '#8a6440', herb: '#5f9a42', ore: '#8a7f74', flask: '#d65a5a' };
+function dropKind(def) {
+  if (!def) return 'gem';
+  if (def.type === 'potion') return 'flask';
+  if (def.type === 'food') return 'meat';
+  if (def.slot || def.weapon_class || def.type === 'weapon' || def.type === 'armor' || def.type === 'accessory') return 'gem';
+  const id = String(def.id || '').toUpperCase();
+  for (const [k, re] of DROP_KINDS) if (re.test(id)) return k;
+  return 'gem';
+}
+// { kind, color }: color null = usar a cor da raridade (gema genérica).
+function dropLook(def) {
+  const kind = dropKind(def), id = String((def && def.id) || '').toUpperCase();
+  if (kind === 'gem') return { kind, color: null };
+  for (const [re, c] of DROP_TINTS) if (re.test(id)) return { kind, color: c };
+  return { kind, color: KIND_COLOR[kind] || null };
+}
+const DROP_ICON = { fang: 'fang', horn: 'horn', heart: 'heart', eye: 'eye', hide: 'hide', meat: 'meat', scale: 'scale', feather: 'feather', tail: 'tail', essence: 'essence',
+  horseshoe: 'horseshoe', rune: 'rune', pearl: 'pearl', crystal: 'gem', mushroom: 'mushroom', wood: 'wood', herb: 'leaf', ore: 'ore' };
+
+// Ícone (chave em web3d/main3d.js) por item: categoria + subtipo (classe da arma, slot da armadura); materiais, ervas, minérios e partes de criatura pela forma.
 function iconOf(def) {
   const cat = categoryOf(def);
   if (def && def.weapon_class) {
@@ -93,6 +129,7 @@ function iconOf(def) {
   }
   if (def && def.slot) return { head: 'helm', chest: 'armor', back: 'cloak', feet: 'boots', shield: 'shield', ring: 'ring', main_hand: 'sword', off_hand: 'book' }[def.slot] || (CAT_BY_ID[cat] || {}).icon;
   if (def && def.type === 'food') return 'meat';
+  if (cat === 'criaturas' || cat === 'ervas' || cat === 'minerios' || cat === 'materiais') { const k = DROP_ICON[dropKind(def)]; if (k) return k; }
   return (CAT_BY_ID[cat] || CAT_BY_ID.materiais).icon;
 }
 
@@ -348,7 +385,7 @@ function categoryCounts(state, db) {
 }
 
 module.exports = {
-  CATEGORIES, SLOTS, ATTR_NAME, STAT_ROWS, categoryOf, iconOf, isEquippable, usableFx, applyStackDefaults, slotList, slotName, weightOfDef, maxStackOfDef, rarityKey, rarityRank,
+  CATEGORIES, SLOTS, ATTR_NAME, STAT_ROWS, categoryOf, iconOf, dropKind, dropLook, DROP_KIND_LIST, isEquippable, usableFx, applyStackDefaults, slotList, slotName, weightOfDef, maxStackOfDef, rarityKey, rarityRank,
   countAll, sameCounts, integrity, reasonText, requirementsOf, equipItem, unequipSlot, sanitizeEquipment, useItem, splitStack, mergeStacks, mergeAll, sortInventory, discardSlot,
   totalStats, compareEquip, statLines, entriesFor, categoryCounts,
 };

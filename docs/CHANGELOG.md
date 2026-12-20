@@ -3,6 +3,14 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (3D: drops com forma própria, ruínas, árvores secas e grama cheia — rodada 16)
+
+- Drops: cada item que cai de monstro ou animal tem modelo 3D pela forma (presa, chifre, coração, olho, pele, carne, escama, pena, cauda, essência, ferradura, runa, pérola, cristal, cogumelo, madeira, erva, minério, poção, moeda) e cor pelo nome (vermelha, gelo, dourado, esmeralda, fogo...), com anel no chão na cor da raridade. Forma e cor em `src/inventoryUi.js` (`dropKind`, `dropLook`); a bolsa usa ícones novos pela mesma forma.
+- Ruínas espalhadas (parede quebrada, coluna com tambor caído, arco com viga tombada) em ~30% dos chunks, com árvores secas por perto; árvores secas soltas nos campos; três árvores secas na ruína do início.
+- Grama cheia: tufos variam a densidade sem clareiras (mínimo 70%), lâminas 1,7x mais largas, densidade maior (baixo 3,2 / médio 5 / alto 9 lâminas por m²), chão sob a grama em verde escuro.
+- Fila: renderização uniforme no mapa inteiro e casas com telhado sem falhas e interior (docs/FILA.md, seção 6).
+- Testes: 444 com Postgres, 0 falhas; `validate-data` ok.
+
 ## 2026-12-20 (3D: resolução cheia volta a ser o padrão)
 
 - Pedido do usuário após ver o pixel art no PC (pixels de 5 px e pontilhado forte, granulado): o padrão volta à renderização em resolução cheia. Pixel art fica no menu, desligado.

@@ -590,3 +590,14 @@ test('grama alta e trilha com pedras (rodada 15)', () => {
   assert.ok(src.includes('const grassTall = (x, z) =>') && src.includes('smooth(4.5, 1.9, pathD(x, z))'), 'mais alta na beira da trilha');
   assert.ok(src.includes('// trilha (rodada 15): pedrinhas'), 'pedras na trilha');
 });
+
+test('rodada 16: drops por forma, ruínas, árvores secas e grama cheia', () => {
+  const src = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  const Ui = require(path.join(root, 'src', 'inventoryUi.js'));
+  for (const k of Ui.DROP_KIND_LIST) assert.ok(new RegExp('\\n    ' + k + ': \\[\\[').test(src), 'modelo de drop: ' + k);
+  for (const k of ['horn', 'heart', 'eye', 'hide', 'scale', 'feather', 'tail', 'essence', 'horseshoe', 'rune', 'pearl', 'mushroom', 'wood', 'ore']) assert.ok(new RegExp("\\b" + k + ": '<").test(src), 'ícone: ' + k);
+  assert.ok(src.includes('Ui.dropLook(def)') && src.includes('const dropRing'), 'drop usa forma/cor do item e anel de raridade');
+  assert.ok(src.includes('dead: [0, 1].map((v) => tpl(DEAD_PARTS(v)))') && src.includes('ruinWall: tpl(') && src.includes('ruinCol: tpl(') && src.includes('ruinArch: tpl('), 'modelos de ruína e árvore seca');
+  assert.ok(src.includes('// ruínas espalhadas (rodada 16)') && src.includes('// árvores secas soltas nos campos (rodada 16)'), 'ruínas e árvores secas espalhadas');
+  assert.ok(src.includes('const grassClump = (x, z) => 0.7 + 0.3 *') && src.includes('widthMul: 1.7') && src.includes('medium: { grassD: 5,'), 'grama cheia');
+});
