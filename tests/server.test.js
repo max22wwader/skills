@@ -318,6 +318,74 @@ test('final: RELIC_005 só com o final ENDING_003 e reputação hostil com DEITY
   } finally { await h.close(); }
 });
 
+// Reforja (RECIPE_003): prepara o jogador direto no store, como prepQuest.
+async function prepReforge(h, id, { relic = true, mithril = true, fragment = true, forge = 4 } = {}) {
+  const pl = h.store.load().players[id];
+  const give = (itemId) => { const r = Inv.addItem(pl.inventory, itemId, 1, data); assert.ok(r.ok, `${itemId}: ${r.reason}`); };
+  if (relic) give('RELIC_001');
+  if (mithril) give('ITEM_CORACAO_DE_MITHRIL_FUNDIDO');
+  if (fragment) give('ITEM_FRAGMENTO_DA_TRAMA_PARTIDA');
+  pl.reputation.factions.FACTION_FORGE = forge; // índice 4 = respeitado
+  await h.store.savePlayer(id);
+}
+const reforge = (h, id, token, relicId = 'RELIC_001') => h.call('POST', `/players/${id}/relics/${relicId}/reforge`, { token });
+
+test('reforja: RELIC_001 com ingredientes e reputação respeitada reduz a maldição; relíquia continua no inventário', async () => {
+  const h = await harness();
+  try {
+    const p = await newPlayer(h, 'Thessa');
+    await prepReforge(h, p.id);
+    const r = await reforge(h, p.id, p.token);
+    assert.strictEqual(r.status, 200, JSON.stringify(r.body));
+    assert.strictEqual(r.body.ok, true);
+    const saved = h.store.load().players[p.id];
+    assert.strictEqual(saved.reforged.RELIC_001, true);
+    assert.strictEqual(Inv.getItemCount(saved.inventory, 'RELIC_001'), 1, 'relíquia não é consumida');
+    assert.strictEqual(Inv.getItemCount(saved.inventory, 'ITEM_CORACAO_DE_MITHRIL_FUNDIDO'), 0, 'ingrediente consumido');
+    assert.strictEqual(Inv.getItemCount(saved.inventory, 'ITEM_FRAGMENTO_DA_TRAMA_PARTIDA'), 0, 'ingrediente consumido');
+  } finally { await h.close(); }
+});
+
+test('reforja: recusa sem ingrediente, sem reputação, sem a relíquia, repetida ou inexistente', async () => {
+  const h = await harness();
+  try {
+    const a = await newPlayer(h, 'Mirra');
+    await prepReforge(h, a.id, { fragment: false });
+    const semIng = await reforge(h, a.id, a.token);
+    assert.strictEqual(semIng.status, 409);
+    assert.strictEqual(semIng.body.reason, 'falta:ITEM_FRAGMENTO_DA_TRAMA_PARTIDA');
+    assert.strictEqual(h.store.load().players[a.id].reforged.RELIC_001, undefined, 'falha não grava reforja');
+
+    const b = await newPlayer(h, 'Corvin');
+    await prepReforge(h, b.id, { forge: 3 }); // conhecido, abaixo de respeitado
+    assert.strictEqual((await reforge(h, b.id, b.token)).body.reason, 'reputacao_insuficiente');
+
+    const c = await newPlayer(h, 'Lysa');
+    await prepReforge(h, c.id, { relic: false });
+    assert.strictEqual((await reforge(h, c.id, c.token)).body.reason, 'falta:RELIC_001');
+
+    const d = await newPlayer(h, 'Oren');
+    await prepReforge(h, d.id);
+    assert.strictEqual((await reforge(h, d.id, d.token)).status, 200);
+    const again = await reforge(h, d.id, d.token);
+    assert.strictEqual(again.status, 409);
+    assert.strictEqual(again.body.reason, 'ja_reforjada');
+
+    assert.strictEqual((await reforge(h, d.id, d.token, 'RELIC_999')).body.reason, 'reforja_inexistente');
+    assert.strictEqual((await reforge(h, d.id, d.token, 'RELIC_999')).status, 409);
+  } finally { await h.close(); }
+});
+
+test('reforja: sem token não reforja', async () => {
+  const h = await harness();
+  try {
+    const p = await newPlayer(h, 'Vael');
+    await prepReforge(h, p.id);
+    assert.strictEqual((await reforge(h, p.id, 'errado')).status, 401);
+    assert.strictEqual(h.store.load().players[p.id].reforged.RELIC_001, undefined);
+  } finally { await h.close(); }
+});
+
 test('origens das relíquias existem nos dados', () => {
   const { RELIC_SOURCES } = require('../server/relicSources');
   for (const [relic, src] of Object.entries(RELIC_SOURCES)) {

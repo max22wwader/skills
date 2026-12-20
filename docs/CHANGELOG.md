@@ -3,6 +3,14 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (reforja da RELIC_001 no servidor)
+
+- Nova regra `reforgeRelic` em `server/game.js` e rota `POST /players/:id/relics/:relicId/reforge` (só RELIC_001 com RECIPE_003). Reusa `canCraft` de `src/crafting.js` sobre visão do inventário por contagem.
+- Consome ITEM_CORACAO_DE_MITHRIL_FUNDIDO e ITEM_FRAGMENTO_DA_TRAMA_PARTIDA; a relíquia fica com o dono; grava `reforged.RELIC_001` (campo novo em `createPlayer`, inicializado em jogadores antigos).
+- Testes: sucesso com reputação e ingredientes; recusas por ingrediente, reputação, relíquia ausente, reforja repetida, relíquia inexistente; sem token.
+- Pendências: dreno pela metade ainda só no cliente; RELIC_005 segue sem missão que defina `aceitou_maldicao_vhaelor` (ligar a QUEST_014); origens de RELIC_002/003/004 são provisórias.
+- Testes: 438 com Postgres, 0 falhas; `validate-data` ok.
+
 ## 2026-12-20 (origem das relíquias por missão e final)
 
 - Novo `server/relicSources.js`: RELIC_001 em QUEST_008; RELIC_002, 003 e 004 em QUEST_029, QUEST_017 e QUEST_025 (escolha de design, a revisar); RELIC_005 no final ENDING_003. Sem drop por RNG.

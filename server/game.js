@@ -10,6 +10,7 @@ const Prog = require('../src/progression');
 const Surv = require('../src/survival');
 const Rep = require('../src/reputation');
 const Q = require('../src/quests');
+const Cr = require('../src/crafting');
 const { RUN_SPEED } = require('../src/character');
 
 const ATTACK_COOLDOWN_MS = 600;     // intervalo mínimo entre ataques (relógio do servidor)
@@ -43,6 +44,7 @@ function createPlayer(data, name, now) {
     equipment: {},
     reputation: Rep.createReputationState(data),
     quests: Q.createQuestLog(data),
+    reforged: {},
     position: { x: 0, y: 0 },
     mastery: {},
     cooldowns: {},
@@ -184,6 +186,27 @@ function chooseQuestOption(data, p, questId, choiceId) {
   return Q.applyQuestChoice(p.quests, p.reputation, questId, choiceId, data);
 }
 
+// Reforja de relíquia (RECIPE_003): regras de src/crafting.js sobre uma visão {itemId: qtd} do inventário.
+// Ingredientes comuns são consumidos do inventário do servidor; a relíquia fica com o dono e ganha reforged.
+function reforgeRelic(data, p, relicId) {
+  const recipe = [...data.maps.recipes.values()].find((r) => r.output && r.output.relic_id === relicId);
+  if (!recipe) return fail('reforja_inexistente');
+  const counts = {};
+  for (const s of p.inventory.slots) counts[s.itemId] = (counts[s.itemId] || 0) + s.qty;
+  const view = {
+    inventory: counts, copper: p.wallet.copper, factionReputation: Rep.toFactionReputation(p.reputation, data),
+    equipment: p.equipment, reforged: p.reforged,
+  };
+  const chk = Cr.canCraft(data, view, recipe.id);
+  if (!chk.ok) return chk;
+  for (const g of recipe.ingredients) {
+    if (!g.item_id.startsWith('RELIC_')) Inv.removeItem(p.inventory, g.item_id, g.qty);
+  }
+  p.reforged = p.reforged || {}; // jogadores salvos antes desta regra não têm o campo
+  p.reforged[relicId] = true;
+  return { ok: true, reforged: relicId, consumed: recipe.ingredients.filter((g) => !g.item_id.startsWith('RELIC_')).map((g) => g.item_id) };
+}
+
 // Final alcançado pelo jogador (ou null). Regras em src/quests.js evaluateEnding.
 function endingOf(data, p) {
   return Q.evaluateEnding(p.reputation, p.quests, data).ending;
@@ -199,5 +222,5 @@ function grantRelic(data, p, relicId) {
 module.exports = {
   ATTACK_COOLDOWN_MS, ATTACK_TOLERANCE_M, CAST_RANGE_M, MAX_ACTIVE_MONSTERS, BASE_STATS,
   validName, createPlayer, combatChar, validateMove, spawnEncounter, attack, cast, equip, sell,
-  checkRelicClaim, grantRelic, startQuest, completeQuestObjective, chooseQuestOption, endingOf,
+  checkRelicClaim, grantRelic, startQuest, completeQuestObjective, chooseQuestOption, endingOf, reforgeRelic,
 };

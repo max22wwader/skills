@@ -14,6 +14,7 @@
 //   POST /players/:id/quests/:questId/objective {index}       -> concluir objetivo (conclui a missão = relíquia-fonte)
 //   POST /players/:id/quests/:questId/choice    {choiceId}    -> escolha da missão
 //   POST /players/:id/endings/claim                           -> relíquia do final alcançado
+//   POST /players/:id/relics/:relicId/reforge                 -> reforja (RECIPE_003), reduz a maldição pela metade
 // Relíquias não têm rota livre: só nascem da origem em server/relicSources.js (trava 1/1).
 const http = require('node:http');
 const crypto = require('node:crypto');
@@ -182,6 +183,12 @@ function createApp({ data, store, clock = Date.now }) {
         if (r.completed) {
           for (const relicId of relicsForQuest(questId)) out.relics.push(await grantRelicTo(id, p, relicId));
         }
+        break;
+      }
+      case 'relics': {
+        // Reforja: POST /players/:id/relics/:relicId/reforge (RECIPE_003). Não há rota de posse de relíquia.
+        if (parts[4] !== 'reforge') throw new HttpError(404, 'rota_inexistente');
+        out = act(G.reforgeRelic(data, p, parts[3]));
         break;
       }
       case 'endings': {
