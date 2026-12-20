@@ -917,14 +917,21 @@
   function updateLandmarks(t, dark) {
     for (const f of camp.flames) { const u = f.userData, fl = 0.85 + Math.sin(t * 11 + u.k * 2) * 0.16 + Math.sin(t * 23 + u.k) * 0.08; f.scale.y = u.h * fl; f.position.y = camp.gy + 0.2 + u.h * fl * 0.5; f.rotation.y = t * 2 + u.k; }
     camp.glow.material.opacity = (0.08 + 0.7 * dark) * (0.9 + Math.sin(t * 9) * 0.1);
+    if (campLight) { // luz da fogueira: oscila em duas frequências (chama viva) e fica mais forte à noite
+      campLight.intensity = (2.5 + 3.5 * dark) * (1 + Math.sin(t * 11) * 0.07 + Math.sin(t * 23 + 1.3) * 0.05 + Math.sin(t * 5.3) * 0.04);
+      campLight.distance = 9 + Math.sin(t * 7) * 0.6;
+    }
   }
-  // luz do cristal do cajado: só no perfil alto (cada luz extra custa por pixel); nos outros o brilho vem do emissivo + halo.
-  let staffLight = null;
+  // luzes pontuais: só no perfil alto (cada luz extra custa por pixel); nos outros o brilho vem do emissivo + halo.
+  // Sem sombra projetada (castShadow falso): contraste quente × frio barato.
+  let staffLight = null, campLight = null;
   function applyShadows() {
     const P = PROF[qState.profile];
     renderer.shadowMap.enabled = P.shadows; sun.castShadow = P.shadows;
     if (P.light && !staffLight) { staffLight = new THREE.PointLight('#ff8a3a', 6, 9, 2); scene.add(staffLight); }
     else if (!P.light && staffLight) { scene.remove(staffLight); staffLight.dispose && staffLight.dispose(); staffLight = null; }
+    if (P.light && !campLight) { campLight = new THREE.PointLight('#ff7b29', 3, 9, 2); campLight.position.set(CAMP.x, camp.gy + 1.0, CAMP.z); scene.add(campLight); }
+    else if (!P.light && campLight) { scene.remove(campLight); campLight = null; }
     for (const m of litMats) m.needsUpdate = true;
     for (const m of crMats) m.needsUpdate = true;
   }
@@ -1276,7 +1283,7 @@
     R.orbMat.color.copy(R.orbCol).multiplyScalar(1.0 + R.pulse * 0.6); R.haloMat.color.copy(R.orbCol);
     R.haloMat.opacity = 0.4 + 0.1 * Math.sin(t * 3) + R.pulse * 0.4; R.halo.scale.setScalar(1.1 + R.pulse * 0.9 + Math.sin(t * 2.4) * 0.05); R.halo.lookAt(camera.position);
     R.glowMat.color.copy(GLOW_A).lerp(GLOW_B, 0.5 + 0.5 * Math.sin(t * 2.2)).multiplyScalar(0.9 + R.pulse * 0.5);
-    if (staffLight) { staffTip(_tip); staffLight.position.copy(_tip); staffLight.color.copy(R.orbCol); staffLight.intensity = 5 + Math.sin(t * 3) * 0.8 + R.pulse * 14; }
+    if (staffLight) { staffTip(_tip); staffLight.position.copy(_tip); staffLight.color.copy(R.orbCol); staffLight.intensity = (5 + Math.sin(t * 3) * 0.8 + Math.sin(t * 19) * 0.5 + Math.sin(t * 31 + 2) * 0.3) + R.pulse * 14; }
     // direção
     const targetAng = Math.atan2(facing.x, facing.y);
     let d = targetAng - R.faceAng; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;

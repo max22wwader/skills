@@ -3,6 +3,12 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (loop visual, rodada 7: luz da fogueira e cintilação da tocha)
+
+- Luz pontual quente `#ff7b29` na fogueira do acampamento (`campLight` em `web3d/main3d.js`): intensidade e alcance oscilam em tempo real e crescem à noite. Só no perfil alto e sem sombra projetada.
+- Cajado do Kael: cintilação extra na luz (frequências rápidas somadas à pulsação existente). A cor continua seguindo o elemento da última magia.
+- Testes: 405 passando. Captura noturna sem erros de console.
+
 ## 2026-12-20 (loop visual, rodada 6: sombras de contato)
 
 - Manchas de contato (`contactShadow` em `web3d/main3d.js`) sob a base do acampamento, a brasa da fogueira, a tenda e a tora.

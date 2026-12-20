@@ -499,3 +499,12 @@ test('loop visual, rodada 6: sombras de contato (acampamento, tenda, tora e pés
   assert.ok(/contactShadow\(CAMP\.x - 1\.6, CAMP\.z \+ 1\.9/.test(src), 'sombra da tora ausente');
   assert.ok(/R\.blob\.visible = true;/.test(src), 'sombra dos pés do Kael deve ficar sempre visível');
 });
+
+test('loop visual, rodada 7: luz quente da fogueira e cintilação da tocha (só perfil alto, sem sombra)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(/campLight = new THREE\.PointLight\('#ff7b29'/.test(src), 'luz da fogueira ausente ou cor fora do tom quente');
+  assert.ok(/if \(P\.light && !campLight\)/.test(src), 'luz da fogueira deve depender do perfil alto');
+  assert.ok(!/campLight\.castShadow\s*=\s*true/.test(src), 'luz da fogueira não deve projetar sombra');
+  assert.ok(/campLight\.intensity = \(2\.5 \+ 3\.5 \* dark\)/.test(src), 'intensidade da fogueira deve crescer à noite');
+  assert.ok(/Math\.sin\(t \* 19\) \* 0\.5/.test(src), 'cintilação da tocha/cajado ausente');
+});
