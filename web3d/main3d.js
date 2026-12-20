@@ -183,18 +183,45 @@
   let resScale = null; // configuração 'Resolução' do menu: null = dinâmica; número = fração fixa do máximo do aparelho
   const prRange = () => { const P = PROF[qState.profile].pr, dpr = W.devicePixelRatio || 1, mx = qState.profile === 'high' ? P[1] : Math.max(P[0], Math.min(P[1], dpr)); if (resScale !== null) { const v = Math.max(0.35, Math.round(mx * resScale * 20) / 20); return [v, v]; } return [P[0], mx]; };
   let fovBase = 55, sprintK = 0;
+  // ---------- pixel art (rodada 13, visual padrão) ----------
+  // A cena é desenhada num render target de resolução baixa (pixel de 2 px no celular, ~200 px no lado menor) e um passe final
+  // aplica tone mapping + sRGB, reduz a paleta com pontilhado Bayer 4x4 e escreve no canvas, que o CSS amplia sem suavizar.
+  // A HUD é HTML e continua nítida. Shaders próprios sem chunks de cor (partículas, estrelas, folhas) saem um pouco mais claros neste modo.
+  let pixelArt = true;
+  const pixSize = () => Math.max(2, Math.round(Math.min(W.innerWidth, W.innerHeight) / 200));
+  const pix = { rt: null, scene: new THREE.Scene(), mat: new THREE.ShaderMaterial({
+    uniforms: { tDiffuse: { value: null }, uLevels: { value: 10 } },
+    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
+    fragmentShader: 'uniform sampler2D tDiffuse;uniform float uLevels;varying vec2 vUv;'
+      + 'float b2(vec2 a){a=floor(a);return fract(a.x/2.0+a.y*a.y*0.75);}'
+      + 'float b4(vec2 a){return b2(0.5*a)*0.25+b2(a);}'
+      + 'void main(){gl_FragColor=vec4(texture2D(tDiffuse,vUv).rgb,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n'
+      + 'float d=b4(gl_FragCoord.xy)-0.5;gl_FragColor.rgb=clamp(floor(gl_FragColor.rgb*uLevels+0.5+d*0.85)/uLevels,0.0,1.0);}',
+    depthTest: false, depthWrite: false,
+  }) };
+  { const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), pix.mat); q.frustumCulled = false; pix.scene.add(q); }
+  function ensurePix(lw, lh) {
+    if (!pix.rt) { pix.rt = new THREE.WebGLRenderTarget(lw, lh, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, stencilBuffer: false }); pix.mat.uniforms.tDiffuse.value = pix.rt.texture; }
+    else if (pix.rt.width !== lw || pix.rt.height !== lh) pix.rt.setSize(lw, lh);
+  }
   function resize() {
     const w = W.innerWidth, h = W.innerHeight, r = prRange();
+    canvas.classList.toggle('pix', pixelArt);
+    if (pixelArt) {
+      const ps = pixSize(), lw = Math.max(1, Math.ceil(w / ps)), lh = Math.max(1, Math.ceil(h / ps));
+      renderer.setPixelRatio(1); renderer.setSize(lw, lh, false); ensurePix(lw, lh);
+    } else {
     prCur = clamp(prCur, r[0], r[1]);
     renderer.setPixelRatio(prCur);
     renderer.setSize(w, h, false);
+    }
     camera.aspect = w / h; fovBase = w / h < 1 ? 72 : 55; camera.fov = fovBase + 7 * sprintK; camera.updateProjectionMatrix();
     if (particles) particles.mat.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
   }
   // Resolução dinâmica: ajusta o pixel ratio por FPS médio (janelas de 0,8 s, passos de 0,05, com histerese e recuo exponencial para não oscilar).
   const dr = { acc: 0, n: 0, hold: 2.5, back: 6, since: 0, lock: false };
   function dynamicRes(dt) {
-    if (dr.lock) return;
+    if (dr.lock || pixelArt) return; // pixel art: resolução fixa pelo tamanho do pixel
     dr.acc += dt; dr.n++; dr.hold -= dt; dr.since += dt;
     if (dr.acc < 0.8) return;
     const fps = dr.n / dr.acc; dr.acc = 0; dr.n = 0;
@@ -1695,6 +1722,40 @@
     if (hero.hp <= 0) { hero.hp = 0; dead = true; Anim.requestState(anim, 'death'); $('dead').hidden = false; $('mRespawn').focus(); return; }
     Anim.requestState(anim, 'hurt');
   }
+  // ---------- fratura 3D (rodada 13) ----------
+  // Ao morrer, o monstro some e se parte em blocos com as cores dele: velocidade para fora, giro, gravidade, quique no terreno e encolhimento no fim.
+  // Um InstancedMesh (1 draw call) com até FRAC_MAX blocos; quantidade por morte cai nos perfis baixos.
+  const FRAC_MAX = 320;
+  const frac = (() => {
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), lit(new THREE.MeshLambertMaterial({ color: '#ffffff' })), FRAC_MAX);
+    im.instanceMatrix.setUsage(35048); im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(FRAC_MAX * 3), 3);
+    im.count = 0; im.frustumCulled = false; scene.add(im);
+    return { im, sh: [], o: new THREE.Object3D(), c: new THREE.Color() };
+  })();
+  function shatter(cx, cy, cz, size, cols) {
+    const n = qState.profile === 'verylow' ? 10 : lowish() ? 18 : 34, base = clamp(size / 4.5, 0.1, 0.45);
+    for (let i = 0; i < n && frac.sh.length < FRAC_MAX; i++) {
+      const ox = rnd(-0.5, 0.5) * size, oy = rnd(0, 1) * size, oz = rnd(-0.5, 0.5) * size, len = Math.hypot(ox, oy - size * 0.4, oz) || 1, sp = rnd(2, 5.5);
+      frac.sh.push({ x: cx + ox, y: cy + oy, z: cz + oz, vx: (ox / len) * sp, vy: (Math.max(0, oy - size * 0.4) / len) * sp + rnd(2, 4.5), vz: (oz / len) * sp,
+        rx: rnd(0, 6.28), ry: rnd(0, 6.28), rz: rnd(0, 6.28), wx: rnd(-9, 9), wy: rnd(-9, 9), wz: rnd(-9, 9), s: base * rnd(0.55, 1.25), age: 0, life: rnd(1.6, 2.6),
+        col: cols[i % 10 < 7 ? 0 : i % 10 < 9 ? 1 : 2] });
+    }
+  }
+  function updateFrac(dt) {
+    const sh = frac.sh, o = frac.o, c = frac.c, im = frac.im;
+    let k = 0;
+    for (let i = 0; i < sh.length; i++) {
+      const f = sh[i]; f.age += dt; if (f.age >= f.life) continue;
+      f.vy -= 16 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.rx += f.wx * dt; f.ry += f.wy * dt; f.rz += f.wz * dt;
+      const gy = groundY(f.x, f.z) + f.s * 0.5;
+      if (f.y < gy) { f.y = gy; if (f.vy < 0) f.vy *= -0.35; f.vx *= 0.7; f.vz *= 0.7; f.wx *= 0.6; f.wy *= 0.6; f.wz *= 0.6; }
+      const sc = f.s * Math.min(1, (f.life - f.age) / 0.5);
+      o.position.set(f.x, f.y, f.z); o.rotation.set(f.rx, f.ry, f.rz); o.scale.setScalar(sc); o.updateMatrix();
+      im.setMatrixAt(k, o.matrix); im.setColorAt(k, c.set(f.col)); sh[k++] = f;
+    }
+    sh.length = k; im.count = k;
+    if (k) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
+  }
   function killMonster(m) {
     m.dying = true; m.deathT = 0;
     if (m.key) killed.set(m.key, now);
@@ -1703,6 +1764,9 @@
     grantXp(Prog.monsterXp(m.def.level, m.def.rarity, prog.level) * XP_RATE, m.def.name);
     journalEvent({ type: 'kill', id: m.id });
     fxBurst(m.pos.x, groundY(m.pos.x, m.pos.y) + 0.8, m.pos.y, '#cfae6a', 'up', 24, 0.8);
+    const sz = (m.M.sp.s || 1) * (RARITY_S[m.def.rarity] || 1) * 0.9;
+    shatter(m.pos.x, groundY(m.pos.x, m.pos.y), m.pos.y, sz, [m.M.sp.c1, m.M.sp.c2, '#' + new THREE.Color(m.M.eye).getHexString()]);
+    m.M.root.visible = false; if (m.cr && m.cr.object3d) m.cr.object3d.visible = false; m.bar.visible = false;
   }
 
   // ---------- IA e animação dos monstros ----------
@@ -1711,8 +1775,7 @@
     const M = m.M, d = m.def;
     if (m.dying) {
       m.deathT += dt;
-      M.root.rotation.z = Math.min(1, m.deathT / 0.5) * (Math.PI / 2); m.bar.visible = false;
-      M.root.position.y = groundY(m.pos.x, m.pos.y) - Math.max(0, m.deathT - 1.2) * 1.2;
+      M.root.visible = false; m.bar.visible = false; // fratura 3D: o corpo virou blocos (shatter)
       if (m.deathT > 2.4) removeMonster(m);
       return;
     }
@@ -2203,11 +2266,13 @@
     updateLandmarks(now, 1 - dayKNow);
     ambientFx(dt);
     particles.update(Math.min(dt, 0.05));
+    updateFrac(Math.min(dt, 0.05));
     updateFloaters(dt);
     updateHud(dt);
     if (!paused) { revealAround(false); drawMinimap(rawDt); } if (mapDirty && panel === 'map') drawMap();
     const t2 = performance.now();
-    renderer.render(scene, camera);
+    if (pixelArt && pix.rt) { renderer.setRenderTarget(pix.rt); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(pix.scene, camera); }
+    else renderer.render(scene, camera);
     const t3 = performance.now();
     perf.sim = lerp(perf.sim, t1 - t0, 0.1); perf.render = lerp(perf.render, t3 - t2, 0.1); perf.frame = lerp(perf.frame, t3 - t0, 0.1);
   }
@@ -2479,11 +2544,13 @@
     grantXp(Prog.monsterXp(f.def.level, 'comum', prog.level) * XP_RATE, f.def.name);
     journalEvent({ type: 'kill', id: f.id });
     fxBurst(f.pos.x, groundY(f.pos.x, f.pos.y) + 0.4, f.pos.y, '#cfae6a', 'up', 10, 0.6);
+    shatter(f.pos.x, groundY(f.pos.x, f.pos.y) + (f.M.fly || 0), f.pos.y, Math.max(0.35, (f.sp.s || 0.8) * 0.8), [f.sp.c1 || '#8a7a60', f.sp.c2 || '#3a3128', f.sp.c1 || '#8a7a60']); // fratura 3D
+    f.M.root.visible = false;
   }
   let dayNow = true;
   function updateFauna(f, dt) {
     const d = f.def, root = f.M.root;
-    if (f.dying) { f.deathT += dt; root.rotation.z = Math.min(1, f.deathT / 0.4) * (Math.PI / 2); root.position.y = groundY(f.pos.x, f.pos.y) - Math.max(0, f.deathT - 1.0) * 0.8; if (f.deathT > 2.0) removeFauna(f); return; }
+    if (f.dying) { f.deathT += dt; root.visible = false; if (f.deathT > 2.0) removeFauna(f); return; } // fratura 3D: corpo virou blocos
     if (d.hp <= 0 && now >= f.impactAt - 0.001) { killFauna(f); return; }
     const dx = chr.pos.x - f.pos.x, dy = chr.pos.y - f.pos.y, dist = Math.hypot(dx, dy), vis = FPROF[qState.profile].vis;
     if (dist > vis) { root.visible = false; return; }
@@ -3455,14 +3522,16 @@
   W.addEventListener('resize', () => { if (panel === 'map') mapDirty = true; });
   // preferências de interface (minimapa e FPS na tela), guardadas à parte do save
   const PREFS_KEY = 'aeth3d:prefs';
-  function applyPrefs() { $('mmw').hidden = !prefs.minimap; $('fps').hidden = !prefs.fps; $('mMini').checked = prefs.minimap; $('mFps').checked = prefs.fps; if (prefs.minimap) { mmT = 1; } }
+  function applyPrefs() { $('mmw').hidden = !prefs.minimap; $('fps').hidden = !prefs.fps; $('mMini').checked = prefs.minimap; $('mFps').checked = prefs.fps; $('mPixel').checked = pixelArt; if (prefs.minimap) { mmT = 1; } }
   try { Object.assign(prefs, JSON.parse(adapter.getItem(PREFS_KEY) || '{}')); } catch (_) { /* padrão */ }
+  if (prefs.pixel === false) pixelArt = false; // pixel art é o padrão; o menu guarda a escolha
   const savePrefs = () => { try { adapter.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) { /* ok */ } };
   if (typeof prefs.mapf === 'string') mapFilters = WM.restoreFilters(prefs.mapf);
   if (Number.isFinite(prefs.mmr)) mm.r = clamp(prefs.mmr, MM_MIN, MM_MAX);
   zoomMini(1);
   $('mMini').addEventListener('change', (e) => { prefs.minimap = e.target.checked; applyPrefs(); savePrefs(); });
   $('mFps').addEventListener('change', (e) => { prefs.fps = e.target.checked; applyPrefs(); savePrefs(); });
+  $('mPixel').addEventListener('change', (e) => { pixelArt = e.target.checked; prefs.pixel = pixelArt; savePrefs(); resize(); applyPrefs(); });
 
   // ---------- inicialização ----------
   function start() {

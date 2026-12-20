@@ -11,5 +11,6 @@ export {
   RepeatWrapping, RingGeometry, SRGBColorSpace, Scene, ShaderMaterial, Skeleton,
   SkinnedMesh, Sphere, SphereGeometry, TetrahedronGeometry, TorusGeometry, Uint16BufferAttribute,
   Box3, Vector2, Vector3, Vector4, WebGLRenderer, DataTexture, LinearFilter, ClampToEdgeWrapping, RGBAFormat, UniformsLib,
+  WebGLRenderTarget, NearestFilter, // pixel art (rodada 13): cena em resolução baixa + passe de paleta
 } from 'three';
 export { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';

@@ -55,6 +55,7 @@ Atualizar somente após mudanças relevantes.
 - Valores provisórios a confirmar com a lore: alcance por classe de arma, preços de materiais por raridade, parâmetros do sangramento (5s, 10% do golpe/s), tag `dimensional` (BOSS_004/BOSS_005), raridade/qualidade dos itens oficiais.
 
 ## Última atualização
+- 2026-12-20: rodada 13 — pixel art como visual padrão (opção no menu para voltar) e fratura 3D na morte de monstros e fauna; 440 testes.
 - 2026-12-20: 3D funcionando no Android real (34 FPS); gamepad protegido; rodada 12 de atmosfera (nublado/enevoado); versão iOS por link https (artefato). Pendente: aproximar mais da referência (fumaça de chaminé, fogueira e tenda no início, grama alta escura, trilha de terra, ruínas, árvores secas, HUD mais enxuta no modo paisagem).
 - 2026-12-20: reforja da RELIC_001 (RECIPE_003) no servidor; 438 testes com Postgres (435 + 3 de reforja) e 0 falhas; `validate-data` ok.- 2026-12-20: origem das relíquias por missão e final, reinício com relíquia via HTTP contra Postgres; 435 testes com Postgres (430 + 5 pulados sem ele).
 - 2026-12-20: persistência em Postgres (`DATABASE_URL`), trava 1/1 atômica de relíquias; 430 testes com Postgres (426 + 4 pulados sem ele); `npm start` para o Render.

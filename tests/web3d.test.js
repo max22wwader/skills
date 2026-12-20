@@ -555,3 +555,18 @@ test('gamepad: getGamepads bloqueado por Permissions Policy não derruba o jogo 
   assert.ok(i >= 0 && src.slice(i, i + 400).includes('try {') && src.slice(i, i + 400).includes('catch (e) { return false; }'), 'helper com try/catch');
   assert.ok(src.includes('hasGamepad: hasGamepadSafe()'), 'devInfo usa o helper');
 });
+
+test('pixel art padrão e fratura 3D (rodada 13)', () => {
+  const src = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  const three = fs.readFileSync(path.join(root, 'web3d', 'vendor', 'three.min.js'), 'utf8');
+  assert.ok(/WebGLRenderTarget:/.test(three) && /NearestFilter:/.test(three), 'three exporta render target e filtro nearest');
+  assert.ok(src.includes('let pixelArt = true;'), 'pixel art é o visual padrão');
+  assert.ok(src.includes("if (dr.lock || pixelArt) return;"), 'resolução dinâmica desligada no pixel art');
+  assert.ok(src.includes("if (prefs.pixel === false) pixelArt = false;"), 'menu pode voltar ao visual suave');
+  const kill = src.slice(src.indexOf('function killMonster'), src.indexOf('function killMonster') + 900);
+  assert.ok(kill.includes('shatter('), 'monstro se parte ao morrer');
+  const fauna = src.slice(src.indexOf('function killFauna'), src.indexOf('function killFauna') + 700);
+  assert.ok(fauna.includes('shatter('), 'fauna se parte ao morrer');
+  const tpl = fs.readFileSync(path.join(root, 'web3d', 'template.html'), 'utf8');
+  assert.ok(tpl.includes('id="mPixel"') && tpl.includes('image-rendering:pixelated'), 'opção no menu e ampliação sem suavizar');
+});

@@ -18,6 +18,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--a0);color:var(--osso);font:14px/1.35 var(--sans);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 #aeth3d-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#aeth3d-canvas.pix{image-rendering:-webkit-optimize-contrast;image-rendering:crisp-edges;image-rendering:pixelated} /* pixel art: ampliação sem suavizar */
 #fx{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .ft{position:absolute;left:0;top:0;white-space:nowrap;font:700 18px var(--serif);color:#fff;text-shadow:0 1px 2px #000,0 0 6px #000;will-change:transform,opacity}
 .ft.big{font-size:22px;letter-spacing:.04em;text-transform:uppercase}
@@ -527,6 +528,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
           <p class="sm" id="mPerf" aria-live="off">-- FPS</p>
           <label for="mTime">Hora do dia</label>
           <select id="mTime"><option value="">Seguir o ciclo</option><option value="8">Fixar manhã</option><option value="13">Fixar meio-dia</option><option value="18.7">Fixar entardecer</option><option value="23">Fixar noite</option></select>
+          <label class="chk"><input type="checkbox" id="mPixel" checked> Visual pixel art (desligue para o visual suave)</label>
           <label class="chk"><input type="checkbox" id="mMini" checked> Minimapa redondo (canto superior direito)</label>
           <p class="sm">Categorias de marcadores do mapa e do minimapa: abra o mapa (M) e use o painel de filtros.</p>
           <label class="chk"><input type="checkbox" id="mFps" checked> Mostrar FPS na tela</label>

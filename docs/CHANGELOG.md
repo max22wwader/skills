@@ -3,6 +3,14 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (3D: pixel art padrão e fratura 3D — rodada 13)
+
+- Pixel art é o visual padrão: cena num render target de resolução baixa (pixel de 2 px no celular), passe final com tone mapping, sRGB, paleta de 10 níveis por canal e pontilhado Bayer 4x4; canvas ampliado sem suavizar. HUD continua nítida. Resolução dinâmica desligada nesse modo. Menu: "Visual pixel art" (desligar volta ao visual suave; escolha salva).
+- Fratura 3D: monstros e fauna se partem em blocos com as cores do modelo (velocidade para fora, giro, gravidade, quique no terreno, encolhem no fim). InstancedMesh com até 320 blocos (1 draw call); menos blocos nos perfis baixos.
+- three.js: bundle regenerado (0.160.0, esbuild do repo; reproduz o anterior byte a byte) com `WebGLRenderTarget` e `NearestFilter` exportados.
+- Limite conhecido: partículas, estrelas e folhas (shaders sem chunks de cor) ficam um pouco mais claras no pixel art.
+- Testes: 440 com Postgres, 0 falhas; `validate-data` ok.
+
 ## 2026-12-20 (3D: Android, atmosfera da referência e iOS)
 
 - Gamepad: `navigator.getGamepads()` protegido (`hasGamepadSafe`); antes, WebView/`content://` no Android lançava SecurityError e derrubava o jogo.
