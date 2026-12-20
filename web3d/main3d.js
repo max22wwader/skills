@@ -783,7 +783,7 @@
       const x = cx * CS + rng() * CS, z = cz * CS + rng() * CS, h = groundY(x, z), sc = 0.6 + rng() * 1.3, ry = rng() * 6.28, v = rng() < 0.5 ? 0 : 1, g = 0.85 + rng() * 0.25;
       if (h < WATER + 0.4 || Math.hypot(x, z) < 6 || nearLandmark(x, z, -2) || pathD(x, z) < 2) continue;
       stamp(T.rock[v], x, h - 0.1, z, sc, sc, sc, ry, g, g, g);
-      ch.colliders.push({ type: 'circle', x, y: z, r: 0.8 * sc });
+      ch.colliders.push({ type: 'circle', x, y: z, r: 0.8 * sc, shore: h < WATER + 1.2 }); // pedra na margem: gera espuma ao redor (rodada 11)
     }
     for (let i = 0; i < Math.round(7 * veg); i++) { // arbustos
       const x = cx * CS + rng() * CS, z = cz * CS + rng() * CS, h = groundY(x, z), sc = 0.6 + rng() * 0.7, ry = rng() * 6.28, bm = biomeAt(x, z);
@@ -815,7 +815,7 @@
     const g = genStruct(st), mesh = new THREE.Mesh(bake(g.P, 0.35), propMat);
     mesh.position.set(st.x, st.y, st.z); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); ch.structs.push(mesh);
     if (g.G.length) { const gm = new THREE.Mesh(bake(g.G), glowMatS); gm.position.copy(mesh.position); scene.add(gm); ch.structs.push(gm); }
-    for (const c of g.C) ch.colliders.push({ type: 'circle', x: st.x + c[0], y: st.z + c[1], r: c[2] });
+    for (const c of g.C) ch.colliders.push({ type: 'circle', x: st.x + c[0], y: st.z + c[1], r: c[2], shore: st.y < WATER + 1.5 });
   }
   const pickId = (d, rng) => { const pool = TIER_POOLS[Math.min(3, Math.floor(d / 110))]; return pool[Math.floor(rng() * pool.length)]; };
   function disposeChunk(ch) {
@@ -2221,10 +2221,18 @@
     if (cx === foamCX && cz === foamCZ) return;
     foamCX = cx; foamCZ = cz;
     const half = FOAM_N * FOAM_CELL / 2;
+    // obstáculos na margem (pedras e estruturas marcadas com shore): anel de espuma em volta da base
+    const shoreProps = collidersNear(cx, cz, half).filter((c) => c.shore);
     for (let j = 0; j < FOAM_N; j++) for (let i = 0; i < FOAM_N; i++) {
-      const d = groundY(cx - half + (i + 0.5) * FOAM_CELL, cz - half + (j + 0.5) * FOAM_CELL) - WATER; // d < 0: fundo abaixo da linha d'água
+      const x = cx - half + (i + 0.5) * FOAM_CELL, z = cz - half + (j + 0.5) * FOAM_CELL;
+      const d = groundY(x, z) - WATER; // d < 0: fundo abaixo da linha d'água
+      let v = clamp(1 - Math.abs(d + 0.02) / 0.12, 0, 1); // faixa estreita junto à linha d'água
+      for (let k = 0; k < shoreProps.length; k++) {
+        const p = shoreProps[k];
+        v = Math.max(v, clamp(1 - (Math.hypot(x - p.x, z - p.y) - p.r) / 1.2, 0, 1)); // anel de ~1,2 m em volta da base
+      }
       const o = (j * FOAM_N + i) * 4;
-      foamData[o] = clamp(1 - Math.abs(d + 0.02) / 0.12, 0, 1) * 255; // faixa estreita junto à linha d'água (só a borda)
+      foamData[o] = v * 255;
       foamData[o + 1] = foamData[o + 2] = foamData[o + 3] = 0;
     }
     foamTex.needsUpdate = true;
@@ -2271,8 +2279,9 @@
         col += uSunCol * pow(max(dot(n, H), 0.0), 160.0) * 0.9;
         float f = texture2D(uFoam, clamp((vWorld.xz - uFoamC) / uFoamSize + 0.5, 0.0, 1.0)).r;
         float br = 0.55 + 0.45 * sin(vWorld.x * 1.7 + uTime * 1.3) * sin(vWorld.z * 1.9 - uTime * 0.9);
-        float foam = smoothstep(0.45, 0.95, f * br);
-        col = mix(col, vec3(0.9, 0.96, 0.98), foam * 0.8) * uLight;
+        float crest = 0.5 + 0.5 * sin(dot(vec2(0.894, 0.447), vWorld.xz) * 0.7 + uTime * 1.2); // mesma fase da onda do vertex shader
+        float foam = smoothstep(0.35, 0.9, f * br) * (0.6 + 0.4 * crest); // espuma acompanha a crista das ondas
+        col = mix(col, vec3(0.92, 0.97, 0.99), foam * 0.9) * uLight;
         gl_FragColor = vec4(col, max(mix(0.66, 0.9, fr), foam * 0.9));
         #include <fog_fragment>
         #include <tonemapping_fragment>

@@ -537,3 +537,12 @@ test('água rodada 10: ondas no vertex shader, Fresnel, brilho do sol e espuma n
   assert.ok(/updateFoam\(wsx, wsz\)/.test(src), 'espuma deve ser atualizada ao seguir o jogador');
   assert.ok(/new THREE\.DataTexture\(/.test(src), 'textura da espuma ausente');
 });
+
+test('água rodada 11: espuma em volta de pedras e estruturas na margem, acompanhando a crista das ondas', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(/shore: h < WATER \+ 1\.2/.test(src), 'pedras da margem devem ser marcadas com shore');
+  assert.ok(/shore: st\.y < WATER \+ 1\.5/.test(src), 'estruturas da margem devem ser marcadas com shore');
+  assert.ok(/filter\(\(c\) => c\.shore\)/.test(src), 'espuma deve considerar os obstáculos da margem');
+  assert.ok(/anel de ~1,2 m em volta da base/.test(src), 'anel de espuma ao redor da base ausente');
+  assert.ok(/\(0\.6 \+ 0\.4 \* crest\)/.test(src), 'espuma deve acompanhar a crista das ondas');
+});

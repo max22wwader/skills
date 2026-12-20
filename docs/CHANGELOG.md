@@ -3,6 +3,14 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (loop visual, rodada 11: espuma da água)
+
+- Espuma em volta de pedras e estruturas da margem: obstáculos marcados com `shore` (pedras com base abaixo de WATER+1,2 e estruturas com base abaixo de WATER+1,5) geram um anel de ~1,2 m na mesma textura de espuma.
+- Espuma pulsa em fase com a crista das ondas (mesma fase do vertex shader), sem partículas nem geometria extra.
+- Espuma um pouco mais forte e mais clara. Ainda sutil de longe; o ajuste final fica para o celular.
+- Limitação: a textura cobre 128 m ao redor do jogador e só considera obstáculos dos chunks carregados.
+- Testes: 409 passando. Captura em PC sem erros de console (pedra da margem no mapa).
+
 ## 2026-12-20 (loop visual, rodada 10: água)
 
 - Água com material próprio (`ShaderMaterial` em `web3d/main3d.js`): ondas suaves no vertex shader (malha 150×150), Fresnel, reflexo do céu e brilho do sol.
