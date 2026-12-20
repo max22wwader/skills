@@ -55,3 +55,9 @@ Já existe no motor: escolas/elementos/reações, progressão, sobrevivência (h
 
 ## Rodada 2 do 3D (prompts "mundo vivo reativo" e "mira/ambiente destrutível") — nome de exibição: Aetherion
 Ordem proposta: (A) vento global + grama interativa (curva ao herói, shader) + flores/árvores por partes; (B) capa com tecido (ossos secundários/molas); (C) água: volume, natação, mergulho, fôlego; (D) mira inteligente (TargetingManager, Tab, indicador); (E) materiais (inflamável…) + fogo em árvore + coleta por partes; (F) animal com esqueleto/rig; (G) superfícies/passos/sons; (H) salvar alterações do ambiente. Cada etapa só é "pronta" após rodar no navegador. Referências visuais do usuário: imagens de grama/flores/folhas/capa/água/ervas.
+
+## 5. Narrativa: RELIC_005 e QUEST_014 (PENDENTE, fase narrativa)
+- Ligar a flag `aceitou_maldicao_vhaelor` a uma escolha ou evento de QUEST_014 (Batalha Final contra Vhaelor). Só então ENDING_003 libera RELIC_005.
+- Revisar junto: origens provisórias de RELIC_002 (QUEST_029), RELIC_003 (QUEST_017) e RELIC_004 (QUEST_025), em `server/relicSources.js`.
+- Validação de objetivos de missão no servidor (hoje confiada ao cliente).
+- Dreno pela metade da maldição da RELIC_001 no servidor (flag `reforged` já gravada).
