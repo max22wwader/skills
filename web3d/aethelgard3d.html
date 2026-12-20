@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0b0c0e">
 <title>Aetherion 3D — As Cinzas da Trama (protótipo)</title>
+<meta name="claude:search" content="Protótipo de RPG de ação em 3D jogável no navegador, em terceira pessoa, com um herói de capa e tocha numa vila medieval enevoada. O jogador anda com joystick na tela ou teclado, ataca, lança magias de fogo, água e vento, abre inventário, grimório, missões e mapa. Visual low-poly procedural com céu nublado, névoa, fogueira, estandarte e casas de blocos.">
 <style>
 :root{
  --a0:#0b0c0e;--a1:#131519;--a2:#1b1e23;--a3:#262a31;--ferro:#3c424c;--ferro-2:#59616d;
@@ -24,7 +25,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--a0);color:var(--
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--brasa-2);outline-offset:2px}
 .panel{background:rgba(11,12,14,.8);border:1px solid var(--ferro);border-radius:6px;backdrop-filter:blur(2px)}
-#hud{position:fixed;inset:0;pointer-events:none}
+#hud{position:fixed;inset:0;top:env(safe-area-inset-top,0px);pointer-events:none} /* iPhone/app da Claude: HUD de cima abaixo da barra (0 no Android e PC) */
 #hud[hidden]{display:none}
 #hud>*{pointer-events:none}
 #hud button,#hud #stick,#menu *{pointer-events:auto}
@@ -465,7 +466,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
       <button id="menuBtn" class="ib" type="button" aria-label="Abrir menu e comandos (Esc)" title="Menu e comandos (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
     <div id="mmw"><canvas id="minimap" width="112" height="112" role="img" aria-label="Minimapa com os marcadores conhecidos. Toque para abrir o mapa (M)."></canvas><div id="mmz"><button id="mmIn" class="mzb" type="button" aria-label="Ampliar minimapa" title="Ampliar minimapa">+</button><button id="mmOut" class="mzb" type="button" aria-label="Reduzir minimapa" title="Reduzir minimapa">&minus;</button></div></div>
-    <div id="envinfo" class="panel"><b id="clock">08:00</b> &middot; <span id="wx">Céu limpo</span><span id="fps" aria-live="off">-- FPS</span></div>
+    <div id="envinfo" class="panel"><b id="clock">08:00</b> &middot; <span id="wx">Encoberto</span><span id="fps" aria-live="off">-- FPS</span></div>
   </div>
   <div id="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
   <div id="npcTag" hidden aria-hidden="true"></div>
@@ -672,7 +673,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
   <p>Enquanto isso, a versão 2D <b>web/aethelgard.html</b> funciona em qualquer navegador.</p></div>
 </div>
 <div id="loading" class="screen"><div class="card"><h2>Aetherion 3D</h2><p id="loadMsg">Tecendo o mundo...</p><noscript><p>Este protótipo precisa de JavaScript.</p></noscript></div></div>
-<pre id="dbg" aria-hidden="true" style="position:fixed;top:0;left:0;right:0;z-index:99;margin:0;padding:3px 6px;font:11px/1.3 monospace;color:#9f9;background:rgba(0,0,0,.72);pointer-events:none;white-space:pre-wrap"></pre>
+<pre id="dbg" hidden aria-hidden="true" style="position:fixed;top:0;left:0;right:0;z-index:99;margin:0;padding:3px 6px;font:11px/1.3 monospace;color:#9f9;background:rgba(0,0,0,.72);pointer-events:none;white-space:pre-wrap"></pre>
 <div id="fatal" class="screen" hidden role="alert">
   <div class="card"><h2>Não foi possível abrir o jogo</h2><p id="fatalMsg">Erro inesperado.</p><p class="sm" id="fatalVer"></p>
   <p>Recarregue a página. Se o problema continuar, atualize o navegador e tente de novo. A versão acima ajuda a identificar o arquivo.</p></div>
@@ -681,7 +682,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
 // Painel de erro global: qualquer falha do script (inclusive ao carregar) mostra a mensagem e a versão em vez de tela vazia. Não envia nem guarda dados do jogador.
 (function () {
   var shown = false;
-  window.AETH_BUILD = '0.1.0-fd5a5011';
+  window.AETH_BUILD = '0.1.0-416e07da';
   function fatal(msg) {
     try {
       if (shown) return; shown = true;
@@ -11910,7 +11911,7 @@ void main() {
     return;
   }
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
+  renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const PROF = {
@@ -14179,7 +14180,7 @@ void main() {
   const PNAME = { verylow: "Muito baixa", low: "Baixa", medium: "Média", high: "Alta" };
   const STN = { shocked: "Eletrocutado", frozen: "Congelado", slowed: "Lento", blinded: "Cego", corrupted: "Corrompido", silenced: "Silenciado", armor_shred: "Armadura rasgada", mud_locked: "Preso na lama", stealth: "Furtivo", bleeding: "Sangrando", regen: "Regeneração" };
   const fmtClock = (h) => String(Math.floor(h)).padStart(2, "0") + ":" + String(Math.floor(h % 1 * 60)).padStart(2, "0");
-  const WXN = { clear: "Céu limpo", cloudy: "Nublado", rain: "Chuva", storm: "Tempestade", fog: "Neblina" };
+  const WXN = { clear: "Encoberto", cloudy: "Nublado", rain: "Chuva", storm: "Tempestade", fog: "Neblina" };
   let camDebug = null;
   const touchUI = !!(W.matchMedia && W.matchMedia("(pointer:coarse)").matches);
   let lvTxt = "", badgeTxt = "", hudT = 0, fpsAcc = 0, fpsN = 0, fpsShown = 0, fpsTimer = 0, qAcc = 0, qN = 0;
@@ -14729,6 +14730,7 @@ void main() {
   const _g1 = new THREE.Color(), _g2 = new THREE.Color(), sdir = new THREE.Vector3();
   const WEATHER_GREY = { clear: 0, cloudy: 0.35, rain: 0.6, storm: 0.8, fog: 0.5 }, WEATHER_FOG = { clear: 1, cloudy: 0.9, rain: 0.7, storm: 0.55, fog: 0.4 };
   const WEATHER_LIGHT = { clear: 1, cloudy: 0.85, rain: 0.7, storm: 0.5, fog: 0.75 };
+  const MOOD = { grey: 0.5, fog: 0.72, sunCut: 0.45 };
   let fogK = 1, dayKNow = 1;
   function applyEnv(dt, hx, hz) {
     const ang = (env.hour - 6) / 12 * Math.PI, sy = Math.sin(ang);
@@ -14737,19 +14739,19 @@ void main() {
     dayKNow = dayK;
     topCol.copy(SK.nT).lerp(SK.kT, duskK).lerp(SK.dT, dayK);
     horCol.copy(SK.nH).lerp(SK.kH, duskK).lerp(SK.dH, dayH);
-    const grey = (WEATHER_GREY[env.weather] || 0) * (0.35 + 0.65 * dayK), gl = 0.25 + 0.75 * Math.max(dayK, 0.2);
+    const grey = Math.max(WEATHER_GREY[env.weather] || 0, MOOD.grey) * (0.35 + 0.65 * dayK), gl = 0.25 + 0.75 * Math.max(dayK, 0.2);
     if (grey > 1e-3) {
       topCol.lerp(_g1.copy(SK.gT).multiplyScalar(gl), grey);
       horCol.lerp(_g2.copy(SK.gH).multiplyScalar(gl), grey);
     }
-    const fk = WEATHER_FOG[env.weather] || 1;
+    const fk = Math.min(WEATHER_FOG[env.weather] || 1, MOOD.fog);
     fogK = lerp(fogK, fk, 1 - Math.exp(-0.8 * dt));
     scene.fog.color.copy(horCol);
     scene.fog.density = 1.9 / ((chunkRadius + 0.7) * CS * fogK);
     const lightK = clamp(env.light, 0.12, 1), up = sy > 0.02;
     if (up) {
       sun.color.copy(SUN_LO).lerp(SUN_HI, dayK);
-      sun.intensity = (0.25 + 2.5 * dayK) * (0.45 + 0.55 * lightK);
+      sun.intensity = (0.25 + 2.5 * dayK) * (0.45 + 0.55 * lightK) * (1 - MOOD.sunCut * grey);
     } else {
       sun.color.copy(SUN_NIGHT);
       sun.intensity = 0.55;
@@ -18134,6 +18136,9 @@ void main() {
     } catch (e) {
       gl = "erro: " + (e && e.message);
     }
+    const want = /[?&]debug\b/.test(W.location.search || "") || !!W.AETH_LAST_ERR || rafTicks === 0 && performance.now() > 4e3;
+    dbgEl.hidden = !want;
+    if (!want) return;
     dbgEl.textContent = "build " + W.AETH_BUILD + " | webgl" + (renderer.capabilities && renderer.capabilities.isWebGL2 ? "2" : "1") + " " + gl + " | frames " + rafTicks + " | erro " + (W.AETH_LAST_ERR || "-") + " | " + Math.round(performance.now() / 1e3) + "s";
   };
   setInterval(diagTick, 500);

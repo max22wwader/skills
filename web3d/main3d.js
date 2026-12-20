@@ -155,7 +155,7 @@
     W.AETH3D = { ok: false, reason: 'webgl' };
     return;
   }
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = false; renderer.shadowMap.type = THREE.PCFSoftShadowMap; // sombras só no perfil alto (ver applyShadows)
 
   // Perfis visuais (complementam src/quality.js). radius = raio de chunks (32 m); pr = [mín, máx, inicial] do pixel ratio da resolução dinâmica.
@@ -1504,7 +1504,7 @@
   const PNAME = { verylow: 'Muito baixa', low: 'Baixa', medium: 'Média', high: 'Alta' };
   const STN = { shocked: 'Eletrocutado', frozen: 'Congelado', slowed: 'Lento', blinded: 'Cego', corrupted: 'Corrompido', silenced: 'Silenciado', armor_shred: 'Armadura rasgada', mud_locked: 'Preso na lama', stealth: 'Furtivo', bleeding: 'Sangrando', regen: 'Regeneração' };
   const fmtClock = (h) => String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor((h % 1) * 60)).padStart(2, '0');
-  const WXN = { clear: 'Céu limpo', cloudy: 'Nublado', rain: 'Chuva', storm: 'Tempestade', fog: 'Neblina' };
+  const WXN = { clear: 'Encoberto', cloudy: 'Nublado', rain: 'Chuva', storm: 'Tempestade', fog: 'Neblina' };
   let camDebug = null; // câmera livre para testes/capturas (AETH3D.camDebug = {x,y,z,lx,ly,lz})
   const touchUI = !!(W.matchMedia && W.matchMedia('(pointer:coarse)').matches);
   let lvTxt = '', badgeTxt = '', hudT = 0, fpsAcc = 0, fpsN = 0, fpsShown = 0, fpsTimer = 0, qAcc = 0, qN = 0;
@@ -1822,19 +1822,21 @@
   const _g1 = new THREE.Color(), _g2 = new THREE.Color(), sdir = new THREE.Vector3();
   const WEATHER_GREY = { clear: 0, cloudy: 0.35, rain: 0.6, storm: 0.8, fog: 0.5 }, WEATHER_FOG = { clear: 1, cloudy: 0.9, rain: 0.7, storm: 0.55, fog: 0.4 };
   const WEATHER_LIGHT = { clear: 1, cloudy: 0.85, rain: 0.7, storm: 0.5, fog: 0.75 };
+  // Rodada 12 (referência do usuário: vila nublada e enevoada): piso de céu cinza e de névoa sobre qualquer clima; o sol fica mais suave sob o cinza.
+  const MOOD = { grey: 0.5, fog: 0.72, sunCut: 0.45 };
   let fogK = 1, dayKNow = 1;
   function applyEnv(dt, hx, hz) {
     const ang = ((env.hour - 6) / 12) * Math.PI, sy = Math.sin(ang); sdir.set(Math.cos(ang) * 0.8, sy, 0.35).normalize();
     const dayK = smooth(-0.1, 0.35, sy), duskK = smooth(-0.3, 0.0, sy), dayH = smooth(0.04, 0.5, sy); dayKNow = dayK;
     topCol.copy(SK.nT).lerp(SK.kT, duskK).lerp(SK.dT, dayK);
     horCol.copy(SK.nH).lerp(SK.kH, duskK).lerp(SK.dH, dayH);
-    const grey = (WEATHER_GREY[env.weather] || 0) * (0.35 + 0.65 * dayK), gl = 0.25 + 0.75 * Math.max(dayK, 0.2);
+    const grey = Math.max(WEATHER_GREY[env.weather] || 0, MOOD.grey) * (0.35 + 0.65 * dayK), gl = 0.25 + 0.75 * Math.max(dayK, 0.2);
     if (grey > 0.001) { topCol.lerp(_g1.copy(SK.gT).multiplyScalar(gl), grey); horCol.lerp(_g2.copy(SK.gH).multiplyScalar(gl), grey); }
-    const fk = WEATHER_FOG[env.weather] || 1; fogK = lerp(fogK, fk, 1 - Math.exp(-0.8 * dt));
+    const fk = Math.min(WEATHER_FOG[env.weather] || 1, MOOD.fog); fogK = lerp(fogK, fk, 1 - Math.exp(-0.8 * dt));
     // FogExp2 corta o alcance logo depois da borda dos chunks carregados (exp(-(d*dens)^2) ~ 2% em fogEnd)
     scene.fog.color.copy(horCol); scene.fog.density = 1.9 / ((chunkRadius + 0.7) * CS * fogK);
     const lightK = clamp(env.light, 0.12, 1), up = sy > 0.02;
-    if (up) { sun.color.copy(SUN_LO).lerp(SUN_HI, dayK); sun.intensity = (0.25 + 2.5 * dayK) * (0.45 + 0.55 * lightK); }
+    if (up) { sun.color.copy(SUN_LO).lerp(SUN_HI, dayK); sun.intensity = (0.25 + 2.5 * dayK) * (0.45 + 0.55 * lightK) * (1 - MOOD.sunCut * grey); }
     else { sun.color.copy(SUN_NIGHT); sun.intensity = 0.55; }
     const dirx = up ? sdir.x : -sdir.x, diry = up ? sdir.y : Math.abs(sdir.y), dirz = up ? sdir.z : -sdir.z;
     // sol seguindo o jogador; com sombras o alvo é "encaixado" numa grade de 2 m (sem tremer) e o frustum é curto (±22 m)
@@ -3488,6 +3490,9 @@
     if (!dbgEl) return;
     let gl = 'ok';
     try { const c = renderer.getContext(); gl = c.isContextLost() ? 'CONTEXTO PERDIDO' : c.drawingBufferWidth + 'x' + c.drawingBufferHeight; } catch (e) { gl = 'erro: ' + (e && e.message); }
+    // Só aparece quando ajuda: ?debug na URL, erro capturado ou nenhum frame entregue após 4 s (caso do Android com arquivo antigo/compositor parado).
+    const want = /[?&]debug\b/.test(W.location.search || '') || !!W.AETH_LAST_ERR || (rafTicks === 0 && performance.now() > 4000);
+    dbgEl.hidden = !want; if (!want) return;
     dbgEl.textContent = 'build ' + W.AETH_BUILD + ' | webgl' + (renderer.capabilities && renderer.capabilities.isWebGL2 ? '2' : '1') + ' ' + gl + ' | frames ' + rafTicks + ' | erro ' + (W.AETH_LAST_ERR || '-') + ' | ' + Math.round(performance.now() / 1000) + 's';
   };
   setInterval(diagTick, 500);

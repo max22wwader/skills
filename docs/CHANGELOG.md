@@ -3,6 +3,14 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (3D: Android, atmosfera da referência e iOS)
+
+- Gamepad: `navigator.getGamepads()` protegido (`hasGamepadSafe`); antes, WebView/`content://` no Android lançava SecurityError e derrubava o jogo.
+- Faixa de diagnóstico (build, WebGL, frames, último erro): só aparece com `?debug`, com erro capturado ou sem frames após 4 s. Confirmou no celular real que o travamento era cópia antiga do arquivo (build novo: 34 FPS).
+- Rodada 12 (referência do usuário: vila nublada e enevoada): piso de céu cinza e de névoa sobre qualquer clima, sol mais suave sob o cinza, exposição 1,0. Rótulo do clima limpo passa a "Encoberto".
+- iOS: HUD respeita `safe-area-inset-top`; página publicada como artefato (link https) porque o Safari do iPhone não roda HTML local.
+- Testes: 439 com Postgres, 0 falhas; `validate-data` ok.
+
 ## 2026-12-20 (reforja da RELIC_001 no servidor)
 
 - Nova regra `reforgeRelic` em `server/game.js` e rota `POST /players/:id/relics/:relicId/reforge` (só RELIC_001 com RECIPE_003). Reusa `canCraft` de `src/crafting.js` sobre visão do inventário por contagem.
