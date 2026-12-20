@@ -1845,7 +1845,9 @@
     sunMesh.position.set(cx + sdir.x * 240, cy + sdir.y * 240, cz + sdir.z * 240); sunMesh.visible = sy > -0.05 && env.weather !== 'storm';
     moonMesh.position.set(cx - sdir.x * 240, cy - sdir.y * 240, cz - sdir.z * 240); moonMesh.visible = -sy > -0.05;
     stars.position.set(cx, cy, cz); stars.material.uniforms.uA.value = clamp(1 - dayK * 1.4, 0, 1) * (1 - grey);
-    water.material.color.copy(W_DAY).lerp(horCol, 0.22).multiplyScalar(0.3 + 0.7 * lightK);
+    const wu = waterMat.uniforms; // água: cor profunda segue o céu; a rasa e o brilho acompanham a luz
+    wu.uDeep.value.copy(W_DAY).lerp(horCol, 0.12); wu.uShallow.value.copy(W_DAY).lerp(WATER_SHALLOW, 0.4); wu.uSky.value.copy(horCol);
+    wu.uLight.value = 0.3 + 0.7 * lightK;
     // chuva
     const raining = env.weather === 'rain' || env.weather === 'storm';
     rain.visible = raining && qState.profile !== 'verylow';
@@ -2189,7 +2191,9 @@
       tArrow.position.set(focus.pos.x, fgy + top + Math.sin(now * 4) * 0.08, focus.pos.y); tArrow.rotation.y = now * 2;
       marker.material.color.set(blocked ? '#ff6a5a' : '#f3d98a'); tArrow.material.color.set(blocked ? '#ff6a5a' : '#ff9a5c');
     }
-    water.position.set(Math.round(chr.pos.x / 8) * 8, WATER + 0.55 + Math.sin(tnow / 900) * 0.04, Math.round(chr.pos.y / 8) * 8);
+    const wsx = Math.round(chr.pos.x / 8) * 8, wsz = Math.round(chr.pos.y / 8) * 8;
+    water.position.set(wsx, WATER + 0.55 + Math.sin(tnow / 900) * 0.04, wsz);
+    waterMat.uniforms.uTime.value = tnow / 1000; waterMat.uniforms.uFoamC.value.set(wsx, wsz); updateFoam(wsx, wsz);
     updateLandmarks(now, 1 - dayKNow);
     ambientFx(dt);
     particles.update(Math.min(dt, 0.05));
@@ -2205,7 +2209,78 @@
   marker.visible = false; marker.renderOrder = 6; scene.add(marker);
   const tArrow = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.46, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: '#ff9a5c', fog: false, depthTest: false, transparent: true, opacity: 0.95 }));
   tArrow.visible = false; tArrow.renderOrder = 7; scene.add(tArrow);
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#2e86ad', transparent: true, opacity: 0.74, depthWrite: false }));
+  // Água (rodada 10): ondas suaves no vertex shader, Fresnel e brilho do sol no fragment, e espuma nas margens.
+  // A espuma vem de uma textura 64x64 (2 m por célula) com a altura do terreno ao redor do jogador, atualizada a cada passo de 8 m.
+  const FOAM_N = 64, FOAM_CELL = 2;
+  const foamData = new Uint8Array(FOAM_N * FOAM_N * 4);
+  const foamTex = new THREE.DataTexture(foamData, FOAM_N, FOAM_N, THREE.RGBAFormat);
+  foamTex.magFilter = THREE.LinearFilter; foamTex.minFilter = THREE.LinearFilter;
+  foamTex.wrapS = foamTex.wrapT = THREE.ClampToEdgeWrapping; foamTex.needsUpdate = true;
+  let foamCX = NaN, foamCZ = NaN;
+  function updateFoam(cx, cz) {
+    if (cx === foamCX && cz === foamCZ) return;
+    foamCX = cx; foamCZ = cz;
+    const half = FOAM_N * FOAM_CELL / 2;
+    for (let j = 0; j < FOAM_N; j++) for (let i = 0; i < FOAM_N; i++) {
+      const d = groundY(cx - half + (i + 0.5) * FOAM_CELL, cz - half + (j + 0.5) * FOAM_CELL) - WATER; // d < 0: fundo abaixo da linha d'água
+      const o = (j * FOAM_N + i) * 4;
+      foamData[o] = clamp(1 - Math.abs(d + 0.02) / 0.12, 0, 1) * 255; // faixa estreita junto à linha d'água (só a borda)
+      foamData[o + 1] = foamData[o + 2] = foamData[o + 3] = 0;
+    }
+    foamTex.needsUpdate = true;
+  }
+  const WATER_SHALLOW = new THREE.Color('#9fe0ea');
+  const waterMat = new THREE.ShaderMaterial({
+    uniforms: {
+      ...THREE.UniformsLib.fog,
+      uTime: { value: 0 }, uDeep: { value: new THREE.Color('#2e86ad') }, uShallow: { value: new THREE.Color('#6fc3d6') },
+      uSky: { value: new THREE.Color('#9fc4d8') }, uSunDir: skyMat.uniforms.uSunDir, uSunCol: skyMat.uniforms.uSunCol, uLight: { value: 1 },
+      uFoam: { value: foamTex }, uFoamC: { value: new THREE.Vector2() }, uFoamSize: { value: FOAM_N * FOAM_CELL },
+    },
+    vertexShader: `
+      uniform float uTime;
+      varying vec3 vWorld; varying vec3 vN;
+      #include <fog_pars_vertex>
+      void main() {
+        vec3 p = position;
+        vec2 q = (modelMatrix * vec4(position, 1.0)).xz; // fase pelo mundo: sem saltos quando a malha é reposicionada
+        vec2 d1 = vec2(0.894, 0.447), d2 = vec2(-0.707, 0.707);
+        float ph1 = dot(d1, q) * 0.7 + uTime * 1.2, ph2 = dot(d2, q) * 1.2 + uTime * 1.7;
+        p.y += 0.10 * sin(ph1) + 0.04 * sin(ph2);
+        vec2 g = 0.07 * cos(ph1) * d1 + 0.048 * cos(ph2) * d2; // gradiente da altura, para a normal
+        vN = normalize(vec3(-g.x, 1.0, -g.y));
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vWorld = wp.xyz;
+        vec4 mvPosition = viewMatrix * wp;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `
+      uniform float uTime; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uSky;
+      uniform vec3 uSunDir; uniform vec3 uSunCol; uniform float uLight;
+      uniform sampler2D uFoam; uniform vec2 uFoamC; uniform float uFoamSize;
+      varying vec3 vWorld; varying vec3 vN;
+      #include <fog_pars_fragment>
+      void main() {
+        vec3 n = normalize(vN + vec3(sin(vWorld.x * 3.1 + uTime * 2.3), 0.0, cos(vWorld.z * 2.7 - uTime * 2.0)) * 0.035);
+        vec3 V = normalize(cameraPosition - vWorld);
+        float fr = pow(1.0 - max(dot(n, V), 0.0), 3.0);
+        vec3 col = mix(uDeep, uShallow, 0.25 + 0.5 * fr);
+        col = mix(col, uSky, fr * 0.55);
+        vec3 H = normalize(normalize(uSunDir) + V);
+        col += uSunCol * pow(max(dot(n, H), 0.0), 160.0) * 0.9;
+        float f = texture2D(uFoam, clamp((vWorld.xz - uFoamC) / uFoamSize + 0.5, 0.0, 1.0)).r;
+        float br = 0.55 + 0.45 * sin(vWorld.x * 1.7 + uTime * 1.3) * sin(vWorld.z * 1.9 - uTime * 0.9);
+        float foam = smoothstep(0.45, 0.95, f * br);
+        col = mix(col, vec3(0.9, 0.96, 0.98), foam * 0.8) * uLight;
+        gl_FragColor = vec4(col, max(mix(0.66, 0.9, fr), foam * 0.9));
+        #include <fog_fragment>
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    fog: true, transparent: true, depthWrite: false,
+  });
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(300, 300, 150, 150).rotateX(-Math.PI / 2), waterMat);
   water.renderOrder = 1; scene.add(water);
 
   // =====================================================================================================

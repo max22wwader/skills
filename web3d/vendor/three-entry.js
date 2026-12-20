@@ -10,6 +10,6 @@ export {
   PerspectiveCamera, PlaneGeometry, PointLight, Points, Quaternion, REVISION,
   RepeatWrapping, RingGeometry, SRGBColorSpace, Scene, ShaderMaterial, Skeleton,
   SkinnedMesh, Sphere, SphereGeometry, TetrahedronGeometry, TorusGeometry, Uint16BufferAttribute,
-  Box3, Vector3, Vector4, WebGLRenderer,
+  Box3, Vector2, Vector3, Vector4, WebGLRenderer, DataTexture, LinearFilter, ClampToEdgeWrapping, RGBAFormat, UniformsLib,
 } from 'three';
 export { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';

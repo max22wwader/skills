@@ -526,3 +526,14 @@ test('loop visual, rodada 7: luz quente da fogueira e cintilação da tocha (só
   assert.ok(/campLight\.intensity = \(2\.5 \+ 3\.5 \* dark\)/.test(src), 'intensidade da fogueira deve crescer à noite');
   assert.ok(/Math\.sin\(t \* 19\) \* 0\.5/.test(src), 'cintilação da tocha/cajado ausente');
 });
+
+test('água rodada 10: ondas no vertex shader, Fresnel, brilho do sol e espuma na margem', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(/const waterMat = new THREE\.ShaderMaterial/.test(src), 'água deve usar ShaderMaterial');
+  assert.ok(/p\.y \+= 0\.10 \* sin\(ph1\)/.test(src), 'ondas do vertex shader ausentes');
+  assert.ok(/pow\(1\.0 - max\(dot\(n, V\), 0\.0\), 3\.0\)/.test(src), 'Fresnel ausente');
+  assert.ok(/pow\(max\(dot\(n, H\), 0\.0\), 160\.0\)/.test(src), 'brilho do sol ausente');
+  assert.ok(/clamp\(1 - Math\.abs\(d \+ 0\.02\) \/ 0\.12, 0, 1\)/.test(src), 'espuma da margem ausente');
+  assert.ok(/updateFoam\(wsx, wsz\)/.test(src), 'espuma deve ser atualizada ao seguir o jogador');
+  assert.ok(/new THREE\.DataTexture\(/.test(src), 'textura da espuma ausente');
+});

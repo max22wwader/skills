@@ -3,6 +3,15 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (loop visual, rodada 10: água)
+
+- Água com material próprio (`ShaderMaterial` em `web3d/main3d.js`): ondas suaves no vertex shader (malha 150×150), Fresnel, reflexo do céu e brilho do sol.
+- Espuma na margem: textura 64×64 (2 m por célula) com a altura do terreno ao redor do jogador, atualizada a cada passo de 8 m. Faixa estreita junto à linha d'água; ainda fraca na margem de areia (ajustar no celular).
+- Cor profunda segue o céu; cor rasa mais clara; intensidade acompanha a luz do dia e da noite.
+- `web3d/vendor/three-entry.js` e `three.min.js` regenerados (three r160) para exportar `DataTexture`, `LinearFilter`, `ClampToEdgeWrapping`, `RGBAFormat`, `UniformsLib` e `Vector2`.
+- Investigação do teste intermitente de `tests/web.test.js` (1921070): sem causa confirmada, registrada em `docs/STATUS.md`. Nenhuma alteração de código.
+- Testes: teste novo de regressão da água em `tests/web3d.test.js`. Captura do PC sem erros de console.
+
 ## 2026-12-20 (loop visual, rodada 9: estruturas em blocos)
 
 - Casas: cumeeira de telha e vigas de madeira nas fachadas longas (`house` em `web3d/main3d.js`).
