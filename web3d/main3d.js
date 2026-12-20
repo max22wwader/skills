@@ -130,6 +130,7 @@
   // ---------- dispositivo, qualidade e renderer ----------
   // Permissions Policy (ex.: WebView, content:// no Android) pode bloquear navigator.getGamepads e lançar SecurityError: sem gamepad, não derruba o jogo.
   const hasGamepadSafe = () => { try { return !!(navigator.getGamepads && [...navigator.getGamepads()].some(Boolean)); } catch (e) { return false; } };
+  let rafTicks = 0; // diagnóstico: quantos frames o navegador de fato entregou
   const devInfo = () => ({ userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints || 0, width: W.innerWidth, height: W.innerHeight, pixelRatio: W.devicePixelRatio || 1, deviceMemory: navigator.deviceMemory, hardwareConcurrency: navigator.hardwareConcurrency, hasGamepad: hasGamepadSafe() });
   const device = Device.detectDevice(devInfo());
   const capAuto = (s) => (s.auto && s.profile === 'high' ? { ...s, profile: 'medium' } : s); // automático nunca passa de média (PC fraco primeiro)
@@ -2144,6 +2145,7 @@
     }
   }
   function frame(tnow) {
+    rafTicks++;
     requestAnimationFrame(frame);
     const t0 = performance.now(), rawDt = (tnow - last) / 1000, dt = Math.min(0.1, rawDt); last = tnow;
     fpsAcc += rawDt; fpsN++; fpsTimer += rawDt; qAcc += rawDt; qN++;
@@ -3480,6 +3482,15 @@
       if (W.console) console.error(err);
     }
   }
+  // Diagnóstico visível (faixa no topo, toque livre): atualiza por setInterval, então mostra se o JS roda mesmo sem frames.
+  const dbgEl = document.getElementById('dbg');
+  const diagTick = () => {
+    if (!dbgEl) return;
+    let gl = 'ok';
+    try { const c = renderer.getContext(); gl = c.isContextLost() ? 'CONTEXTO PERDIDO' : c.drawingBufferWidth + 'x' + c.drawingBufferHeight; } catch (e) { gl = 'erro: ' + (e && e.message); }
+    dbgEl.textContent = 'build ' + W.AETH_BUILD + ' | webgl' + (renderer.capabilities && renderer.capabilities.isWebGL2 ? '2' : '1') + ' ' + gl + ' | frames ' + rafTicks + ' | erro ' + (W.AETH_LAST_ERR || '-') + ' | ' + Math.round(performance.now() / 1000) + 's';
+  };
+  setInterval(diagTick, 500);
   renderer.getContext().canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); showNoGL('O contexto gráfico foi perdido. Recarregue a página.'); });
 
   // API de depuração/teste (também usada pelo Playwright).

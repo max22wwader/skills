@@ -672,6 +672,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
   <p>Enquanto isso, a versão 2D <b>web/aethelgard.html</b> funciona em qualquer navegador.</p></div>
 </div>
 <div id="loading" class="screen"><div class="card"><h2>Aetherion 3D</h2><p id="loadMsg">Tecendo o mundo...</p><noscript><p>Este protótipo precisa de JavaScript.</p></noscript></div></div>
+<pre id="dbg" aria-hidden="true" style="position:fixed;top:0;left:0;right:0;z-index:99;margin:0;padding:3px 6px;font:11px/1.3 monospace;color:#9f9;background:rgba(0,0,0,.72);pointer-events:none;white-space:pre-wrap"></pre>
 <div id="fatal" class="screen" hidden role="alert">
   <div class="card"><h2>Não foi possível abrir o jogo</h2><p id="fatalMsg">Erro inesperado.</p><p class="sm" id="fatalVer"></p>
   <p>Recarregue a página. Se o problema continuar, atualize o navegador e tente de novo. A versão acima ajuda a identificar o arquivo.</p></div>
@@ -693,7 +694,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
     } catch (e) { /* último recurso: sem painel */ }
   }
   window.AETH_FATAL = fatal;
-  window.addEventListener('error', function (e) { fatal(e && (e.message || (e.error && e.error.message))); });
+  window.addEventListener('error', function (e) { window.AETH_LAST_ERR = (e && e.message || 'erro') + ' @' + (e && e.lineno); fatal(e && (e.message || (e.error && e.error.message))); });
   window.addEventListener('unhandledrejection', function (e) { fatal(e && e.reason && (e.reason.message || e.reason)); });
 })();
 /*__THREE__*/</script>

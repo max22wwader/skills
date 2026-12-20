@@ -672,6 +672,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
   <p>Enquanto isso, a versão 2D <b>web/aethelgard.html</b> funciona em qualquer navegador.</p></div>
 </div>
 <div id="loading" class="screen"><div class="card"><h2>Aetherion 3D</h2><p id="loadMsg">Tecendo o mundo...</p><noscript><p>Este protótipo precisa de JavaScript.</p></noscript></div></div>
+<pre id="dbg" aria-hidden="true" style="position:fixed;top:0;left:0;right:0;z-index:99;margin:0;padding:3px 6px;font:11px/1.3 monospace;color:#9f9;background:rgba(0,0,0,.72);pointer-events:none;white-space:pre-wrap"></pre>
 <div id="fatal" class="screen" hidden role="alert">
   <div class="card"><h2>Não foi possível abrir o jogo</h2><p id="fatalMsg">Erro inesperado.</p><p class="sm" id="fatalVer"></p>
   <p>Recarregue a página. Se o problema continuar, atualize o navegador e tente de novo. A versão acima ajuda a identificar o arquivo.</p></div>
@@ -680,7 +681,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
 // Painel de erro global: qualquer falha do script (inclusive ao carregar) mostra a mensagem e a versão em vez de tela vazia. Não envia nem guarda dados do jogador.
 (function () {
   var shown = false;
-  window.AETH_BUILD = '0.1.0-22f7e14a';
+  window.AETH_BUILD = '0.1.0-fd5a5011';
   function fatal(msg) {
     try {
       if (shown) return; shown = true;
@@ -693,7 +694,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
     } catch (e) { /* último recurso: sem painel */ }
   }
   window.AETH_FATAL = fatal;
-  window.addEventListener('error', function (e) { fatal(e && (e.message || (e.error && e.error.message))); });
+  window.addEventListener('error', function (e) { window.AETH_LAST_ERR = (e && e.message || 'erro') + ' @' + (e && e.lineno); fatal(e && (e.message || (e.error && e.error.message))); });
   window.addEventListener('unhandledrejection', function (e) { fatal(e && e.reason && (e.reason.message || e.reason)); });
 })();
 /* AETH3D_THREE_BUNDLE */
@@ -11884,6 +11885,7 @@ void main() {
       return false;
     }
   };
+  let rafTicks = 0;
   const devInfo = () => ({ userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints || 0, width: W.innerWidth, height: W.innerHeight, pixelRatio: W.devicePixelRatio || 1, deviceMemory: navigator.deviceMemory, hardwareConcurrency: navigator.hardwareConcurrency, hasGamepad: hasGamepadSafe() });
   const device = Device.detectDevice(devInfo());
   const capAuto = (s) => s.auto && s.profile === "high" ? { ...s, profile: "medium" } : s;
@@ -15408,6 +15410,7 @@ void main() {
     }
   }
   function frame(tnow) {
+    rafTicks++;
     requestAnimationFrame(frame);
     const t0 = performance.now(), rawDt = (tnow - last) / 1e3, dt = Math.min(0.1, rawDt);
     last = tnow;
@@ -18121,6 +18124,19 @@ void main() {
       if (W.console) console.error(err);
     }
   }
+  const dbgEl = document.getElementById("dbg");
+  const diagTick = () => {
+    if (!dbgEl) return;
+    let gl = "ok";
+    try {
+      const c = renderer.getContext();
+      gl = c.isContextLost() ? "CONTEXTO PERDIDO" : c.drawingBufferWidth + "x" + c.drawingBufferHeight;
+    } catch (e) {
+      gl = "erro: " + (e && e.message);
+    }
+    dbgEl.textContent = "build " + W.AETH_BUILD + " | webgl" + (renderer.capabilities && renderer.capabilities.isWebGL2 ? "2" : "1") + " " + gl + " | frames " + rafTicks + " | erro " + (W.AETH_LAST_ERR || "-") + " | " + Math.round(performance.now() / 1e3) + "s";
+  };
+  setInterval(diagTick, 500);
   renderer.getContext().canvas.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
     showNoGL("O contexto gráfico foi perdido. Recarregue a página.");
