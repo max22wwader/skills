@@ -491,3 +491,11 @@ test('loop visual, rodada 5: grama em tufos orgânicos (ruído, sem fileiras)', 
   assert.ok(/const grassClump = \(x, z\) =>/.test(src), 'grassClump ausente');
   assert.ok(/vegMask\(x, z, groundY\(x, z\)\) \* grassClump\(x, z\)/.test(src), 'máscara da grama deve usar o ruído');
 });
+
+test('loop visual, rodada 6: sombras de contato (acampamento, tenda, tora e pés do Kael)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(/const contactShadow = \(x, z, sx, sz, rot, op\) =>/.test(src), 'helper contactShadow ausente');
+  assert.ok(/contactShadow\(CAMP\.x \+ tx, CAMP\.z \+ tz/.test(src), 'sombra da tenda ausente');
+  assert.ok(/contactShadow\(CAMP\.x - 1\.6, CAMP\.z \+ 1\.9/.test(src), 'sombra da tora ausente');
+  assert.ok(/R\.blob\.visible = true;/.test(src), 'sombra dos pés do Kael deve ficar sempre visível');
+});

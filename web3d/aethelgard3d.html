@@ -680,7 +680,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
 // Painel de erro global: qualquer falha do script (inclusive ao carregar) mostra a mensagem e a versão em vez de tela vazia. Não envia nem guarda dados do jogador.
 (function () {
   var shown = false;
-  window.AETH_BUILD = '0.1.0-b49d376a';
+  window.AETH_BUILD = '0.1.0-0366941a';
   function fatal(msg) {
     try {
       if (shown) return; shown = true;
@@ -13004,6 +13004,28 @@ void main() {
   };
   const landmarks = new THREE.Group();
   scene.add(landmarks);
+  let _contactTex = null;
+  const contactTex = () => {
+    if (_contactTex) return _contactTex;
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 64;
+    const g = cv.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(0,0,0,1)");
+    gr.addColorStop(0.45, "rgba(0,0,0,0.6)");
+    gr.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+    _contactTex = new THREE.CanvasTexture(cv);
+    return _contactTex;
+  };
+  const contactShadow = (x, z, sx, sz, rot, op) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, map: contactTex(), transparent: true, opacity: op, depthWrite: false, fog: false }));
+    m.position.set(x, groundY(x, z) + 0.05, z);
+    m.rotation.y = rot || 0;
+    m.renderOrder = 1;
+    landmarks.add(m);
+    return m;
+  };
   const camp = (() => {
     const gy = groundY(CAMP.x, CAMP.z), parts = [];
     for (let i = 0; i < 9; i++) {
@@ -13023,6 +13045,10 @@ void main() {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     landmarks.add(mesh);
+    contactShadow(CAMP.x, CAMP.z, 3.2, 3.2, 0, 0.5);
+    contactShadow(CAMP.x, CAMP.z, 1.5, 1.5, 0, 0.7);
+    contactShadow(CAMP.x + tx, CAMP.z + tz, 3.6, 3, 0, 0.5);
+    contactShadow(CAMP.x - 1.6, CAMP.z + 1.9, 2.4, 1, 0, 0.45);
     const flameMats = [new THREE.MeshBasicMaterial({ color: "#ff6a1a", fog: false }), new THREE.MeshBasicMaterial({ color: "#ffa530", fog: false }), new THREE.MeshBasicMaterial({ color: "#ffe27a", fog: false })];
     const flames = [[0.34, 1, 0], [0.24, 0.75, 1], [0.15, 0.55, 2]].map(([r, h, k], i) => {
       const m = new THREE.Mesh(U.cone6, flameMats[k]);
@@ -13807,7 +13833,8 @@ void main() {
     R.root.rotation.x = st === "death" ? -Math.PI / 2 * Math.min(1, anim2.progress * 1.2) : 0;
     R.flash = Math.max(0, R.flash - dt * 4.5);
     for (const m of heroMats) m.emissive.setRGB(R.flash * 0.5, R.flash * 0.05, R.flash * 0.05);
-    R.blob.visible = !renderer.shadowMap.enabled;
+    R.blob.visible = true;
+    R.blob.material.opacity = renderer.shadowMap.enabled ? 0.2 : 0.3;
   }
   const SPEC = {
     MOB_001: { a: "quad", c1: "#6d6c70", c2: "#3c3c40", s: 0.95, fangs: 1 },

@@ -862,6 +862,18 @@
   };
   // ---------- pontos de referência perto do spawn: acampamento com fogueira e ruína de pedra ----------
   const landmarks = new THREE.Group(); scene.add(landmarks);
+  let _contactTex = null;
+  const contactTex = () => { // gradiente escuro radial: sombra de contato sem borda dura
+    if (_contactTex) return _contactTex;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); _contactTex = new THREE.CanvasTexture(cv); return _contactTex;
+  };
+  // mancha escura achatada presa ao chão: ancora objetos estáticos mesmo sem sombra projetada (perfis baixos)
+  const contactShadow = (x, z, sx, sz, rot, op) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, map: contactTex(), transparent: true, opacity: op, depthWrite: false, fog: false }));
+    m.position.set(x, groundY(x, z) + 0.05, z); m.rotation.y = rot || 0; m.renderOrder = 1; landmarks.add(m); return m;
+  };
   const camp = (() => {
     const gy = groundY(CAMP.x, CAMP.z), parts = [];
     for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283; parts.push([U.dodeca, i % 2 ? '#8b8882' : '#a29e95', [Math.cos(a) * 0.78, 0.13, Math.sin(a) * 0.78], [0.42, 0.3 + (i % 3) * 0.05, 0.4], [0, a, 0]]); }
@@ -872,6 +884,10 @@
     parts.push([U.cyl6, '#5a4130', [-1.6, 0.22, 1.9], [0.38, 1.8, 0.38], [0, 0.4, Math.PI / 2]], [U.box, '#6b5039', [-0.4, 0.24, -2.1], [0.6, 0.48, 0.6], [0, 0.5, 0]], [U.box, '#7a5d42', [-0.75, 0.2, -2.35], [0.45, 0.4, 0.45], [0, 0.1, 0]]);
     const geo = bake(parts), mesh = new THREE.Mesh(geo, lit(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
     mesh.position.set(CAMP.x, gy, CAMP.z); mesh.castShadow = true; mesh.receiveShadow = true; landmarks.add(mesh);
+    contactShadow(CAMP.x, CAMP.z, 3.2, 3.2, 0, 0.5); // base do acampamento
+    contactShadow(CAMP.x, CAMP.z, 1.5, 1.5, 0, 0.7); // ponto de brasa sob a fogueira
+    contactShadow(CAMP.x + tx, CAMP.z + tz, 3.6, 3.0, 0, 0.5); // tenda
+    contactShadow(CAMP.x - 1.6, CAMP.z + 1.9, 2.4, 1.0, 0, 0.45); // tora
     const flameMats = [new THREE.MeshBasicMaterial({ color: '#ff6a1a', fog: false }), new THREE.MeshBasicMaterial({ color: '#ffa530', fog: false }), new THREE.MeshBasicMaterial({ color: '#ffe27a', fog: false })];
     const flames = [[0.34, 1.0, 0], [0.24, 0.75, 1], [0.15, 0.55, 2]].map(([r, h, k], i) => { const m = new THREE.Mesh(U.cone6, flameMats[k]); m.scale.set(r * 2, h, r * 2); m.position.set(CAMP.x, gy + 0.2 + h * 0.5, CAMP.z); m.userData = { h, r, k: i }; landmarks.add(m); return m; });
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(13, 13).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff8a3a', map: glowTex(), transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
@@ -1270,7 +1286,8 @@
     R.root.rotation.x = st === 'death' ? -Math.PI / 2 * Math.min(1, anim.progress * 1.2) : 0;
     R.flash = Math.max(0, R.flash - dt * 4.5);
     for (const m of heroMats) m.emissive.setRGB(R.flash * 0.5, R.flash * 0.05, R.flash * 0.05);
-    R.blob.visible = !renderer.shadowMap.enabled;
+    R.blob.visible = true; // sombra de contato sempre presente: ancora os pés mesmo com sombra projetada
+    R.blob.material.opacity = renderer.shadowMap.enabled ? 0.2 : 0.3;
   }
 
   // ---------- monstros procedurais ----------

@@ -3,6 +3,12 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (loop visual, rodada 6: sombras de contato)
+
+- Manchas de contato (`contactShadow` em `web3d/main3d.js`) sob a base do acampamento, a brasa da fogueira, a tenda e a tora.
+- Sombra dos pés do Kael sempre visível (mais leve quando há sombra projetada).
+- Pendentes: luz da fogueira e da tocha, névoa mais fria no médio plano, modelos low-poly (Kael, árvores, barraca).
+
 ## 2026-12-20 (loop visual, rodada 5: grama em tufos orgânicos)
 
 - Densidade da grama modulada por ruído (`grassClump` em `web3d/main3d.js`): manchas densas e clareiras no lugar de fileiras. A densidade média caiu um pouco.
