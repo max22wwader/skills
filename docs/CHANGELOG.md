@@ -3,6 +3,14 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (loop visual, rodada 9: estruturas em blocos)
+
+- Casas: cumeeira de telha e vigas de madeira nas fachadas longas (`house` em `web3d/main3d.js`).
+- Ruínas: coluna caída, musgo nas bases e laje rachada.
+- Estandarte de tecido ao lado do acampamento: poste de madeira e pano de cor de ferrugem com losango de brasa; balança com o vento da capa (`capeW`). Tem colisor.
+- Torii não foi incluído: o artbook não tem esse estilo. Estruturas continuam em blocos (não InstancedMesh; cada estrutura já é uma malha única).
+- Testes: 407 passando. Captura em PC sem erros de console.
+
 ## 2026-12-20 (loop visual, rodada 8: Kael com detalhes do turnaround)
 
 - Cabelo castanho-escuro (`#3b312c`, artbook) com mechas bagunçadas; gola carvão; botas de couro marrom; fissuras emissivas nas ombreiras de aço.

@@ -509,6 +509,15 @@ test('Kael rodada 8: cabelo castanho, mechas, fissuras nas ombreiras, botas de c
   assert.ok(/R\.upper\.scale\.y = 1 \+ \(st === 'idle'/.test(src), 'respiração contínua no idle ausente');
 });
 
+test('estruturas rodada 9: cumeeira, vigas, ruína com coluna caída e estandarte com vento', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(/cumeeira de telha/.test(src), 'cumeeira das casas ausente');
+  assert.ok(/vigas de madeira nas duas fachadas/.test(src), 'vigas das casas ausentes');
+  assert.ok(/coluna caída, musgo nas bases/.test(src), 'detalhes da ruína ausentes');
+  assert.ok(/estandarte de tecido ao lado do acampamento/.test(src), 'estandarte ausente');
+  assert.ok(/camp\.cloth\.rotation\.z = clamp\(.*capeW\[0\]/.test(src), 'estandarte deve reagir ao vento da capa (capeW)');
+});
+
 test('loop visual, rodada 7: luz quente da fogueira e cintilação da tocha (só perfil alto, sem sombra)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'web3d', 'main3d.js'), 'utf8');
   assert.ok(/campLight = new THREE\.PointLight\('#ff7b29'/.test(src), 'luz da fogueira ausente ou cor fora do tom quente');

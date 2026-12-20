@@ -363,6 +363,14 @@
     if (!alt) { const th = Math.atan2(rh, w / 2), L = Math.hypot(w / 2, rh) + ex; P.push([U.box, roof, [cx - w / 4, h + rh / 2, cz], [L, 0.18, d + ex], [0, 0, th]], [U.box, roof, [cx + w / 4, h + rh / 2, cz], [L, 0.18, d + ex], [0, 0, -th]]); }
     else { const th = Math.atan2(rh, d / 2), L = Math.hypot(d / 2, rh) + ex; P.push([U.box, roof, [cx, h + rh / 2, cz - d / 4], [w + ex, 0.18, L], [-th, 0, 0]], [U.box, roof, [cx, h + rh / 2, cz + d / 4], [w + ex, 0.18, L], [th, 0, 0]]); }
     P.push([U.box, '#d9c8a0', [cx + w * 0.25, h * 0.6, cz + (alt ? 0 : d / 2 + 0.02)], alt ? [0.01, 0.7, 0.7] : [0.7, 0.7, 0.02]]);
+    // detalhes que quebram a caixa lisa: cumeeira de telha, vigas de madeira nas duas fachadas longas
+    P.push([U.box, roof, [cx, h + rh + 0.12, cz], alt ? [w + ex, 0.12, 0.2] : [0.2, 0.12, d + ex]]);
+    for (const s of [-1, 1]) {
+      const bz = alt ? cz : cz + s * (d / 2 + 0.03), bx = alt ? cx + s * (w / 2 + 0.03) : cx;
+      const along = alt ? [0.06, 0.16, d + 0.06] : [w + 0.06, 0.16, 0.06];
+      P.push([U.box, '#4a3322', [alt ? bx : cx, h * 0.5, alt ? cz : bz], along], [U.box, '#4a3322', [alt ? bx : cx, h - 0.25, alt ? cz : bz], along]);
+      for (const f of [-0.35, 0.35]) P.push([U.box, '#4a3322', [alt ? bx : cx + f * w, h / 2, alt ? cz + f * d : bz], alt ? [0.06, h, 0.14] : [0.14, h, 0.06]]);
+    }
     circBox(C, cx, cz, w + 0.4, d + 0.4);
   }
   const fenceRow = (P, C, x0, z0, x1, z1, g0, g1) => { // cerca: postes a cada ~2,2 m e duas travessas; (g0..g1) em 0..1 abre uma passagem
@@ -402,6 +410,8 @@
         for (let i = 0; i < n; i++) { const x = (i % (n / 2) / (n / 2 - 1) - 0.5) * w * 0.7, z = (i < n / 2 ? -1 : 1) * d * 0.32, ph = big ? h * 0.85 : h * (0.4 + (i % 3) * 0.25); P.push([U.cyl8, '#a09c92', [x, 0.5 + ph / 2, z], [1.1, ph, 1.1]], [U.box, '#8f8b82', [x, 0.5, z], [1.5, 0.35, 1.5]]); C.push([x, z, 0.8]); if (big) P.push([U.box, '#8f8b82', [x, 0.5 + ph + 0.2, z], [1.5, 0.4, 1.5]]); }
         if (big) P.push([U.box, '#97938a', [0, h + 0.2, -d * 0.32], [w * 0.8, 0.7, 1.6]], [U.box, '#97938a', [0, h + 0.2, d * 0.32], [w * 0.8, 0.7, 1.6]]); else P.push([U.box, '#97938a', [0, h * 0.7, -d * 0.32], [w * 0.7, 0.8, 1.0], [0, 0, 0.05]]);
         for (let i = 0; i < 8; i++) P.push([U.dodeca, i % 3 ? '#8b877f' : '#a39f95', [(rng() - 0.5) * w * 0.8, 0.45, (rng() - 0.5) * d * 0.8], [0.9, 0.6, 0.8], [rng(), rng() * 3, 0]]);
+        // coluna caída, musgo nas bases e lajes rachadas: a ruína deixa de ser caixa lisa
+        if (!big) P.push([U.cyl8, '#a09c92', [w * 0.22, 0.42, d * 0.36], [0.9, 0.9, 2.2], [0, 0.5, Math.PI / 2]], [U.ico0, '#5f8a42', [-w * 0.3, 0.42, -d * 0.2], [1.6, 0.14, 1.3]], [U.ico0, '#5f8a42', [w * 0.12, 0.4, d * 0.1], [1.2, 0.12, 1.0]], [U.box, '#6f6d68', [w * 0.05, 0.36, -d * 0.05], [1.3, 0.06, 0.9], [0, 0.3, 0]]);
         if (!big) { G.push([U.octa, '#ff8a3a', [0, 1.6, 0], [0.3, 0.46, 0.12]]); P.push([U.box, '#6b6963', [0, 1.0, 0], [0.9, 1.4, 0.5]]); C.push([0, 0, 0.7]); }
         break;
       }
@@ -888,12 +898,20 @@
     contactShadow(CAMP.x, CAMP.z, 1.5, 1.5, 0, 0.7); // ponto de brasa sob a fogueira
     contactShadow(CAMP.x + tx, CAMP.z + tz, 3.6, 3.0, 0, 0.5); // tenda
     contactShadow(CAMP.x - 1.6, CAMP.z + 1.9, 2.4, 1.0, 0, 0.45); // tora
+    // estandarte de tecido ao lado do acampamento: poste de madeira + pano de cor de ferrugem com losango de brasa; balança com o vento da capa (capeW)
+    const bx = CAMP.x - 3.0, bz = CAMP.z - 2.6, banner = new THREE.Group(); banner.position.set(bx, groundY(bx, bz), bz); landmarks.add(banner);
+    const poleM = lit(new THREE.MeshLambertMaterial({ color: '#4a3322', flatShading: true })), clothM = lit(new THREE.MeshLambertMaterial({ color: '#7a2c20', flatShading: true, side: THREE.DoubleSide }));
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 3.0, 6), poleM); pole.position.y = 1.5; banner.add(pole);
+    const cloth = new THREE.Group(); cloth.position.set(0.02, 2.85, 0); banner.add(cloth); banner.userData.cloth = cloth;
+    cloth.add(new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.5, 0.03).translate(0.475, -0.75, 0), clothM));
+    const emblem = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshBasicMaterial({ color: '#ff6a1f', fog: false })); emblem.position.set(0.475, -0.7, 0.03); emblem.scale.set(1, 1.4, 0.2); cloth.add(emblem);
+    staticColliders.push({ type: 'circle', x: bx, y: bz, r: 0.3 });
     const flameMats = [new THREE.MeshBasicMaterial({ color: '#ff6a1a', fog: false }), new THREE.MeshBasicMaterial({ color: '#ffa530', fog: false }), new THREE.MeshBasicMaterial({ color: '#ffe27a', fog: false })];
     const flames = [[0.34, 1.0, 0], [0.24, 0.75, 1], [0.15, 0.55, 2]].map(([r, h, k], i) => { const m = new THREE.Mesh(U.cone6, flameMats[k]); m.scale.set(r * 2, h, r * 2); m.position.set(CAMP.x, gy + 0.2 + h * 0.5, CAMP.z); m.userData = { h, r, k: i }; landmarks.add(m); return m; });
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(13, 13).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff8a3a', map: glowTex(), transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
     glow.position.set(CAMP.x, gy + 0.12, CAMP.z); glow.renderOrder = 2; landmarks.add(glow);
     staticColliders.push({ type: 'circle', x: CAMP.x, y: CAMP.z, r: 1.0 }, { type: 'circle', x: CAMP.x + tx, y: CAMP.z + tz, r: 1.5 }, { type: 'circle', x: CAMP.x - 0.4, y: CAMP.z - 2.1, r: 0.5 });
-    return { flames, glow, gy };
+    return { flames, glow, gy, cloth };
   })();
   (() => { // ruína: piso, pilares quebrados, arco, escombros e pedra rúnica
     const parts = [], gy0 = groundY(RUIN.x, RUIN.z);
@@ -917,6 +935,8 @@
   function updateLandmarks(t, dark) {
     for (const f of camp.flames) { const u = f.userData, fl = 0.85 + Math.sin(t * 11 + u.k * 2) * 0.16 + Math.sin(t * 23 + u.k) * 0.08; f.scale.y = u.h * fl; f.position.y = camp.gy + 0.2 + u.h * fl * 0.5; f.rotation.y = t * 2 + u.k; }
     camp.glow.material.opacity = (0.08 + 0.7 * dark) * (0.9 + Math.sin(t * 9) * 0.1);
+    // estandarte: balança com o vento da capa (capeW, mesmo sinal do tecido de Kael) e uma ondulação lenta
+    camp.cloth.rotation.z = clamp(Math.sin(t * 1.9) * 0.04 + capeW[0] * 0.12, -0.5, 0.5); camp.cloth.rotation.x = clamp(Math.sin(t * 2.7) * 0.03 + capeW[2] * 0.05, -0.3, 0.3);
     if (campLight) { // luz da fogueira: oscila em duas frequências (chama viva) e fica mais forte à noite
       campLight.intensity = (2.5 + 3.5 * dark) * (1 + Math.sin(t * 11) * 0.07 + Math.sin(t * 23 + 1.3) * 0.05 + Math.sin(t * 5.3) * 0.04);
       campLight.distance = 9 + Math.sin(t * 7) * 0.6;
