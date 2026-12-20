@@ -158,9 +158,35 @@ function sell(data, p, itemId, qty) {
 // Relíquias únicas (1/1): etapa 1, regras puras (existe, requisitos atendidos). A trava global é do store.
 function checkRelicClaim(data, p, relicId) {
   if (!isRelic(data, relicId)) return fail('relicao_inexistente');
-  const chk = Eq.canEquip(data, combatChar(p), relicId);
+  // Requisitos de reputação (ex.: RELIC_005 exige hostil com DEITY_SOLARA) usam a reputação real do jogador.
+  const char = {
+    ...combatChar(p),
+    deityReputation: Rep.toDeityReputation(p.reputation),
+    factionReputation: Rep.toFactionReputation(p.reputation, data),
+  };
+  const chk = Eq.canEquip(data, char, relicId);
   if (!chk.ok) return chk;
   return { ok: true };
+}
+
+// Missões (estado no servidor, engine em src/quests.js). Cada ação devolve o resultado do engine;
+// `completed` indica se a missão terminou, e a rota decide se concede a relíquia-fonte.
+// Provisório: o servidor não verifica objetivos (matar, coletar); eles são confirmados pelo cliente.
+function startQuest(data, p, questId) {
+  return Q.startQuest(p.quests, questId, data, { level: p.progression.level });
+}
+
+function completeQuestObjective(data, p, questId, objIndex) {
+  return Q.completeObjective(p.quests, questId, objIndex, data, p.reputation);
+}
+
+function chooseQuestOption(data, p, questId, choiceId) {
+  return Q.applyQuestChoice(p.quests, p.reputation, questId, choiceId, data);
+}
+
+// Final alcançado pelo jogador (ou null). Regras em src/quests.js evaluateEnding.
+function endingOf(data, p) {
+  return Q.evaluateEnding(p.reputation, p.quests, data).ending;
 }
 
 // Relíquias: etapa 2, entregar ao inventário depois que o store concedeu a trava.
@@ -173,5 +199,5 @@ function grantRelic(data, p, relicId) {
 module.exports = {
   ATTACK_COOLDOWN_MS, ATTACK_TOLERANCE_M, CAST_RANGE_M, MAX_ACTIVE_MONSTERS, BASE_STATS,
   validName, createPlayer, combatChar, validateMove, spawnEncounter, attack, cast, equip, sell,
-  checkRelicClaim, grantRelic,
+  checkRelicClaim, grantRelic, startQuest, completeQuestObjective, chooseQuestOption, endingOf,
 };

@@ -31,8 +31,10 @@ Atualizar somente após mudanças relevantes.
 - Start: `npm start` (`node server/index.js`); porta vem de `process.env.PORT` (padrão 3000).
 - Usa `src/` (combat, equipment, inventory, economy, progression, survival, reputation, quests); não há lógica duplicada.
 - Anti-cheat: posição validada por velocidade de corrida (+25% e 0,5 m de folga); ataque exige alvo do próprio jogador, alcance da arma (+0,5 m), recarga de 600 ms pelo relógio do servidor; magia exige mana (ou HP, se o custo for de HP) e alcance de 25 m; equipar e vender exigem o item no inventário; vender recusa equipado e relíquia; relíquias RELIC_001 a RELIC_005 têm trava global 1/1 (`relic_owners`) e checam requisitos.
-- Provisórios: atributos base do personagem (100 HP, 100 mana, ataque 10, defesa 5); monstros de encontro existem só em memória (somem ao reiniciar); magias com invocação ou teleporte são recusadas pelo servidor; sem limite de taxa de requisições; origem real das relíquias (missão, drop) ainda não ligada, a reivindicação é a rota `/players/:id/relics/claim`.
-- Testes: `tests/server.test.js` (16 casos, HTTP real em porta efêmera, arquivo JSON) e `tests/pgStore.test.js` (5 casos, Postgres real). Os de Postgres rodam com `TEST_DATABASE_URL` (CI com serviço `postgres:16`) e são pulados sem ela. Validado com reinício real: jogador e token sobrevivem.
+- Provisórios: atributos base do personagem (100 HP, 100 mana, ataque 10, defesa 5); monstros de encontro existem só em memória (somem ao reiniciar); magias com invocação ou teleporte são recusadas pelo servidor; sem limite de taxa de requisições; relíquias sem drop: a origem é só missão ou final (`server/relicSources.js`). Missões de RELIC_002, 003 e 004 foram escolhidas por mim (QUEST_029, QUEST_017, QUEST_025) porque os dados não tinham origem; a revisar. Objetivos de missão são confirmados pelo cliente (o servidor não verifica matar ou coletar). RELIC_005 só sai pelo final ENDING_003, que exige a flag `aceitou_maldicao_vhaelor`: nenhuma missão a define ainda, então hoje ninguém a obtém.
+- Origens: RELIC_001 em QUEST_008 (com reforja RECIPE_003 ainda não implementada); RELIC_002/003/004 em missões escolhidas (ver acima); RELIC_005 no final ENDING_003. A trava 1/1 é atômica no banco e recusa com `relicao_ja_possuida` quando já tem dono.
+- Rotas: `POST /players/:id/quests/:questId/start`, `/objective {index}`, `/choice {choiceId}`, e `POST /players/:id/endings/claim`. A antiga `/relics/claim` foi removida.
+- Testes: `tests/server.test.js` (20 casos, HTTP real em porta efêmera, arquivo JSON), `tests/pgStore.test.js` (5 casos) e `tests/serverPg.test.js` (reinício com relíquia via HTTP). Os de Postgres usam `TEST_DATABASE_URL`; sem ela são pulados. A suíte roda com `--test-concurrency=1` porque os testes de Postgres compartilham o banco (em paralelo, `TRUNCATE` travava). Os de Postgres rodam com `TEST_DATABASE_URL` (CI com serviço `postgres:16`) e são pulados sem ela. Validado com reinício real: jogador e token sobrevivem.
 
 ## Problemas
 - Nenhum confirmado.
@@ -51,6 +53,7 @@ Atualizar somente após mudanças relevantes.
 - Valores provisórios a confirmar com a lore: alcance por classe de arma, preços de materiais por raridade, parâmetros do sangramento (5s, 10% do golpe/s), tag `dimensional` (BOSS_004/BOSS_005), raridade/qualidade dos itens oficiais.
 
 ## Última atualização
+- 2026-12-20: origem das relíquias por missão e final, reinício com relíquia via HTTP contra Postgres; 435 testes com Postgres (430 + 5 pulados sem ele).
 - 2026-12-20: persistência em Postgres (`DATABASE_URL`), trava 1/1 atômica de relíquias; 430 testes com Postgres (426 + 4 pulados sem ele); `npm start` para o Render.
 - 2026-12-20: servidor Node.js local (JSON), anti-cheat básico e relíquias 1/1; 420 testes; `npm start` para o Render.
 - 2026-12-19: fase 4b (Kael .glb opcional com validação, atributos resistance/perception no 2D, status do modelo no painel Personagem; 385 testes). Pendente: refinamento visual de Kael (ombreiras, runas, animações de conjuração); golden ainda com endurance/charisma.

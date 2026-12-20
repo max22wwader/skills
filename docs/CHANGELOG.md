@@ -3,6 +3,17 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (origem das relíquias por missão e final)
+
+- Novo `server/relicSources.js`: RELIC_001 em QUEST_008; RELIC_002, 003 e 004 em QUEST_029, QUEST_017 e QUEST_025 (escolha de design, a revisar); RELIC_005 no final ENDING_003. Sem drop por RNG.
+- Rotas de missão no servidor (`start`, `objective`, `choice`) com o engine de `src/quests.js`. Concluir a missão-fonte concede a relíquia pela trava 1/1; se já tem dono, a missão conclui e a resposta traz o motivo.
+- Rota `POST /players/:id/endings/claim` para o final. A antiga `/relics/claim` foi removida (era a porta de entrada que a origem precisava fechar).
+- Reputação real agora entra em `canEquip` (RELIC_005 exige hostil com DEITY_SOLARA).
+- Teste de reinício completo com relíquia via HTTP contra Postgres (`tests/serverPg.test.js`).
+- `npm test` roda com `--test-concurrency=1`: os testes de Postgres compartilham o banco e travavam em paralelo.
+- Testes: 435 com Postgres (430 + 5 pulados sem ele). Validação de dados ok.
+- Limitações: objetivos de missão são confirmados pelo cliente; RELIC_005 não tem missão que defina a flag; reforja RECIPE_003 não implementada.
+
 ## 2026-12-20 (persistência em Postgres)
 
 - Novo `server/pgStore.js`: Postgres via `DATABASE_URL` (driver `pg`). Tabelas `players` (JSONB, nome único sem diferença de caixa) e `relic_owners` (chave primária por relíquia). O servidor escolhe o banco no boot (`chooseStore`); sem `DATABASE_URL`, segue com o JSON.

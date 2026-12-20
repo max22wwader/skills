@@ -154,35 +154,7 @@ test('posse: equipar e vender exigem o item no inventário do próprio jogador',
   } finally { await h.close(); }
 });
 
-test('relíquias: trava global 1/1 entre jogadores', async () => {
-  const h = await harness();
-  try {
-    const relicId = data.raw.relics.relics[0].id; // RELIC_001 exige força 25 e sabedoria 15
-    const a = await newPlayer(h, 'Primeiro');
-    const b = await newPlayer(h, 'Segundo');
-    const db = h.store.load();
-    for (const pl of [a, b]) Object.assign(db.players[pl.id].progression.attributes, { strength: 30, wisdom: 20 });
-    h.store.save();
-    assert.strictEqual((await h.call('POST', `/players/${a.id}/relics/claim`, { token: a.token, body: { relicId } })).status, 200);
-    assert.strictEqual((await h.call('POST', `/players/${b.id}/relics/claim`, { token: b.token, body: { relicId } })).body.reason, 'relicao_ja_possuida');
-    assert.strictEqual((await h.call('POST', `/players/${a.id}/relics/claim`, { token: a.token, body: { relicId } })).body.reason, 'relicao_ja_reivindicada_por_voce');
-    assert.strictEqual((await h.call('POST', `/players/${a.id}/relics/claim`, { token: a.token, body: { relicId: 'NAO_EXISTE' } })).body.reason, 'relicao_inexistente');
-    // relíquia não pode ser vendida
-    assert.strictEqual((await h.call('POST', `/players/${a.id}/sell`, { token: a.token, body: { itemId: relicId, qty: 1 } })).body.reason, 'relicao_nao_negociavel');
-    assert.strictEqual(h.store.load().relic_owners[relicId], a.id);
-  } finally { await h.close(); }
-});
 
-test('relíquia exige requisitos de atributo', async () => {
-  const h = await harness();
-  try {
-    const p = await newPlayer(h, 'Fraco');
-    const r = await h.call('POST', `/players/${p.id}/relics/claim`, { token: p.token, body: { relicId: data.raw.relics.relics[0].id } });
-    assert.strictEqual(r.status, 409);
-    assert.match(r.body.reason, /atributo_insuficiente/);
-    assert.strictEqual(h.store.load().relic_owners[data.raw.relics.relics[0].id], undefined);
-  } finally { await h.close(); }
-});
 
 test('persistência: estado sobrevive a reinício e JSON corrompido para o servidor', async () => {
   const h = await harness();
@@ -228,39 +200,131 @@ test('falha de escrita vira 500, nunca sucesso falso', async () => {
   } finally { await h.close(); }
 });
 
-test('relíquia não gravada: trava é liberada e o item não fica no inventário', async () => {
-  const h = await harness();
-  try {
-    const relicId = data.raw.relics.relics[0].id;
-    const p = await newPlayer(h, 'Sem Relíquia');
-    const db = h.store.load();
-    Object.assign(db.players[p.id].progression.attributes, { strength: 30, wisdom: 20 });
-    h.store.savePlayer = async () => { throw new Error('disco cheio'); };
-    const r = await h.call('POST', `/players/${p.id}/relics/claim`, { token: p.token, body: { relicId } });
-    assert.strictEqual(r.status, 500);
-    assert.strictEqual(h.store.load().relic_owners[relicId], undefined, 'trava liberada');
-    assert.strictEqual(Inv.getItemCount(db.players[p.id].inventory, relicId), 0, 'item desfeito');
-  } finally { await h.close(); }
-});
 
-test('relíquia 1/1 com pedidos simultâneos: exatamente um vence', async () => {
-  const h = await harness();
-  try {
-    const relicId = data.raw.relics.relics[0].id;
-    const a = await newPlayer(h, 'Corrida A');
-    const b = await newPlayer(h, 'Corrida B');
-    const db = h.store.load();
-    for (const pl of [a, b]) Object.assign(db.players[pl.id].progression.attributes, { strength: 30, wisdom: 20 });
-    const [ra, rb] = await Promise.all([
-      h.call('POST', `/players/${a.id}/relics/claim`, { token: a.token, body: { relicId } }),
-      h.call('POST', `/players/${b.id}/relics/claim`, { token: b.token, body: { relicId } }),
-    ]);
-    assert.strictEqual([ra.status, rb.status].filter((s) => s === 200).length, 1);
-  } finally { await h.close(); }
-});
 
 test('escolha do banco: sem DATABASE_URL usa arquivo; com ela usa Postgres', () => {
   const { chooseStore } = require('../server/index');
   assert.strictEqual(chooseStore({}).kind, 'file');
   assert.strictEqual(chooseStore({ DATABASE_URL: 'postgres://u:p@127.0.0.1:5432/x' }).kind, 'postgres');
+});
+
+// Prepara uma missão já ativa e o jogador com atributos da relíquia (estado direto no banco, como em dev).
+async function prepQuest(h, id, questId, { strength = 30, wisdom = 20 } = {}) {
+  const pl = h.store.load().players[id];
+  const q = data.maps.quests.get(questId);
+  pl.quests.status[questId] = 'active';
+  pl.quests.objectives[questId] = Array.from({ length: Math.max(1, (q.objectives || []).length) }, () => false);
+  Object.assign(pl.progression.attributes, { strength, wisdom });
+  await h.store.savePlayer(id);
+}
+
+const finish = (h, id, token, questId, index) => h.call('POST', `/players/${id}/quests/${questId}/objective`, { token, body: { index } });
+
+test('relíquias: sem rota livre; a rota antiga responde 404', async () => {
+  const h = await harness();
+  try {
+    const p = await newPlayer(h, 'Sem Rota');
+    assert.strictEqual((await h.call('POST', `/players/${p.id}/relics/claim`, { token: p.token, body: { relicId: 'RELIC_001' } })).status, 404);
+  } finally { await h.close(); }
+});
+
+test('relíquia 1/1 só nasce ao concluir a missão-fonte (QUEST_008 -> RELIC_001)', async () => {
+  const h = await harness();
+  try {
+    const p = await newPlayer(h, 'Aurora');
+    await prepQuest(h, p.id, 'QUEST_008');
+    const parcial = await finish(h, p.id, p.token, 'QUEST_008', 0);
+    assert.strictEqual(parcial.status, 200);
+    assert.strictEqual(parcial.body.completed, false);
+    assert.deepStrictEqual(parcial.body.relics, []);
+    const fim = await finish(h, p.id, p.token, 'QUEST_008', 1);
+    assert.strictEqual(fim.body.completed, true);
+    assert.deepStrictEqual(fim.body.relics, [{ granted: true, relicId: 'RELIC_001' }]);
+    assert.strictEqual(h.store.load().relic_owners.RELIC_001, p.id);
+    assert.strictEqual(Inv.getItemCount(h.store.load().players[p.id].inventory, 'RELIC_001'), 1);
+  } finally { await h.close(); }
+});
+
+test('trava 1/1: segundo jogador conclui a mesma missão, quest conclui e recebe aviso', async () => {
+  const h = await harness();
+  try {
+    const a = await newPlayer(h, 'Primeiro');
+    const b = await newPlayer(h, 'Segundo');
+    for (const pl of [a, b]) { await prepQuest(h, pl.id, 'QUEST_008'); await finish(h, pl.id, pl.token, 'QUEST_008', 0); }
+    assert.strictEqual((await finish(h, a.id, a.token, 'QUEST_008', 1)).body.relics[0].granted, true);
+    const rb = await finish(h, b.id, b.token, 'QUEST_008', 1);
+    assert.strictEqual(rb.status, 200);
+    assert.strictEqual(rb.body.completed, true);
+    assert.deepStrictEqual(rb.body.relics, [{ granted: false, relicId: 'RELIC_001', reason: 'relicao_ja_possuida' }]);
+    assert.strictEqual(h.store.load().relic_owners.RELIC_001, a.id);
+  } finally { await h.close(); }
+});
+
+test('relíquia 1/1 com conclusões simultâneas: exatamente uma concede', async () => {
+  const h = await harness();
+  try {
+    const a = await newPlayer(h, 'Corrida A');
+    const b = await newPlayer(h, 'Corrida B');
+    for (const pl of [a, b]) { await prepQuest(h, pl.id, 'QUEST_008'); await finish(h, pl.id, pl.token, 'QUEST_008', 0); }
+    const [ra, rb] = await Promise.all([finish(h, a.id, a.token, 'QUEST_008', 1), finish(h, b.id, b.token, 'QUEST_008', 1)]);
+    const granted = [ra, rb].filter((r) => r.body.relics[0].granted).length;
+    assert.strictEqual(granted, 1);
+  } finally { await h.close(); }
+});
+
+test('relíquia recusada por atributo: missão conclui, item não é dado', async () => {
+  const h = await harness();
+  try {
+    const p = await newPlayer(h, 'Fraco');
+    await prepQuest(h, p.id, 'QUEST_008', { strength: 5 });
+    await finish(h, p.id, p.token, 'QUEST_008', 0);
+    const r = await finish(h, p.id, p.token, 'QUEST_008', 1);
+    assert.strictEqual(r.body.completed, true);
+    assert.strictEqual(r.body.relics[0].granted, false);
+    assert.match(r.body.relics[0].reason, /atributo_insuficiente/);
+    assert.strictEqual(h.store.load().relic_owners.RELIC_001, undefined);
+  } finally { await h.close(); }
+});
+
+test('falha de gravação na missão-fonte: 500, trava liberada e item desfeito', async () => {
+  const h = await harness();
+  try {
+    const p = await newPlayer(h, 'Sem Gravar');
+    await prepQuest(h, p.id, 'QUEST_008');
+    await finish(h, p.id, p.token, 'QUEST_008', 0);
+    h.store.savePlayer = async () => { throw new Error('disco cheio'); };
+    const r = await finish(h, p.id, p.token, 'QUEST_008', 1);
+    assert.strictEqual(r.status, 500);
+    assert.strictEqual(h.store.load().relic_owners.RELIC_001, undefined, 'trava liberada');
+    assert.strictEqual(Inv.getItemCount(h.store.load().players[p.id].inventory, 'RELIC_001'), 0, 'item desfeito');
+  } finally { await h.close(); }
+});
+
+test('final: RELIC_005 só com o final ENDING_003 e reputação hostil com DEITY_SOLARA', async () => {
+  const h = await harness();
+  try {
+    const p = await newPlayer(h, 'Trono');
+    const pl = h.store.load().players[p.id];
+    assert.strictEqual((await h.call('POST', `/players/${p.id}/endings/claim`, { token: p.token })).body.reason, 'final_nao_alcancado');
+    pl.quests.flags.aceitou_maldicao_vhaelor = true;
+    Object.assign(pl.progression.attributes, { spirit: 35 });
+    const sem = await h.call('POST', `/players/${p.id}/endings/claim`, { token: p.token });
+    assert.strictEqual(sem.body.ending, 'ENDING_003');
+    assert.strictEqual(sem.body.relics[0].reason, 'reputacao_divina');
+    pl.reputation.deities.DEITY_SOLARA.favor = -1;
+    const ok = await h.call('POST', `/players/${p.id}/endings/claim`, { token: p.token });
+    assert.deepStrictEqual(ok.body.relics, [{ granted: true, relicId: 'RELIC_005' }]);
+    assert.strictEqual(h.store.load().relic_owners.RELIC_005, p.id);
+  } finally { await h.close(); }
+});
+
+test('origens das relíquias existem nos dados', () => {
+  const { RELIC_SOURCES } = require('../server/relicSources');
+  for (const [relic, src] of Object.entries(RELIC_SOURCES)) {
+    assert.ok(data.maps.relics.has(relic), relic);
+    if (src.kind === 'quest') assert.ok(data.maps.quests.has(src.id), src.id);
+    else assert.ok(data.maps.endings.has(src.id), src.id);
+  }
+  assert.strictEqual(data.maps.quests.get('QUEST_008').relic_id, 'RELIC_001');
+  assert.strictEqual(data.maps.endings.get('ENDING_003').relic_id, 'RELIC_005');
 });

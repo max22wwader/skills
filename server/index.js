@@ -10,7 +10,11 @@
 //   POST /players/:id/cast             {spellId, instanceId}
 //   POST /players/:id/equip            {itemId}
 //   POST /players/:id/sell             {itemId, qty}
-//   POST /players/:id/relics/claim     {relicId}              -> trava global 1/1
+//   POST /players/:id/quests/:questId/start                   -> missão ativa
+//   POST /players/:id/quests/:questId/objective {index}       -> concluir objetivo (conclui a missão = relíquia-fonte)
+//   POST /players/:id/quests/:questId/choice    {choiceId}    -> escolha da missão
+//   POST /players/:id/endings/claim                           -> relíquia do final alcançado
+// Relíquias não têm rota livre: só nascem da origem em server/relicSources.js (trava 1/1).
 const http = require('node:http');
 const crypto = require('node:crypto');
 const path = require('node:path');
@@ -19,6 +23,7 @@ const { createStore } = require('./store');
 const { createPgStore } = require('./pgStore');
 const G = require('./game');
 const Inv = require('../src/inventory');
+const { relicsForQuest, relicsForEnding } = require('./relicSources');
 
 const MAX_BODY = 10 * 1024;
 const TOKEN_BYTES = 24;
@@ -75,6 +80,30 @@ function createApp({ data, store, clock = Date.now }) {
   function act(result) {
     if (!result.ok) throw new HttpError(CODES.rule, result.reason, result);
     return result;
+  }
+
+  // Concede uma relíquia-fonte pela trava atômica do store. Recusa devolve motivo, sem derrubar a ação
+  // (a missão já concluiu). Falha de gravação desfaz item e trava e propaga como 500.
+  async function grantRelicTo(id, p, relicId) {
+    const chk = G.checkRelicClaim(data, p, relicId);
+    if (!chk.ok) return { granted: false, relicId, reason: chk.reason };
+    if (!(await store.claimRelic(relicId, id))) {
+      const dono = store.load().relic_owners[relicId];
+      return { granted: false, relicId, reason: dono === id ? 'relicao_ja_reivindicada_por_voce' : 'relicao_ja_possuida' };
+    }
+    try {
+      const r = G.grantRelic(data, p, relicId);
+      if (!r.ok) {
+        await store.releaseRelic(relicId, id);
+        return { granted: false, relicId, reason: r.reason };
+      }
+      await store.savePlayer(id);
+      return { granted: true, relicId };
+    } catch (e) {
+      Inv.removeItem(p.inventory, relicId, 1);
+      await store.releaseRelic(relicId, id);
+      throw e;
+    }
   }
 
   async function route(req, res) {
@@ -139,24 +168,29 @@ function createApp({ data, store, clock = Date.now }) {
         out = act(G.sell(data, p, body.itemId, body.qty));
         break;
       }
-      case 'relics': {
+      case 'quests': {
+        // Missões: o servidor guarda o estado. Concluir a missão-fonte concede a relíquia pela trava 1/1.
+        const questId = parts[3];
+        const sub = parts[4];
+        let r;
+        if (sub === 'start') r = G.startQuest(data, p, questId);
+        else if (sub === 'objective') r = G.completeQuestObjective(data, p, questId, body.index);
+        else if (sub === 'choice') r = G.chooseQuestOption(data, p, questId, body.choiceId);
+        else throw new HttpError(404, 'rota_inexistente');
+        act(r);
+        out = { ...r, relics: [] };
+        if (r.completed) {
+          for (const relicId of relicsForQuest(questId)) out.relics.push(await grantRelicTo(id, p, relicId));
+        }
+        break;
+      }
+      case 'endings': {
+        // Final: só concede a relíquia do final já alcançado (regras em src/quests.js evaluateEnding).
         if (parts[3] !== 'claim') throw new HttpError(404, 'rota_inexistente');
-        const relicId = body.relicId;
-        act(G.checkRelicClaim(data, p, relicId));
-        // Trava atômica no store: só um jogador ganha a relíquia, mesmo com pedidos simultâneos.
-        if (!(await store.claimRelic(relicId, id))) {
-          const dono = store.load().relic_owners[relicId];
-          throw new HttpError(CODES.rule, dono === id ? 'relicao_ja_reivindicada_por_voce' : 'relicao_ja_possuida');
-        }
-        try {
-          out = act(G.grantRelic(data, p, relicId));
-          await store.savePlayer(id);
-        } catch (e) {
-          // Não gravou: desfaz o item em memória e libera a trava, para a relíquia não ficar presa.
-          Inv.removeItem(p.inventory, relicId, 1);
-          await store.releaseRelic(relicId, id);
-          throw e;
-        }
+        const ending = G.endingOf(data, p);
+        if (!ending) throw new HttpError(CODES.rule, 'final_nao_alcancado');
+        out = { ending, relics: [] };
+        for (const relicId of relicsForEnding(ending)) out.relics.push(await grantRelicTo(id, p, relicId));
         break;
       }
       default: throw new HttpError(404, 'rota_inexistente');
