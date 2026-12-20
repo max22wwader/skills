@@ -680,7 +680,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
 // Painel de erro global: qualquer falha do script (inclusive ao carregar) mostra a mensagem e a versão em vez de tela vazia. Não envia nem guarda dados do jogador.
 (function () {
   var shown = false;
-  window.AETH_BUILD = '0.1.0-4a4a6082';
+  window.AETH_BUILD = '0.1.0-5a7fba89';
   function fatal(msg) {
     try {
       if (shown) return; shown = true;
@@ -10259,6 +10259,20 @@ void main() {
     volcanic: { base: 2760474, tip: 8014378, alt: 10504730, h: [0.2, 0.5], w: [0.04, 0.07], dry: 0.3, lean: 0.35 },
     arcane: { base: 1718858, tip: 5230784, alt: 9075440, h: [0.3, 0.75], w: [0.05, 0.085], dry: 0.1, lean: 0.25 }
   };
+  function dessat(hex, k) {
+    var r = (hex >> 16 & 255) / 255, g = (hex >> 8 & 255) / 255, b = (hex & 255) / 255;
+    var L = r * 0.3 + g * 0.59 + b * 0.11;
+    r += (L - r) * k;
+    g += (L - g) * k;
+    b += (L - b) * k;
+    return Math.round(r * 255) << 16 | Math.round(g * 255) << 8 | Math.round(b * 255);
+  }
+  Object.keys(BIOMES).forEach(function(n) {
+    var B = BIOMES[n];
+    B.base = dessat(B.base, 0.45);
+    B.tip = dessat(B.tip, 0.45);
+    B.alt = dessat(B.alt, 0.45);
+  });
   function bladeData(segs) {
     var B = new U.GeoBuilder(), rows = segs, i;
     for (i = 0; i < rows; i++) {

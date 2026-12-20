@@ -17,6 +17,14 @@
     volcanic:{ base: 0x2a1f1a, tip: 0x7a4a2a, alt: 0xa04a1a, h: [0.2, 0.5], w: [0.04, 0.07], dry: 0.3, lean: 0.35 },
     arcane:  { base: 0x1a3a4a, tip: 0x4fd0c0, alt: 0x8a7af0, h: [0.3, 0.75], w: [0.05, 0.085], dry: 0.1, lean: 0.25 }
   };
+  // artbook (loop visual, rodada 4): grama dessaturada ~45% (sálvia seco e oliva acinzentado), sem perder o gradiente base->ponta
+  function dessat(hex, k) {
+    var r = (hex >> 16 & 255) / 255, g = (hex >> 8 & 255) / 255, b = (hex & 255) / 255;
+    var L = r * 0.3 + g * 0.59 + b * 0.11;
+    r += (L - r) * k; g += (L - g) * k; b += (L - b) * k;
+    return (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255);
+  }
+  Object.keys(BIOMES).forEach(function (n) { var B = BIOMES[n]; B.base = dessat(B.base, 0.45); B.tip = dessat(B.tip, 0.45); B.alt = dessat(B.alt, 0.45); });
 
   /* geometria de uma lamina unitaria: altura 1, largura 1 (escala por instancia), base presa em y=0, curvatura na ponta */
   function bladeData(segs) {

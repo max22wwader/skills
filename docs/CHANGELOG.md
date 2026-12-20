@@ -3,6 +3,11 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (loop visual, rodada 4: grama dessaturada)
+
+- Cores da grama (`web3d/lib/foliage-grass.js`, todos os biomas) dessaturadas em 45%, mantendo o gradiente base->ponta. Pontas de verde-limão viram oliva-sálvia.
+- Pendentes: distribuição em fileiras (grade), sombras de contato, luz da fogueira e da tocha, névoa mais fria no médio plano, modelos low-poly (Kael, árvores, barraca).
+
 ## 2026-12-19 (loop visual, rodada 3: mundo dessaturado)
 
 - Terreno (grama e terra) dessaturado em 30%; estruturas dessaturadas em 35% via `bake(parts, desat)`. Criaturas e NPCs não mudaram.

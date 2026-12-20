@@ -479,3 +479,9 @@ test('loop visual, rodada 3: mundo dessaturado (grama, terra e estruturas)', () 
   assert.ok(/bake\(g\.P, 0\.35\)/.test(src), 'estruturas devem ser dessaturadas');
   assert.ok(/grama e terra dessaturadas/.test(src), 'terreno deve ser dessaturado');
 });
+
+test('loop visual, rodada 4: grama dessaturada (pontas sem verde-limão)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'web3d', 'lib', 'foliage-grass.js'), 'utf8');
+  assert.ok(/function dessat\(hex, k\)/.test(src), 'dessaturação da grama ausente');
+  assert.ok(/dessat\(B\.tip, 0\.45\)/.test(src));
+});
