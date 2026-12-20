@@ -1,11 +1,12 @@
 'use strict';
-// Banco local em arquivo JSON (sem Postgres por enquanto). Um arquivo com todos os jogadores e a trava global de relíquias.
-// Escrita atômica: grava em arquivo temporário e troca com rename. Se o JSON existente estiver corrompido,
-// o servidor para com erro em vez de sobrescrever os dados.
+// Persistência em arquivo JSON (dev local e testes; sem DATABASE_URL). Mesma interface do pgStore.js.
+// Um arquivo com todos os jogadores e a trava global de relíquias. Escrita atômica: grava em arquivo
+// temporário e troca com rename. Se o JSON existente estiver corrompido, falha em vez de sobrescrever.
 const fs = require('node:fs');
 const path = require('node:path');
 
 const EMPTY = () => ({ schema_version: 1, players: {}, relic_owners: {} });
+const nameTaken = () => Object.assign(new Error('nome em uso'), { code: 'NAME_TAKEN' });
 
 function createStore(file) {
   let data = null;
@@ -29,7 +30,39 @@ function createStore(file) {
     fs.renameSync(tmp, file);
   }
 
-  return { load, save };
+  async function init() { load(); }
+
+  async function insertPlayer(id, record) {
+    const db = load();
+    const lower = record.name.toLowerCase();
+    if (Object.values(db.players).some((x) => x.name.toLowerCase() === lower)) throw nameTaken();
+    db.players[id] = record;
+    save();
+  }
+
+  // No arquivo, o estado já está em memória: basta gravar o arquivo inteiro.
+  async function savePlayer() { save(); }
+
+  async function claimRelic(relicId, playerId) {
+    const db = load();
+    if (db.relic_owners[relicId]) return false;
+    db.relic_owners[relicId] = playerId;
+    save();
+    return true;
+  }
+
+  async function releaseRelic(relicId, playerId) {
+    const db = load();
+    if (db.relic_owners[relicId] !== playerId) return;
+    delete db.relic_owners[relicId];
+    save();
+  }
+
+  async function wipe() { data = EMPTY(); save(); }
+
+  async function close() {}
+
+  return { kind: 'file', init, load, save, insertPlayer, savePlayer, claimRelic, releaseRelic, wipe, close };
 }
 
 module.exports = { createStore };

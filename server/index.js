@@ -83,13 +83,16 @@ function createApp({ data, store, clock = Date.now }) {
     if (req.method === 'POST' && parts.length === 1 && parts[0] === 'players') {
       const body = await readBody(req);
       if (!G.validName(body.name)) throw new HttpError(400, 'nome_invalido');
-      const db = store.load();
-      if (Object.values(db.players).some((x) => x.name.toLowerCase() === body.name.toLowerCase())) throw new HttpError(409, 'nome_em_uso');
       const id = crypto.randomBytes(8).toString('hex');
       const token = crypto.randomBytes(TOKEN_BYTES).toString('base64url');
-      db.players[id] = { ...G.createPlayer(data, body.name, now), tokenHash: sha(token) };
-      store.save();
-      return [201, { id, token, player: view(db.players[id], id) }];
+      const record = { ...G.createPlayer(data, body.name, now), tokenHash: sha(token) };
+      try {
+        await store.insertPlayer(id, record);
+      } catch (e) {
+        if (e.code === 'NAME_TAKEN') throw new HttpError(409, 'nome_em_uso');
+        throw e;
+      }
+      return [201, { id, token, player: view(record, id) }];
     }
 
     if (parts[0] !== 'players' || !parts[1]) throw new HttpError(404, 'rota_inexistente');
@@ -141,7 +144,7 @@ function createApp({ data, store, clock = Date.now }) {
       }
       default: throw new HttpError(404, 'rota_inexistente');
     }
-    store.save();
+    await store.savePlayer(id);
     return [200, { ...out, player: view(p, id) }];
   }
 
@@ -166,7 +169,6 @@ function createServer(opts = {}) {
   const data = opts.data || loadData();
   const dataFile = opts.dataFile || process.env.DATA_FILE || path.join(__dirname, '..', 'server-data', 'db.json');
   const store = opts.store || createStore(dataFile);
-  store.load(); // falha cedo se o arquivo estiver corrompido
   return http.createServer(createApp({ data, store, clock: opts.clock }));
 }
 

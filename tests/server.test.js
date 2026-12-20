@@ -13,11 +13,12 @@ const G = require('../server/game');
 const data = loadData();
 
 // Relógio controlável: o teste avança o tempo do servidor explicitamente.
-function harness() {
+async function harness() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aeth-srv-'));
   const file = path.join(dir, 'db.json');
   const clock = { t: 100000 };
   const store = createStore(file);
+  await store.init();
   const server = createServer({ data, store, dataFile: file, clock: () => clock.t });
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => {
     const base = `http://127.0.0.1:${server.address().port}`;
@@ -188,11 +189,13 @@ test('persistência: estado sobrevive a reinício e JSON corrompido para o servi
   const p = await newPlayer(h, 'Persistente');
   await h.call('POST', `/players/${p.id}/move`, { token: p.token, body: { x: 0, y: 0 } });
   await h.close();
-  const reloaded = createStore(h.file).load();
+  const again = createStore(h.file);
+  await again.init();
+  const reloaded = again.load();
   assert.ok(reloaded.players[p.id], 'jogador salvo em disco');
   assert.strictEqual(reloaded.players[p.id].name, 'Persistente');
   fs.writeFileSync(h.file, '{ quebrado');
-  assert.throws(() => createServer({ data, dataFile: h.file, clock: () => 0 }), /Banco inválido/);
+  await assert.rejects(createStore(h.file).init(), /Banco inválido/);
   assert.strictEqual(fs.readFileSync(h.file, 'utf8'), '{ quebrado', 'arquivo corrompido não é sobrescrito');
   fs.rmSync(h.dir, { recursive: true, force: true });
 });
@@ -202,4 +205,13 @@ test('package.json: start para o Render e teste do servidor na suíte', () => {
   assert.strictEqual(pkg.scripts.start, 'node server/index.js');
   assert.match(pkg.scripts.test, /tests\/server\.test\.js/);
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'server', 'index.js'), 'utf8'), /process\.env\.PORT/);
+});
+
+test('store de arquivo recusa nome duplicado sem diferença de caixa', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aeth-store-'));
+  const store = createStore(path.join(dir, 'db.json'));
+  await store.init();
+  await store.insertPlayer('a1', { name: 'Kael', tokenHash: 'x' });
+  await assert.rejects(store.insertPlayer('a2', { name: 'kael', tokenHash: 'y' }), { code: 'NAME_TAKEN' });
+  fs.rmSync(dir, { recursive: true, force: true });
 });
