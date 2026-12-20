@@ -3,6 +3,15 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (fase do servidor Node.js)
+
+- Novo `server/`: `index.js` (HTTP, `process.env.PORT`), `game.js` (regras autoritativas reutilizando `src/`), `store.js` (JSON com escrita atômica; recusa arquivo corrompido em vez de sobrescrever).
+- Rotas: criar jogador (token guardado só como hash), estado próprio, mover, encontro, atacar, magia, equipar, vender, reivindicar relíquia.
+- Anti-cheat: velocidade de movimento, alcance, recarga real, mana, posse antes de equipar/vender, relíquias 1/1 com trava global.
+- `package.json`: `"start": "node server/index.js"`; `server-data/` no `.gitignore`.
+- Testes: `tests/server.test.js` (11). Total 420 passando; `npm run validate-data` ok.
+- Limitações: banco local sem persistência no Render; monstros só em memória; sem rate limit.
+
 ## 2026-12-20 (loop visual, rodada 11: espuma da água)
 
 - Espuma em volta de pedras e estruturas da margem: obstáculos marcados com `shore` (pedras com base abaixo de WATER+1,2 e estruturas com base abaixo de WATER+1,5) geram um anel de ~1,2 m na mesma textura de espuma.

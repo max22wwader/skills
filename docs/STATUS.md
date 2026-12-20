@@ -23,6 +23,15 @@ Atualizar somente após mudanças relevantes.
 - Exportador para engines: `npm run export-bundle` (Godot 4, `docs/GODOT.md`).
 - Testes (`npm test`, 146) e CI no GitHub Actions.
 
+## Servidor Node.js (Render)
+- Arquivo: `server/index.js` (HTTP sem dependências), regras em `server/game.js`, banco em arquivo JSON `server/store.js` (`DATA_FILE`, padrão `server-data/db.json`, ignorado pelo git).
+- Start: `npm start` (`node server/index.js`); porta vem de `process.env.PORT` (padrão 3000).
+- Usa `src/` (combat, equipment, inventory, economy, progression, survival, reputation, quests); não há lógica duplicada.
+- Anti-cheat: posição validada por velocidade de corrida (+25% e 0,5 m de folga); ataque exige alvo do próprio jogador, alcance da arma (+0,5 m), recarga de 600 ms pelo relógio do servidor; magia exige mana (ou HP, se o custo for de HP) e alcance de 25 m; equipar e vender exigem o item no inventário; vender recusa equipado e relíquia; relíquias RELIC_001 a RELIC_005 têm trava global 1/1 (`relic_owners`) e checam requisitos.
+- Provisórios: atributos base do personagem (100 HP, 100 mana, ataque 10, defesa 5); monstros de encontro existem só em memória (somem ao reiniciar); magias com invocação ou teleporte são recusadas pelo servidor; sem limite de taxa de requisições; origem real das relíquias (missão, drop) ainda não ligada, a reivindicação é a rota `/players/:id/relics/claim`.
+- Render: disco do serviço é efêmero; sem disco persistente o banco some a cada deploy. Próximo passo: Postgres ou disco persistente.
+- Testes: `tests/server.test.js` (11 casos, HTTP real em porta efêmera).
+
 ## Problemas
 - Nenhum confirmado.
 - Teste intermitente (não reproduzido): `tests/web.test.js`, teste "JS embutido executa em ambiente simulado" falhou uma vez no CI (commit 1921070, "bundle/require não definidos: Unexpected token ';'") e passou no re-run. Verificado localmente: build determinístico (mesmo hash em duas execuções), JS embutido faz parse, 8 execuções em paralelo com `defold`/`export` sem falha. Hipótese não confirmada: escrita concorrente de `defold/custom/aethelgard-db.json` por `export-bundle.js`. Se voltar a falhar, registrar aqui o log completo.
@@ -40,6 +49,7 @@ Atualizar somente após mudanças relevantes.
 - Valores provisórios a confirmar com a lore: alcance por classe de arma, preços de materiais por raridade, parâmetros do sangramento (5s, 10% do golpe/s), tag `dimensional` (BOSS_004/BOSS_005), raridade/qualidade dos itens oficiais.
 
 ## Última atualização
+- 2026-12-20: servidor Node.js local (JSON), anti-cheat básico e relíquias 1/1; 420 testes; `npm start` para o Render.
 - 2026-12-19: fase 4b (Kael .glb opcional com validação, atributos resistance/perception no 2D, status do modelo no painel Personagem; 385 testes). Pendente: refinamento visual de Kael (ombreiras, runas, animações de conjuração); golden ainda com endurance/charisma.
 - 2026-12-18: módulos 1 e 2 da fila, port Lua de inventário/economia, UI web redesenhada, testes da UI (101 testes).
 
