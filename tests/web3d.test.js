@@ -560,9 +560,9 @@ test('pixel art padrão e fratura 3D (rodada 13)', () => {
   const src = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
   const three = fs.readFileSync(path.join(root, 'web3d', 'vendor', 'three.min.js'), 'utf8');
   assert.ok(/WebGLRenderTarget:/.test(three) && /NearestFilter:/.test(three), 'three exporta render target e filtro nearest');
-  assert.ok(src.includes('let pixelArt = true;'), 'pixel art é o visual padrão');
+  assert.ok(src.includes('let pixelArt = false;'), 'resolução cheia é o padrão; pixel art é opção');
   assert.ok(src.includes("if (dr.lock || pixelArt) return;"), 'resolução dinâmica desligada no pixel art');
-  assert.ok(src.includes("if (prefs.pixel === false) pixelArt = false;"), 'menu pode voltar ao visual suave');
+  assert.ok(src.includes("if (typeof prefs.pixel === 'boolean') pixelArt = prefs.pixel;"), 'menu guarda a escolha');
   const kill = src.slice(src.indexOf('function killMonster'), src.indexOf('function killMonster') + 900);
   assert.ok(kill.includes('shatter('), 'monstro se parte ao morrer');
   const fauna = src.slice(src.indexOf('function killFauna'), src.indexOf('function killFauna') + 700);

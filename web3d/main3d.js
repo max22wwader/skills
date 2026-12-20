@@ -187,17 +187,17 @@
   // A cena é desenhada num render target de resolução baixa (pixel de 2 px no celular, ~200 px no lado menor) e um passe final
   // aplica tone mapping + sRGB, reduz a paleta com pontilhado Bayer 4x4 e escreve no canvas, que o CSS amplia sem suavizar.
   // A HUD é HTML e continua nítida. Shaders próprios sem chunks de cor (partículas, estrelas, folhas) saem um pouco mais claros neste modo.
-  let pixelArt = true;
+  let pixelArt = false; // padrão volta à resolução cheia (pedido do usuário após ver no PC); pixel art fica no menu
   let smokeFx = null; // fumaça (rodada 14); criada depois da cena, usada aqui no resize
-  const pixSize = () => Math.max(2, Math.round(Math.min(W.innerWidth, W.innerHeight) / 200));
+  const pixSize = () => Math.max(2, Math.round(Math.min(W.innerWidth, W.innerHeight) / 360)); // ~360 px no lado menor (antes 200: granulado no PC)
   const pix = { rt: null, scene: new THREE.Scene(), mat: new THREE.ShaderMaterial({
-    uniforms: { tDiffuse: { value: null }, uLevels: { value: 10 } },
+    uniforms: { tDiffuse: { value: null }, uLevels: { value: 16 } },
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
     fragmentShader: 'uniform sampler2D tDiffuse;uniform float uLevels;varying vec2 vUv;'
       + 'float b2(vec2 a){a=floor(a);return fract(a.x/2.0+a.y*a.y*0.75);}'
       + 'float b4(vec2 a){return b2(0.5*a)*0.25+b2(a);}'
       + 'void main(){gl_FragColor=vec4(texture2D(tDiffuse,vUv).rgb,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n'
-      + 'float d=b4(gl_FragCoord.xy)-0.5;gl_FragColor.rgb=clamp(floor(gl_FragColor.rgb*uLevels+0.5+d*0.85)/uLevels,0.0,1.0);}',
+      + 'float d=b4(gl_FragCoord.xy)-0.5;gl_FragColor.rgb=clamp(floor(gl_FragColor.rgb*uLevels+0.5+d*0.45)/uLevels,0.0,1.0);}',
     depthTest: false, depthWrite: false,
   }) };
   { const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), pix.mat); q.frustumCulled = false; pix.scene.add(q); }
@@ -3593,7 +3593,7 @@
   const PREFS_KEY = 'aeth3d:prefs';
   function applyPrefs() { $('mmw').hidden = !prefs.minimap; $('fps').hidden = !prefs.fps; $('mMini').checked = prefs.minimap; $('mFps').checked = prefs.fps; $('mPixel').checked = pixelArt; if (prefs.minimap) { mmT = 1; } }
   try { Object.assign(prefs, JSON.parse(adapter.getItem(PREFS_KEY) || '{}')); } catch (_) { /* padrão */ }
-  if (prefs.pixel === false) pixelArt = false; // pixel art é o padrão; o menu guarda a escolha
+  if (typeof prefs.pixel === 'boolean') pixelArt = prefs.pixel; // padrão: resolução cheia; o menu guarda a escolha
   const savePrefs = () => { try { adapter.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) { /* ok */ } };
   if (typeof prefs.mapf === 'string') mapFilters = WM.restoreFilters(prefs.mapf);
   if (Number.isFinite(prefs.mmr)) mm.r = clamp(prefs.mmr, MM_MIN, MM_MAX);

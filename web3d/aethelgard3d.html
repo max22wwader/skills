@@ -528,7 +528,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
           <p class="sm" id="mPerf" aria-live="off">-- FPS</p>
           <label for="mTime">Hora do dia</label>
           <select id="mTime"><option value="">Seguir o ciclo</option><option value="8">Fixar manhã</option><option value="13">Fixar meio-dia</option><option value="18.7">Fixar entardecer</option><option value="23">Fixar noite</option></select>
-          <label class="chk"><input type="checkbox" id="mPixel" checked> Visual pixel art (desligue para o visual suave)</label>
+          <label class="chk"><input type="checkbox" id="mPixel"> Visual pixel art (resolução baixa com pixels visíveis)</label>
           <label class="chk"><input type="checkbox" id="mMini" checked> Minimapa redondo (canto superior direito)</label>
           <p class="sm">Categorias de marcadores do mapa e do minimapa: abra o mapa (M) e use o painel de filtros.</p>
           <label class="chk"><input type="checkbox" id="mFps" checked> Mostrar FPS na tela</label>
@@ -684,7 +684,7 @@ button.sl:hover{border-color:var(--ouro-vel)}
 // Painel de erro global: qualquer falha do script (inclusive ao carregar) mostra a mensagem e a versão em vez de tela vazia. Não envia nem guarda dados do jogador.
 (function () {
   var shown = false;
-  window.AETH_BUILD = '0.1.0-974ac7b1';
+  window.AETH_BUILD = '0.1.0-6b0302bf';
   function fatal(msg) {
     try {
       if (shown) return; shown = true;
@@ -11958,13 +11958,13 @@ void main() {
     return [P[0], mx];
   };
   let fovBase = 55, sprintK = 0;
-  let pixelArt = true;
+  let pixelArt = false;
   let smokeFx = null;
-  const pixSize = () => Math.max(2, Math.round(Math.min(W.innerWidth, W.innerHeight) / 200));
+  const pixSize = () => Math.max(2, Math.round(Math.min(W.innerWidth, W.innerHeight) / 360));
   const pix = { rt: null, scene: new THREE.Scene(), mat: new THREE.ShaderMaterial({
-    uniforms: { tDiffuse: { value: null }, uLevels: { value: 10 } },
+    uniforms: { tDiffuse: { value: null }, uLevels: { value: 16 } },
     vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}",
-    fragmentShader: "uniform sampler2D tDiffuse;uniform float uLevels;varying vec2 vUv;float b2(vec2 a){a=floor(a);return fract(a.x/2.0+a.y*a.y*0.75);}float b4(vec2 a){return b2(0.5*a)*0.25+b2(a);}void main(){gl_FragColor=vec4(texture2D(tDiffuse,vUv).rgb,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\nfloat d=b4(gl_FragCoord.xy)-0.5;gl_FragColor.rgb=clamp(floor(gl_FragColor.rgb*uLevels+0.5+d*0.85)/uLevels,0.0,1.0);}",
+    fragmentShader: "uniform sampler2D tDiffuse;uniform float uLevels;varying vec2 vUv;float b2(vec2 a){a=floor(a);return fract(a.x/2.0+a.y*a.y*0.75);}float b4(vec2 a){return b2(0.5*a)*0.25+b2(a);}void main(){gl_FragColor=vec4(texture2D(tDiffuse,vUv).rgb,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\nfloat d=b4(gl_FragCoord.xy)-0.5;gl_FragColor.rgb=clamp(floor(gl_FragColor.rgb*uLevels+0.5+d*0.45)/uLevels,0.0,1.0);}",
     depthTest: false,
     depthWrite: false
   }) };
@@ -18294,7 +18294,7 @@ void main() {
     Object.assign(prefs, JSON.parse(adapter.getItem(PREFS_KEY) || "{}"));
   } catch (_) {
   }
-  if (prefs.pixel === false) pixelArt = false;
+  if (typeof prefs.pixel === "boolean") pixelArt = prefs.pixel;
   const savePrefs = () => {
     try {
       adapter.setItem(PREFS_KEY, JSON.stringify(prefs));

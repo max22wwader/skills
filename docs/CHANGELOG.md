@@ -3,6 +3,12 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-20 (3D: resolução cheia volta a ser o padrão)
+
+- Pedido do usuário após ver o pixel art no PC (pixels de 5 px e pontilhado forte, granulado): o padrão volta à renderização em resolução cheia. Pixel art fica no menu, desligado.
+- Pixel art mais fino quando ligado: ~360 px no lado menor (antes 200), 16 níveis de cor (antes 10), pontilhado 0,45 (antes 0,85).
+- Quem já escolheu no menu mantém a escolha (`prefs.pixel`).
+
 ## 2026-12-20 (3D: grama alta e trilha — rodada 15)
 
 - Grama 1,25x a ~1,95x mais alta (tufos por ruído, mais alta na beira da trilha), 18% mais escura e com mais lâminas secas (palha). Opções novas e retrocompatíveis em `web3d/lib/foliage-grass.js`: `heightMul`, `tone`, `extraDry`.

@@ -55,6 +55,7 @@ Atualizar somente após mudanças relevantes.
 - Valores provisórios a confirmar com a lore: alcance por classe de arma, preços de materiais por raridade, parâmetros do sangramento (5s, 10% do golpe/s), tag `dimensional` (BOSS_004/BOSS_005), raridade/qualidade dos itens oficiais.
 
 ## Última atualização
+- 2026-12-20: resolução cheia é o padrão de novo; pixel art opcional e mais fino.
 - 2026-12-20: rodada 15 — grama alta e escura com palha, trilha com pedras; 442 testes.
 - 2026-12-20: rodada 14 — fumaça na fogueira e nas chaminés da vila; 441 testes.
 - 2026-12-20: rodada 13 — pixel art como visual padrão (opção no menu para voltar) e fratura 3D na morte de monstros e fauna; 440 testes.
