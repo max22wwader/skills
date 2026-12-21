@@ -64,3 +64,13 @@ Atualizar somente após mudanças relevantes.
 - Bau da Vila: guardar/retirar materiais, salvo em SAVE.stash. Escriba de Missoes: 6 missoes com progresso salvo e recompensa em moedas.
 - Raridade (comum..epico) nas cores dos materiais.
 - NAO feito ainda: chefes exclusivos por reino, armazenamento de armas/equipamentos, personagens selecionaveis/compraveis com retrato, evolucao individual de personagens, drop de armas com raridade, aprimoramento de armas por materiais no ferreiro, UI de inventario com equipar/descartar, loja de skins com retratos, tilesets proprios a partir das imagens de referencia (so paletas), sistema de importacao de assets.
+
+## Armas, efeitos visuais, ferreiro, personagens e chefes por reino
+- 15 armas novas por categoria (adaga, lanca, machado, arco, cajados raio/veneno/arcano/sombrio, arcabuz, 4 exclusivas de reino, 2 evolucoes, 1 especial), com raridade comum..especial.
+- Efeitos em pixel art: 21 animacoes procedurais (hit/boom por elemento), raios em cadeia, nuvem de veneno com DoT, orbe arcano com explosao, absorcao sombria, estocada, onda de areia, aura por raridade, cap de particulas.
+- Drops fisicos de armas (inimigos, baus, chefe garante a arma do reino; Jornada da Trama dropa o Coracao de Nyxalia). Duplicata vira moedas.
+- Ferreiro: reforjar exige moedas + material do elemento; evolucao (tocha->tocha solar, espada->lamina da aurora) no nivel 5.
+- Guardiao das Almas: seleciona/compra 6 personagens, nivel e XP individuais, +1 vida a cada 5 niveis.
+- Chefes por reino: nome, sprite recolorido e padrao de ataque proprio (gelo, selva, deserto, masmorra).
+- Fila: sistema de audio (musicas, SFX, ambiente, volumes) e sistema de assets/efeitos personalizados via arquivos.
+- Nao feito: armazenar armas no bau, descartar/organizar itens, sprites de chefes desenhados a mao (so recolor).
