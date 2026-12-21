@@ -54,3 +54,7 @@ Atualizar somente após mudanças relevantes.
 - 4 interiores em corte sem teto (taverna, arquivo, casa, santuario).
 - Morte animada do Kael, pose de nado, placa de area, relogio/clima no minimapa, materiais no inventario.
 - Pendente: pular/agachar/deslizar, 8 biomas, interiores da forja/loja/mina, teste em celular real, revisao do mp4.
+
+## Biomas por andar
+- 6 andares (antes 3), cada um com bioma proprio: paleta de chao/parede, tom de luz, particulas ambiente, nome na placa/banner e bias de spawn. Vitoria agora no andar 6.
+- Atencao: andares 4-6 usam a mesma escala de dificuldade (+40%/andar) e ainda nao foram testados por humano.
