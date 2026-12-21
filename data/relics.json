@@ -29,6 +29,7 @@
       },
       "voice": "Você carrega um pedaço de sol e um pedaço de noite. Eu sei o que isso custa. Me empunhe, e eu pago sua força com a sua vida, um dia de cada vez.",
       "weapon_class": "longsword",
+      "damage_type": "slashing",
       "tier": "mítico",
       "special": {
         "alternates_elements": [
@@ -132,6 +133,7 @@
       },
       "voice": "Mire acima das nuvens. A terra prende os pés, mas o vento cobra o fôlego de quem o comanda.",
       "weapon_class": "longbow",
+      "damage_type": "piercing",
       "tier": "lendário",
       "special": {
         "projectile_elements": [

@@ -10,7 +10,7 @@ function M.fromBundle(bundle)
   return {
     bundle = bundle,
     maps = {
-      elements = t.elements, items = t.items, relics = t.relics, spells = t.spells, monsters = t.monsters,
+      elements = t.elements, currencies = t.currencies, items = t.items, relics = t.relics, spells = t.spells, monsters = t.monsters,
       recipes = t.recipes, factions = t.factions, regions = t.regions, deities = t.deities, quests = t.quests,
     },
     raw = {
@@ -21,6 +21,7 @@ function M.fromBundle(bundle)
       spells = { mastery_grades = grades },
       items = { weapon_classes = meta.weapon_classes, quality_levels = meta.quality_levels },
       factions = { reputation_scale = meta.reputation_scale },
+      recipes = { services = meta.services },
     },
     spellIds = U.sortedKeys(t.spells),
   }

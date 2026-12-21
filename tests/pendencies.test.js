@@ -79,3 +79,16 @@ test('dados: materiais têm preço, armas têm alcance, elementos neutros por de
   assert.ok(data.raw.items.items.filter((x) => x.type === 'material').every((x) => x.value_copper > 0));
   assert.deepStrictEqual(data.raw.elements.neutral_by_design.length, 4);
 });
+
+test('beber água purificada restaura 45% de hidratação e não bloqueia a relíquia por hidratação desconhecida', () => {
+  const Cr = require('../src/crafting');
+  const unset = hero({ equipment: { main_hand: 'RELIC_004' }, inventory: { ITEM_AGUA_PURIFICADA: 2 } });
+  delete unset.hydration;
+  assert.ok(Cr.useItem(data, unset, 'ITEM_AGUA_PURIFICADA', 0).ok);
+  assert.strictEqual(unset.hydration, 1); // sem campo = cheio; não derruba para 0.45
+  const low = hero({ inventory: { ITEM_AGUA_PURIFICADA: 2 }, hydration: 0.2 });
+  Cr.useItem(data, low, 'ITEM_AGUA_PURIFICADA', 0);
+  assert.ok(Math.abs(low.hydration - 0.65) < 1e-9);
+  Cr.useItem(data, low, 'ITEM_AGUA_PURIFICADA', 1);
+  assert.strictEqual(low.hydration, 1);
+});

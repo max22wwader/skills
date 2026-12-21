@@ -3,6 +3,8 @@
 local U = require("aethelgard.util")
 local St = require("aethelgard.statuses")
 local Eq = require("aethelgard.equipment")
+local Pos = require("aethelgard.position")
+local Sm = require("aethelgard.summons")
 local M = { statuses = St, equipment = Eq }
 
 local DEFAULT_SCALE = { weak = 1.5, neutral = 1.0, resist = 0.5, immune = 0.0 }
@@ -153,34 +155,44 @@ function M.physicalAttack(data, attacker, target, opts)
   if prof.blocked then return miss({ blocked = prof.blocked }) end
   element = prof.element
   local att = attacker.equipment and Eq.combatStats(data, attacker) or attacker.stats
-  local tdef = targetDefense(data, target) * (1 - prof.ignoreDefensePercent)
+  local tdef = targetDefense(data, target) * (1 - prof.ignoreDefensePercent) * St.armorShredMultiplier(target, now)
   local mult = M.elementMultiplier(element, target, data.raw.elements.multiplier_scale, data)
   local reaction = nil
   if element ~= "ELEM_PHYSICAL" then reaction = M.applyElement(data, target, element, now) end
+  local dtype = opts.damageType or prof.damageType
   local shatter = 1
-  if opts.damageType == "blunt" or element == "ELEM_EARTH" then shatter = takeShatter(target, now) end
+  if dtype == "blunt" or element == "ELEM_EARTH" then shatter = takeShatter(target, now) end
+  local sc = data.raw.elements.multiplier_scale
+  local typeMult = 1
+  if dtype and U.contains(target.weak_to_damage_types, dtype) then typeMult = sc.weak
+  elseif dtype and U.contains(target.resistant_to_damage_types, dtype) then typeMult = sc.resist end
   local bonus = attacker.equipment and Eq.damageBonusFor(data, attacker, element) or 1
   local rngf = opts.rng or attacker.rng
   local r = M.computeDamage(data, {
     base = att.attack, elemMult = mult,
-    reactionMult = M.reactionMultiplier(reaction, target) * shatter * prof.damageMult * bonus,
+    reactionMult = M.reactionMultiplier(reaction, target) * shatter * typeMult * prof.damageMult * bonus,
     defense = tdef, rng = rngf,
   })
   target.hp = target.hp - r.damage
   local effects = St.applyReactionEffects(reaction, { caster = attacker, target = target, now = now, damage = r.damage, allies = allies, nearby = nearby })
+  local propagated = M.propagateReaction(data, reaction, target, nearby, { caster = attacker, now = now, damage = r.damage })
   local bleeding = false
   if (prof.bleedChance or 0) > 0 and r.damage > 0 and (rngf or math.random)() < prof.bleedChance then
     local b = data.raw.elements.combat.bleed
     St.addStatus(target, "bleeding", { expires = now + b.duration_seconds, debuff = true, dotPerSec = math.max(1, U.round(r.damage * b.dps_percent_of_hit)) })
     bleeding = true
   end
-  return { damage = r.damage, isCrit = r.isCrit, elementMultiplier = mult, reaction = reaction, effects = effects, bleeding = bleeding }
+  if r.damage > 0 then St.breakStealth(attacker) end
+  return { damage = r.damage, isCrit = r.isCrit, elementMultiplier = mult, reaction = reaction, effects = effects, bleeding = bleeding, propagated = propagated }
 end
 
 local function castHeal(data, caster, spell, g, allies, cost, cs)
   local amount = U.round((cs.magic + spell.base_power) * g.damage_multiplier)
-  local cleanse = false
-  for _, e in ipairs(spell.effects or {}) do if e.type == "cleanse" and e.target == "curse" then cleanse = true end end
+  local cleanse, cleansePoison = false, false
+  for _, e in ipairs(spell.effects or {}) do
+    if e.type == "cleanse" and e.target == "curse" then cleanse = true end
+    if e.type == "cleanse" and e.target == "poison" then cleansePoison = true end
+  end
   local healed = {}
   local group = { caster }
   for _, a in ipairs(allies) do group[#group + 1] = a end
@@ -189,6 +201,9 @@ local function castHeal(data, caster, spell, g, allies, cost, cs)
     a.hp = math.min(a.stats.hp, a.hp + amount)
     if cleanse then
       for k, s in pairs(a.statuses or {}) do if s.curse then a.statuses[k] = nil end end
+    end
+    if cleansePoison then
+      for k, s in pairs(a.statuses or {}) do if s.poison or k == "poison" then a.statuses[k] = nil end end
     end
     healed[#healed + 1] = { target = a, amount = a.hp - before }
   end
@@ -217,6 +232,9 @@ function M.castSpell(data, caster, spell, target, now, opts)
     and hasEffect(spell, function(e) return e.type == "heal_allies" or e.type == "cleanse" end) then
     return { ok = false, reason = "bencao_bloqueada" }
   end
+  local summonEff
+  for _, e in ipairs(spell.effects or {}) do if e.type == "summon" then summonEff = e; break end end
+  if summonEff and not Sm.canSummon(data, caster, summonEff) then return { ok = false, reason = "sem_criatura_derrotada" } end
   local cost = M.spellCost(data, spell, level)
   if cost.type == "mana" and cs.manaCostReduction and cs.manaCostReduction ~= 0 then
     cost.amount = math.ceil(U.round(cost.amount * (1 - cs.manaCostReduction) * 1e6) / 1e6)
@@ -240,22 +258,117 @@ function M.castSpell(data, caster, spell, target, now, opts)
   else
     dealsDamage = hasEffect(spell, function(e) return e.type:sub(1, 6) == "damage" or e.type == "dot" or e.type == "chain" end)
   end
+  local spellBonus = 1
+  local win = M.cfg(data).reactionWindowSeconds
+  for _, e in ipairs(spell.effects or {}) do
+    if e.bonus_vs_aura and e.bonus_value and target.auras and target.auras[e.bonus_vs_aura] ~= nil and now - target.auras[e.bonus_vs_aura] <= win then
+      spellBonus = spellBonus * (1 + e.bonus_value)
+    end
+    if e.type == "bonus_vs_tags" then
+      for _, t in ipairs(target.tags or {}) do
+        if U.contains(e.tags or {}, t) then spellBonus = spellBonus * (1 + (e.value or 0)); break end
+      end
+    end
+  end
   local reaction = M.applyElement(data, target, spell.school, now)
   local damage, isCrit = 0, false
+  local hpBefore = target.hp
   if dealsDamage then
     local shatter = 1
     if spell.school == "ELEM_EARTH" then shatter = takeShatter(target, now) end
-    local defense = targetDefense(data, target) * St.magicDefenseMultiplier(target, now)
+    local defense = targetDefense(data, target) * St.magicDefenseMultiplier(target, now) * St.armorShredMultiplier(target, now)
     local bonus = caster.equipment and Eq.damageBonusFor(data, caster, spell.school) or 1
     local r = M.computeDamage(data, {
       base = cs.magic + (spell.base_power or 0), masteryMult = g.damage_multiplier, elemMult = mult,
-      reactionMult = M.reactionMultiplier(reaction, target) * shatter * bonus, defense = defense, rng = caster.rng,
+      reactionMult = M.reactionMultiplier(reaction, target) * shatter * spellBonus * bonus, defense = defense, rng = caster.rng,
     })
     damage, isCrit = r.damage, r.isCrit
     target.hp = target.hp - damage
   end
+  local dealt = math.min(damage, math.max(0, hpBefore))
+  for _, e in ipairs(spell.effects or {}) do
+    if e.type == "dot" and e.duration and e.dps_percent_of_hit and damage > 0 then
+      St.addStatus(target, "dot_" .. (e.damage_type or "generic"), { expires = now + e.duration, debuff = true, dotPerSec = math.max(1, U.round(damage * e.dps_percent_of_hit)) })
+      break
+    end
+  end
+  local lifesteal = nil
+  for _, e in ipairs(spell.effects or {}) do
+    if e.type == "lifesteal" and damage > 0 then
+      local before = caster.hp
+      caster.hp = math.min(caster.stats.hp, caster.hp + U.round(dealt * (e.value or 0)))
+      lifesteal = caster.hp - before
+      break
+    end
+  end
+  -- Dano em área: inimigos próximos com posição dentro do raio em torno do alvo (só multiplicador elemental, sem reações).
+  local aoe = {}
+  local aoeEff
+  for _, e in ipairs(spell.effects or {}) do
+    if e.type == "damage_aoe" and e.radius and e.radius ~= 0 then aoeEff = e; break end
+  end
+  if aoeEff and dealsDamage and Pos.has(target) then
+    for _, o in ipairs(nearby) do
+      if not (o == target or not o.stats or o.hp <= 0 or not Pos.inRadius(target.pos, o, aoeEff.radius)) then
+        local om = M.elementMultiplier(spell.school, o, data.raw.elements.multiplier_scale, data)
+        local od = M.computeDamage(data, { base = cs.magic + (spell.base_power or 0), masteryMult = g.damage_multiplier, elemMult = om,
+          defense = o.equipment and Eq.combatStats(data, o).defense or o.stats.defense, rng = caster.rng })
+        o.hp = o.hp - od.damage
+        aoe[#aoe + 1] = { target = o.id, damage = od.damage }
+      end
+    end
+  end
+  -- Posição: teletransportes e invocações.
+  local teleport, summoned
+  for _, e in ipairs(spell.effects or {}) do
+    if e.type == "teleport" and e.position == "behind_target" then teleport = Pos.teleportBehind(caster, target, e.behind_distance) end
+    if e.type == "teleport_or_range_boost" then
+      local dest = opts.destination
+      if not dest and Pos.has(caster) and Pos.has(target) then dest = Pos.retreatPoint(caster, target.pos, e.default_retreat) end
+      if dest then teleport = Pos.blink(caster, dest, e.max_distance) else teleport = { ok = false, reason = "sem_posicao" } end
+    end
+    if e.type == "status" and e.status == "stealth" then St.addStatus(caster, "stealth", { expires = now + ((e.duration ~= nil and e.duration ~= 0) and e.duration or 3) }) end
+    if e.type == "summon" then summoned = Sm.summon(data, caster, spell, e, now, cs.magic) end
+  end
+  if damage > 0 or #aoe > 0 then St.breakStealth(caster) end
   local effects = St.applyReactionEffects(reaction, { caster = caster, target = target, now = now, damage = damage, allies = allies, nearby = nearby })
-  return { ok = true, cost = cost, damage = damage, isCrit = isCrit, elementMultiplier = mult, reaction = reaction, effects = effects, cooldownUntil = caster.cooldowns[spell.id] }
+  local propagated = M.propagateReaction(data, reaction, target, nearby, { caster = caster, now = now, damage = damage })
+  return { ok = true, propagated = propagated, cost = cost, damage = damage, isCrit = isCrit, elementMultiplier = mult, reaction = reaction, effects = effects, lifesteal = lifesteal, aoe = aoe, teleport = teleport, summoned = summoned, cooldownUntil = caster.cooldowns[spell.id] }
+end
+
+-- Propagação de reação de área (paridade com src/combat.js).
+function M.propagateReaction(data, reaction, origin, entities, opts)
+  opts = opts or {}
+  local now, damage = opts.now or 0, opts.damage or 0
+  local out = {}
+  if not reaction or not origin or not origin.pos then return out end
+  local sp = (data.raw.elements.combat or {}).reaction_spread or {}
+  local radius = reaction.radius_m or 0
+  if not (radius > 0) then return out end
+  local ratio, pullDist = U.nz(sp.damage_ratio, 0.5), U.nz(sp.pull_distance_m, 2)
+  for _, e in ipairs(entities or {}) do
+    if e ~= origin and e.pos and e.stats and e.hp > 0 then
+      local d = math.sqrt((e.pos.x - origin.pos.x) ^ 2 + (e.pos.y - origin.pos.y) ^ 2)
+      if d <= radius then
+        local dmg = 0
+        if damage > 0 then dmg = math.max(1, U.round(damage * ratio)) end
+        e.hp = e.hp - dmg
+        local fx = {}
+        if reaction.effect ~= "area_shock" then
+          for _, x in ipairs(St.applyReactionEffects(reaction, { caster = opts.caster, target = e, now = now, damage = dmg, allies = {}, nearby = {} })) do fx[#fx + 1] = x.type end
+        end
+        if reaction.effect == "area_fire" then e.auras = e.auras or {}; e.auras.ELEM_FIRE = now end
+        local pulled = 0
+        if reaction.effect == "stellar_collapse" and d > 0 then
+          pulled = math.min(pullDist, d)
+          local k = pulled / d
+          e.pos = { x = e.pos.x + (origin.pos.x - e.pos.x) * k, y = e.pos.y + (origin.pos.y - e.pos.y) * k }
+        end
+        out[#out + 1] = { target = e.id, damage = dmg, pulled = pulled, effects = fx }
+      end
+    end
+  end
+  return out
 end
 
 function M.spawnMonster(data, monsterId)

@@ -6,9 +6,19 @@
   "main": "src/dataLoader.js",
   "scripts": {
     "validate-data": "node scripts/validate-data.js",
-    "test": "node --test tests/dataLoader.test.js tests/combat.test.js tests/statuses.test.js tests/equipment.test.js tests/pendencies.test.js tests/integration.test.js tests/export.test.js tests/defold.test.js",
+    "test": "node --test --test-concurrency=1 tests/dataLoader.test.js tests/combat.test.js tests/statuses.test.js tests/equipment.test.js tests/pendencies.test.js tests/integration.test.js tests/export.test.js tests/defold.test.js tests/web.test.js tests/inventory.test.js tests/economy.test.js tests/progression.test.js tests/survival.test.js tests/reputation.test.js tests/quests.test.js tests/weapons.test.js tests/spells.test.js tests/position.test.js tests/summons.test.js tests/save.test.js tests/godot.test.js tests/categories.test.js tests/reactions.test.js tests/encyclopedia.test.js tests/storage.test.js tests/device.test.js tests/input.test.js tests/quality.test.js tests/loop.test.js tests/character.test.js tests/animation.test.js tests/camera.test.js tests/environment.test.js tests/inventoryUi.test.js tests/spellbookUi.test.js tests/questJournal.test.js tests/worldMap.test.js tests/web3d.test.js tests/server.test.js tests/pgStore.test.js tests/serverPg.test.js tests/serverQuestRules.test.js tests/world-data.test.js tests/targeting.test.js tests/materials.test.js tests/water.test.js tests/surfaces.test.js tests/wind.test.js tests/foliage-lib.test.js tests/creature-math.test.js tests/vegetationAnim.test.js tests/kaelModel.test.js tests/terrainMoves.test.js",
     "export-bundle": "node scripts/export-bundle.js",
     "export-defold": "node scripts/export-bundle.js defold/custom/aethelgard-db.json",
-    "test-lua": "node scripts/gen-golden.js && lua defold/tests/run.lua"
+    "test-lua": "node scripts/gen-golden.js && lua defold/tests/run.lua",
+    "start": "node server/index.js",
+    "build-web": "node scripts/build-web.js",
+    "build-godot": "node scripts/build-godot.js",
+    "build-web3d": "node scripts/build-web3d.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
   }
 }
