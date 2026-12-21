@@ -84,6 +84,7 @@ function applyQuestChoice(log, rep, questId, choiceId, db) {
     log.blessings.push({ quest_id: questId, deity_id: e.deity_id || null, text: e.blessing });
     if (e.deity_id) Rep.changeDeityFavor(rep, e.deity_id, 'up');
   }
+  if (e.flag) setFlag(log, e.flag); // decisão narrativa (ex.: QUEST_014 escolha A -> aceitou_maldicao_vhaelor -> ENDING_003)
   if (e.monster_state) Object.assign(log.monsterStates, e.monster_state);
   if (e.hook) log.hooks.push({ quest_id: questId, hook: e.hook });
   if (e.knowledge) log.knowledge.push({ quest_id: questId, knowledge: e.knowledge });

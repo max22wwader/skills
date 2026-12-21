@@ -396,3 +396,33 @@ test('origens das relíquias existem nos dados', () => {
   assert.strictEqual(data.maps.quests.get('QUEST_008').relic_id, 'RELIC_001');
   assert.strictEqual(data.maps.endings.get('ENDING_003').relic_id, 'RELIC_005');
 });
+
+test('fase narrativa: escolha A do QUEST_014 pela rota liga a flag e o final dá RELIC_005', async () => {
+  const h = await harness();
+  try {
+    const p = await newPlayer(h, 'Vhaelor');
+    await prepQuest(h, p.id, 'QUEST_014');
+    const pl = h.store.load().players[p.id];
+    Object.assign(pl.progression.attributes, { spirit: 35 });
+    pl.reputation.deities.DEITY_SOLARA.favor = 0; // a escolha A baixa o favor: 0 -> -1 (hostil)
+    await h.store.savePlayer(p.id);
+    const c = await h.call('POST', `/players/${p.id}/quests/QUEST_014/choice`, { token: p.token, body: { choiceId: 'A' } });
+    assert.strictEqual(c.status, 200, JSON.stringify(c.body));
+    assert.strictEqual(h.store.load().players[p.id].quests.flags.aceitou_maldicao_vhaelor, true);
+    const ok = await h.call('POST', `/players/${p.id}/endings/claim`, { token: p.token });
+    assert.strictEqual(ok.body.ending, 'ENDING_003', JSON.stringify(ok.body));
+    assert.deepStrictEqual(ok.body.relics, [{ granted: true, relicId: 'RELIC_005' }]);
+  } finally { await h.close(); }
+});
+
+test('fase narrativa: objetivo de coleta pela rota é recusado sem o item (409)', async () => {
+  const h = await harness();
+  try {
+    const p = await newPlayer(h, 'Coletor');
+    assert.strictEqual((await h.call('POST', `/players/${p.id}/quests/QUEST_001/start`, { token: p.token })).status, 200);
+    const r = await finish(h, p.id, p.token, 'QUEST_001', 0);
+    assert.strictEqual(r.status, 409);
+    assert.strictEqual(r.body.reason, 'objetivo_nao_cumprido');
+    assert.strictEqual(r.body.falta, 'ITEM_FRUTA_DE_CINZA');
+  } finally { await h.close(); }
+});

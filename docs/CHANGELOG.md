@@ -3,6 +3,14 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-21 (fase narrativa: QUEST_014, objetivos no servidor e dreno da maldição)
+
+- `data/quests.json`: QUEST_014 com escolhas provisórias (A aceita a Maldição de Vhaelor e liga `aceitou_maldicao_vhaelor`; B recusa). `src/quests.js`: efeito `flag` nas escolhas. Pela rota `/quests/QUEST_014/choice`, a escolha A leva ao ENDING_003 e à RELIC_005 (com Solara hostil e espírito 35).
+- `server/game.js`: o servidor conta mortes por monstro (`kills`), guarda a base ao aceitar a missão e recusa com 409 `objetivo_nao_cumprido` (campos `falta`, `tem`, `precisa`) objetivos de coleta sem o item e de abate sem as mortes. Os demais tipos seguem confirmados pelo cliente.
+- Dreno da maldição no servidor (`tickCurses`) a cada requisição autenticada.
+- Bundles regerados (Defold, Unity, Godot, 2D e 3D) por causa da mudança em `data/quests.json`.
+- Testes: 453 com Postgres, 0 falhas (novo `tests/serverQuestRules.test.js`); `validate-data` ok.
+
 ## 2026-12-20 (3D: câmera 1ª/3ª pessoa, arma na mão, nado e arbustos — rodada 17)
 
 - Câmera: tecla V ou botão do olho alterna 1ª e 3ª pessoa (escolha salva). Em 1ª pessoa a câmera fica nos olhos do Kael, na mesma direção da câmera de trás; corpo e capa somem.

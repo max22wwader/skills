@@ -66,6 +66,7 @@ function createApp({ data, store, clock = Date.now }) {
     const h = req.headers.authorization || '';
     const token = h.startsWith('Bearer ') ? h.slice(7) : '';
     if (!token || !safeEq(p.tokenHash, sha(token))) throw new HttpError(401, 'nao_autorizado');
+    G.tickCurses(data, p, clock()); // dreno de maldições pelo tempo do servidor (gravado na próxima ação que salva)
     return { db, p };
   }
 

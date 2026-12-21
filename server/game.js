@@ -11,6 +11,7 @@ const Surv = require('../src/survival');
 const Rep = require('../src/reputation');
 const Q = require('../src/quests');
 const Cr = require('../src/crafting');
+const QJ = require('../src/questJournal');
 const { RUN_SPEED } = require('../src/character');
 
 const ATTACK_COOLDOWN_MS = 600;     // intervalo mínimo entre ataques (relógio do servidor)
@@ -45,6 +46,9 @@ function createPlayer(data, name, now) {
     reputation: Rep.createReputationState(data),
     quests: Q.createQuestLog(data),
     reforged: {},
+    kills: {}, // mortes por tipo de monstro, contadas pelo servidor (objetivos de abate)
+    questKillBase: {}, // mortes no momento em que cada missão foi aceita
+    curseAt: null, // relógio do dreno de maldições (ms)
     position: { x: 0, y: 0 },
     mastery: {},
     cooldowns: {},
@@ -89,7 +93,7 @@ function spawnEncounter(data, p, world, monsterId, now, ownerId, nextId) {
   const active = [...world.values()].filter((m) => m.ownerId === ownerId).length;
   if (active >= MAX_ACTIVE_MONSTERS) return fail('encontros_demais');
   const m = C.spawnMonster(data, monsterId);
-  const instance = { ...m, instanceId: nextId(), ownerId, pos: { x: p.position.x + SPAWN_DISTANCE_M, y: p.position.y }, createdAt: now };
+  const instance = { ...m, monsterId, instanceId: nextId(), ownerId, pos: { x: p.position.x + SPAWN_DISTANCE_M, y: p.position.y }, createdAt: now };
   world.set(instance.instanceId, instance);
   return { ok: true, monster: { instanceId: instance.instanceId, monsterId, hp: instance.hp, pos: instance.pos } };
 }
@@ -133,6 +137,8 @@ function finishHit(data, p, world, target, r) {
   let xp = null;
   if (killed) {
     world.delete(target.instanceId);
+    p.kills = p.kills || {}; const mid = target.monsterId || target.id;
+    if (mid) p.kills[mid] = (p.kills[mid] || 0) + 1;
     const amount = Prog.monsterXp(target.level, target.rarity, p.progression.level);
     xp = Prog.addXp(p.progression, amount);
   }
@@ -175,11 +181,46 @@ function checkRelicClaim(data, p, relicId) {
 // `completed` indica se a missão terminou, e a rota decide se concede a relíquia-fonte.
 // Provisório: o servidor não verifica objetivos (matar, coletar); eles são confirmados pelo cliente.
 function startQuest(data, p, questId) {
-  return Q.startQuest(p.quests, questId, data, { level: p.progression.level });
+  const r = Q.startQuest(p.quests, questId, data, { level: p.progression.level });
+  if (r.ok) { p.questKillBase = p.questKillBase || {}; p.questKillBase[questId] = { ...(p.kills || {}) }; } // só valem mortes depois de aceitar
+  return r;
+}
+
+// Objetivos verificáveis pelo servidor (fase narrativa): coleta = item no inventário do servidor; abate = mortes contadas pelo servidor
+// desde que a missão foi aceita. NPC, exploração, região e manuais seguem confirmados pelo cliente: o servidor não conhece as
+// posições do mundo (geradas no cliente). Os objetivos são texto livre; a classificação vem de src/questJournal.js (createCatalog).
+const catalogs = new WeakMap();
+const catalogOf = (data) => { let c = catalogs.get(data); if (!c) { c = QJ.createCatalog(data); catalogs.set(data, c); } return c; };
+function objectiveKinds(data) {
+  const out = {}, c = catalogOf(data);
+  for (const id of Object.keys(c.specs)) for (const sp of c.specs[id]) out[sp.kind] = (out[sp.kind] || 0) + 1;
+  return out;
+}
+function checkObjective(data, p, questId, objIndex) {
+  const spec = (catalogOf(data).specs[questId] || [])[objIndex];
+  if (!spec) return { ok: true }; // índice inválido ou missão inexistente: src/quests.js recusa com o motivo próprio
+  if (spec.kind === 'gather') {
+    for (const t of spec.targets) { const tem = Inv.getItemCount(p.inventory, t.id); if (tem < t.need) return fail('objetivo_nao_cumprido', { falta: t.id, tem, precisa: t.need }); }
+  } else if (spec.kind === 'hunt') {
+    const base = (p.questKillBase || {})[questId] || {}, kills = p.kills || {};
+    for (const t of spec.targets) { const tem = (kills[t.id] || 0) - (base[t.id] || 0); if (tem < t.need) return fail('objetivo_nao_cumprido', { falta: t.id, tem: Math.max(0, tem), precisa: t.need }); }
+  }
+  return { ok: true, verificado: spec.kind === 'gather' || spec.kind === 'hunt' };
 }
 
 function completeQuestObjective(data, p, questId, objIndex) {
+  if ((p.quests.status || {})[questId] === 'active') { const chk = checkObjective(data, p, questId, objIndex); if (!chk.ok) return chk; }
   return Q.completeObjective(p.quests, questId, objIndex, data, p.reputation);
+}
+
+// Dreno de maldições no servidor (RELIC_001: 1 de Vitalidade por hora equipada; reforjada: metade). Usa src/equipment.js tickCurses
+// pelo tempo do relógio do servidor desde a última chamada; a primeira chamada só marca o relógio.
+function tickCurses(data, p, now) {
+  const last = p.curseAt; p.curseAt = now;
+  if (last == null || now <= last) return;
+  const char = { attributes: p.progression.attributes, equipment: p.equipment, reforged: p.reforged, curseState: p.curseState };
+  Eq.tickCurses(data, char, (now - last) / 1000);
+  p.curseState = char.curseState;
 }
 
 function chooseQuestOption(data, p, questId, choiceId) {
@@ -222,5 +263,5 @@ function grantRelic(data, p, relicId) {
 module.exports = {
   ATTACK_COOLDOWN_MS, ATTACK_TOLERANCE_M, CAST_RANGE_M, MAX_ACTIVE_MONSTERS, BASE_STATS,
   validName, createPlayer, combatChar, validateMove, spawnEncounter, attack, cast, equip, sell,
-  checkRelicClaim, grantRelic, startQuest, completeQuestObjective, chooseQuestOption, endingOf, reforgeRelic,
+  checkRelicClaim, grantRelic, startQuest, completeQuestObjective, chooseQuestOption, endingOf, reforgeRelic, tickCurses, objectiveKinds,
 };

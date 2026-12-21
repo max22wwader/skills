@@ -475,6 +475,34 @@
       "faction_id": "FACTION_VHAELOR_CLAN",
       "monsters": [
         "BOSS_005"
+      ],
+      "choices_note": "Provisório (fase narrativa, 2026-12-21): textos e efeitos das escolhas a revisar com a lore. A escolha A liga a flag usada pelo ENDING_003 (RELIC_005).",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Aceitar a Maldição de Vhaelor: tomar o Anel do Rei Partido e governar a Trama",
+          "effects": {
+            "flag": "aceitou_maldicao_vhaelor",
+            "deity_reputation": [
+              {
+                "deity_id": "DEITY_SOLARA",
+                "direction": "down"
+              }
+            ]
+          }
+        },
+        {
+          "id": "B",
+          "text": "Recusar a Maldição: romper o Fio e libertar as Vozes",
+          "effects": {
+            "deity_reputation": [
+              {
+                "deity_id": "DEITY_SOLARA",
+                "direction": "up"
+              }
+            ]
+          }
+        }
       ]
     },
     {
