@@ -23,3 +23,9 @@ Atualizar somente após mudanças relevantes.
 - `defold/`: projeto + módulos Lua; 192 cenários gerados do motor JS conferem em Lua 5.4 e LuaJIT.
 - Pendente: abrir `defold/` no editor do Defold e rodar (`main/main.script`) — o editor não foi executado aqui.
 - `godot/` mantido (pode ser removido se o Defold for definitivo).
+
+## Versão 2D pixel art (estilo Soul Knight)
+- `web2d/aetherion_soulknight.html`: jogo standalone (Canvas 480x270, sem assets, sem Three.js). Menu na taverna, vila (safe zone com portal, Dorn e Mira), masmorra em salas com portões, minimapa, chefe Ashen Weaver, 5 armas com auto-aim, reações elementais, inventário/forja, loja, toque e teclado.
+- Testado em Chromium headless (menu, vila, combate, chefe, diálogo, inventário, toque): 0 erros de script.
+- Pendente: HUD e demais seções do pedido original que vieram cortadas (a mensagem terminava no HUD); áudio é só síntese simples; sem integração com `data/` ainda (valores no código).
+- O arquivo 3D original não foi alterado.
