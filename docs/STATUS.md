@@ -74,3 +74,7 @@ Atualizar somente após mudanças relevantes.
 - Chefes por reino: nome, sprite recolorido e padrao de ataque proprio (gelo, selva, deserto, masmorra).
 - Fila: sistema de audio (musicas, SFX, ambiente, volumes) e sistema de assets/efeitos personalizados via arquivos.
 - Nao feito: armazenar armas no bau, descartar/organizar itens, sprites de chefes desenhados a mao (so recolor).
+
+## Audio
+- Engine WebAudio original: 5 barramentos com volume/mudo salvos, musica generativa dinamica (menu, mundo aberto por regiao, 5 reinos, combate, pre-chefe, sala especial, chefe por reino, vitoria/derrota), ambientacao contextual (vento, nevasca, areia, agua, chuva, fogo, caverna, passaros, grilos, sapos, gotas), passos por material, sons por categoria de arma, elemento, UI, criaturas e chefes. Arquivos proprios por arrastar e soltar (ver docs/AUDIO.md).
+- Nao verificado por ouvido humano: so conferi que o audio e gerado (nivel nao nulo) e que a musica troca conforme o contexto. Mixagem e gosto musical precisam de teste seu.
