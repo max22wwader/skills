@@ -111,3 +111,8 @@ Atualizar somente após mudanças relevantes.
 - Os PNGs do pacote sao reamostrados para 36x40 (npc_*), entao ficam mais detalhados que antes. Sprites gerados (18x20) sao duplicados.
 - Rotulos fixos da Safe Zone (ALMAS, ATELIE, MISSOES, BAU, SERVICOS) foram subidos para nao cobrir os sprites.
 - Testes: t13, t15, t22, t23 sem erros de pagina.
+
+## Audio intermitente (retomada do contexto)
+- O navegador suspende o AudioContext (troca de aba, tela bloqueada, inatividade). Antes, so era retomado em clique no canvas ou tecla.
+- Agora retoma em qualquer toque, clique ou tecla (captura no documento), ao voltar para a aba, e tenta a cada segundo enquanto suspenso.
+- Verificado: toque real no canvas, suspender e retomar por toque e tecla. Pendente: confirmar no aparelho do usuario.

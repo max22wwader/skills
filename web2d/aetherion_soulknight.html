@@ -163,7 +163,10 @@ cv.addEventListener('pointerup',pend);cv.addEventListener('pointercancel',pend);
 
 /* ---------- áudio (síntese simples) ---------- */
 let AC=null;
-function initAudio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();if(AC&&!AB)audInit()}
+function initAudio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();AC.onstatechange=()=>{if(AC.state==='suspended')AC.resume().catch(()=>{})}}catch(e){}}if(AC&&AC.state!=='running')AC.resume().catch(()=>{});if(AC&&!AB)audInit()}
+/* o navegador suspende o audio (aba, tela bloqueada, inatividade): retomamos em qualquer gesto do usuario */
+for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if(AC&&AC.state!=='running')initAudio()},{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.state!=='running')initAudio()});
 const SFX={hit:[220,90,.08,'square',.05],shoot:[520,220,.07,'square',.04],coin:[900,1400,.08,'square',.04],hurt:[170,60,.2,'sawtooth',.07],boom:[120,40,.3,'sawtooth',.08],ui:[600,820,.05,'square',.04],
  crit:[760,300,.12,'square',.06],open:[300,720,.18,'triangle',.07],dash:[320,520,.09,'triangle',.05],wave:[200,420,.16,'sine',.07],zap:[900,200,.12,'sawtooth',.05],lock:[140,100,.2,'square',.06]};
 function sfxOld(n){if(!AC||SAVE.mute)return;const s=SFX[n];if(!s)return;try{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=s[3];o.frequency.setValueAtTime(s[0],t);o.frequency.exponentialRampToValueAtTime(Math.max(20,s[1]),t+s[2]);
@@ -1961,7 +1964,7 @@ function stepMat(){if(!P||!WD)return'stone';if(WD.interior)return INT[WD.interio
  if(G.world==='hub'){const tx=Math.floor(P.x/T),ty=Math.floor(P.y/T);if(tileAt(tx,ty)===4)return'water';if(WD.id==='safe')return safeCobble(tx,ty)?'stone':'grass';if(WD.path&&WD.path[ty*WD.w+tx])return'sand';if(hubCobble(tx,ty))return'stone';const z=hubZone(tx,ty);return z===4?'snow':z===1?'sand':z===0?'sand':'grass'}
  if(D){const a=bio().amb;return a==='snow'?'snow':a==='sand'?'sand':a==='spore'||a==='pollen'?'grass':'stone'}return'stone'}
 let stepT=0,desMus=null,desT=0,prevDying=null,prevOver=null,calmT=0;
-function audUpdate(dt){if(!AC||!AB)return;audVol();
+function audUpdate(dt){if(AC&&AC.state==='suspended'&&(audUpdate._t=(audUpdate._t||0)+dt)>1){audUpdate._t=0;AC.resume().catch(()=>{})}if(!AC||!AB)return;audVol();
  if(P&&G.scene==='play'&&!G.paused&&!G.modal&&!G.over&&!G.dying&&P.moving){stepT-=dt*(P.dashT>0?2:1);if(stepT<=0){stepT=.34;sfx('step_'+stepMat(),P.x,P.y)}}else stepT=Math.min(stepT,.1);
  let want='hub';
  if(G.scene==='menu')want='menu';
