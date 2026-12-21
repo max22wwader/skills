@@ -1877,6 +1877,7 @@ const MUS={
  trama:{bpm:56,root:55,sc:'min',prog:[0,3,5,4],len:2,pad:.9,pno:.9,bell:.4,bass:.5,dens:.22,sil:.3,calm:1,every:5},
  combat:{bpm:112,root:52,sc:'min',prog:[0,5,3,6],len:1,pad:.5,pno:.2,bass:1,arp:1,drum:1,dens:.2,sil:0},
  prep:{bpm:54,root:43,sc:'phr',prog:[0,1,0,5],len:2,pad:1,bell:.5,bass:.6,hb:1,dens:.1,sil:.4},
+ safe:{bpm:58,root:57,sc:'maj',prog:[0,4,3,4],len:2,pad:.7,pno:.8,bell:.3,bass:.3,dens:.2,sil:.35,calm:1,every:6},
  special:{bpm:76,root:64,sc:'maj',prog:[0,3,4,0],len:2,pad:.6,pno:.7,bell:1,arp:.5,bass:.3,dens:.3,sil:.1},
  boss:{bpm:132,root:50,sc:'phr',prog:[0,1,0,6],len:1,pad:.7,bass:1,arp:1,drum:2,dens:.3,sil:0}};
 for(const[k,r,sc]of[['gelo',57,'min'],['selva',48,'dor'],['deserto',52,'phr'],['masmorra',45,'min'],['trama',50,'phr']])MUS['boss_'+k]=Object.assign({},MUS.boss,{root:r,sc,bpm:MUS.boss.bpm+({gelo:-6,selva:0,deserto:4,masmorra:-2,trama:8})[k]});
@@ -1936,6 +1937,7 @@ function ambInit(){
 function ambCtx(){const c={};
  if(G.scene==='menu'){c.wind=.12;c.fire=.35;c.crick=.2;return c}
  const dayness=1-clamp(hubDark()*1.7,0,1);
+ if(G.world==='hub'&&WD&&WD.id==='safe'){c.wind=.08;c.fire=.5;c.crackle=.7;c.crick=.12*(1-dayness);return c}
  if(G.world==='hub'&&WD){
   if(WD.interior){c.fire=WD.interior==='santuario'?0:.55;c.wind=.04;if(WD.interior==='santuario')c.water=.3;return c}
   const z=curZone();c.wind=.2;
@@ -1948,7 +1950,7 @@ function ambCtx(){const c={};
   else if(a==='spark'||a==='void'){c.drone=.4;c.drip=.7;c.wind=.05}else{c.wind=.25;c.fire=.18;c.drip=.2}
   return c}
  return c}
-const AMBEV={birds:t=>{const f=2400+Math.random()*1600;[0,1,2].slice(0,1+Math.floor(Math.random()*3)).forEach(i=>aOsc('sine',f*(1+i*.08),t+i*.11,.08,.05,AB.amb,{to:f*1.4}))},
+const AMBEV={crackle:t=>{for(let i=0;i<4;i++)aNz(t+Math.random()*.5,.012,.05,AB.amb,{ft:'highpass',f:2800,q:.7})},birds:t=>{const f=2400+Math.random()*1600;[0,1,2].slice(0,1+Math.floor(Math.random()*3)).forEach(i=>aOsc('sine',f*(1+i*.08),t+i*.11,.08,.05,AB.amb,{to:f*1.4}))},
  crick:t=>{for(let i=0;i<5;i++)aOsc('sine',4300+Math.random()*200,t+i*.06,.03,.025,AB.amb)},
  drip:t=>{const f=900+Math.random()*700;aOsc('sine',f,t,.09,.1,AB.amb,{to:f*.5});aOsc('sine',f,t,.09,.07,AB.revIn,{to:f*.5})},
  leaves:t=>{aNz(t,.35,.06,AB.amb,{f:3000+Math.random()*1500,q:.5,a:.08})},
@@ -1958,7 +1960,7 @@ let ambT=0;
 function ambTick(){if(!AB||SAVE.mute)return;ambT+=.25;const c=(G.scene&&AC.state==='running')?ambCtx():{},now=AC.currentTime;
  for(const k in AMBL){if(k==='events')continue;const tgt=(c[k]||0)*(k==='drone'?.8:.55);AMBL[k].g.gain.setTargetAtTime(tgt,now,1.1)}
  if(AB.act>22)return;const ev=(n,lv,rate)=>{if(lv>.08&&Math.random()<.25*rate*lv)AMBEV[n](now+.02)};
- ev('birds',c.birds||0,1.1);ev('crick',c.crick||0,2.2);ev('drip',c.drip||0,1.2);ev('leaves',c.leaves||0,.8);ev('frog',c.frog||0,.8);ev('fire',c.fire||0,3)}
+ ev('birds',c.birds||0,1.1);ev('crick',c.crick||0,2.2);ev('drip',c.drip||0,1.2);ev('leaves',c.leaves||0,.8);ev('frog',c.frog||0,.8);ev('fire',c.fire||0,3);ev('crackle',c.crackle||0,2.5)}
 /* ---- passos, estado dinamico ---- */
 function stepMat(){if(!P||!WD)return'stone';if(WD.interior)return INT[WD.interior].floor==='wood'?'wood':'stone';
  if(G.world==='hub'){const tx=Math.floor(P.x/T),ty=Math.floor(P.y/T);if(tileAt(tx,ty)===4)return'water';if(WD.id==='safe')return safeCobble(tx,ty)?'stone':'grass';if(WD.path&&WD.path[ty*WD.w+tx])return'sand';if(hubCobble(tx,ty))return'stone';const z=hubZone(tx,ty);return z===4?'snow':z===1?'sand':z===0?'sand':'grass'}
@@ -1968,7 +1970,7 @@ function audUpdate(dt){if(AC&&AC.state==='suspended'&&(audUpdate._t=(audUpdate._
  if(P&&G.scene==='play'&&!G.paused&&!G.modal&&!G.over&&!G.dying&&P.moving){stepT-=dt*(P.dashT>0?2:1);if(stepT<=0){stepT=.34;sfx('step_'+stepMat(),P.x,P.y)}}else stepT=Math.min(stepT,.1);
  let want='hub';
  if(G.scene==='menu')want='menu';
- else if(G.world==='hub'){const z=curZone(),zm={0:'trama',3:'selva',4:'gelo'}[z];want=WD&&WD.interior?'hub':(zm||'hub');if(want!==desMus&&want!==CURMUS){desT+=dt;if(desT<2.5)want=desMus||want}else desT=0}
+ else if(G.world==='hub'){const z=curZone(),zm={0:'trama',3:'selva',4:'gelo'}[z];want=WD&&WD.interior?'hub':WD&&WD.id==='safe'?'safe':(zm||'hub');if(want!==desMus&&want!==CURMUS){desT+=dt;if(desT<2.5)want=desMus||want}else desT=0}
  else if(G.world==='dungeon'&&D&&RM){const mm={ember:'trama',pollen:'selva',spark:'masmorra',spore:'selva',snow:'gelo',void:'masmorra',sand:'deserto'},base=realm().id==='trama'?mm[bio().amb]||'trama':realm().id;
   const boss=ents.en.find(e=>e.boss&&!e.dead),alive=ents.en.filter(e=>!e.dead&&!e.sp&&!e.opt).length;
   if(boss&&boss.intro<=0)want='boss_'+(realm().id);else if(RM.type==='boss'&&!boss&&!RM.portalOn)want='prep';else if(RM.locked&&alive>0){want='combat';calmT=3}else if(calmT>0&&RM.type!=='boss'){calmT-=dt;want='combat'}else if(RM.type==='treasure')want='special';else want=base}
