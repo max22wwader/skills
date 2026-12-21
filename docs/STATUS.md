@@ -47,3 +47,10 @@ Atualizar somente após mudanças relevantes.
 - Chefe: vida 560→700; pausa entre ataques maior (fase 1: 1,3–2,0 s; fase 2: 1,1–1,8 s; fúria: 0,7–1,2 s); ondas de fogo e correntes causam 1 de dano (ondas 2 só na fúria); salto direto continua 2.
 - Energia: regeneração 1,2→2,0/s; drop de orbe de energia 28%→35%.
 - Teste com bot simples (fica colado no chefe, sem desviar): morre em ~17 s causando ~200 de dano — serve só como piso. Falta playtest humano para calibrar.
+
+## Atualizacao - Parte 3 (dossie: NPCs, construcoes, vegetacao)
+- Vegetacao animada (carvalho, pinheiro, arbustos, tufos, flores) com vento/rajadas, folhas ao vento, relogio dia/noite no hub.
+- Hub: Taverna e Arquivo novos, Casa e Santuario enteraveis, lagoa (nado), 12 NPCs do dossie com dialogos e acoes (pocoes, arma misteriosa, descanso, cura, grimorio, venda de materiais).
+- 4 interiores em corte sem teto (taverna, arquivo, casa, santuario).
+- Morte animada do Kael, pose de nado, placa de area, relogio/clima no minimapa, materiais no inventario.
+- Pendente: pular/agachar/deslizar, 8 biomas, interiores da forja/loja/mina, teste em celular real, revisao do mp4.
