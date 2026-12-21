@@ -127,3 +127,160 @@ Prompt de implementação: dispare a reação quando os dois elementos se encont
 1. Gerar o VFX de cada magia com o prompt de arte e aprovar o visual.
 2. Passar o prompt de implementação (o molde, ou o específico) à engine (`defold/` ou `godot/`).
 3. Qualquer valor ou regra fora de `data/` deve ficar marcado como **provisório**.
+
+---
+
+## Expansão: SPELL_013 a SPELL_031 e novos elementos
+
+> **Fonte:** banco ampliado do projeto Aetherion (PR #13 do repositório; `data/npcs.json`, `spells.json`, `elements.json`, `fauna.json`). Esses arquivos ainda não estão neste branch; os ids abaixo só valem depois do merge. Tudo marcado como `provisional` no banco continua **provisório** aqui.
+
+Elementos novos: Sonora (`ELEM_SOUND`), Temporal (`ELEM_TIME`), Gravitacional (`ELEM_GRAVITY`), Cristalina (`ELEM_CRYSTAL`), Sonhos (`ELEM_DREAM`), Vazio (`ELEM_VOID`), Astral (`ELEM_ASTRAL`). Categorias de magia em `spells.json`: Evocação, Invocação, Encantamento, Ilusão, Transmutação, Adivinhação, Runologia, Alquimia, Proteção, Restauração e Deslocamento (esta última é provisória).
+
+| ID | Nome | Elemento | Grau | Custo | Recarga | Categoria | Efeito |
+|---|---|---|---|---|---|---|---|
+| SPELL_013 | Chuva de Meteoro Solar | Fogo | 5 | 75 mana | 18s | Evocacao | Meteoros de fogo caem sobre a área e deixam Queimadura (6s). |
+| SPELL_014 | Tsunami Abissal | Água | 5 | 70 mana | 16s | Evocacao | Onda gigante que causa dano em área, aplica Molhado e empurra os inimigos. |
+| SPELL_015 | Estalactite Glacial | Gelo | 3 | 42 mana | 8s | Evocacao | Lança de gelo perfurante que causa Lentidão (4s). |
+| SPELL_016 | Tempestade de Raios | Eletricidade | 5 | 80 mana | 20s | Evocacao | Raios em área; causam +25% de dano em alvos com Aura de Água (molhados). |
+| SPELL_017 | Terremoto Ancestral | Terra | 4 | 60 mana | 14s | Evocacao | Abalo contundente em área que atordoa levemente (1,5s). |
+| SPELL_018 | Olho do Furacão | Ar | 4 | 58 mana | 15s | Evocacao | Puxa e dispersa os inimigos e causa dano contínuo (6s). |
+| SPELL_019 | Sopro da Floresta | Natureza | 3 | 38 mana | 12s | Restauracao | Cura leve em área e remove veneno. |
+| SPELL_020 | Julgamento de Solara | Luz | 6 | 95 mana | 24s | Evocacao | Dano sagrado em área; +25% contra mortos-vivos e demônios. |
+| SPELL_021 | Passo das Sombras | Trevas | 2 | 28 mana | 8s | Deslocamento | Teletransporte curto para trás do alvo e furtividade breve (3s). |
+| SPELL_022 | Legião do Abismo | Espírito | 6 | 110 mana | 35s | Invocacao | Invoca até 2 sombras ao mesmo tempo por 35s. |
+| SPELL_023 | Singularidade Arcana | Arcano | 7 | 130 mana | 40s | Evocacao | Dano arcano massivo em área. |
+| SPELL_024 | Dreno Vital | Sangue | 3 | 8% HP | 10s | Evocacao | Causa dano e recupera 40% do dano causado em HP. |
+| SPELL_025 | Onda de Ressonância | Sonora | 3 | 40 mana | 9s | Evocacao | Onda sonora que vibra no alvo e o deixa Atordoado (1s). |
+| SPELL_026 | Retrocesso Temporal | Temporal | 4 | 55 mana | 14s | Evocacao | Distorce o tempo do alvo e causa Lentidão (4s). |
+| SPELL_027 | Poço Gravitacional | Gravitacional | 4 | 58 mana | 15s | Evocacao | Campo de gravidade que puxa o alvo e o esmaga. |
+| SPELL_028 | Lança de Cristal | Cristalina | 3 | 38 mana | 8s | Evocacao | Estilhaço cristalino perfurante. |
+| SPELL_029 | Pesadelo Compartilhado | Sonhos | 3 | 36 mana | 10s | Ilusao | Projeta um pesadelo na mente do alvo e causa dano contínuo por 5s. |
+| SPELL_030 | Anulação do Vazio | Vazio | 5 | 78 mana | 20s | Evocacao | Rasga o espaço e causa dano em área. |
+| SPELL_031 | Chuva de Estrelas | Astral | 4 | 60 mana | 13s | Evocacao | Fragmentos estelares caem sobre o alvo. |
+
+### SPELL_013 — Chuva de Meteoro Solar (Fogo)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: meteoros de fogo laranja e preto caindo do alto, sombras circulares no chão, crateras em brasa. Paleta: laranja, vermelho, preto.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_013). Meteoros de fogo caem sobre a área e deixam Queimadura (6s).
+```
+
+### SPELL_014 — Tsunami Abissal (Água)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: onda gigante azul-profundo com espuma branca cobrindo a tela, redemoinhos. Paleta: azul-escuro, turquesa, branco.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_014). Onda gigante que causa dano em área, aplica Molhado e empurra os inimigos.
+```
+
+### SPELL_015 — Estalactite Glacial (Gelo)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: lança de gelo cristalina perfurando em linha, trilha de geada. Paleta: azul-claro, branco.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_015). Lança de gelo perfurante que causa Lentidão (4s).
+```
+
+### SPELL_016 — Tempestade de Raios (Eletricidade)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: raios amarelos em área caindo do céu escuro, flashes brancos. Paleta: amarelo, azul, branco.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_016). Raios em área; causam +25% de dano em alvos com Aura de Água (molhados).
+```
+
+### SPELL_017 — Terremoto Ancestral (Terra)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: rachaduras radiais no chão, pedras saltando, onda de poeira. Paleta: marrom, cinza, ocre.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_017). Abalo contundente em área que atordoa levemente (1,5s).
+```
+
+### SPELL_018 — Olho do Furacão (Ar)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: redemoinho de vento com olho calmo no centro, folhas e poeira em espiral. Paleta: branco, cinza, azul-pálido.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_018). Puxa e dispersa os inimigos e causa dano contínuo (6s).
+```
+
+### SPELL_019 — Sopro da Floresta (Natureza)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: brisa verde com folhas e pétalas curando em área, brotos no chão. Paleta: verde, dourado-claro.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_019). Cura leve em área e remove veneno.
+```
+
+### SPELL_020 — Julgamento de Solara (Luz)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: feixe e círculo de luz sagrada caindo do alto, asas e símbolo solar. Paleta: dourado, branco.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_020). Dano sagrado em área; +25% contra mortos-vivos e demônios.
+```
+
+### SPELL_021 — Passo das Sombras (Trevas)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: silhueta que se dissolve em sombra e reaparece atrás do alvo, fumaça roxa. Paleta: roxo, preto.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_021). Teletransporte curto para trás do alvo e furtividade breve (3s).
+```
+
+### SPELL_022 — Legião do Abismo (Espírito)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: duas sombras gigantes emergindo de um portal escuro, olhos brancos. Paleta: azul-esverdeado, preto, branco.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_022). Invoca até 2 sombras ao mesmo tempo por 35s.
+```
+
+### SPELL_023 — Singularidade Arcana (Arcano)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: esfera arcana colapsando e explodindo em onda de runas violeta e dourada. Paleta: roxo, dourado, branco.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_023). Dano arcano massivo em área.
+```
+
+### SPELL_024 — Dreno Vital (Sangue)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: filetes vermelhos sugando energia do alvo para o conjurador. Paleta: vermelho, preto.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_024). Causa dano e recupera 40% do dano causado em HP.
+```
+
+### SPELL_025 — Onda de Ressonância (Sonora)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: anéis concêntricos de onda sonora vibrando no ar, distorção. Paleta: branco, ciano, rosa-pálido.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_025). Onda sonora que vibra no alvo e o deixa Atordoado (1s).
+```
+
+### SPELL_026 — Retrocesso Temporal (Temporal)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: relógio espectral com ponteiros girando ao contrário, alvo em câmera lenta. Paleta: sépia, dourado, azul.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_026). Distorce o tempo do alvo e causa Lentidão (4s).
+```
+
+### SPELL_027 — Poço Gravitacional (Gravitacional)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: esfera negra com anel de poeira sendo sugada, chão afundando. Paleta: preto, roxo, cinza.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_027). Campo de gravidade que puxa o alvo e o esmaga.
+```
+
+### SPELL_028 — Lança de Cristal (Cristalina)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: estilhaço de cristal facetado perfurando com brilho prismático. Paleta: ciano, rosa, branco.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_028). Estilhaço cristalino perfurante.
+```
+
+### SPELL_029 — Pesadelo Compartilhado (Sonhos)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: névoa de pesadelo com rostos distorcidos envolvendo o alvo. Paleta: roxo-escuro, azul, magenta.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_029). Projeta um pesadelo na mente do alvo e causa dano contínuo por 5s.
+```
+
+### SPELL_030 — Anulação do Vazio (Vazio)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: rasgo negro no espaço com bordas violeta engolindo a luz. Paleta: preto, violeta.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_030). Rasga o espaço e causa dano em área.
+```
+
+### SPELL_031 — Chuva de Estrelas (Astral)
+```
+Arte: efeito de magia 2D em pixel art 16-bit, top-down, spritesheet com fases criando (6), carregando (8, loop) e lançando + impacto (12), fundo transparente: fragmentos estelares caindo em arco com rastro luminoso. Paleta: azul-noite, dourado, branco.
+Implementação: siga o molde de implementação, lendo custo, recarga, base_power e efeitos de data/spells.json (SPELL_031). Fragmentos estelares caem sobre o alvo.
+```
+
+### Novas reações
+
+| ID | Reação | Elementos | Efeito |
+|---|---|---|---|
+| REACT_009 | Ressonância Estilhaçante | Sonora + Cristalina | Ressonância estilhaça o cristal e reduz a armadura do alvo. |
+| REACT_010 | Colapso Estelar | Gravitacional + Fogo | Gravidade comprime o fogo e puxa os alvos para o centro. |
+| REACT_011 | Estase Absoluta | Temporal + Gelo | O tempo para e o gelo prende o alvo. |
+| REACT_012 | Dreno Dimensional | Vazio + Arcano | O vazio engole a magia do alvo, silenciando-o. |
+| REACT_013 | Pesadelo Profundo | Sonhos + Trevas | Sonhos e trevas despertam o medo do alvo. |
+| REACT_014 | Alinhamento Cósmico | Astral + Luz | Luz estelar remove efeitos negativos. |
+
+Use o mesmo prompt de reação da seção anterior, combinando as cores dos dois elementos.

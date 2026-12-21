@@ -101,3 +101,30 @@ Crie a tela de transição com pré-visualização da região, resumo do preparo
 1. Gerar a arte com o prompt de arte e aprovar o visual.
 2. Passar o prompt de implementação à engine escolhida (`defold/` ou `godot/`).
 3. Qualquer fato de lore ou número fora de `data/` deve ficar marcado como **provisório**.
+
+---
+
+## Biomas (banco ampliado)
+
+> **Fonte:** banco ampliado do projeto Aetherion (PR #13 do repositório; `data/npcs.json`, `spells.json`, `elements.json`, `fauna.json`). Esses arquivos ainda não estão neste branch; os ids abaixo só valem depois do merge. Tudo marcado como `provisional` no banco continua **provisório** aqui.
+
+Substitui a tabela de 8 regiões como guia visual: 11 biomas de `fauna.json`, cada um ligado a uma ou mais regiões. Use o prompt de arte do mapa com {região} = nome do bioma.
+
+| Bioma | Regiões | Visual | Paleta |
+|---|---|---|---|
+| Campo (`BIOME_CAMPO`) | Vale Dourado | campo aberto de grama dourada e trilhas de terra, cercas e flores | dourado, verde-claro |
+| Bosque (`BIOME_BOSQUE`) | Vale Dourado | bosque denso de árvores altas com luz filtrada e clareiras | verde-escuro, marrom |
+| Encosta vulcânica (`BIOME_ENCOSTA_VULCANICA`) | Encosta das Cinzas | encosta de rocha negra com cinzas, fendas de brasa e fumaça | cinza, laranja, preto |
+| Montanha (`BIOME_MONTANHA`) | Ferroprofundo | trilhas de pedra em montanha com neve rala e minas | cinza-azulado, ferro |
+| Caverna (`BIOME_CAVERNA`) | Ferroprofundo, Coração de Nyxalia | caverna úmida com cristais brilhantes e estalactites | azul-escuro, roxo |
+| Lago congelado (`BIOME_LAGO_CONGELADO`) | Ferroprofundo | lago de gelo com rachaduras, neve nas margens e buracos de pesca | azul-claro, branco |
+| Pântano (`BIOME_PANTANO`) | Pântano das Vozes Esquecidas | pântano de águas escuras, névoa vermelha, raízes e vagalumes | verde-musgo, vermelho |
+| Ilha flutuante (`BIOME_ILHA_FLUTUANTE`) | Aurora Partida | ilhas de pedra flutuantes ligadas por pontes de luz sob aurora partida | azul, dourado, roxo |
+| Oceano (`BIOME_OCEANO`) | Coração de Nyxalia | praias e águas profundas, recifes luminosos e teias de luz | azul-profundo, violeta |
+| Savana (`BIOME_SAVANA`) | Savana de Ysmara | savana de grama alta ocre, árvores baixas e pedras grandes | ocre, verde-oliva |
+| Deserto (`BIOME_DESERTO`) | Deserto de Malakor | dunas de areia clara com ruínas e obeliscos escuros | bege, preto, roxo |
+
+```
+Prompt de arte (bioma): mapa de exploração 2D em pixel art 16-bit visto de cima do bioma {bioma}: {visual}. Camada de chão, caminhos, obstáculos, arena circular com runas, entradas e saídas nas bordas, pontos de interesse. Paleta {paleta}, tiles repetíveis de 16x16, sem personagens e sem texto, 1920x1080.
+Prompt de implementação: crie a cena do bioma {biome_id}; spawne a fauna de fauna.json e os monstros de monsters.json das regiões do bioma; mantenha zonas livres e arenas travadas.
+```
