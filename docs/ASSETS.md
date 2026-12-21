@@ -25,7 +25,10 @@ Audio continua com `music|sfx|amb|voice_id.ext` (ver AUDIO.md).
 - Inventario: VENDER (2 cliques, valor por raridade e nivel), ORG: ordena (padrao/raridade/categoria/nivel), USAR pocoes, detalhes de elemento e venda.
 
 # Pacote de assets (assets_pack.zip)
-Recortado das imagens enviadas (fundo transparente, sem redesenho). Arraste os arquivos da raiz da pasta para o jogo:
+Recortado das imagens enviadas (fundo transparente, sem redesenho).
+- PADRAO: o pacote esta embutido no HTML (`DEFAULT_ASSETS`, WebP em base64, ~167 KB) e e carregado automaticamente ao abrir o jogo. Nao precisa arrastar arquivos.
+- Arquivos arrastados pelo usuario sobrescrevem o padrao; "LIMPAR ARQ." remove os personalizados e recarrega a pagina, voltando ao pacote padrao.
+- Os arquivos abaixo sao os originais (PNG) para edicao; arraste-os para trocar algum asset:
 - npc_* e portrait_*: dorn, mira, escriba, almas, lyra, ysolde, borin, lire, dren (o retrato no dialogo fica otimo; o sprite pequeno do mapa perde detalhe).
 - boss_trama (Tecedor das Cinzas), boss_gelo (Rainha), boss_masmorra (Feiticeiro do Vazio); monster_golem/diabrete/lobo/cultista/esqueleto (fogo) e monster_besta.
 - floor_0 (lava), floor_gelo, floor_4 (neve), floor_2, floor_masmorra, floor_hub (grama).
