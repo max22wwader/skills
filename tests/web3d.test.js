@@ -623,3 +623,12 @@ test('rodada 18: casas com interior, empenas e telhado que some ao entrar', () =
   assert.ok(!h.includes('circBox(C, cx, cz, w + 0.4, d + 0.4)'), 'colisão não é mais a caixa maciça');
   assert.ok(src.includes('r.mesh.visible = !inn;') && src.includes('if (indoor && !firstPerson && !camDebug)'), 'telhado some dentro e câmera sobe');
 });
+
+test('rodada 19: mapa inteiro renderizado (horizonte, florestas e água distantes, névoa longe)', () => {
+  const src = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(src.includes('new THREE.PerspectiveCamera(55, 1, 0.3, 560)'), 'câmera desenha longe');
+  assert.ok(src.includes('function rebuildFar()') && src.includes('// buraco: chunk detalhado já desenha'), 'anel de terreno distante com buraco nos chunks carregados');
+  assert.ok(src.includes('const farTree = [') && src.includes('vnoise(x / 55, z / 55, SEED + 5)'), 'florestas distantes pela mesma densidade');
+  assert.ok(src.includes('const farWater = ') && src.includes('updateFar();'), 'água distante e atualização no laço');
+  assert.ok(src.includes('const FAR_FOG = { verylow: 110, low: 160, medium: 210, high: 260 }') && src.includes('(FAR_FOG[qState.profile] || FAR_FOG.medium) * fogK'), 'névoa termina longe por perfil');
+});

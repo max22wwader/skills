@@ -63,6 +63,6 @@ Ordem proposta: (A) vento global + grama interativa (curva ao herói, shader) + 
 - PENDENTE: objetivos de NPC, exploração e região (7) e manuais (43) seguem confirmados pelo cliente. Para validar, o posicionamento do mundo (estruturas, NPCs, regiões) precisa ir do cliente para `src/`, e os objetivos manuais precisam de dados estruturados.
 - FEITO (2026-12-21): origens de RELIC_002 (QUEST_029), RELIC_003 (QUEST_017) e RELIC_004 (QUEST_025) e textos das escolhas do QUEST_014 aprovados pelo usuário.
 
-## 6. Renderização do mapa inteiro e casas por dentro (casas FEITAS; renderização PENDENTE)
-- Renderização: deixar a qualidade uniforme no mapa inteiro (distância de desenho, névoa, nível de detalhe das árvores e da grama longe do início; sem trechos vazios ou ralos).
+## 6. Renderização do mapa inteiro e casas por dentro (FEITO em 2026-12-21)
+- FEITO (2026-12-21, rodada 19): mapa inteiro renderizado: anel de terreno distante com a mesma altura e cor (buraco nos chunks carregados), florestas distantes pela mesma densidade, água distante, câmera até 560 m e névoa terminando em 110/160/210/260 m por perfil (antes: borda dos chunks, ~60-90 m). Pendente: conferir FPS no celular.
 - FEITO (2026-12-21, rodada 18): casas com empenas fechando o telhado, paredes com espessura, vão de porta com a folha aberta, piso, cama, mesa, banco, barril e lareira sob a chaminé; telhado some ao entrar e a câmera sobe. Pendente: porta que abre e fecha com animação, NPCs dentro das casas.

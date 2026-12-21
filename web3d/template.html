@@ -135,6 +135,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bar.xp{height:10px;margin-top:4px}.bar.xp i{background:linear-gradient(#e6c76a,#8a6d22)}
 .bar.xp b{font:600 9px/8px var(--sans)}
 #lvl em{font-style:normal;color:var(--brasa-2);margin-left:6px;font-weight:700}
+@media (max-width:420px){#btns .ib{width:36px;height:36px}#me{width:min(280px,44vw)}} /* 4 botões no topo (rodada 17) sem encostar no painel do Kael */
 .ib{width:42px;height:42px;border-radius:6px;background:rgba(11,12,14,.78);border:1px solid var(--ferro);display:grid;place-items:center;position:relative;touch-action:manipulation}
 .ib svg{width:22px;height:22px;stroke:var(--osso);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #prompt{position:absolute;left:50%;bottom:calc(86px + var(--safe-b));transform:translateX(-50%);min-height:44px;max-width:min(92vw,420px);padding:8px 16px;border-radius:22px;background:rgba(11,12,14,.86);border:2px solid var(--brasa);color:var(--osso);font:600 14px var(--sans);pointer-events:auto;touch-action:manipulation;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

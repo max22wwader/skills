@@ -167,7 +167,7 @@
     high: { radius: 3, pr: [0.6, 1.5, 1], tex: 256, grass: 240, flowers: 24, trees: 1, shadows: true, light: true },
   };
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(55, 1, 0.3, 300);
+  const camera = new THREE.PerspectiveCamera(55, 1, 0.3, 560); // rodada 19: horizonte distante (antes 300)
   const hemi = new THREE.HemisphereLight(0xbfd8ff, 0x8a6a45, 1.6);
   const sun = new THREE.DirectionalLight(0xffe2a0, 2.4);
   scene.add(hemi, sun, sun.target);
@@ -2054,6 +2054,7 @@
   const WEATHER_LIGHT = { clear: 1, cloudy: 0.85, rain: 0.7, storm: 0.5, fog: 0.75 };
   // Rodada 12 (referência do usuário: vila nublada e enevoada): piso de céu cinza e de névoa sobre qualquer clima; o sol fica mais suave sob o cinza.
   const MOOD = { grey: 0.5, fog: 0.72, sunCut: 0.45 };
+  const FAR_FOG = { verylow: 110, low: 160, medium: 210, high: 260 }; // fim da névoa (m) por perfil (rodada 19; antes = borda dos chunks)
   let fogK = 1, dayKNow = 1;
   function applyEnv(dt, hx, hz) {
     const ang = ((env.hour - 6) / 12) * Math.PI, sy = Math.sin(ang); sdir.set(Math.cos(ang) * 0.8, sy, 0.35).normalize();
@@ -2064,7 +2065,7 @@
     if (grey > 0.001) { topCol.lerp(_g1.copy(SK.gT).multiplyScalar(gl), grey); horCol.lerp(_g2.copy(SK.gH).multiplyScalar(gl), grey); }
     const fk = Math.min(WEATHER_FOG[env.weather] || 1, MOOD.fog); fogK = lerp(fogK, fk, 1 - Math.exp(-0.8 * dt));
     // FogExp2 corta o alcance logo depois da borda dos chunks carregados (exp(-(d*dens)^2) ~ 2% em fogEnd)
-    scene.fog.color.copy(horCol); scene.fog.density = 1.9 / ((chunkRadius + 0.7) * CS * fogK);
+    scene.fog.color.copy(horCol); scene.fog.density = 1.9 / ((FAR_FOG[qState.profile] || FAR_FOG.medium) * fogK); // rodada 19: névoa termina longe (horizonte com relevo e florestas)
     const lightK = clamp(env.light, 0.12, 1), up = sy > 0.02;
     if (up) { sun.color.copy(SUN_LO).lerp(SUN_HI, dayK); sun.intensity = (0.25 + 2.5 * dayK) * (0.45 + 0.55 * lightK) * (1 - MOOD.sunCut * grey); }
     else { sun.color.copy(SUN_NIGHT); sun.intensity = 0.55; }
@@ -2451,6 +2452,7 @@
     ambientFx(dt);
     particles.update(Math.min(dt, 0.05));
     updateFrac(Math.min(dt, 0.05));
+    updateFar();
     updateSmoke(Math.min(dt, 0.05));
     updateFloaters(dt);
     updateHud(dt);
@@ -2547,6 +2549,63 @@
   });
   const water = new THREE.Mesh(new THREE.PlaneGeometry(300, 300, 150, 150).rotateX(-Math.PI / 2), waterMat);
   water.renderOrder = 1; scene.add(water);
+
+  // ---------- horizonte (rodada 19: mapa inteiro renderizado) ----------
+  // Anel de terreno de baixa resolução em volta dos chunks carregados (mesma altura e cor; buraco onde já há chunk detalhado),
+  // florestas distantes instanciadas pela mesma densidade de árvores dos chunks e anel de água além do plano de ondas.
+  // Refeito quando os chunks terminam de carregar numa célula nova ou o perfil muda. Valores por perfil (provisórios).
+  const FAR = { verylow: { r: 150, n: 40, trees: 0 }, low: { r: 210, n: 56, trees: 500 }, medium: { r: 270, n: 72, trees: 1200 }, high: { r: 330, n: 88, trees: 2000 } };
+  const farTerr = new THREE.Mesh(new THREE.BufferGeometry(), terrainMat); farTerr.frustumCulled = false; scene.add(farTerr);
+  const farMats = [0, 1].map(() => lit(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
+  const farTree = [
+    new THREE.InstancedMesh(bake([[U.cyl, '#4a3626', [0, 1, 0], [0.5, 2, 0.5]], [U.cone, '#ffffff', [0, 3.6, 0], [3.4, 4.6, 3.4]], [U.cone, '#e4e4e4', [0, 5.4, 0], [2.4, 3.2, 2.4]]]), farMats[0], 2000),
+    new THREE.InstancedMesh(bake([[U.cyl, '#4a3626', [0, 1, 0], [0.5, 2, 0.5]], [U.ico0, '#ffffff', [0, 3.4, 0], [3.6, 3.0, 3.6]]]), farMats[1], 2000),
+  ];
+  for (const t of farTree) { t.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(2000 * 3), 3); t.count = 0; t.frustumCulled = false; scene.add(t); }
+  const farWater = new THREE.Mesh(new THREE.RingGeometry(150, 1, 64, 1).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#46748a', fog: true }));
+  farWater.renderOrder = 0; scene.add(farWater);
+  let farSig = '';
+  const _fo = new THREE.Object3D(), _fc = new THREE.Color();
+  function rebuildFar() {
+    const F = FAR[qState.profile] || FAR.medium, n = F.n, R = F.r, step = (2 * R) / n;
+    const cx0 = Math.round(chr.pos.x / step) * step, cz0 = Math.round(chr.pos.y / step) * step, N1 = n + 1;
+    const H = new Float32Array(N1 * N1), pos = new Float32Array(N1 * N1 * 3), col = new Float32Array(N1 * N1 * 3), nrm = new Float32Array(N1 * N1 * 3);
+    for (let j = 0; j < N1; j++) for (let i = 0; i < N1; i++) { const k = j * N1 + i, x = cx0 - R + i * step, z = cz0 - R + j * step, h = groundY(x, z); H[k] = h; pos[k * 3] = x; pos[k * 3 + 1] = h - 0.3; pos[k * 3 + 2] = z; terrainColor(x, z, h, cTmp); col[k * 3] = cTmp.r; col[k * 3 + 1] = cTmp.g; col[k * 3 + 2] = cTmp.b; }
+    for (let j = 0; j < N1; j++) for (let i = 0; i < N1; i++) { // normais pela própria grade (sem chamadas extras ao terreno)
+      const k = j * N1 + i, a = H[j * N1 + Math.max(0, i - 1)] - H[j * N1 + Math.min(n, i + 1)], c = H[Math.max(0, j - 1) * N1 + i] - H[Math.min(n, j + 1) * N1 + i], l = 1 / Math.hypot(a, 2 * step, c);
+      nrm[k * 3] = a * l; nrm[k * 3 + 1] = 2 * step * l; nrm[k * 3 + 2] = c * l;
+    }
+    const loaded = (x, z) => chunks.has(ckey(Math.floor(x / CS), Math.floor(z / CS)));
+    const idx = [];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x0 = cx0 - R + i * step, z0 = cz0 - R + j * step;
+      if (loaded(x0, z0) && loaded(x0 + step, z0) && loaded(x0, z0 + step) && loaded(x0 + step, z0 + step)) continue; // buraco: chunk detalhado já desenha
+      const a = j * N1 + i, b = a + 1, c = a + N1, d = c + 1; idx.push(a, c, b, b, c, d);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); g.setIndex(idx);
+    farTerr.geometry.dispose(); farTerr.geometry = g;
+    // florestas distantes: uma tentativa por célula de 11 m, mesma regra de densidade dos chunks (vnoise / 55), fora dos chunks carregados
+    const cnt = [0, 0], cap = F.trees, G = 11;
+    if (cap > 0) for (let gz = Math.floor((cz0 - R) / G); gz <= Math.floor((cz0 + R) / G) && cnt[0] + cnt[1] < cap; gz++) for (let gx = Math.floor((cx0 - R) / G); gx <= Math.floor((cx0 + R) / G); gx++) {
+      if (cnt[0] + cnt[1] >= cap) break;
+      const x = (gx + hash2(gx, gz, SEED + 311)) * G, z = (gz + hash2(gx, gz, SEED + 313)) * G;
+      if (Math.abs(x - cx0) > R - 4 || Math.abs(z - cz0) > R - 4 || loaded(x, z)) continue;
+      const f = vnoise(x / 55, z / 55, SEED + 5); if (hash2(gx, gz, SEED + 317) > f * 1.1) continue;
+      const h = groundY(x, z); if (h < WATER + 0.7 || h > 11 || pathD(x, z) < 3.4 || Math.hypot(x, z) < 10) continue;
+      const bm = biomeAt(x, z), k = bm < 0.35 || hash2(gx, gz, SEED + 319) < 0.4 ? 0 : 1, sc = 0.8 + hash2(gx, gz, SEED + 321) * 0.7, t = farTree[k], m = cnt[k]++;
+      _fo.position.set(x, h - 0.1, z); _fo.rotation.set(0, hash2(gx, gz, SEED + 323) * 6.28, 0); _fo.scale.setScalar(sc); _fo.updateMatrix(); t.setMatrixAt(m, _fo.matrix);
+      const L = k === 0 ? LEAF.pine : bm < 0.35 ? LEAF.ash : bm > 0.65 ? LEAF.gold : LEAF.green; t.setColorAt(m, _fc.copy(L[(hash2(gx, gz, SEED + 325) * 4) | 0]));
+    }
+    for (let k = 0; k < 2; k++) { farTree[k].count = cnt[k]; farTree[k].instanceMatrix.needsUpdate = true; farTree[k].instanceColor.needsUpdate = true; }
+    farWater.geometry.dispose(); farWater.geometry = new THREE.RingGeometry(150, R * 1.15, 64, 1).rotateX(-Math.PI / 2);
+  }
+  function updateFar() {
+    const sig = qState.profile + '|' + lastCC[0] + ',' + lastCC[1] + '|' + chunks.size;
+    if (sig !== farSig && backlog === 0) { farSig = sig; rebuildFar(); }
+    const wsx = Math.round(chr.pos.x / 8) * 8, wsz = Math.round(chr.pos.y / 8) * 8; farWater.position.set(wsx, WATER_VIS - 0.03, wsz);
+    farWater.material.color.copy(waterMat.uniforms.uDeep.value);
+  }
 
   // =====================================================================================================
   // Mundo vivo (dados de data/): progressão e inventário do herói, drops, fauna, NPCs, estruturas, missões e painéis.

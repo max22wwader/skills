@@ -3,6 +3,14 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-21 (3D: mapa inteiro renderizado — rodada 19)
+
+- Antes, a névoa fechava na borda dos chunks carregados (~60-90 m) e o corte do mundo aparecia como uma faixa atrás da vila; a câmera parava em 300 m.
+- Anel de terreno distante (grade de baixa resolução, mesma altura e cor; buraco onde já há chunk detalhado), florestas distantes instanciadas pela mesma regra de densidade dos chunks (2 malhas, até 2000 árvores por perfil) e anel de água além do plano de ondas. Refeito quando os chunks de uma célula nova terminam de carregar.
+- Névoa termina em 110/160/210/260 m (muito baixo/baixo/médio/alto); câmera até 560 m. Valores provisórios.
+- HUD: em telas estreitas os 4 botões do topo ficam menores e não encostam no painel do Kael.
+- Testes: 455 com Postgres, 0 falhas.
+
 ## 2026-12-21 (3D: casas com interior — rodada 18)
 
 - Casas (`house` em `web3d/main3d.js`): empenas (prisma) fecham os vãos do telhado; paredes com espessura e vão de porta (1,6 m) com a folha aberta; janelas na frente e no fundo; piso de tábuas, cama com travesseiro, mesa com banco, barril e lareira com fogo encostada no fundo, sob a chaminé. Nas casas giradas, a porta saía no meio da casa: corrigido.
