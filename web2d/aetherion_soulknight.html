@@ -1315,8 +1315,9 @@ function expandWorld(w){
  g=0;c=0;while(c<150&&g<9000){g++;const x=Math.round(rs()*HW*T),y=Math.round(rs()*HH*T),z=hubZone(Math.floor(x/T),Math.floor(y/T));if(z===-1||z===1){if(okv(x,y,2,10)){add('flor',x,y,10);c++}}}}
 function spawnOpen(){
  for(const c of SECRET_CH)if(!SAVE.found['ch_'+c.id])ents.ch.push({x:c.x,y:c.y,open:false,rare:true,sid:'ch_'+c.id});
- const G_=[[['javali','lobo'],64,10,4],[['golem','orc'],88,22,3],[['esqueleto','cultista'],62,29,4],[['treant','diabrete','besta'],28,50,4],[['lobo','goblin'],18,42,3],[['lobo','garg','diabrete'],90,62,4],[['urso','javali'],60,58,3],[['goblin','rata'],72,36,3]];
- for(const[ts,cx,cy,n]of G_)for(let i=0,g=0;i<n&&g<60;g++){const x=cx*T+rr(-70,70),y=cy*T+rr(-60,60);if(blocked(x,y,10,'e'))continue;const e=mkEnemy(pick(ts),x,y);e.wild=true;e.act=0;ents.en.push(e);i++}}
+ // mundo aberto calmo: apenas 2 criaturas selvagens (antes eram 29), longe da vila
+ const W_=[[['treant','diabrete','besta'],28,50],[['lobo','garg','diabrete'],90,62]];
+ for(const[ts,cx,cy]of W_)for(let g=0;g<60;g++){const x=cx*T+rr(-40,40),y=cy*T+rr(-30,30);if(blocked(x,y,10,'e'))continue;const e=mkEnemy(pick(ts),x,y);e.wild=true;e.act=0;ents.en.push(e);break}}
 const _resetEnts=resetEnts;resetEnts=function(){_resetEnts();if(G.world==='hub'&&WD&&WD.id==='open'&&!WD.interior)spawnOpen()};
 function makeSafe(){
  const SW=44,SH=30,w={kind:'hub',id:'safe',w:SW,h:SH,tiles:new Uint8Array(SW*SH),solids:[],obs:[],lights:[],torches:[],name:'SAFE ZONE',safe:true};
