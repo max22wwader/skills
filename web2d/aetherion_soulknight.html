@@ -1388,6 +1388,7 @@ function veinNear(){if(!WD||!WD.veins||!P)return null;return WD.veins.find(v=>v.
 function nearVein(){return !!veinNear()}
 function mineVein(){refreshVeins();const v=veinNear();if(!v)return;
  v.left--;v.t=Date.now();const rare=v.k==='essencia';
+ SAVE.veins=SAVE.veins||{};SAVE.veins[WD.interior+':'+WD.veins.indexOf(v)]={left:v.left,t:v.t};
  SAVE.mats[v.k]=(SAVE.mats[v.k]||0)+1;SAVE.coins+=rare?5:2;gainCx(1);save();
  sfx('crit');puff(v.tx*T+8,v.ty*T+8,rare?16:10,rare?['#e0b8ff','#c084fc','#fff']:['#cfeaff','#7fd8ff','#fff'],40,.4,2);
  G.msg={s:(rare?'ESSENCIA RARA! ':'CRISTAL EXTRAIDO ')+'+1 '+MATN[v.k]+' +'+(rare?5:2)+' MOEDAS',t:1.6}}
@@ -1460,6 +1461,7 @@ function makeInterior(id){const d=INT[id],w=d.w,h=d.h;
   if(dc.light)o.lights.push([tx*T+pw*8,ty*T+ph*8,dc.light]);if(t==='window')o.lights.push([tx*T+16,ty*T+30,46])}
  for(const[nid,x,y]of d.npcs)o.npcs.push({id:nid,n:NPCN[nid],x,y,spr:(SP['n_'+nid]?'n_'+nid:nid),r:40});
  o.veins=(d.veins||[]).map(([tx,ty,k])=>{const n=k==='essencia'?1:2;return{tx,ty,k,max:n,left:n,t:0}});
+ o.veins.forEach((v,i)=>{const sv=(SAVE.veins||{})[id+':'+i];if(sv){v.left=Math.max(0,Math.min(v.max,sv.left|0));v.t=sv.t||0}});
  return o}
 function drawInterior(){const d=INT[WD.interior],w=WD.w,h=WD.h;
  for(let y=3;y<h-1;y++)for(let x=1;x<w-1;x++)ctx.drawImage(d.floor==='wood'?SP.wood:SP.floor[(x+y)%4],x*T,y*T);
