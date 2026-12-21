@@ -696,7 +696,7 @@ function updPlay(dt){
  if(G.hitstop>0){G.hitstop-=dt;return}
  if(G.shake>0)G.shake=Math.max(0,G.shake-dt*14);
  if(G.world==='dungeon')G.runT+=dt;
- updWorldFx(dt);updBiomeFx(dt);updFxAnims(dt);
+ updWorldFx(dt);updBiomeFx(dt);updWeatherFx(dt);updFxAnims(dt);
  updPlayer(dt);
  if(G.world==='hub'){updHub(dt);treeUpdate(dt);chopUpdate(dt)}
  updEnemies(dt);updProj(dt);updHazards(dt);updSpells(dt);updDrops(dt);updFx(dt);updChests(dt);updRoom(dt);updCam()}
@@ -1609,6 +1609,13 @@ function updBiomeFx(dt){if(G.paused)return;const hz=curZone();if(G.world!=='dung
   snow:{vx:rr(-8,2),vy:rr(14,26),col:pick(['#ffffff','#cfe0ff']),sz:1,life:2.4,grav:0},
   void:{vx:rr(-6,6),vy:-rr(4,14),col:pick(['#c080ff','#7a3aa0','#ff80d0']),sz:rnd()<.3?2:1,life:2.6,grav:0}}[a];
  ents.pa.push(Object.assign({x,y,max:o.life},o,{wsp:1}))}
+/* clima: chuva em riscos inclinados no Pantano das Vozes (sem arte nova) */
+const WX_RAIN={'PANTANO DAS VOZES':1};
+function updWeatherFx(dt){if(G.paused)return;const hz=curZone();if(G.world==='dungeon'||hz<0)return;const b=BIOMES[hz];if(!b||!WX_RAIN[b.n])return;
+ if(ents.pa.length>300)return;
+ const n=Math.floor(dt*46+rnd());
+ for(let i=0;i<n;i++){const x=camX+rr(-20,W+20),y=camY+rr(-10,H*.6);
+  ents.pa.push({x,y,vx:rr(-34,-22),vy:rr(150,190),max:.42,life:.42,col:pick(['#b8d8ea','#7fa8c0']),sz:1,grav:0,wsp:1})}}
 function bossLine(){return bio().n}
 
 
