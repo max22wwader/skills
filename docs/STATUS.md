@@ -29,3 +29,10 @@ Atualizar somente após mudanças relevantes.
 - Testado em Chromium headless (menu, vila, combate, chefe, diálogo, inventário, toque): 0 erros de script.
 - Pendente: HUD e demais seções do pedido original que vieram cortadas (a mensagem terminava no HUD); áudio é só síntese simples; sem integração com `data/` ainda (valores no código).
 - O arquivo 3D original não foi alterado.
+
+### Chefe Ashen Weaver refinado (web2d/aetherion_soulknight.html)
+- 3 fases (100% / <50% "FASE 2" / <25% "FÚRIA"), intro de 1,2 s, sem repetir padrão, ataques mais rápidos por fase.
+- Padrões: **correntes em espiral** (braços giratórios com telégrafo), **ondas de fogo no chão** (anéis expansivos com abertura segura), **chamas** (deixam chão em brasa), **salto** (sombra de pouso + onda na fase 2+), espiral e rajada de projéteis.
+- Chefe imune a congelamento; barra de vida com marcadores de fase; morte com câmera lenta + flash.
+- Testado em Chromium headless (cada padrão forçado via `e.force`, transições de fase, morte): 0 erros.
+- Pendente: ajuste fino de dano/balanceamento; HUD completo (trecho truncado da spec).
