@@ -12,7 +12,7 @@ Nome do arquivo: `categoria_id.ext`. Imagem larga (largura >= 1,5x altura) vira 
 | boss | boss_gelo.png (trama, gelo, selva, deserto, masmorra) | sprite do chefe (2 quadros) |
 | weapon | weapon_espada.png | sprite e icone da arma (id da arma) |
 | skin | skin_1.png | personagem N (4 quadros) |
-| floor / wall / walltop | floor_2.png, wall_2.png | tiles do bioma N (0-5); floor_hub = grama da vila |
+| floor / wall / walltop | floor_0.png, floor_gelo.png | tiles do bioma: 0-5 (trama) ou gelo, selva, deserto, masmorra; floor_hub = grama da vila |
 | fx | fx_boom_fire.png | animacao (tira): hit_fire, boom_ice, muzzle, dust... |
 | item | item_osso.png | icone de material (10x10) |
 | bg | bg_menu.png | fundo do menu principal |
@@ -23,3 +23,16 @@ Audio continua com `music|sfx|amb|voice_id.ext` (ver AUDIO.md).
 # Bau e inventario
 - Bau (NPC Bau > GUARDAR ARMAS): move armas entre bolsa e bau mantendo o nivel; sempre fica 1 arma na bolsa. Arma no bau conta como "possuida" (sem duplicatas).
 - Inventario: VENDER (2 cliques, valor por raridade e nivel), ORG: ordena (padrao/raridade/categoria/nivel), USAR pocoes, detalhes de elemento e venda.
+
+# Pacote de assets (assets_pack.zip)
+Recortado das imagens enviadas (fundo transparente, sem redesenho). Arraste os arquivos da raiz da pasta para o jogo:
+- npc_* e portrait_*: dorn, mira, escriba, almas, lyra, ysolde, borin, lire, dren (o retrato no dialogo fica otimo; o sprite pequeno do mapa perde detalhe).
+- boss_trama (Tecedor das Cinzas), boss_gelo (Rainha), boss_masmorra (Feiticeiro do Vazio); monster_golem/diabrete/lobo/cultista/esqueleto (fogo) e monster_besta.
+- floor_0 (lava), floor_gelo, floor_4 (neve), floor_2, floor_masmorra, floor_hub (grama).
+- extras/: demais criaturas, chefes, objetos e quadros de animacao, para uso futuro (nao sao carregados por nome).
+
+# Safe Zone e mundo aberto
+- Fogueira da vila: aproxime-se, E/ENTER abre "ENTRAR NA SAFE ZONE?" (SIM/NAO). A pergunta so reaparece ao interagir de novo.
+- Safe Zone (mapa separado, sem inimigos): Forja (Dorn), Loja (Mira), Almas (personagens), Atelie (skins, Sedna), Missoes (Escriba), Bau (materiais e armas), Servicos (Vesper), area de treino com 3 bonecos, Portal dos Reinos e saida (NPC Saida: volta para a fogueira).
+- Fim de missao e morte levam a Safe Zone. Nada do progresso e perdido na troca de mapa (SAVE intacto).
+- Mundo aberto 110x72 tiles: sem paredes internas; montanhas, lagos, caminhos de terra, florestas, ruinas, bosque secreto, 3 baus escondidos, 7 regioes descobriveis (+moedas/XP) e monstros selvagens por regiao (so atacam de perto).

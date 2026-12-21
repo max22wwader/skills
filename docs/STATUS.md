@@ -82,3 +82,7 @@ Atualizar somente após mudanças relevantes.
 ## Pendencias fechadas (armas no bau, inventario, assets visuais)
 - Bau de armas (modal), vender/organizar/usar pocao no inventario, loader de assets visuais por arquivo (docs/ASSETS.md). Testado em navegador sem erros; persistencia e limpeza verificadas.
 - Ainda abertas: arte propria de chefes/tilesets (depende de arquivos do usuario), habilidades desbloqueaveis por nivel, XP por exploracao, animacoes pular/agachar/correr, interiores forja/loja/mina.
+
+## Safe Zone + mundo aberto expandido
+- Safe Zone separada (fogueira -> SIM/NAO), todos os servicos como NPCs fisicos, treino, saida; mundo aberto 110x72 sem barreiras artificiais; regioes, baus secretos, monstros selvagens; pacote de assets recortado (web2d/assets_pack.zip). Ver docs/ASSETS.md.
+- Pendente: arte de tiles/sprites pequenos em resolucao nativa, habilidades por nivel, animacoes pular/agachar, interiores forja/loja/mina, teste real em celular.
