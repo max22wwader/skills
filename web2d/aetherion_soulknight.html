@@ -250,7 +250,7 @@ function makeHub(){
  w.portal={x:368,y:154};w.camp={x:368,y:318};
  w.npcs=[{id:'dorn',n:'Dorn Ferrocinza',x:112,y:246,spr:'dorn',r:30,guide:true},{id:'mira',n:'Mira Alvenor',x:614,y:246,spr:'mira',r:30,guide:true},{id:'fogueira',n:'Fogueira de Aetherion',x:368,y:318,r:38,nod:true,fire:true}];
  for(const[id,x,y]of[['irra',204,306],['dren',318,176],['tomas',456,200],['lyra',466,322],['toren',548,326],['aprendiz',142,254],['mensageiro',292,238],['elara',1000,452]])w.npcs.push({id,n:NPCN[id],x,y,spr:'n_'+id,r:30});
- w.doors=[{x:112,y:121,to:'casa'},{x:624,y:121,to:'santuario'},{x:88,y:372,to:'taverna'},{x:640,y:372,to:'arquivo'}];
+ w.doors=[{x:112,y:121,to:'casa'},{x:624,y:121,to:'santuario'},{x:88,y:372,to:'taverna'},{x:640,y:372,to:'arquivo'},{x:88,y:240,to:'forja'},{x:588,y:240,to:'loja'},{x:480,y:140,to:'mina'}];
  w.lights=[[368,154,64],[368,318,70],[112,222,50],[44,60,40],[690,60,40],[130,130,36],[606,130,36],[200,300,30],[540,300,30],[368,60,30]];
  w.torches=[[190,128],[546,128],[300,270],[436,270],[40,300],[696,300],[368,44],[170,332],[600,332]];
  w.veg=genVeg(w);expandWorld(w);
@@ -756,9 +756,11 @@ function drawCamp(){const x=WD.camp.x,y=WD.camp.y;
  const f=Math.floor(G.t*9)%3;ctx.fillStyle='#ff3a1f';ctx.fillRect(x-7,y-6,14,9);ctx.fillStyle='#ff6a1f';ctx.fillRect(x-5,y-12-f,10,13);ctx.fillStyle='#ffb43a';ctx.fillRect(x-3,y-8-f,6,9);ctx.fillStyle='#ffe9a0';ctx.fillRect(x-1,y-4,2,4);
  ctx.fillStyle='#7a5232';ctx.fillRect(x-30,y+14,22,5);ctx.fillRect(x+8,y+14,22,5);ctx.fillStyle='#5A3A24';ctx.fillRect(x-28,y+19,3,3);ctx.fillRect(x+26,y+19,3,3)}
 function drawDummy(){ctx.fillStyle='#5A3A24';ctx.fillRect(332,310,4,18);ctx.fillStyle='#c9b08a';ctx.fillRect(326,296,16,16);ctx.fillStyle='#8F7440';ctx.fillRect(326,296,16,2);ctx.fillRect(326,310,16,2);ctx.fillStyle='#322016';ctx.fillRect(331,300,2,2);ctx.fillRect(337,300,2,2);ctx.fillStyle='#5A3A24';ctx.fillRect(322,302,24,3)}
+function drawEntradas(){for(const[x,y,l]of[[88,240,'FORJA'],[588,240,'LOJA']]){R2(x-8,y-6,16,14,'#14101a');R2(x-7,y-5,14,12,'#6a4428');R2(x-6,y-4,12,2,'#8a6038');R2(x-1,y+2,2,2,'#E09F3E');txtO(l,x,y-12,'#E09F3E',1,'c')}
+ const x=480,y=140;R2(x-13,y-10,7,22,'#4F545E');R2(x+6,y-10,7,22,'#4F545E');R2(x-13,y-13,26,5,'#3b404a');R2(x-7,y-6,14,16,'#14101a');R2(x-5,y-4,10,14,'#2a262e');txtO('MINA',x,y-19,'#E09F3E',1,'c')}
 function drawHubDeco(){
  if(WD.id==='safe'){drawSafeDeco();return}
- drawHouse(48,50,128,64,['#7a2e22','#9a3d2a','#a8452f']);drawHouse(560,50,128,64,['#bdb59a','#d8d0b4','#ece4cc'],'#e0d8c0');drawHouse(30,300,116,64,['#2a4a6a','#3a5e84','#4a729a'],'#b8a888');drawHouse(590,300,100,64,['#4a3a6a','#5e4a84','#725ea0'],'#c8b898');drawForge();drawStall();drawCamp();drawDummy();
+ drawHouse(48,50,128,64,['#7a2e22','#9a3d2a','#a8452f']);drawHouse(560,50,128,64,['#bdb59a','#d8d0b4','#ece4cc'],'#e0d8c0');drawHouse(30,300,116,64,['#2a4a6a','#3a5e84','#4a729a'],'#b8a888');drawHouse(590,300,100,64,['#4a3a6a','#5e4a84','#725ea0'],'#c8b898');drawForge();drawStall();drawEntradas();drawCamp();drawDummy();
  // plataforma do portal
  ctx.fillStyle='#2C3038';ctx.fillRect(336,150,64,26);ctx.fillStyle='#4F545E';ctx.fillRect(338,148,60,26);ctx.fillStyle='#6b7280';ctx.fillRect(340,148,56,2);
  for(const[x,y]of[[340,128],[388,128]]){ctx.fillStyle='#2C3038';ctx.fillRect(x,y,8,30);ctx.fillStyle='#4F545E';ctx.fillRect(x+1,y,6,28);ctx.fillStyle='#E09F3E';ctx.fillRect(x+3,y+8,2,3)}
@@ -1341,7 +1343,7 @@ function drawSafeDeco(){
  txtO('SAIDA - VILA DE AETHERION',352,412+8,'#8fe0a0',1,'c');
  for(const t of[[0,0]])0}
 /* ---------- NPCS DO MUNDO ---------- */
-const NPCSPR={sedna:{style:'bare',hair:'#c04a8a',skin:'#e8c0a0',hat:'#7a3a8a',robe:'#8a4a9a',robe2:'#5a2a6a',belt:'#E09F3E',legs:'#2a1c14'},almas:{hood:'#2e2a5a',robe:'#3a3470',robe2:'#241f48',eyes:'#8fe0ff',skin:'#d8a888',rune:'#8fe0ff'},
+const NPCSPR={mineiro:{style:'bare',hair:'#6a4a2a',skin:'#d8a888',beard:'#8a5a2a',hat:'#6a6058',robe:'#4a4048',robe2:'#2e282e',belt:'#E09F3E',legs:'#2a1c14'},sedna:{style:'bare',hair:'#c04a8a',skin:'#e8c0a0',hat:'#7a3a8a',robe:'#8a4a9a',robe2:'#5a2a6a',belt:'#E09F3E',legs:'#2a1c14'},almas:{hood:'#2e2a5a',robe:'#3a3470',robe2:'#241f48',eyes:'#8fe0ff',skin:'#d8a888',rune:'#8fe0ff'},
  escriba:{style:'bare',hair:'#2a2a3a',skin:'#e0b896',hat:'#8a2e3a',robe:'#a83a48',robe2:'#6a2430',belt:'#E09F3E',legs:'#2a1c14'},
  irra:{hood:'#3a2a4a',robe:'#2a2036',robe2:'#1a1424',eyes:'#a8e0a0',skin:'#d8a888',rune:'#8fe0a0'},
  dren:{style:'bare',hair:'#8a8a90',skin:'#d8a888',beard:'#6a6a70',hat:'#7a808c',robe:'#6a7080',robe2:'#4a5060',belt:'#E09F3E',legs:'#3a3a44'},
@@ -1355,10 +1357,11 @@ const NPCSPR={sedna:{style:'bare',hair:'#c04a8a',skin:'#e8c0a0',hat:'#7a3a8a',ro
  elara:{hood:'#8a6a4a',robe:'#8a6a4a',robe2:'#6a4a2e',eyes:'#3a2a2a',skin:'#e0b896'},
  aprendiz:{style:'bare',hair:'#6a3a1a',skin:'#e8b890',apron:'#3a2418',robe:'#6a4a34',robe2:'#4a3224',legs:'#2a1c14'},
  mensageiro:{style:'bare',hair:'#c89040',skin:'#e8b890',robe:'#b8503a',robe2:'#8a3a2a',belt:'#E09F3E',legs:'#3a2a1a'}};
-const NPCN={sedna:'Sedna Agulha-de-Prata',almas:'Guardiao das Almas',escriba:'Escriba de Missoes',bau:'Bau da Vila',irra:'Irra Sombravela',dren:'Comandante Dren',ysolde:'Sabia Ysolde',lire:'Sacerdotisa Lire',tomas:'Ser Tomas Aurelin',lyra:'Lyra Po-de-Bruma',borin:'Borin Canecabrava',vesper:'Vesper Mao-Leve',toren:'Toren Rastrofino',elara:'Elara Cinzaviva',aprendiz:'Aprendiz de Oficio',mensageiro:'Mensageiro de Rua'};
+const NPCN={dorn:'Dorn Ferrocinza',mira:'Mira Alvenor',mineiro:'Gorm Pedrafria',sedna:'Sedna Agulha-de-Prata',almas:'Guardiao das Almas',escriba:'Escriba de Missoes',bau:'Bau da Vila',irra:'Irra Sombravela',dren:'Comandante Dren',ysolde:'Sabia Ysolde',lire:'Sacerdotisa Lire',tomas:'Ser Tomas Aurelin',lyra:'Lyra Po-de-Bruma',borin:'Borin Canecabrava',vesper:'Vesper Mao-Leve',toren:'Toren Rastrofino',elara:'Elara Cinzaviva',aprendiz:'Aprendiz de Oficio',mensageiro:'Mensageiro de Rua'};
 const say=(d,t)=>{d.text=t;d.shown=0};
 const fullHeal=()=>{P.hp=P.mhp;P.armor=P.marmor;P.en=P.men;puff(P.x,P.y-8,16,['#ffe9a0','#fff','#8fe0a0'],60,.6,2)};
 const NPCD={
+ mineiro:{hi:'ESSA VEIA DE CRISTAL PULSA SOZINHA. QUER ARRANCAR UM PEDACO, KAEL?',lines:['CUIDADO COM AS PAREDES. ELAS RESPIRAM.','O CRISTAL DA MINA ALIMENTA AS ARMAS. NAO DESPERDICE.'],ch:d=>[{l:'EXTRAIR CRISTAL',f:()=>mineExtract(d)}]},
  sedna:{hi:'CADA ALMA TEM O SEU TRAJE. TROQUE QUANDO QUISER, KAEL.',lines:['SKINS NAO MUDAM SEU PODER, SO SEU ESTILO.','ALMAS NOVAS SE DESBLOQUEIAM COM O GUARDIAO DAS ALMAS.'],ch:d=>[{l:'TROCAR SKIN',f:()=>{G.dlg=null;G.modal='chars';G.csel=SAVE.skin}}]},
  irra:{hi:'OLHE SO O QUE PRECISA OLHAR, KAEL. A GUILDA ENXERGA TUDO.',lines:['ROTAS ESCONDIDAS EXISTEM PARA QUEM SABE PROCURAR.','MIRA E EU DISCORDAMOS SOBRE PRECOS. E SOBRE SEGREDOS.','INFORMANTES NAO DORMEM. NEM EU.']},
  dren:{hi:'RELATORIO: A FRONTEIRA SEGUE FIRME ENQUANTO O PORTAL RESPIRA.',lines:['FALTA GENTE NA GUARNICAO. SOBRA FENDA.','ORDENS SELADAS NAO SE DISCUTEM. SE CUMPREM.','NAO ATRAVESSE O PORTAL SEM ENERGIA CHEIA.']},
@@ -1377,6 +1380,8 @@ escriba:{hi:'MISSOES DISPONIVEIS, KAEL. A TRAMA RECOMPENSA QUEM A CUMPRE.',lines
   const nx=QUESTS.find(q=>!SAVE.qdone[q.id]&&qProg(q)<q.g);out.push({l:nx?'PROXIMA: '+nx.n:'SEM MISSOES NOVAS',f:()=>say(d,nx?nx.d+' ('+qProg(nx)+'/'+nx.g+') RECOMPENSA '+nx.c+' MOEDAS.':'VOLTE APOS NOVOS FEITOS.')});return out.slice(0,3)}},
  bau:{hi:'O BAU GUARDA SEUS MATERIAIS PARA SEMPRE. NADA SOME.',lines:['MATERIAIS GUARDADOS FICAM SALVOS ENTRE MISSOES E REINOS.'],ch:d=>[{l:'GUARDAR TUDO',f:()=>{let n=0;for(const k in SAVE.mats){SAVE.stash[k]=(SAVE.stash[k]||0)+SAVE.mats[k];n+=SAVE.mats[k]}SAVE.mats={};save();say(d,n?'GUARDADOS '+n+' ITENS.':'NADA PARA GUARDAR.');sfx('stash')}},{l:'RETIRAR TUDO',f:()=>{let n=0;for(const k in SAVE.stash){SAVE.mats[k]=(SAVE.mats[k]||0)+SAVE.stash[k];n+=SAVE.stash[k]}SAVE.stash={};save();say(d,n?'RETIRADOS '+n+' ITENS.':'BAU VAZIO.');sfx('stash')}},{l:'GUARDAR ARMAS',f:()=>{G.dlg=null;G.modal='bau';G.bf=0;G.bs=[0,0]}},{l:'VER CONTEUDO',f:()=>say(d,'BAU: '+stashTxt()+' | ARMAS: '+Object.keys(SAVE.wstash).length)}]},
  lire:{hi:'QUE A LUZ DA AURORA ACALME SUAS FERIDAS, FILHO.',lines:['A NEVOA VERMELHA ADOECE O CORPO E A ALMA.','HA UM RITUAL ANTIGO. SO O CONTO A QUEM CONHECO BEM.'],ch:d=>[{l:'CURAR - GRATIS',f:()=>{fullHeal();say(d,'A LUZ ABRACA VOCE. VA COM CUIDADO.');sfx('open')}}]}};
+function mineExtract(d){if(Date.now()-(SAVE.mineT||0)<45000){say(d,'A VEIA ESTA FRACA. VOLTE DAQUI A POUCO.');return}
+ SAVE.mineT=Date.now();const k=Math.random()<.6?'cristal':'essencia';SAVE.mats[k]=(SAVE.mats[k]||0)+1;SAVE.coins+=2;save();say(d,'UM '+MATN[k]+' LIMPO! +1 MATERIAL, +2 MOEDAS.');sfx('coin')}
 function openGeneric(n){const def=NPCD[n.id],d={npc:n,i:0,shown:0,text:def.hi,choices:[],sel:0};G.dlg=d;sfx('talk');
  for(const c of(def.ch?def.ch(d):[]))d.choices.push(c);d.choices.push({l:'CONVERSAR',f:()=>say(d,pick(def.lines))},{l:'SAIR',f:()=>{G.dlg=null}})}
 function buildNpcSprites(){for(const id in NPCSPR)SP['n_'+id]=[0,1].map(f=>human(NPCSPR[id],f));
@@ -1420,6 +1425,15 @@ const INT={
  casa:{n:'CASA DE ALDEAO',w:16,h:11,wall:'#8a6a4a',wall2:'#6a4a2e',floor:'wood',tint:null,
   deco:[['bed',1,3,{c:'#7a2e22'}],['window',4,0],['shelf',6,1],['fire',10,1],['rug',5,5,{rw:6,rh:4,c:'#7a2e22'}],['table',7,6],['stool',6,6],['stool',9,6],['barrel',13,3],['plant',13,7]],
   npcs:[['elara',192,100]]},
+ forja:{n:'FORJA DE DORN',w:16,h:11,wall:'#4a4a52',wall2:'#34343c',floor:'stone',tint:'rgba(255,120,40,.10)',
+  deco:[['fire',3,1],['fire',10,1],['counter',3,5,{p:6}],['shelf',12,1],['barrel',14,3],['crate',14,4],['plant',1,9]],
+  npcs:[['dorn',128,72]]},
+ loja:{n:'LOJA DE MIRA',w:16,h:11,wall:'#5a4a6a',wall2:'#3e3250',floor:'wood',tint:null,
+  deco:[['banner',3,1,{c:'#7a2e22'}],['banner',12,1,{c:'#2e4a7a'}],['shelf',6,1],['shelf',9,1],['counter',3,5,{p:8}],['barrel',13,3],['crate',13,4],['rug',7,8,{rw:4,rh:2,c:'#7a2e22'}],['plant',1,9]],
+  npcs:[['mira',128,72]]},
+ mina:{n:'MINA DE CRISTAL',w:18,h:12,wall:'#3a3640',wall2:'#2a262e',floor:'stone',tint:'rgba(90,60,140,.18)',
+  deco:[['candle',2,4],['candle',15,4],['crate',4,8],['barrel',13,8],['crate',14,8],['plant',1,9]],
+  npcs:[['mineiro',144,80]]},
  santuario:{n:'SANTUARIO DO VALE',w:18,h:12,wall:'#c8c0a8',wall2:'#9a9078',floor:'stone',tint:'rgba(60,90,160,.2)',
   deco:[['banner',2,1,{c:'#38BDF8'}],['window',5,0],['banner',8,1,{c:'#E09F3E'}],['window',11,0],['banner',15,1,{c:'#38BDF8'}],['fountain',3,5],['bench',10,8],['bench',10,5],['candle',1,3],['candle',16,3],['candle',8,3],['plant',16,9]],
   npcs:[['lire',150,100]]}};
@@ -1428,7 +1442,7 @@ function makeInterior(id){const d=INT[id],w=d.w,h=d.h;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const door=y===h-1&&(x===w/2-1||x===w/2);o.tiles[y*w+x]=(y<=2||x===0||x===w-1||(y===h-1&&!door))?1:(door?3:0)}
  for(const[t,tx,ty,pr]of d.deco){const dc=DEC[t],pw=(pr&&pr.p)||dc.w,ph=dc.h;if(dc.solid&&ty+ph>3)o.solids.push({x:tx*T+1,y:Math.max(ty,3)*T,w:pw*T-2,h:(ty+ph-Math.max(ty,3))*T-(t==='counter'||t==='table'||t==='desk'?2:0)});
   if(dc.light)o.lights.push([tx*T+pw*8,ty*T+ph*8,dc.light]);if(t==='window')o.lights.push([tx*T+16,ty*T+30,46])}
- for(const[nid,x,y]of d.npcs)o.npcs.push({id:nid,n:NPCN[nid],x,y,spr:'n_'+nid,r:40});
+ for(const[nid,x,y]of d.npcs)o.npcs.push({id:nid,n:NPCN[nid],x,y,spr:(SP['n_'+nid]?'n_'+nid:nid),r:40});
  return o}
 function drawInterior(){const d=INT[WD.interior],w=WD.w,h=WD.h;
  for(let y=3;y<h-1;y++)for(let x=1;x<w-1;x++)ctx.drawImage(d.floor==='wood'?SP.wood:SP.floor[(x+y)%4],x*T,y*T);

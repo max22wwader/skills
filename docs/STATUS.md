@@ -91,3 +91,10 @@ Atualizar somente após mudanças relevantes.
 - Marcos passivos (banner ao desbloquear): nivel 3 PASSO LEVE (+8% velocidade), nivel 6 OLHO ATENTO (critico 15%->20%), nivel 10 FLUXO (+15 energia maxima), nivel 15 FURIA (+10% dano).
 - XP (cx) por abate (+1), chefe (+19), andar (+8), regiao descoberta (+10), todos via gainCx().
 - Pendente: animacoes de pular/agachar (jogo e top-down, sem pulo; decidir se faz sentido), interiores forja/loja/mina, teste em celular real.
+
+## Interiores: forja, loja e mina
+- Vila: portas novas na forja (abaixo da forja, x88 y240), loja de Mira (x588 y240) e entrada da mina (x480 y140, arco de pedra).
+- Forja: interior com Dorn. Opcao REFORJAR ARMAS abre o bau de armas em modo forja (mesmo fluxo da Safe Zone).
+- Loja: interior com Mira. Usa o mesmo menu da Safe Zone (pocoes, bolsa de armas, vender materiais).
+- Mina: interior com o mineiro Gorm Pedrafria. EXTRAIR CRISTAL da +1 material (60% cristal, 40% essencia) e +2 moedas; cooldown de 45 s (SAVE.mineT).
+- Teste: t19 (entrar/NPC/sair nas 3 entradas, zero erros de pagina).
