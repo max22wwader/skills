@@ -78,3 +78,7 @@ Atualizar somente após mudanças relevantes.
 ## Audio
 - Engine WebAudio original: 5 barramentos com volume/mudo salvos, musica generativa dinamica (menu, mundo aberto por regiao, 5 reinos, combate, pre-chefe, sala especial, chefe por reino, vitoria/derrota), ambientacao contextual (vento, nevasca, areia, agua, chuva, fogo, caverna, passaros, grilos, sapos, gotas), passos por material, sons por categoria de arma, elemento, UI, criaturas e chefes. Arquivos proprios por arrastar e soltar (ver docs/AUDIO.md).
 - Nao verificado por ouvido humano: so conferi que o audio e gerado (nivel nao nulo) e que a musica troca conforme o contexto. Mixagem e gosto musical precisam de teste seu.
+
+## Pendencias fechadas (armas no bau, inventario, assets visuais)
+- Bau de armas (modal), vender/organizar/usar pocao no inventario, loader de assets visuais por arquivo (docs/ASSETS.md). Testado em navegador sem erros; persistencia e limpeza verificadas.
+- Ainda abertas: arte propria de chefes/tilesets (depende de arquivos do usuario), habilidades desbloqueaveis por nivel, XP por exploracao, animacoes pular/agachar/correr, interiores forja/loja/mina.
