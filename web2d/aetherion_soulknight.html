@@ -792,12 +792,12 @@ function drawHubDeco(){
  for(const s of WD.solids){if(s.w===14){ctx.drawImage(SP.barrel,s.x-1,s.y-2)}else if(s.w===12&&s.h===12){ctx.drawImage(SP.crate,s.x-2,s.y-3)}}}
 function drawLights(){
  const lc=drawLights.c||(drawLights.c=document.createElement('canvas'));lc.width=W;lc.height=H;const g=lc.getContext('2d');g.imageSmoothingEnabled=false;
- g.globalCompositeOperation='source-over';g.fillStyle=WD.kind==='hub'?(WD.interior?'rgba(18,10,16,.2)':'rgba(8,10,40,'+hubDark()+')'):'rgba(8,6,16,.38)';g.fillRect(0,0,W,H);if(WD.kind==='dungeon'&&D){g.fillStyle=bio().tint;g.fillRect(0,0,W,H)}
+ g.globalCompositeOperation='source-over';g.fillStyle=WD.kind==='hub'?(WD.interior?'rgba(18,10,16,.2)':'rgba(8,10,40,'+hubDark()+')'):'rgba(8,6,16,.12)';g.fillRect(0,0,W,H);if(WD.kind==='dungeon'&&D){g.globalAlpha=.45;g.fillStyle=bio().tint;g.fillRect(0,0,W,H);g.globalAlpha=1}
  g.globalCompositeOperation='destination-out';
  const fl=.88+.12*Math.sin(G.t*9);
  const L=(x,y,r)=>{for(let i=3;i>=1;i--){g.fillStyle='rgba(0,0,0,'+(.3*fl)+')';const rr_=Math.round(r*i/3*fl);g.beginPath();g.arc(Math.round(x-camX),Math.round(y-camY),rr_,0,6.283);g.fill()}};
  for(const l of WD.lights)L(l[0],l[1],l[2]);
- if(P)L(P.x,P.y-6,42);for(const b of ents.pr)L(b.x,b.y,b.kind==='tornado'||b.kind==='wave'?22:14);for(const f of ents.fx)if(f.k==='ring')L(f.x,f.y,f.r*1.2);
+ if(P)L(P.x,P.y-6,58);for(const b of ents.pr)L(b.x,b.y,b.kind==='tornado'||b.kind==='wave'?22:14);for(const f of ents.fx)if(f.k==='ring')L(f.x,f.y,f.r*1.2);
  for(const c of ents.ch)if(c.portal)L(c.x,c.y,50);
  if(WD.kind==='hub'&&!WD.interior)L(WD.portal.x,WD.portal.y,70);
  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(lc,0,0);
