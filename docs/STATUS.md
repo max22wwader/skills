@@ -36,3 +36,9 @@ Atualizar somente após mudanças relevantes.
 - Chefe imune a congelamento; barra de vida com marcadores de fase; morte com câmera lenta + flash.
 - Testado em Chromium headless (cada padrão forçado via `e.force`, transições de fase, morte): 0 erros.
 - Pendente: ajuste fino de dano/balanceamento; HUD completo (trecho truncado da spec).
+
+### HUD completado (web2d/aetherion_soulknight.html)
+- Barra de XP sob o painel do Kael (nível por abates), painel com moldura madeira/metal.
+- Buffs ativos com ícone, nome e barra de tempo (poção de vida = REGEN 6 s; poção de energia = CARGA 8 s, efeitos reais).
+- Placa com nome da arma e custo de energia; indicador de recarga do DASH ao lado da hotbar.
+- Testado em Chromium headless: 0 erros.
