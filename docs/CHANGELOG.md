@@ -3,6 +3,12 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-21 (3D: casas com interior — rodada 18)
+
+- Casas (`house` em `web3d/main3d.js`): empenas (prisma) fecham os vãos do telhado; paredes com espessura e vão de porta (1,6 m) com a folha aberta; janelas na frente e no fundo; piso de tábuas, cama com travesseiro, mesa com banco, barril e lareira com fogo encostada no fundo, sob a chaminé. Nas casas giradas, a porta saía no meio da casa: corrigido.
+- Telhado, sótão e forro de cada casa ficam numa malha própria que some quando o Kael está dentro; em terceira pessoa a câmera sobe acima das paredes. Colisão pelas paredes (vão livre) e pelos móveis.
+- Testes: 454 com Postgres, 0 falhas.
+
 ## 2026-12-21 (aprovação da fase narrativa)
 
 - Usuário aprovou as origens de RELIC_002 (QUEST_029), RELIC_003 (QUEST_017) e RELIC_004 (QUEST_025) e as escolhas do QUEST_014. Notas de provisório trocadas por aprovado em `server/relicSources.js`, `data/quests.json` e docs; bundles regerados.

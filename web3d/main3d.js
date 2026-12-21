@@ -382,6 +382,13 @@
   }
   const U = { box: new THREE.BoxGeometry(1, 1, 1), ico: new THREE.IcosahedronGeometry(0.5, 1), ico0: new THREE.IcosahedronGeometry(0.5, 0), cone: new THREE.ConeGeometry(0.5, 1, 5), cone4: new THREE.ConeGeometry(0.5, 1, 4), cone6: new THREE.ConeGeometry(0.5, 1, 6), cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 5), cyl6: new THREE.CylinderGeometry(0.5, 0.5, 1, 6), cyl8: new THREE.CylinderGeometry(0.5, 0.5, 1, 8), dodeca: new THREE.DodecahedronGeometry(0.5, 0), octa: new THREE.OctahedronGeometry(0.5, 0), tetra: new THREE.TetrahedronGeometry(0.5, 0) };
   const vcMat = () => lit(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+  // prisma triangular (empena + sótão): triângulo base 1 x altura 1 em x-y, de y=0 a 1, estendido em z de -0,5 a 0,5; faces nos dois sentidos
+  U.prism = (() => {
+    const A = [-0.5, 0, 0.5], B = [0.5, 0, 0.5], T = [0, 1, 0.5], A2 = [-0.5, 0, -0.5], B2 = [0.5, 0, -0.5], T2 = [0, 1, -0.5];
+    const tris = [[A, B, T], [B2, A2, T2], [A2, A, T], [A2, T, T2], [B, B2, T2], [B, T2, T]], v = [];
+    for (const t of tris) { v.push(...t[0], ...t[1], ...t[2], ...t[0], ...t[2], ...t[1]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); return g;
+  })();
 
   // ---------- geometria das estruturas (low-poly, uma malha por estrutura; colisão = círculos que cobrem a caixa) ----------
   // O motor de colisão (src/character.js) só conhece círculos: cada caixa vira uma fileira de círculos (circBox).
@@ -391,27 +398,60 @@
   }
   const WALLS = ['#a89574', '#b8a07a', '#9c8a6c'], ROOFS = ['#8f4a36', '#7a5236', '#5f5a55'];
   // casa de telhado de duas águas; alt = 1 gira a cumeeira; chim = chaminé de pedra com fumaça (rodada 14)
+  // Rodada 18 (casas com interior): paredes com espessura e vão de porta, piso, cama, mesa, banco, barril e lareira sob a chaminé;
+  // empenas (prisma) fecham o telhado; telhado + sótão vão para roofOut (malha própria que some quando o Kael entra).
+  // Moldura local: a = ao longo da fachada da porta (largura W), b = profundidade (D), porta em b = +D/2, cumeeira ao longo de b.
   let smokeOut = null; // emissores de fumaça [x, y, z] locais da estrutura em geração (genStruct)
+  let glowOut = null; // peças que brilham (fogo da lareira) da estrutura em geração
+  let roofOut = null; // [{ parts, x0, x1, z0, z1 }] telhados das casas da estrutura em geração (genStruct)
   function house(P, C, cx, cz, w, d, h, wall, roof, alt, chim) {
-    const rh = Math.min(w, d) * 0.38, ex = 0.45;
+    const rh = Math.min(w, d) * 0.38, ex = 0.45, t = 0.22, DW = 1.6, DH = 2.1;
+    const W = alt ? d : w, D = alt ? w : d;
+    const at = (a, b) => (alt ? [cx + b, cz + a] : [cx + a, cz + b]);
+    const box = (col, a, y, b, sa, sy, sb, list) => { const [x, z] = at(a, b); (list || P).push([U.box, col, [x, y, z], alt ? [sb, sy, sa] : [sa, sy, sb]]); };
+    const coll = (a, b, sa, sb) => { const [x, z] = at(a, b); circBox(C, x, z, alt ? sb : sa, alt ? sa : sb); };
+    // paredes (fundo, laterais e frente com vão de porta + verga)
+    const sideL = (W - DW) / 2;
+    box(wall, 0, h / 2, -D / 2 + t / 2, W, h, t); coll(0, -D / 2 + t / 2, W, t);
+    for (const sg of [-1, 1]) { box(wall, sg * (W / 2 - t / 2), h / 2, 0, t, h, D); coll(sg * (W / 2 - t / 2), 0, t, D); }
+    for (const sg of [-1, 1]) { box(wall, sg * (DW / 2 + sideL / 2), h / 2, D / 2 - t / 2, sideL, h, t); coll(sg * (DW / 2 + sideL / 2), D / 2 - t / 2, sideL, t); }
+    box(wall, 0, (DH + h) / 2, D / 2 - t / 2, DW, h - DH, t);
+    box('#3d2c20', 0, DH + 0.06, D / 2 + 0.02, DW + 0.2, 0.12, 0.06); // verga de madeira
+    box('#4a3322', DW / 2 + 0.05, DH / 2, D / 2 + 0.45, 0.08, DH, 0.85); // folha da porta aberta para fora
+    box('#d9c8a0', W * 0.3, h * 0.6, D / 2 + 0.02, 0.7, 0.7, 0.04); box('#d9c8a0', -W * 0.3, h * 0.6, -D / 2 - 0.02, 0.7, 0.7, 0.04); // janelas
+    // interior: piso, cama, mesa, banco, barril e lareira (sob a chaminé)
+    box('#6b4e34', 0, 0.05, 0, W - 2 * t, 0.1, D - 2 * t);
+    const bedA = -W / 2 + t + 0.6, bedB = -D / 2 + t + 1.05;
+    box('#7a5a3c', bedA, 0.25, bedB, 1.1, 0.4, 2.0); box('#c9b99a', bedA, 0.5, bedB + 0.05, 1.0, 0.14, 1.85); box('#e8e0cc', bedA, 0.62, bedB - 0.7, 0.8, 0.12, 0.35); coll(bedA, bedB, 1.1, 2.0);
+    const tbA = -W * 0.08, tbB = D * 0.14;
+    box('#8a6440', tbA, 0.78, tbB, 1.2, 0.08, 0.8); for (const [la, lb] of [[-0.5, -0.3], [0.5, -0.3], [-0.5, 0.3], [0.5, 0.3]]) box('#5a4030', tbA + la, 0.37, tbB + lb, 0.08, 0.74, 0.08);
+    box('#6a4a30', tbA + 0.95, 0.45, tbB, 0.45, 0.08, 0.45); box('#5a4030', tbA + 0.95, 0.2, tbB, 0.08, 0.4, 0.08); coll(tbA, tbB, 1.2, 0.8);
+    { const [x, z] = at(-W / 2 + t + 0.5, D / 2 - t - 0.55); P.push([U.cyl8, '#6a4a30', [x, 0.45, z], [0.7, 0.9, 0.7]], [U.cyl8, '#3a2a1e', [x, 0.92, z], [0.72, 0.05, 0.72]]); C.push([x, z, 0.4]); }
     if (chim) {
-      const kx = alt ? cx - w * 0.25 : cx + w * 0.22, kz = alt ? cz + d * 0.22 : cz - d * 0.25, top = h + rh + 0.9;
+      const ka = W * 0.22, kb = -D / 2 + t + 0.5, top = h + rh + 0.9, [kx, kz] = at(ka, kb); // lareira e chaminé encostadas na parede do fundo
       P.push([U.box, '#6a625a', [kx, (h + top) / 2, kz], [0.7, top - h, 0.7]], [U.box, '#4f4943', [kx, top + 0.06, kz], [0.85, 0.12, 0.85]]);
+      P.push([U.box, '#6a625a', [kx, 0.5, kz], [1.1, 1.0, 1.0]], [U.box, '#6a625a', [kx, h / 2 + 0.5, kz], [0.75, h - 1, 0.75]]);
+      box('#1c1612', ka, 0.38, kb + 0.42, 0.6, 0.5, 0.25); // boca da lareira
+      if (glowOut) { const [fx, fz] = at(ka, kb + 0.6); glowOut.push([U.cone6, '#ff7a2a', [fx, 0.3, fz], [0.3, 0.42, 0.3]], [U.cone6, '#ffcf5a', [fx, 0.24, fz], [0.16, 0.28, 0.16]]); } // fogo à frente da boca da lareira
+      C.push([kx, kz, 0.6]);
       if (smokeOut) smokeOut.push([kx, top + 0.15, kz]);
     }
-    P.push([U.box, wall, [cx, h / 2, cz], [w, h, d]], [U.box, '#3d2c20', [cx, 0.9, cz + (alt ? 0 : d / 2 + 0.01)], alt ? [0.01, 1.8, 1.1] : [1.1, 1.8, 0.02]]);
-    if (!alt) { const th = Math.atan2(rh, w / 2), L = Math.hypot(w / 2, rh) + ex; P.push([U.box, roof, [cx - w / 4, h + rh / 2, cz], [L, 0.18, d + ex], [0, 0, th]], [U.box, roof, [cx + w / 4, h + rh / 2, cz], [L, 0.18, d + ex], [0, 0, -th]]); }
-    else { const th = Math.atan2(rh, d / 2), L = Math.hypot(d / 2, rh) + ex; P.push([U.box, roof, [cx, h + rh / 2, cz - d / 4], [w + ex, 0.18, L], [-th, 0, 0]], [U.box, roof, [cx, h + rh / 2, cz + d / 4], [w + ex, 0.18, L], [th, 0, 0]]); }
-    P.push([U.box, '#d9c8a0', [cx + w * 0.25, h * 0.6, cz + (alt ? 0 : d / 2 + 0.02)], alt ? [0.01, 0.7, 0.7] : [0.7, 0.7, 0.02]]);
-    // detalhes que quebram a caixa lisa: cumeeira de telha, vigas de madeira nas duas fachadas longas
-    P.push([U.box, roof, [cx, h + rh + 0.12, cz], alt ? [w + ex, 0.12, 0.2] : [0.2, 0.12, d + ex]]);
-    for (const s of [-1, 1]) {
-      const bz = alt ? cz : cz + s * (d / 2 + 0.03), bx = alt ? cx + s * (w / 2 + 0.03) : cx;
-      const along = alt ? [0.06, 0.16, d + 0.06] : [w + 0.06, 0.16, 0.06];
-      P.push([U.box, '#4a3322', [alt ? bx : cx, h * 0.5, alt ? cz : bz], along], [U.box, '#4a3322', [alt ? bx : cx, h - 0.25, alt ? cz : bz], along]);
-      for (const f of [-0.35, 0.35]) P.push([U.box, '#4a3322', [alt ? bx : cx + f * w, h / 2, alt ? cz + f * d : bz], alt ? [0.06, h, 0.14] : [0.14, h, 0.06]]);
+    // vigas de madeira nas duas fachadas (sem a viga do meio sobre a porta)
+    for (const sg of [-1, 1]) {
+      box('#4a3322', 0, h - 0.25, sg * (D / 2 + 0.03), W + 0.06, 0.16, 0.06);
+      if (sg < 0) box('#4a3322', 0, h * 0.5, -D / 2 - 0.03, W + 0.06, 0.16, 0.06);
+      for (const f of [-0.35, 0.35]) box('#4a3322', f * W, h / 2, sg * (D / 2 + 0.03), 0.14, h, 0.06);
     }
-    circBox(C, cx, cz, w + 0.4, d + 0.4);
+    // telhado + empenas + sótão: malha própria (some quando o Kael entra)
+    const R = [];
+    { const th = Math.atan2(rh, W / 2), L = Math.hypot(W / 2, rh) + ex;
+      if (!alt) R.push([U.box, roof, [cx - w / 4, h + rh / 2, cz], [L, 0.18, d + ex], [0, 0, th]], [U.box, roof, [cx + w / 4, h + rh / 2, cz], [L, 0.18, d + ex], [0, 0, -th]]);
+      else R.push([U.box, roof, [cx, h + rh / 2, cz - d / 4], [w + ex, 0.18, L], [-th, 0, 0]], [U.box, roof, [cx, h + rh / 2, cz + d / 4], [w + ex, 0.18, L], [th, 0, 0]]); }
+    R.push(alt ? [U.prism, wall, [cx, h, cz], [d, rh, w], [0, Math.PI / 2, 0]] : [U.prism, wall, [cx, h, cz], [w, rh, d]]);
+    R.push([U.box, roof, [cx, h + rh + 0.12, cz], alt ? [w + ex, 0.12, 0.2] : [0.2, 0.12, d + ex]]); // cumeeira de telha
+    R.push([U.box, '#5a4030', [cx, h - 0.06, cz], [w - 0.1, 0.12, d - 0.1]]); // forro (some junto)
+    if (roofOut) roofOut.push({ parts: R, x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2 });
+    else P.push(...R);
   }
   const fenceRow = (P, C, x0, z0, x1, z1, g0, g1) => { // cerca: postes a cada ~2,2 m e duas travessas; (g0..g1) em 0..1 abre uma passagem
     const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(2, Math.round(L / 2.2)), ang = Math.atan2(x1 - x0, z1 - z0), seg = L / n;
@@ -423,8 +463,8 @@
     }
   };
   function genStruct(st) {
-    const P = [], G = [], C = [], S = [], k = st.def.kind, w = st.vx, d = st.vd, h = st.vh, rng = Env.mulberry32(strHash(st.id));
-    smokeOut = S;
+    const P = [], G = [], C = [], S = [], RF = [], k = st.def.kind, w = st.vx, d = st.vd, h = st.vh, rng = Env.mulberry32(strHash(st.id));
+    smokeOut = S; roofOut = RF; glowOut = G;
     const STONE = '#8d8a84', STONE2 = '#6f6d68', WOOD = '#7a5a3c';
     const fire = (x, z, s) => { G.push([U.cone6, '#ff6a1a', [x, 0.5 * s, z], [0.5 * s, 1.0 * s, 0.5 * s]], [U.cone6, '#ffcf5a', [x, 0.35 * s, z], [0.28 * s, 0.7 * s, 0.28 * s]]); };
     const ring = (x, z, r, n) => { for (let i = 0; i < n; i++) { const a = (i / n) * 6.283; P.push([U.dodeca, i % 2 ? '#8b8882' : '#a29e95', [x + Math.cos(a) * r, 0.14, z + Math.sin(a) * r], [0.4, 0.3, 0.38], [0, a, 0]]); } };
@@ -494,8 +534,8 @@
       }
       default: P.push([U.box, STONE, [0, h / 2, 0], [w, h, d]]); circBox(C, 0, 0, w, d);
     }
-    smokeOut = null;
-    return { P, G, C, S };
+    smokeOut = null; roofOut = null; glowOut = null;
+    return { P, G, C, S, RF };
   }
   const glowMatS = new THREE.MeshBasicMaterial({ vertexColors: true });
 
@@ -909,6 +949,10 @@
     if (g.G.length) { const gm = new THREE.Mesh(bake(g.G), glowMatS); gm.position.copy(mesh.position); scene.add(gm); ch.structs.push(gm); }
     for (const c of g.C) ch.colliders.push({ type: 'circle', x: st.x + c[0], y: st.z + c[1], r: c[2], shore: st.y < WATER + 1.5 });
     for (const e of g.S) (ch.smoke || (ch.smoke = [])).push({ x: st.x + e[0], y: st.y + e[1], z: st.z + e[2], t: Math.random(), rate: 4, a: 0.55 });
+    for (const r of g.RF) { // telhado de cada casa: some quando o Kael está dentro (rodada 18)
+      const rm = new THREE.Mesh(bake(r.parts, 0.35), propMat); rm.position.copy(mesh.position); rm.castShadow = true; rm.receiveShadow = true; scene.add(rm); ch.structs.push(rm);
+      (ch.roofs || (ch.roofs = [])).push({ mesh: rm, x0: st.x + r.x0, x1: st.x + r.x1, z0: st.z + r.z0, z1: st.z + r.z1 });
+    }
   }
   const pickId = (d, rng) => { const pool = TIER_POOLS[Math.min(3, Math.floor(d / 110))]; return pool[Math.floor(rng() * pool.length)]; };
   function disposeChunk(ch) {
@@ -1586,7 +1630,7 @@
   const anim = Anim.createAnimation('idle');
   const WATER_VIS = WATER + 0.55; // superfície desenhada da água (water.position.y)
   const STAFF_ID = 'ITEM_CAJADO_DE_MADEIRA_SIMPLES'; // cajado inicial do Kael (item real: volta à bolsa ao equipar outra arma)
-  let firstPerson = false, heldId; // câmera em 1ª pessoa (V ou botão do olho); arma mostrada na mão
+  let firstPerson = false, heldId, indoor = false; // câmera em 1ª pessoa (V ou botão do olho); arma mostrada na mão
   const _fpD = new THREE.Vector3();
   let now = 0, dead = false, lastHit = -99, camYaw = -Math.PI / 2, pitchScale = 1, paused = true, timeLock = null, forcedWeather = null;
   const cam = Cam.createCamera({ yaw: camYaw, focus: { x: chr.pos.x, y: chr.pos.y }, pos: { x: chr.pos.x, y: chr.pos.y + 8 } });
@@ -2380,7 +2424,10 @@
       _fpD.set(cam.focus.x - camera.position.x, 0, cam.focus.y - camera.position.z); if (_fpD.lengthSq() < 1e-4) _fpD.set(chr.facing.x, 0, chr.facing.y); _fpD.normalize();
       camera.position.set(kp.x + _fpD.x * 0.25, ey, kp.z + _fpD.z * 0.25); camera.lookAt(kp.x + _fpD.x * 10, ey - 0.9, kp.z + _fpD.z * 10);
     }
+    if (indoor && !firstPerson && !camDebug) { const kp = kael.root.position; camera.position.y = Math.max(camera.position.y, kp.y + 5.2); camera.lookAt(kp.x, kp.y + 0.6, kp.z); } // dentro de casa: câmera acima das paredes (telhado escondido)
     kael.root.visible = !firstPerson; if (cape) cape.mesh.visible = !firstPerson;
+    { const hx = chr.pos.x, hz = chr.pos.y; indoor = false; // telhado da casa onde o Kael está some (rodada 18)
+      for (const ch of chunks.values()) if (ch.roofs) for (const r of ch.roofs) { const inn = hx > r.x0 + 0.15 && hx < r.x1 - 0.15 && hz > r.z0 + 0.15 && hz < r.z1 - 0.15; r.mesh.visible = !inn; if (inn) indoor = true; } }
     if (heldId !== (equipment.main_hand || null)) { // arma na mão segue o equipamento (equipar, desequipar, carregar, reiniciar)
       heldId = equipment.main_hand || null; const hd = heldId ? itemDef(heldId) : null, hk = hd ? Ui.iconOf(hd) : null;
       for (const n in kael.held) kael.held[n].visible = n === hk;

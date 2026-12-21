@@ -55,6 +55,7 @@ Atualizar somente após mudanças relevantes.
 - Valores provisórios a confirmar com a lore: alcance por classe de arma, preços de materiais por raridade, parâmetros do sangramento (5s, 10% do golpe/s), tag `dimensional` (BOSS_004/BOSS_005), raridade/qualidade dos itens oficiais.
 
 ## Última atualização
+- 2026-12-21: rodada 18 — casas com interior (porta, móveis, lareira), empenas fechando o telhado e telhado que some ao entrar; 454 testes.
 - 2026-12-21: origens de RELIC_002/003/004 e escolhas do QUEST_014 aprovadas pelo usuário.
 - 2026-12-21: fase narrativa — QUEST_014 com escolhas (A liga a RELIC_005), coleta e abate validados no servidor, dreno da maldição no servidor; 453 testes.
 - 2026-12-20: rodada 17 — câmera 1ª/3ª pessoa (V), arma visível na mão segue o equipamento (cajado vira item), armas 3D no chão, nado corrigido, arbustos maiores; 446 testes.

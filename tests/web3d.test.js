@@ -575,7 +575,7 @@ test('fogueira e chaminés com fumaça (rodada 14)', () => {
   const src = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
   assert.ok(src.includes('function house(P, C, cx, cz, w, d, h, wall, roof, alt, chim)'), 'casa aceita chaminé');
   assert.ok(src.includes('i % 3 !== 2); } // 4 de 6 casas com chaminé'), 'vila com chaminés');
-  assert.ok(src.includes('return { P, G, C, S };'), 'estrutura devolve emissores de fumaça');
+  assert.ok(src.includes('return { P, G, C, S, RF };'), 'estrutura devolve emissores de fumaça (e telhados, rodada 18)');
   assert.ok(src.includes('emit(campSmoke)'), 'fogueira solta fumaça');
   assert.ok(src.includes('updateSmoke(Math.min(dt, 0.05));'), 'fumaça atualizada no laço');
   const blk = src.slice(src.indexOf('smokeFx = (() => {'), src.indexOf('function smokePuff'));
@@ -611,4 +611,15 @@ test('rodada 17: 1ª/3ª pessoa, arma na mão segue o equipamento, nado no níve
   assert.ok(src.includes('equipment.main_hand = STAFF_ID') && src.includes("'KIT:CAJADO'"), 'cajado é item equipado (kit e saves antigos)');
   assert.ok(src.includes('waterZ: WATER_VIS') && src.includes('const WATER_VIS = WATER + 0.55;'), 'nado pelo nível desenhado da água');
   assert.ok(src.includes('Math.round(14 * veg); i++) { // arbustos') && src.includes('sc = 1.15 + rng() * 0.95'), 'arbustos maiores e em dobro');
+});
+
+test('rodada 18: casas com interior, empenas e telhado que some ao entrar', () => {
+  const src = fs.readFileSync(path.join(root, 'web3d', 'main3d.js'), 'utf8');
+  assert.ok(src.includes('U.prism = (() => {'), 'prisma das empenas');
+  const h = src.slice(src.indexOf('function house(P, C, cx, cz, w, d, h, wall, roof, alt, chim)'), src.indexOf('const fenceRow'));
+  assert.ok(h.includes('DW = 1.6') && h.includes('// folha da porta aberta para fora'), 'vão de porta e folha aberta');
+  assert.ok(h.includes("box('#6b4e34', 0, 0.05, 0,") && h.includes('coll(bedA, bedB') && h.includes('// boca da lareira'), 'piso, cama com colisão e lareira');
+  assert.ok(h.includes('U.prism, wall') && h.includes('roofOut.push({ parts: R'), 'empenas e telhado em malha própria');
+  assert.ok(!h.includes('circBox(C, cx, cz, w + 0.4, d + 0.4)'), 'colisão não é mais a caixa maciça');
+  assert.ok(src.includes('r.mesh.visible = !inn;') && src.includes('if (indoor && !firstPerson && !camDebug)'), 'telhado some dentro e câmera sobe');
 });
