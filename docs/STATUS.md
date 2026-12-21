@@ -42,3 +42,8 @@ Atualizar somente após mudanças relevantes.
 - Buffs ativos com ícone, nome e barra de tempo (poção de vida = REGEN 6 s; poção de energia = CARGA 8 s, efeitos reais).
 - Placa com nome da arma e custo de energia; indicador de recarga do DASH ao lado da hotbar.
 - Testado em Chromium headless: 0 erros.
+
+### Balanceamento (v1, estimado)
+- Chefe: vida 560→700; pausa entre ataques maior (fase 1: 1,3–2,0 s; fase 2: 1,1–1,8 s; fúria: 0,7–1,2 s); ondas de fogo e correntes causam 1 de dano (ondas 2 só na fúria); salto direto continua 2.
+- Energia: regeneração 1,2→2,0/s; drop de orbe de energia 28%→35%.
+- Teste com bot simples (fica colado no chefe, sem desviar): morre em ~17 s causando ~200 de dano — serve só como piso. Falta playtest humano para calibrar.
