@@ -86,3 +86,8 @@ Atualizar somente após mudanças relevantes.
 ## Safe Zone + mundo aberto expandido
 - Safe Zone separada (fogueira -> SIM/NAO), todos os servicos como NPCs fisicos, treino, saida; mundo aberto 110x72 sem barreiras artificiais; regioes, baus secretos, monstros selvagens; pacote de assets recortado (web2d/assets_pack.zip). Ver docs/ASSETS.md.
 - Pendente: arte de tiles/sprites pequenos em resolucao nativa, habilidades por nivel, animacoes pular/agachar, interiores forja/loja/mina, teste real em celular.
+
+## Habilidades por nivel e XP de exploracao
+- Marcos passivos (banner ao desbloquear): nivel 3 PASSO LEVE (+8% velocidade), nivel 6 OLHO ATENTO (critico 15%->20%), nivel 10 FLUXO (+15 energia maxima), nivel 15 FURIA (+10% dano).
+- XP (cx) por abate (+1), chefe (+19), andar (+8), regiao descoberta (+10), todos via gainCx().
+- Pendente: animacoes de pular/agachar (jogo e top-down, sem pulo; decidir se faz sentido), interiores forja/loja/mina, teste em celular real.
