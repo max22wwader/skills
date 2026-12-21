@@ -173,7 +173,7 @@ function sfx(n){if(!AC||SAVE.mute)return;const s=SFX[n];if(!s)return;try{const t
 const SKEY='aetherion2d_save_v1';
 let SAVE={coins:0,weapons:{tocha:0,fogo:0},potions:{hp:1,en:1},best:0,kills:0,skin:0,mute:false};
 try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s)SAVE=Object.assign(SAVE,s)}catch(e){}
-SAVE.mats=SAVE.mats||{};if(SAVE.skin>=6)SAVE.skin=0;
+SAVE.mats=SAVE.mats||{};SAVE.stash=SAVE.stash||{};SAVE.qdone=SAVE.qdone||{};SAVE.cleared=SAVE.cleared||{};if(SAVE.skin>=6)SAVE.skin=0;
 const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}};
 
 /* ---------- dados ---------- */
@@ -243,7 +243,7 @@ function makeHub(){
  for(let y=0;y<HH;y++)for(let x=0;x<HW;x++)if(Math.pow((x-33.5)/3.8,2)+Math.pow((y-23.4)/2.5,2)<=1)w.tiles[y*HW+x]=4;
  w.portal={x:368,y:154};w.camp={x:368,y:318};
  w.npcs=[{id:'dorn',n:'Dorn Ferrocinza',x:112,y:246,spr:'dorn',r:30},{id:'mira',n:'Mira Alvenor',x:614,y:246,spr:'mira',r:30}];
- for(const[id,x,y]of[['irra',204,306],['dren',318,176],['tomas',456,200],['lyra',466,322],['vesper',330,404],['toren',548,326],['aprendiz',142,254],['mensageiro',292,238]])w.npcs.push({id,n:NPCN[id],x,y,spr:'n_'+id,r:30});
+ for(const[id,x,y]of[['irra',204,306],['dren',318,176],['tomas',456,200],['lyra',466,322],['vesper',330,404],['toren',548,326],['aprendiz',142,254],['mensageiro',292,238],['escriba',440,254],['bau',262,334]])w.npcs.push({id,n:NPCN[id],x,y,spr:'n_'+id,r:30});
  w.doors=[{x:112,y:121,to:'casa'},{x:624,y:121,to:'santuario'},{x:88,y:372,to:'taverna'},{x:640,y:372,to:'arquivo'}];
  w.lights=[[368,154,64],[368,318,70],[112,222,50],[44,60,40],[690,60,40],[130,130,36],[606,130,36],[200,300,30],[540,300,30],[368,60,30]];
  w.torches=[[190,128],[546,128],[300,270],[436,270],[40,300],[696,300],[368,44],[170,332],[600,332]];
@@ -344,6 +344,8 @@ function killEnemy(e){
  puff(e.x,e.y-4,e.boss?40:16,['#3a3440','#6b6470','#ff6a1f','#ffb43a'],e.boss?110:60,.7,2);shake(e.boss?7:2);sfx('boom');
  const nc=ri(d.coins[0],d.coins[1]);for(let i=0;i<nc;i++)drop(e.x,e.y,'coin');
  if(d.mats)for(const[m,pr]of d.mats)if(rnd()<pr)drop(e.x,e.y,'mat',m);
+ if(G.world==='dungeon'&&realm().mat){const n=e.boss?5:(rnd()<.22?1:0);for(let i=0;i<n;i++)drop(e.x,e.y,'mat',realm().mat)}
+ if(e.boss)bumpStat('bosses');
  if(e.img)ents.dy.push({img:e.img,x:e.x,y:e.y,by:e._by||3,face:e.face,t:0,max:e.boss?1.4:.55,fly:e._fly||0,boss:e.boss});
  if(rnd()<(e.boss?1:.35)){const n=e.boss?4:1;for(let i=0;i<n;i++)drop(e.x,e.y,'orb')}
  if(rnd()<(e.boss?.5:.07))drop(e.x,e.y,rnd()<.5?'pHP':'pEN');
@@ -568,7 +570,7 @@ function updDrops(dt){
   if(d.t>.4&&dd<mag){const s=(d.kind==='coin'||d.kind==='orb'||d.kind==='mat'?200:0)*dt;d.x+=(P.x-d.x)/dd*s;d.y+=(P.y-d.y)/dd*s}
   if(d.t>.35&&dd<9){d.t=-99;d.got=true;
    if(d.kind==='coin'){SAVE.coins++;sfx('coin');ftxt(P.x,P.y-16,'+1','#ffd76a',1)}
-   else if(d.kind==='mat'){SAVE.mats[d.m]=(SAVE.mats[d.m]||0)+1;sfx('coin');ftxt(P.x,P.y-16,'+1 '+MATN[d.m],'#e0d8c8',1)}
+   else if(d.kind==='mat'){SAVE.mats[d.m]=(SAVE.mats[d.m]||0)+1;bumpStat('matsGot');sfx('coin');ftxt(P.x,P.y-16,'+1 '+MATN[d.m],RARC[MATR[d.m]||0],1)}
    else if(d.kind==='orb'){P.en=Math.min(P.men,P.en+8);sfx('coin');ftxt(P.x,P.y-16,'+8','#7fd8ff',1)}
    else if(d.kind==='pHP'){SAVE.potions.hp++;sfx('coin');ftxt(P.x,P.y-16,'POCAO DE VIDA','#ff8a7a',1)}
    else if(d.kind==='pEN'){SAVE.potions.en++;sfx('coin');ftxt(P.x,P.y-16,'POCAO DE ENERGIA','#7fd8ff',1)}}}
@@ -592,7 +594,7 @@ function updChests(dt){
    if(rnd()<.35||c.rare)drop(c.x,c.y,rnd()<.5?'pHP':'pEN');
    const missing=WORDER.filter(k=>SAVE.weapons[k]===undefined);if(missing.length&&(c.rare||rnd()<.25)){const k=pick(missing);SAVE.weapons[k]=0;banner('NOVA ARMA!',WD_[k].n,2.4);sfx('crit');save()}}}}
 function nextFloor(){const f=D.floor;
- if(f>=MAXF){G.over={kind:'win',t:0};save();return}
+ bumpStat('floorsCl');if(f>=realm().floors){SAVE.cleared[realm().id]=1;G.over={kind:'win',t:0};save();return}
  fadeTo(()=>{D=makeDungeon(f+1);resetEnts();P.x=RW*T/2;P.y=RH*T/2;enterRoom(0);G.floor=f+1;ents.fl.length=0;P.hp=Math.min(P.mhp,P.hp+2);const b=bio();banner('ANDAR '+(f+1)+' - '+b.n,b.sub,2.8)})}
 function updRoom(dt){
  if(WD.kind!=='dungeon')return;
@@ -614,11 +616,11 @@ function nearNpc(){if(WD.kind!=='hub')return null;for(const n of WD.npcs)if(Math
 function updHub(dt){
  const n=nearNpc();
  if(n&&(KP.KeyE||KP.touch_atk||KP.Enter)){openDialog(n)}
- else if(!n&&!WD.interior&&Math.hypot(P.x-WD.portal.x,P.y-WD.portal.y)<18&&!G.fade){startRun()}
+ else if(!n&&!WD.interior&&Math.hypot(P.x-WD.portal.x,P.y-WD.portal.y)<18&&!G.fade&&!G.dlg){openPortal()}
  else if(WD.interior){if(P.y>(WD.h-1)*T+2&&!G.fade)exitInterior()}
  else if(!G.fade){for(const d of WD.doors)if(Math.hypot(P.x-d.x,P.y-d.y)<12){enterInterior(d.to,d);break}}
  if(KP.Tab||KP.KeyI){G.modal='inv';G.forge=false;G.sel=P.cur;sfx('ui')}}
-function startRun(){fadeTo(()=>{G.world='dungeon';G.floor=1;G.runT=0;D=makeDungeon(1);resetEnts();P=newPlayer(RW*T/2,RH*T/2);enterRoom(0);G.over=null;banner('ANDAR 1 - '+BIOMES[0].n,BIOMES[0].sub,2.6);const k=KSK[SAVE.skin];P.cur=0})}
+function startRun(r){if(r!==undefined)G.realm=r;fadeTo(()=>{G.world='dungeon';G.floor=1;G.runT=0;D=makeDungeon(1);resetEnts();P=newPlayer(RW*T/2,RH*T/2);enterRoom(0);G.over=null;banner('ANDAR 1 - '+bio().n,bio().sub,2.6);const k=KSK[SAVE.skin];P.cur=0})}
 function backToHub(){fadeTo(()=>{G.world='hub';G.over=null;D=null;RM=null;WD=hubWorld;resetEnts();const hp=P;P=newPlayer(368,238);P.hp=P.mhp;P.armor=P.marmor;P.en=P.men;G.paused=false;banner('VILA DE AETHERION','SAFE ZONE',2)})}
 function openDialog(n){
  if(NPCD[n.id])return openGeneric(n);
@@ -676,7 +678,7 @@ function pauseAct(i){if(i===0)G.paused=false;else if(i===1){SAVE.mute=!SAVE.mute
 function shadow(x,y,w){ctx.fillStyle='rgba(0,0,0,.32)';const h=Math.max(2,Math.round(w/3));ctx.fillRect(Math.round(x-w/2+1),Math.round(y-h/2+1),w-2,h-2);ctx.fillRect(Math.round(x-w/2),Math.round(y-h/2+1),w,h-2)}
 function glowBlob(g,x,y,r,col,a){for(let i=3;i>=1;i--){g.fillStyle=col;g.globalAlpha=a/(i*1.3);const rr_=Math.round(r*i/3);g.beginPath();g.arc(Math.round(x),Math.round(y),rr_,0,6.283);g.fill()}g.globalAlpha=1}
 function drawTiles(){
- const BT=WD.kind==='dungeon'?biomeTiles(BIOMES.indexOf(bio())):{floor:SP.floor,face:SP.wallFace,top:SP.wallTop},w=WD,x0=Math.max(0,Math.floor(camX/T)),x1=Math.min(w.w-1,Math.floor((camX+W)/T)),y0=Math.max(0,Math.floor(camY/T)),y1=Math.min(w.h-1,Math.floor((camY+H)/T));
+ const BT=WD.kind==='dungeon'?biomeTiles(bio()):{floor:SP.floor,face:SP.wallFace,top:SP.wallTop},w=WD,x0=Math.max(0,Math.floor(camX/T)),x1=Math.min(w.w-1,Math.floor((camX+W)/T)),y0=Math.max(0,Math.floor(camY/T)),y1=Math.min(w.h-1,Math.floor((camY+H)/T));
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=w.tiles[y*w.w+x],px=x*T,py=y*T;
   if(t===4){ctx.drawImage(SP.grass[0],px,py);drawWater(px,py,x,y)}
   else if(t===0||t===2){if(w.kind==='hub'){const hzz=hubCobble(x,y)?-1:hubZone(x,y);ctx.drawImage(hubCobble(x,y)?SP.cobble[hash(x,y)%4]:hzz>=0?zoneGrass(hzz,hash(x,y)%4):SP.grass[hash(x,y)%4],px,py)}else ctx.drawImage(BT.floor[w.vars?w.vars[y*w.w+x]:0],px,py);
@@ -926,17 +928,17 @@ function drawInv(){
  ctx.drawImage(k,x+234,y+34,40,44);
  const cw=P?wdmg(curW()):0;const stats=[['ATAQUE','+'+Math.round(cw),'#8fe0a0'],['CRIT','15%','#ffd76a'],['VELOC','1.0X','#7fd8ff'],['NIVEL',String(level()),'#fff'],['MOEDAS',String(SAVE.coins),'#ffd76a'],['ABATES',String(SAVE.kills),'#e0d8c8']];
  stats.forEach(([a,b,c],i)=>{txt(a,x+186,y+96+i*13,'#cbd5e1',1);txt(b,x+318,y+96+i*13,c,1,'r')});
- {const ks=Object.keys(MATN).filter(k=>SAVE.mats[k]>0);txt('MATERIAIS',x+12,y+184,'#8F7440',1);ks.forEach((k,i)=>{const mx=x+12+i*19;ctx.drawImage(SP.mat[k],mx,y+193);txt(String(SAVE.mats[k]),mx+5,y+205,'#e0d8c8',1,'c')});if(!ks.length)txt('NENHUM AINDA - DERROTE MONSTROS',x+12,y+196,'#6b6470',1)}
+ {const ks=Object.keys(MATN).filter(k=>SAVE.mats[k]>0);txt('MATERIAIS',x+12,y+184,'#8F7440',1);ks.forEach((k,i)=>{const mx=x+12+i*19;ctx.drawImage(SP.mat[k],mx,y+193);txt(String(SAVE.mats[k]),mx+5,y+205,RARC[MATR[k]||0],1,'c')});if(!ks.length)txt('NENHUM AINDA - DERROTE MONSTROS',x+12,y+196,'#6b6470',1)}
  if(G.msg)txtO(G.msg.s,x+w/2,y+h-10,'#ffd76a',1,'c');
  btn(x+w-18,y-8,18,14,'X',()=>{G.modal=null},1,'#c0392b');
  txt('SETAS: ESCOLHER   ENTER: CONFIRMAR   ESC: FECHAR',W/2,y+h+6,'#8F7440',1,'c')}
 function drawDlg(){
  const d=G.dlg;ctx.fillStyle='rgba(8,6,14,.4)';ctx.fillRect(0,0,W,H);frame(16,150,448,112);frame(22,156,52,52,true);
- const sp=SP[d.npc.spr][0];ctx.fillStyle='#2a2430';ctx.fillRect(24,158,48,48);ctx.drawImage(sp,26,158,44,49);
+ ctx.fillStyle='#2a2430';ctx.fillRect(24,158,48,48);if(d.npc.spr)ctx.drawImage(SP[d.npc.spr][0],26,158,44,49);else{ctx.drawImage(SP.sp_lanca||SP.coin,34,166,28,28)}
  txtO(d.npc.n.toUpperCase(),84,158,'#E09F3E',1);
  // texto com quebra
  const s=d.text.slice(0,Math.floor(d.shown)),mw=Math.floor(360/4);let line='',ly=170;for(const wd of s.split(' ')){if((line+' '+wd).trim().length>mw){txt(line,84,ly,'#fff',1);ly+=9;line=wd}else line=(line+' '+wd).trim()}txt(line,84,ly,'#fff',1);
- if(d.shown>=d.text.length){d.choices.forEach((c,i)=>{const y=188+i*14,sel=i===d.sel;const w=190,x=84;ctx.fillStyle=sel?'#E09F3E':'#3a2c20';ctx.fillRect(x,y,w,13);if(sel){ctx.fillStyle='#fff';ctx.fillRect(x-5,y+4,3,5)}txt(c.l,x+6,y+4,sel?'#1A1613':'#e0d8c8',1);
+ if(d.shown>=d.text.length){d.choices.forEach((c,i)=>{const two=d.choices.length>4,col=two&&i>=3?1:0,y=188+(two?i%3:i)*14,sel=i===d.sel;const w=two?180:190,x=84+col*190;ctx.fillStyle=sel?'#E09F3E':'#3a2c20';ctx.fillRect(x,y,w,13);if(sel){ctx.fillStyle='#fff';ctx.fillRect(x-5,y+4,3,5)}txt(c.l,x+6,y+4,sel?'#1A1613':'#e0d8c8',1);
   if(click&&hitr(click,x,y,w,13)){d.sel=i;click=null;c.f()}})}
  else txt('ENTER ...',440,250,'#8F7440',1,'r')}
 function drawPauseMenu(){
@@ -1201,7 +1203,8 @@ function genVeg(w){
  return veg}
 
 /* ---------- NPCS DO MUNDO ---------- */
-const NPCSPR={irra:{hood:'#3a2a4a',robe:'#2a2036',robe2:'#1a1424',eyes:'#a8e0a0',skin:'#d8a888',rune:'#8fe0a0'},
+const NPCSPR={escriba:{style:'bare',hair:'#2a2a3a',skin:'#e0b896',hat:'#8a2e3a',robe:'#a83a48',robe2:'#6a2430',belt:'#E09F3E',legs:'#2a1c14'},
+ irra:{hood:'#3a2a4a',robe:'#2a2036',robe2:'#1a1424',eyes:'#a8e0a0',skin:'#d8a888',rune:'#8fe0a0'},
  dren:{style:'bare',hair:'#8a8a90',skin:'#d8a888',beard:'#6a6a70',hat:'#7a808c',robe:'#6a7080',robe2:'#4a5060',belt:'#E09F3E',legs:'#3a3a44'},
  ysolde:{style:'bare',hair:'#e0e0e8',skin:'#e8c8a8',robe:'#4a3a7a',robe2:'#2e2250',belt:'#E09F3E',legs:'#2a2438'},
  lire:{hood:'#f0e8d0',robe:'#f0e8d0',robe2:'#c8b890',eyes:'#38BDF8',skin:'#e8c8a8',rune:'#E09F3E'},
@@ -1213,7 +1216,7 @@ const NPCSPR={irra:{hood:'#3a2a4a',robe:'#2a2036',robe2:'#1a1424',eyes:'#a8e0a0'
  elara:{hood:'#8a6a4a',robe:'#8a6a4a',robe2:'#6a4a2e',eyes:'#3a2a2a',skin:'#e0b896'},
  aprendiz:{style:'bare',hair:'#6a3a1a',skin:'#e8b890',apron:'#3a2418',robe:'#6a4a34',robe2:'#4a3224',legs:'#2a1c14'},
  mensageiro:{style:'bare',hair:'#c89040',skin:'#e8b890',robe:'#b8503a',robe2:'#8a3a2a',belt:'#E09F3E',legs:'#3a2a1a'}};
-const NPCN={irra:'Irra Sombravela',dren:'Comandante Dren',ysolde:'Sabia Ysolde',lire:'Sacerdotisa Lire',tomas:'Ser Tomas Aurelin',lyra:'Lyra Po-de-Bruma',borin:'Borin Canecabrava',vesper:'Vesper Mao-Leve',toren:'Toren Rastrofino',elara:'Elara Cinzaviva',aprendiz:'Aprendiz de Oficio',mensageiro:'Mensageiro de Rua'};
+const NPCN={escriba:'Escriba de Missoes',bau:'Bau da Vila',irra:'Irra Sombravela',dren:'Comandante Dren',ysolde:'Sabia Ysolde',lire:'Sacerdotisa Lire',tomas:'Ser Tomas Aurelin',lyra:'Lyra Po-de-Bruma',borin:'Borin Canecabrava',vesper:'Vesper Mao-Leve',toren:'Toren Rastrofino',elara:'Elara Cinzaviva',aprendiz:'Aprendiz de Oficio',mensageiro:'Mensageiro de Rua'};
 const say=(d,t)=>{d.text=t;d.shown=0};
 const fullHeal=()=>{P.hp=P.mhp;P.armor=P.marmor;P.en=P.men;puff(P.x,P.y-8,16,['#ffe9a0','#fff','#8fe0a0'],60,.6,2)};
 const NPCD={
@@ -1228,10 +1231,20 @@ const NPCD={
  vesper:{hi:'PSIU. TENHO PECAS SEM ORIGEM... E SEM PERGUNTAS.',lines:['SE ALGUEM PERGUNTAR, NUNCA ME VIU.','ROTA DE FUGA? TENHO UMA. CUSTA CARO.'],ch:d=>[{l:'ARMA MISTERIOSA - 150',f:()=>{if(SAVE.coins<150){say(d,'SEM MOEDAS. NEM NA FENDA EU FAZIA FIADO.');sfx('hurt');return}const miss=WORDER.filter(k=>SAVE.weapons[k]===undefined);if(!miss.length){say(d,'JA TEM TUDO QUE EU TINHA.');return}SAVE.coins-=150;const k=pick(miss);SAVE.weapons[k]=0;save();say(d,'PECA SEM ORIGEM: '+WD_[k].n.toUpperCase()+'. NAO CONTE A NINGUEM!');sfx('crit')}}]},
  borin:{hi:'ENTRA, ENTRA! CANECA CHEIA, CORACAO QUENTE!',lines:['NAO PERGUNTO QUEM PROCURA QUEM. SO SIRVO.','TEM UM HOSPEDE NO QUARTO DE CIMA FUGINDO DA GUARDA. SHHH.'],ch:d=>[{l:'DESCANSAR - 10',f:()=>{if(SAVE.coins<10){say(d,'SEM MOEDAS, AMIGO. FIADO SO AMANHA.');sfx('hurt');return}SAVE.coins-=10;fullHeal();G.clock=480;save();say(d,'DORMIU COMO UMA PEDRA! DIA NOVO, ENERGIA CHEIA.');sfx('open')}}]},
  ysolde:{hi:'AH, KAEL. A TRAMA SUSSURRA O SEU NOME NESTES LIVROS.',lines:['FENDAS SAO COSTURAS QUE CEDERAM. ALGUEM AS PUXA.','HA UM ARQUIVO SELADO. VOCE ESTA NELE, E NAO SEI POR QUE.','ESTUDE O GRIMORIO. DOZE MAGIAS, DOZE FORMAS DE TECER.'],ch:d=>[{l:'ABRIR GRIMORIO',f:()=>{G.dlg=null;G.modal='grim';G.sel=P.sp||0}}]},
+escriba:{hi:'MISSOES DISPONIVEIS, KAEL. A TRAMA RECOMPENSA QUEM A CUMPRE.',lines:['OS REINOS SE ABREM PELO PORTAL CENTRAL.','CADA REINO GUARDA MATERIAIS QUE SO ELE OFERECE.'],ch:d=>{const out=[];for(const q of QUESTS){if(SAVE.qdone[q.id])continue;if(qProg(q)>=q.g)out.push({l:'RESGATAR '+q.n+' +'+q.c,f:()=>{SAVE.qdone[q.id]=1;SAVE.coins+=q.c;save();say(d,'MISSAO CONCLUIDA: '+q.n+'! +'+q.c+' MOEDAS.');sfx('coin');d.choices=[];const nd=NPCD.escriba.ch(d);nd.forEach(c=>d.choices.push(c));d.choices.push({l:'SAIR',f:()=>{G.dlg=null}})}})}
+  const nx=QUESTS.find(q=>!SAVE.qdone[q.id]&&qProg(q)<q.g);out.push({l:nx?'PROXIMA: '+nx.n:'SEM MISSOES NOVAS',f:()=>say(d,nx?nx.d+' ('+qProg(nx)+'/'+nx.g+') RECOMPENSA '+nx.c+' MOEDAS.':'VOLTE APOS NOVOS FEITOS.')});return out.slice(0,3)}},
+ bau:{hi:'O BAU GUARDA SEUS MATERIAIS PARA SEMPRE. NADA SOME.',lines:['MATERIAIS GUARDADOS FICAM SALVOS ENTRE MISSOES E REINOS.'],ch:d=>[{l:'GUARDAR TUDO',f:()=>{let n=0;for(const k in SAVE.mats){SAVE.stash[k]=(SAVE.stash[k]||0)+SAVE.mats[k];n+=SAVE.mats[k]}SAVE.mats={};save();say(d,n?'GUARDADOS '+n+' ITENS.':'NADA PARA GUARDAR.');sfx('coin')}},{l:'RETIRAR TUDO',f:()=>{let n=0;for(const k in SAVE.stash){SAVE.mats[k]=(SAVE.mats[k]||0)+SAVE.stash[k];n+=SAVE.stash[k]}SAVE.stash={};save();say(d,n?'RETIRADOS '+n+' ITENS.':'BAU VAZIO.');sfx('coin')}},{l:'VER CONTEUDO',f:()=>say(d,'BAU: '+stashTxt())}]},
  lire:{hi:'QUE A LUZ DA AURORA ACALME SUAS FERIDAS, FILHO.',lines:['A NEVOA VERMELHA ADOECE O CORPO E A ALMA.','HA UM RITUAL ANTIGO. SO O CONTO A QUEM CONHECO BEM.'],ch:d=>[{l:'CURAR - GRATIS',f:()=>{fullHeal();say(d,'A LUZ ABRACA VOCE. VA COM CUIDADO.');sfx('open')}}]}};
 function openGeneric(n){const def=NPCD[n.id],d={npc:n,i:0,shown:0,text:def.hi,choices:[],sel:0};G.dlg=d;sfx('ui');
  for(const c of(def.ch?def.ch(d):[]))d.choices.push(c);d.choices.push({l:'CONVERSAR',f:()=>say(d,pick(def.lines))},{l:'SAIR',f:()=>{G.dlg=null}})}
-function buildNpcSprites(){for(const id in NPCSPR)SP['n_'+id]=[0,1].map(f=>human(NPCSPR[id],f))}
+function buildNpcSprites(){for(const id in NPCSPR)SP['n_'+id]=[0,1].map(f=>human(NPCSPR[id],f));
+ const bau=mk(20,18,g=>{R(g,'#322016',1,6,18,11);R(g,'#7a5232',2,7,16,9);R(g,'#8a6038',2,7,16,2);R(g,'#5a3a24',2,11,16,1);R(g,'#322016',1,3,18,5);R(g,'#8a6038',2,4,16,3);R(g,'#E09F3E',9,8,2,4);R(g,'#8F7440',9,11,2,1);R(g,'#8F7440',3,4,1,12);R(g,'#8F7440',16,4,1,12)});
+ SP.n_bau=[bau,bau];
+ const M=(id,fn)=>SP.mat[id]=mk(10,10,fn);
+ M('gelo',g=>{R(g,'#bdeaff',4,1,2,8);R(g,'#8fd0f0',3,3,4,4);R(g,'#fff',4,2,1,3);R(g,'#5a8ab8',4,7,2,2)});
+ M('seiva',g=>{R(g,'#2f7a34',3,2,4,6);R(g,'#8ad060',4,3,2,3);R(g,'#c8f090',4,3,1,1);R(g,'#1d5a24',3,7,4,1)});
+ M('areia',g=>{R(g,'#d8b068',1,6,8,2);R(g,'#f6dc90',2,4,6,3);R(g,'#fff3c0',4,3,2,2);R(g,'#b88a48',1,7,8,1)});
+ M('geoda',g=>{R(g,'#44405a',2,2,6,6);R(g,'#9a8ad8',3,3,4,4);R(g,'#d8c8ff',4,4,2,2);R(g,'#14121c',2,7,6,1)})}
 
 /* ---------- INTERIORES (corte sem teto) ---------- */
 const R2=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)};
@@ -1308,7 +1321,7 @@ const BIOMES=[
  {n:'PANTANO DAS VOZES',sub:'SUSSURROS NA NEVOA',c:['#10201a','#2a4a34','#5a9a6a'],tint:'rgba(10,50,30,.24)',amb:'spore',pref:{treant:.12,diabrete:.08,besta:.05}},
  {n:'AURORA PARTIDA',sub:'O CEU RACHOU AO MEIO',c:['#141a2e','#3a4a7a','#9ab0f0'],tint:'rgba(40,40,120,.22)',amb:'snow',pref:{garg:.1,diabrete:.08,lobo:.08}},
  {n:'CORACAO DE NYXALIA',sub:'A TRAMA SE ROMPE AQUI',c:['#1a0f26','#4a2a6a','#a060d0'],tint:'rgba(70,10,90,.26)',amb:'void',pref:{besta:.1,garg:.08,cultista:.08,diabrete:.08}}];
-const bio=()=>BIOMES[Math.min(BIOMES.length-1,((D&&D.floor)||1)-1)];
+const bio=()=>{const b=realm().b;return b[Math.min(b.length-1,((D&&D.floor)||1)-1)]};
 const _bt={};
 function hex2(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
 function recolor(src,c){const n=document.createElement('canvas');n.width=src.width;n.height=src.height;const g=n.getContext('2d');g.drawImage(src,0,0);
@@ -1316,7 +1329,7 @@ function recolor(src,c){const n=document.createElement('canvas');n.width=src.wid
  for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const l=(d[i]*.3+d[i+1]*.59+d[i+2]*.11),t=clamp((l-30)/90,0,1);
   const a=t<.5?k[0]:k[1],b=t<.5?k[1]:k[2],u=t<.5?t*2:(t-.5)*2;for(let j=0;j<3;j++)d[i+j]=Math.round(a[j]+(b[j]-a[j])*u)}
  g.putImageData(im,0,0);return n}
-function biomeTiles(i){if(!_bt[i]){const c=BIOMES[i].c;_bt[i]={floor:SP.floor.map(f=>recolor(f,c)),face:recolor(SP.wallFace,c.map((x,j)=>j?x:x)),top:recolor(SP.wallTop,c.map(x=>x))}}
+function biomeTiles(bm){const i=bm.n;if(!_bt[i]){const c=bm.c;_bt[i]={floor:SP.floor.map(f=>recolor(f,c)),face:recolor(SP.wallFace,c.map((x,j)=>j?x:x)),top:recolor(SP.wallTop,c.map(x=>x))}}
  return _bt[i]}
 function hubZone(x,y){if(y<12){if(x<15)return 0;if(x>30)return 1}else if(y>=24){if(x<13)return 3;if(x>32)return 4}return -1}
 const _hg={};function zoneGrass(z,v){if(!_hg[z])_hg[z]=SP.grass.map(g=>recolor(g,BIOMES[z].c));return _hg[z][v]}
@@ -1326,12 +1339,42 @@ function updBiomeFx(dt){if(G.paused)return;const hz=curZone();if(G.world!=='dung
  const x=camX+rr(0,W),y=camY+rr(0,H);
  const o={ember:{vx:rr(-6,6),vy:-rr(10,26),col:pick(['#ff6a1f','#ffb43a','#7a2428']),sz:1,life:2.2,grav:0},
   pollen:{vx:rr(4,14),vy:rr(-4,4),col:pick(['#ffe9a0','#fff3c0','#e0c060']),sz:1,life:3,grav:0},
+  sand:{vx:rr(30,60),vy:rr(-4,6),col:pick(['#f6dc90','#d8b068','#fff3c0']),sz:1,life:1.6,grav:0},
   spark:{vx:rr(-16,16),vy:rr(-16,16),col:pick(['#8fe3ff','#fff','#c0d0ff']),sz:1,life:.5,grav:0},
   spore:{vx:rr(-5,5),vy:-rr(3,9),col:pick(['#8fe0a0','#5a9a6a','#c0ffd0']),sz:2,life:3,grav:0},
   snow:{vx:rr(-8,2),vy:rr(14,26),col:pick(['#ffffff','#cfe0ff']),sz:1,life:2.4,grav:0},
   void:{vx:rr(-6,6),vy:-rr(4,14),col:pick(['#c080ff','#7a3aa0','#ff80d0']),sz:rnd()<.3?2:1,life:2.6,grav:0}}[a];
  ents.pa.push(Object.assign({x,y,max:o.life},o,{wsp:1}))}
 function bossLine(){return bio().n}
+
+
+/* ---------- REINOS (biomas jogaveis), BAU, MISSOES, RARIDADE ---------- */
+const MAT2={gelo:['CRISTAL DE GELO',18],seiva:['SEIVA VIVA',18],areia:['AREIA SOLAR',18],geoda:['GEODA ABISSAL',18]};
+for(const k in MAT2){MATN[k]=MAT2[k][0];MATV[k]=MAT2[k][1]}
+const MATR={carne:0,osso:0,couro:1,pelagem:1,presa:1,chifre:2,garra:2,cristal:3,essencia:3,gelo:3,seiva:3,areia:3,geoda:3};
+const RARN=['COMUM','INCOMUM','RARO','EPICO'],RARC=['#cbd5e1','#8fe0a0','#38BDF8','#c084fc'];
+const mkBiome=(n,sub,c,tint,amb,pref)=>({n,sub,c,tint,amb,pref});
+const ICE=mkBiome('MONTANHAS GELADAS','NEVE ETERNA E GELO VIVO',['#15233a','#5a8ab8','#eaf6ff'],'rgba(120,170,255,.16)','snow',{lobo:.12,garg:.1,diabrete:.08,urso:.08}),
+ JUN=mkBiome('SELVA PROFUNDA','CIPOS, RUINAS E OLHOS NA COPA',['#0e2812','#2f7a34','#8ad060'],'rgba(20,80,20,.2)','spore',{javali:.1,treant:.14,besta:.08,cervo:.06}),
+ DES=mkBiome('DESERTO DE MALAKOR','O SOL REGISTRA CADA PASSO',['#3a2814','#b88a48','#f6dc90'],'rgba(140,90,10,.18)','sand',{esqueleto:.12,garg:.08,cultista:.08,orc:.06}),
+ MAS=mkBiome('MASMORRA ABISSAL','O SUBTERRANEO RESPIRA',['#14121c','#44405a','#9a8ad8'],'rgba(30,10,60,.26)','spark',{esqueleto:.12,golem:.1,cultista:.1,diabrete:.06});
+const REALMS=[{id:'trama',n:'JORNADA DA TRAMA',floors:6,b:BIOMES,mat:null},
+ {id:'gelo',n:'MONTANHAS GELADAS',floors:3,b:[ICE,ICE,ICE],mat:'gelo'},{id:'selva',n:'SELVA PROFUNDA',floors:3,b:[JUN,JUN,JUN],mat:'seiva'},
+ {id:'deserto',n:'DESERTO DE MALAKOR',floors:3,b:[DES,DES,DES],mat:'areia'},{id:'masmorra',n:'MASMORRA ABISSAL',floors:3,b:[MAS,MAS,MAS],mat:'geoda'}];
+const realm=()=>REALMS[G.realm||0];
+function openPortal(){P.y+=26;const d={npc:{n:'Portal dos Reinos'},i:0,shown:0,text:'ESCOLHA O REINO. CADA UM TEM 3 ANDARES E UM CHEFE.',choices:[],sel:0};G.dlg=d;sfx('ui');
+ for(let i=0;i<REALMS.length;i++){const r=REALMS[i];d.choices.push({l:r.n+(SAVE.cleared&&SAVE.cleared[r.id]?' *':''),f:()=>{G.dlg=null;startRun(i)}})}
+ d.choices.push({l:'CANCELAR',f:()=>{G.dlg=null}})}
+const stashTxt=()=>{const k=Object.keys(SAVE.stash).filter(x=>SAVE.stash[x]>0);return k.length?k.map(x=>MATN[x]+' '+SAVE.stash[x]).join(', '):'VAZIO'};
+const QUESTS=[
+ {id:'q1',n:'PRIMEIRO SANGUE',d:'DERROTE 15 MONSTROS',st:'kills',g:15,c:40},
+ {id:'q2',n:'CACADOR DE CINZAS',d:'DERROTE 80 MONSTROS',st:'kills',g:80,c:150},
+ {id:'q3',n:'COLETOR',d:'COLETE 20 MATERIAIS',st:'matsGot',g:20,c:90},
+ {id:'q4',n:'DESBRAVADOR',d:'LIMPE 3 ANDARES',st:'floorsCl',g:3,c:120},
+ {id:'q5',n:'QUEBRA-CHEFES',d:'DERROTE 2 CHEFES',st:'bosses',g:2,c:250},
+ {id:'q6',n:'LENDA DA TRAMA',d:'DERROTE 6 CHEFES',st:'bosses',g:6,c:600}];
+const qProg=q=>Math.min(q.g,SAVE[q.st]||0);
+function bumpStat(k,n=1){SAVE[k]=(SAVE[k]||0)+n}
 
 /* ---------- fade e loop principal ---------- */
 function drawFade(){if(!G.fade)return;const t=G.fade.t,a=t<1?t:2-t;ctx.fillStyle='rgba(6,4,10,'+clamp(a,0,1)+')';ctx.fillRect(0,0,W,H)}

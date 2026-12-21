@@ -58,3 +58,9 @@ Atualizar somente após mudanças relevantes.
 ## Biomas por andar
 - 6 andares (antes 3), cada um com bioma proprio: paleta de chao/parede, tom de luz, particulas ambiente, nome na placa/banner e bias de spawn. Vitoria agora no andar 6.
 - Atencao: andares 4-6 usam a mesma escala de dificuldade (+40%/andar) e ainda nao foram testados por humano.
+
+## Reinos, bau e missoes (fatia 1 do pedido "mundo aberto + Soul Knife")
+- Portal do hub abre selecao de 5 reinos: Jornada da Trama (6 andares), Montanhas Geladas, Selva Profunda, Deserto de Malakor, Masmorra Abissal (3 andares cada). Cada reino: paleta, luz, particulas, spawns e material exclusivo (gelo, seiva, areia, geoda; chefe dropa 5).
+- Bau da Vila: guardar/retirar materiais, salvo em SAVE.stash. Escriba de Missoes: 6 missoes com progresso salvo e recompensa em moedas.
+- Raridade (comum..epico) nas cores dos materiais.
+- NAO feito ainda: chefes exclusivos por reino, armazenamento de armas/equipamentos, personagens selecionaveis/compraveis com retrato, evolucao individual de personagens, drop de armas com raridade, aprimoramento de armas por materiais no ferreiro, UI de inventario com equipar/descartar, loja de skins com retratos, tilesets proprios a partir das imagens de referencia (so paletas), sistema de importacao de assets.
