@@ -1922,9 +1922,12 @@ function musJingle(n,duck=4){if(!AB)return;const now=AC.currentTime;if(TRK){TRK.
  const g=AC.createGain();g.gain.value=.9;g.connect(AB.music);const sn=AC.createGain();sn.gain.value=.5;g.connect(sn);sn.connect(AB.revIn);RC[n]&&RC[n](g,now+.05,1);trackAct(3)}
 /* ---- ambientacao ---- */
 const AMBL={};
-function ambLayer(name,build){const g=AC.createGain();g.gain.value=0;g.connect(AB.amb);build(g);AMBL[name]={g,v:0}}
-function ambNoise(dst,ft,f,q,lfoF,lfoA,vol){const s=AC.createBufferSource();s.buffer=AB.noise;s.loop=true;const fl=AC.createBiquadFilter();fl.type=ft;fl.frequency.value=f;fl.Q.value=q;const g=AC.createGain();g.gain.value=vol;s.connect(fl);fl.connect(g);g.connect(dst);s.start();
- if(lfoF){const l=AC.createOscillator(),la=AC.createGain();l.frequency.value=lfoF;la.gain.value=lfoA;l.connect(la);la.connect(fl.frequency);l.start()}}
+let _ambL=null;
+function ambLayer(name,build){const g=AC.createGain();g.gain.value=0;g.connect(AB.amb);AMBL[name]={g,build,srcs:[],live:false}}
+function ambWake(L){if(L.live)return;_ambL=L;L.build(L.g);_ambL=null;L.live=true}
+function ambSleep(L){for(const s of L.srcs){try{s.stop()}catch(e){}try{s.disconnect()}catch(e){}}L.srcs=[];L.live=false}
+function ambNoise(dst,ft,f,q,lfoF,lfoA,vol){const s=AC.createBufferSource();s.buffer=AB.noise;s.loop=true;const fl=AC.createBiquadFilter();fl.type=ft;fl.frequency.value=f;fl.Q.value=q;const g=AC.createGain();g.gain.value=vol;s.connect(fl);fl.connect(g);g.connect(dst);s.start();if(_ambL)_ambL.srcs.push(s);
+ if(lfoF){const l=AC.createOscillator(),la=AC.createGain();l.frequency.value=lfoF;la.gain.value=lfoA;l.connect(la);la.connect(fl.frequency);l.start();if(_ambL)_ambL.srcs.push(l)}}
 function ambInit(){
  ambLayer('wind',g=>{ambNoise(g,'bandpass',420,.5,.13,240,.9);ambNoise(g,'bandpass',900,.7,.07,380,.35)});
  ambLayer('blizzard',g=>{ambNoise(g,'highpass',1700,.4,.09,700,.55);ambNoise(g,'bandpass',600,.6,.11,250,.5)});
@@ -1932,7 +1935,7 @@ function ambInit(){
  ambLayer('water',g=>{ambNoise(g,'lowpass',620,.6,.4,160,.7);ambNoise(g,'bandpass',1500,1.2,.8,500,.12)});
  ambLayer('rain',g=>{ambNoise(g,'highpass',3200,.3,0,0,.5);ambNoise(g,'bandpass',2000,.5,.2,300,.3)});
  ambLayer('fire',g=>{ambNoise(g,'lowpass',320,.7,.9,70,.6)});
- ambLayer('drone',g=>{for(const f of[55,82.4,110.5]){const o=AC.createOscillator(),gg=AC.createGain();o.type='sine';o.frequency.value=f;gg.gain.value=.22;const l=AC.createOscillator(),la=AC.createGain();l.frequency.value=.07+f/2000;la.gain.value=.12;l.connect(la);la.connect(gg.gain);l.start();o.connect(gg);gg.connect(g);o.start()}});
+ ambLayer('drone',g=>{for(const f of[55,82.4,110.5]){const o=AC.createOscillator(),gg=AC.createGain();o.type='sine';o.frequency.value=f;gg.gain.value=.22;const l=AC.createOscillator(),la=AC.createGain();l.frequency.value=.07+f/2000;la.gain.value=.12;l.connect(la);la.connect(gg.gain);l.start();o.connect(gg);gg.connect(g);o.start();if(_ambL)_ambL.srcs.push(o,l)}});
  ambLayer('events',g=>{})}
 function ambCtx(){const c={};
  if(G.scene==='menu'){c.wind=.12;c.fire=.35;c.crick=.2;return c}
@@ -1958,7 +1961,7 @@ const AMBEV={crackle:t=>{for(let i=0;i<4;i++)aNz(t+Math.random()*.5,.012,.05,AB.
  fire:t=>{aNz(t,.03,.12,AB.amb,{f:2500+Math.random()*2500,q:2})}};
 let ambT=0;
 function ambTick(){if(!AB||SAVE.mute)return;ambT+=.25;const c=(G.scene&&AC.state==='running')?ambCtx():{},now=AC.currentTime;
- for(const k in AMBL){if(k==='events')continue;const tgt=(c[k]||0)*(k==='drone'?.8:.55);AMBL[k].g.gain.setTargetAtTime(tgt,now,1.1)}
+ for(const k in AMBL){if(k==='events')continue;const L=AMBL[k],tgt=(c[k]||0)*(k==='drone'?.8:.55);if(tgt>0)ambWake(L);L.g.gain.setTargetAtTime(tgt,now,1.1);if(tgt===0&&L.live&&L.g.gain.value<.002)ambSleep(L)}
  if(AB.act>22)return;const ev=(n,lv,rate)=>{if(lv>.08&&Math.random()<.25*rate*lv)AMBEV[n](now+.02)};
  ev('birds',c.birds||0,1.1);ev('crick',c.crick||0,2.2);ev('drip',c.drip||0,1.2);ev('leaves',c.leaves||0,.8);ev('frog',c.frog||0,.8);ev('fire',c.fire||0,3);ev('crackle',c.crackle||0,2.5)}
 /* ---- passos, estado dinamico ---- */
