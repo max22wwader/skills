@@ -434,7 +434,7 @@ function updPlayer(dt){
   else{p.men=KSK[SAVE.skin].en+(level()>=10?15:0);p.swim=WD.kind==='hub'&&!WD.interior&&tileAt(Math.floor(p.x/T),Math.floor(p.y/T))===4;const spd=78*(p.swim?.62:1)*(level()>=3?1.08:1);moveE(p,mx*spd*dt,my*spd*dt,'p');if(p.swim&&p.moving&&rnd()<.4)ents.fx.push({k:'ring',x:p.x,y:p.y,r:9,t:.4,max:.4,col:'#cfeaff'});if(p.moving){p.anim+=dt*9;if(Math.floor(p.anim*2)%6===0&&rnd()<.15)puff(p.x,p.y,1,['#8F7440','#6b6470'],12,.3,1)}else p.anim+=dt*2.2}}
  // ataque
  const hold=K.Space||K.KeyJ||(mouse.down&&mouse.used)||touchHeld.atk;
- if(hold&&p.cd<=0&&p.dashT<=0&&G.world==='dungeon')fire();
+ if(hold&&p.cd<=0&&p.dashT<=0&&(G.world==='dungeon'||(G.world==='hub'&&WD&&WD.id==='open'&&!WD.interior)))fire();
  if(KP.KeyC||KP.touch_spn){P.sp=(P.sp+1)%SPELLS.length;sfx('ui');G.msg={s:SPELLS[P.sp].n.toUpperCase(),t:1}}
  if((KP.KeyV||KP.touch_sp)&&G.world==='dungeon')castSpell();
  if(KP.KeyF||KP.touch_sk1)skillWater();if(KP.KeyR||KP.touch_sk2)skillArcane();
