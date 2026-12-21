@@ -1,0 +1,37 @@
+# Roadmap visual — Aetherion: As Cinzas da Trama
+
+Status: **planejado, aguardando PNGs do autor**. Nenhuma arte nova foi criada pelo Claude.
+
+## Regra de trabalho
+- O autor cria os PNGs. Quando faltar um PNG detalhado, o Claude pede o arquivo com nome, tamanho e base.
+- Base de referência: sprite do Kael e sprites das armas já existentes (`assets_pack/`).
+- Não usar imagens temporárias como resultado final.
+
+## Animações de ataque (8 quadros por ação)
+Padrão de tempo: F1–2 antecipação · F3–4 canalização · F5–6 impacto/disparo · F7–8 recuperação.
+Grade horizontal de 8 quadros por categoria de arma.
+
+| Categoria | Janela de dano | Duração | Hitbox |
+|---|---|---|---|
+| Espada | F5–6 | 0,48 s | Arco frontal 180° |
+| Lança | F4–5 | 0,38 s | Retângulo linear perfurante |
+| Martelo | F4–5 | 0,78 s | Círculo de impacto + onda |
+| Faca/Adaga | F3–6 | 0,18 s | Arco curto duplo |
+| Arco | F4 | 0,28 s | Projétil linear rápido |
+| Cajado | F4 | 0,35 s | Projétil elemental + área |
+| Livro de magia | F4–6 | 0,55 s | Múltiplos projéteis em leque |
+| Arma de fogo | F4 | 0,25 s | Disparo instantâneo |
+
+## Pendências (em ordem)
+1. Sistema de slicing de spritesheet 8 quadros por categoria, com fallback para o desenho atual.
+2. Animação de ataque do Kael por categoria, respeitando a direção.
+3. Monstros: 8 estados cada (parado, andar, correr, perseguir, atacar, dano, morte, habilidade).
+4. Biomas: floresta, montanhas geladas, deserto, pântano, cavernas (elementos e animações).
+5. Criaturas próprias por bioma (lista no caderno de especificação).
+6. Efeitos de combate: impacto, recuo, projéteis, fogo, gelo, veneno, eletricidade.
+7. Ambiente vivo: ciclo dia/noite, chuva, neve, neblina, vento, animais.
+8. Padronização de tamanho e otimização de desempenho.
+
+## Corte de árvores (já implementado)
+- Machado obrigatório, comprado na Loja (FERRAMENTAS), equipado com T.
+- Ainda falta o quadro de corte do modelo de referência (figura 1 do caderno): usar a sequência de 8 quadros da espada/machado quando o PNG chegar.
