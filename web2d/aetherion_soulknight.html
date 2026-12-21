@@ -636,6 +636,7 @@ function updHub(dt){
  const n=nearNpc();
  if(n&&(KP.KeyE||KP.touch_atk||KP.Enter)){openDialog(n)}
  else if(!n&&!WD.interior&&Math.hypot(P.x-WD.portal.x,P.y-WD.portal.y)<18&&!G.fade&&!G.dlg){openPortal()}
+ else if(WD.interior==='mina'&&(KP.KeyE||KP.touch_atk||KP.Enter)&&nearVein()){mineVein()}
  else if(WD.interior){if(P.y>(WD.h-1)*T+2&&!G.fade)exitInterior()}
  else if(!G.fade){for(const d of WD.doors)if(Math.hypot(P.x-d.x,P.y-d.y)<12){enterInterior(d.to,d);break}}
  if(KP.Tab||KP.KeyI){G.modal='inv';G.forge=false;G.sel=P.cur;sfx('bag')}}
@@ -1361,7 +1362,7 @@ const NPCN={dorn:'Dorn Ferrocinza',mira:'Mira Alvenor',mineiro:'Gorm Pedrafria',
 const say=(d,t)=>{d.text=t;d.shown=0};
 const fullHeal=()=>{P.hp=P.mhp;P.armor=P.marmor;P.en=P.men;puff(P.x,P.y-8,16,['#ffe9a0','#fff','#8fe0a0'],60,.6,2)};
 const NPCD={
- mineiro:{hi:'ESSA VEIA DE CRISTAL PULSA SOZINHA. QUER ARRANCAR UM PEDACO, KAEL?',lines:['CUIDADO COM AS PAREDES. ELAS RESPIRAM.','O CRISTAL DA MINA ALIMENTA AS ARMAS. NAO DESPERDICE.'],ch:d=>[{l:'EXTRAIR CRISTAL',f:()=>mineExtract(d)}]},
+ mineiro:{hi:'OS VEIOS ESTAO ESPALHADOS PELA MINA. ENCOSTE E APERTE E PARA EXTRAIR.',lines:['CUIDADO COM AS PAREDES. ELAS RESPIRAM.','O CRISTAL DA MINA ALIMENTA AS ARMAS. NAO DESPERDICE.','ESSENCIA SO APARECE NOS CANTOS MAIS FUNDOS. PROCURE BEM.']},
  sedna:{hi:'CADA ALMA TEM O SEU TRAJE. TROQUE QUANDO QUISER, KAEL.',lines:['SKINS NAO MUDAM SEU PODER, SO SEU ESTILO.','ALMAS NOVAS SE DESBLOQUEIAM COM O GUARDIAO DAS ALMAS.'],ch:d=>[{l:'TROCAR SKIN',f:()=>{G.dlg=null;G.modal='chars';G.csel=SAVE.skin}}]},
  irra:{hi:'OLHE SO O QUE PRECISA OLHAR, KAEL. A GUILDA ENXERGA TUDO.',lines:['ROTAS ESCONDIDAS EXISTEM PARA QUEM SABE PROCURAR.','MIRA E EU DISCORDAMOS SOBRE PRECOS. E SOBRE SEGREDOS.','INFORMANTES NAO DORMEM. NEM EU.']},
  dren:{hi:'RELATORIO: A FRONTEIRA SEGUE FIRME ENQUANTO O PORTAL RESPIRA.',lines:['FALTA GENTE NA GUARNICAO. SOBRA FENDA.','ORDENS SELADAS NAO SE DISCUTEM. SE CUMPREM.','NAO ATRAVESSE O PORTAL SEM ENERGIA CHEIA.']},
@@ -1380,8 +1381,22 @@ escriba:{hi:'MISSOES DISPONIVEIS, KAEL. A TRAMA RECOMPENSA QUEM A CUMPRE.',lines
   const nx=QUESTS.find(q=>!SAVE.qdone[q.id]&&qProg(q)<q.g);out.push({l:nx?'PROXIMA: '+nx.n:'SEM MISSOES NOVAS',f:()=>say(d,nx?nx.d+' ('+qProg(nx)+'/'+nx.g+') RECOMPENSA '+nx.c+' MOEDAS.':'VOLTE APOS NOVOS FEITOS.')});return out.slice(0,3)}},
  bau:{hi:'O BAU GUARDA SEUS MATERIAIS PARA SEMPRE. NADA SOME.',lines:['MATERIAIS GUARDADOS FICAM SALVOS ENTRE MISSOES E REINOS.'],ch:d=>[{l:'GUARDAR TUDO',f:()=>{let n=0;for(const k in SAVE.mats){SAVE.stash[k]=(SAVE.stash[k]||0)+SAVE.mats[k];n+=SAVE.mats[k]}SAVE.mats={};save();say(d,n?'GUARDADOS '+n+' ITENS.':'NADA PARA GUARDAR.');sfx('stash')}},{l:'RETIRAR TUDO',f:()=>{let n=0;for(const k in SAVE.stash){SAVE.mats[k]=(SAVE.mats[k]||0)+SAVE.stash[k];n+=SAVE.stash[k]}SAVE.stash={};save();say(d,n?'RETIRADOS '+n+' ITENS.':'BAU VAZIO.');sfx('stash')}},{l:'GUARDAR ARMAS',f:()=>{G.dlg=null;G.modal='bau';G.bf=0;G.bs=[0,0]}},{l:'VER CONTEUDO',f:()=>say(d,'BAU: '+stashTxt()+' | ARMAS: '+Object.keys(SAVE.wstash).length)}]},
  lire:{hi:'QUE A LUZ DA AURORA ACALME SUAS FERIDAS, FILHO.',lines:['A NEVOA VERMELHA ADOECE O CORPO E A ALMA.','HA UM RITUAL ANTIGO. SO O CONTO A QUEM CONHECO BEM.'],ch:d=>[{l:'CURAR - GRATIS',f:()=>{fullHeal();say(d,'A LUZ ABRACA VOCE. VA COM CUIDADO.');sfx('open')}}]}};
-function mineExtract(d){if(Date.now()-(SAVE.mineT||0)<45000){say(d,'A VEIA ESTA FRACA. VOLTE DAQUI A POUCO.');return}
- SAVE.mineT=Date.now();const k=Math.random()<.6?'cristal':'essencia';SAVE.mats[k]=(SAVE.mats[k]||0)+1;SAVE.coins+=2;save();say(d,'UM '+MATN[k]+' LIMPO! +1 MATERIAL, +2 MOEDAS.');sfx('coin')}
+/* ---- mina: veios de exploracao ---- */
+const VEIN_RESPAWN=40000;
+function refreshVeins(){if(!WD||!WD.veins)return;const now=Date.now();for(const v of WD.veins)if(v.left<=0&&now-v.t>VEIN_RESPAWN)v.left=v.max}
+function veinNear(){if(!WD||!WD.veins||!P)return null;return WD.veins.find(v=>v.left>0&&Math.hypot(P.x-(v.tx*T+8),P.y-(v.ty*T+8))<22)||null}
+function nearVein(){return !!veinNear()}
+function mineVein(){refreshVeins();const v=veinNear();if(!v)return;
+ v.left--;v.t=Date.now();const rare=v.k==='essencia';
+ SAVE.mats[v.k]=(SAVE.mats[v.k]||0)+1;SAVE.coins+=rare?5:2;gainCx(1);save();
+ sfx('crit');puff(v.tx*T+8,v.ty*T+8,rare?16:10,rare?['#e0b8ff','#c084fc','#fff']:['#cfeaff','#7fd8ff','#fff'],40,.4,2);
+ G.msg={s:(rare?'ESSENCIA RARA! ':'CRISTAL EXTRAIDO ')+'+1 '+MATN[v.k]+' +'+(rare?5:2)+' MOEDAS',t:1.6}}
+function drawVein(v){refreshVeins();const x=v.tx*T,y=v.ty*T,on=v.left>0;
+ const c=v.k==='essencia'?['#5a2a9a','#c084fc','#e0b8ff']:['#2a6a9a','#38BDF8','#bdeaff'];
+ R2(x+2,y+11,12,4,'#14101a');
+ if(on){const p=(.55+.45*Math.sin(G.t*4+v.tx)).toFixed(2);R2(x+4,y+3,8,9,c[0]);R2(x+5,y+1,6,10,c[1]);R2(x+6,y-1,3,3,c[2]);R2(x+7,y+4,2,2,'rgba(255,255,255,'+p+')')}
+ else{R2(x+3,y+9,10,4,'#4a4450');R2(x+5,y+8,6,2,'#5e5866')}
+ if(on&&P&&Math.hypot(P.x-(x+8),P.y-(y+8))<22)txtO('E: MINERAR',x+8,y-8,'#E09F3E',1,'c')}
 function openGeneric(n){const def=NPCD[n.id],d={npc:n,i:0,shown:0,text:def.hi,choices:[],sel:0};G.dlg=d;sfx('talk');
  for(const c of(def.ch?def.ch(d):[]))d.choices.push(c);d.choices.push({l:'CONVERSAR',f:()=>say(d,pick(def.lines))},{l:'SAIR',f:()=>{G.dlg=null}})}
 function buildNpcSprites(){for(const id in NPCSPR)SP['n_'+id]=[0,1].map(f=>human(NPCSPR[id],f));
@@ -1431,9 +1446,10 @@ const INT={
  loja:{n:'LOJA DE MIRA',w:16,h:11,wall:'#5a4a6a',wall2:'#3e3250',floor:'wood',tint:null,
   deco:[['banner',3,1,{c:'#7a2e22'}],['banner',12,1,{c:'#2e4a7a'}],['shelf',6,1],['shelf',9,1],['counter',3,5,{p:8}],['barrel',13,3],['crate',13,4],['rug',7,8,{rw:4,rh:2,c:'#7a2e22'}],['plant',1,9]],
   npcs:[['mira',128,72]]},
- mina:{n:'MINA DE CRISTAL',w:18,h:12,wall:'#3a3640',wall2:'#2a262e',floor:'stone',tint:'rgba(90,60,140,.18)',
-  deco:[['candle',2,4],['candle',15,4],['crate',4,8],['barrel',13,8],['crate',14,8],['plant',1,9]],
-  npcs:[['mineiro',144,80]]},
+ mina:{n:'MINA DE CRISTAL',w:24,h:14,wall:'#3a3640',wall2:'#2a262e',floor:'stone',tint:'rgba(90,60,140,.18)',
+  deco:[['candle',2,4],['candle',15,4],['candle',21,4],['crate',4,8],['barrel',13,8],['crate',14,8],['plant',1,9],['barrel',20,8]],
+  veins:[[6,5,'cristal'],[10,9,'cristal'],[16,6,'cristal'],[20,11,'cristal'],[3,11,'cristal'],[21,3,'essencia']],
+  npcs:[['mineiro',168,80]]},
  santuario:{n:'SANTUARIO DO VALE',w:18,h:12,wall:'#c8c0a8',wall2:'#9a9078',floor:'stone',tint:'rgba(60,90,160,.2)',
   deco:[['banner',2,1,{c:'#38BDF8'}],['window',5,0],['banner',8,1,{c:'#E09F3E'}],['window',11,0],['banner',15,1,{c:'#38BDF8'}],['fountain',3,5],['bench',10,8],['bench',10,5],['candle',1,3],['candle',16,3],['candle',8,3],['plant',16,9]],
   npcs:[['lire',150,100]]}};
@@ -1443,6 +1459,7 @@ function makeInterior(id){const d=INT[id],w=d.w,h=d.h;
  for(const[t,tx,ty,pr]of d.deco){const dc=DEC[t],pw=(pr&&pr.p)||dc.w,ph=dc.h;if(dc.solid&&ty+ph>3)o.solids.push({x:tx*T+1,y:Math.max(ty,3)*T,w:pw*T-2,h:(ty+ph-Math.max(ty,3))*T-(t==='counter'||t==='table'||t==='desk'?2:0)});
   if(dc.light)o.lights.push([tx*T+pw*8,ty*T+ph*8,dc.light]);if(t==='window')o.lights.push([tx*T+16,ty*T+30,46])}
  for(const[nid,x,y]of d.npcs)o.npcs.push({id:nid,n:NPCN[nid],x,y,spr:(SP['n_'+nid]?'n_'+nid:nid),r:40});
+ o.veins=(d.veins||[]).map(([tx,ty,k])=>{const n=k==='essencia'?1:2;return{tx,ty,k,max:n,left:n,t:0}});
  return o}
 function drawInterior(){const d=INT[WD.interior],w=WD.w,h=WD.h;
  for(let y=3;y<h-1;y++)for(let x=1;x<w-1;x++)ctx.drawImage(d.floor==='wood'?SP.wood:SP.floor[(x+y)%4],x*T,y*T);
@@ -1455,6 +1472,7 @@ function drawInterior(){const d=INT[WD.interior],w=WD.w,h=WD.h;
  R2(0,(h-1)*T+10,w*T,6,'#322016');R2(0,(h-1)*T+10,w*T,1,'#7a5232');const dx=(w/2-1)*T;R2(dx-2,(h-1)*T+8,36,8,'#14101a');R2(dx,(h-1)*T,32,16,'#7a2e22');R2(dx+2,(h-1)*T+2,28,2,'#E09F3E');
  // decoracao
  for(const[t,tx,ty,pr]of d.deco){DEC[t].draw(tx*T,ty*T,0,pr||{})}
+ if(WD.veins)for(const v of WD.veins)drawVein(v);
  txtO(d.n,w*T/2,(h-1)*T-8,'#E09F3E',1,'c')}
 function enterInterior(id,door){sfx('door');fadeTo(()=>{G.ret={x:door.x,y:door.y+14};WD=makeInterior(id);resetEnts();P.x=WD.w*T/2;P.y=(WD.h-2)*T+4;P.vx=P.vy=0;G.dlg=null;banner(WD.name,'SAFE ZONE',1.8);updCam()},.18)}
 function exitInterior(){sfx('door');fadeTo(()=>{WD=hubWorld;resetEnts();P.x=G.ret.x;P.y=G.ret.y;updCam()},.18)}

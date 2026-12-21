@@ -98,3 +98,10 @@ Atualizar somente após mudanças relevantes.
 - Loja: interior com Mira. Usa o mesmo menu da Safe Zone (pocoes, bolsa de armas, vender materiais).
 - Mina: interior com o mineiro Gorm Pedrafria. EXTRAIR CRISTAL da +1 material (60% cristal, 40% essencia) e +2 moedas; cooldown de 45 s (SAVE.mineT).
 - Teste: t19 (entrar/NPC/sair nas 3 entradas, zero erros de pagina).
+
+## Mina como area de exploracao
+- Interior de 24x14 com 6 veios de cristal espalhados (E perto do veio para minerar). Cada veio da +1 material, +2 moedas e +1 XP de exploracao; esgota com 2 extracoes.
+- Veio raro de essencia na alcova do canto superior direito: +1 essencia, +5 moedas, 1 extracao.
+- Veios voltam 40 s depois de esgotados (estado nao e salvo; ao sair e entrar, eles reaparecem).
+- O mineiro Gorm agora e apenas guia (dicas), sem extracao por dialogo.
+- Teste: t22 (minerar, esgotar, respawn, veio raro, sair) sem erros de pagina. O trecho da mina do t19 (EXTRAIR CRISTAL por dialogo) esta obsoleto.
