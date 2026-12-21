@@ -856,7 +856,7 @@ function drawEntsSorted(){
  for(const s of ents.sp)L.push({y:s.y-20,d:()=>{const k=s.t/s.max,r=Math.round(4+(s.type==='boss'?20:8)*(1-k));ctx.strokeStyle=k>.3?'#ff6a1f':'#ffb43a';ctx.lineWidth=1;ctx.beginPath();ctx.arc(Math.round(s.x),Math.round(s.y-2),r,0,6.283);ctx.stroke();ctx.fillStyle='rgba(20,10,30,.5)';ctx.beginPath();ctx.arc(Math.round(s.x),Math.round(s.y-2),Math.round(r*.6),0,6.283);ctx.fill()}});
  for(const c of ents.ch){if(c.portal)L.push({y:c.y,d:()=>drawPortal(c.x,c.y)});else L.push({y:c.y,d:()=>{shadow(c.x,c.y+4,16);ctx.drawImage(SP.chest[c.open?1:0],Math.round(c.x-9),Math.round(c.y-8));if(!c.open&&((G.t*4)|0)%2){ctx.fillStyle='#fff';ctx.fillRect(Math.round(c.x+4),Math.round(c.y-5),1,1)}}})}
  if(WD.veg)for(const v of WD.veg)if(v.x>camX-30&&v.x<camX+W+30&&v.y>camY-6&&v.y<camY+H+60)L.push({y:v.y,d:()=>drawVeg(v)});
- if(WD.kind==='hub'){for(const n of WD.npcs)L.push({y:n.y,d:()=>{if(!n.nod){shadow(n.x,n.y,12);const spr=SP[n.spr][((G.t*2)|0)%2];ctx.drawImage(spr,Math.round(n.x-9),Math.round(n.y-17))}
+ if(WD.kind==='hub'){for(const n of WD.npcs)L.push({y:n.y,d:()=>{if(!n.nod){shadow(n.x,n.y,12);const spr=SP[n.spr][((G.t*2)|0)%2];const dw=spr.width*2,dh=spr.height*2;ctx.imageSmoothingEnabled=false;ctx.drawImage(spr,Math.round(n.x-dw/2),Math.round(n.y+6-dh),dw,dh)}
    if(Math.hypot(P.x-n.x,P.y-n.y)<n.r){const by=Math.round(n.y-34+Math.sin(G.t*6)*1.5);ctx.fillStyle='#1A1613';ctx.fillRect(Math.round(n.x-8),by-1,16,11);ctx.fillStyle='#E09F3E';ctx.fillRect(Math.round(n.x-7),by,14,9);txt(touchMode?'A':'E',n.x,by+2,'#1A1613',1,'c')}}});
   if(!WD.interior)L.push({y:WD.portal.y+4,d:()=>drawPortal(WD.portal.x,WD.portal.y)})}
  if(P&&(P.hp>0||G.dying))L.push({y:P.y,d:drawPlayer});
@@ -1329,7 +1329,7 @@ function drawSafeDeco(){
  ctx.fillStyle='#4F545E';ctx.fillRect(336,122,64,8);ctx.fillStyle='#6b7280';ctx.fillRect(336,122,64,2);ctx.restore();
  txtO('PORTAL DOS REINOS',352,50,'#E09F3E',1,'c');txtO('FORJA',112,58,'#E09F3E',1,'c');txtO('LOJA',600,56,'#E09F3E',1,'c');
  drawCamp();txtO('BASE - SEM INIMIGOS',352,226,'#8fe0a0',1,'c');
- txtO('ALMAS',232,172,'#E09F3E',1,'c');txtO('ATELIE',472,172,'#E09F3E',1,'c');txtO('MISSOES',176,268,'#E09F3E',1,'c');txtO('BAU',112,312,'#E09F3E',1,'c');txtO('SERVICOS',528,252,'#E09F3E',1,'c');
+ txtO('ALMAS',232,144,'#E09F3E',1,'c');txtO('ATELIE',472,144,'#E09F3E',1,'c');txtO('MISSOES',176,240,'#E09F3E',1,'c');txtO('BAU',112,288,'#E09F3E',1,'c');txtO('SERVICOS',528,224,'#E09F3E',1,'c');
  // quadro de missoes
  ctx.fillStyle='#322016';ctx.fillRect(150,300,12,2);ctx.fillStyle='#5A3A24';ctx.fillRect(140,304,32,16);ctx.fillStyle='#c9b08a';ctx.fillRect(144,307,10,8);ctx.fillRect(157,307,10,8);ctx.fillStyle='#8a2e3a';ctx.fillRect(148,306,2,2);
  // area de treino
@@ -1997,7 +1997,7 @@ function visSplit(img,tw,th,fit,n){const cols=n||(img.width>=img.height*1.5?Math
 const visN=(a,n)=>{const o=a.slice();while(o.length<n)o.push(o[o.length-1]);return o};
 function visTiles(i,k){const o=_bt[i];if(!o)return;const f=VT['floor_'+k],fc=VT['wall_'+k],tp=VT['walltop_'+k];if(f)o.floor=o.floor.map((_,k)=>f[k%f.length]);if(fc)o.face=fc[0];if(tp)o.top=tp[0]}
 function visApply(name,img){const m=VCAT.exec(name);if(!m)return false;const cat=m[1].toLowerCase(),id=m[2].toLowerCase();
- if(cat==='npc'){const k=SP['n_'+id]?'n_'+id:(Array.isArray(SP[id])&&SP[id].length&&(id==='dorn'||id==='mira')?id:null);if(!k)return false;const o=SP[k][0];SP[k]=visN(visSplit(img,o.width,o.height,true),2);return true}
+ if(cat==='npc'){const k=SP['n_'+id]?'n_'+id:(Array.isArray(SP[id])&&SP[id].length&&(id==='dorn'||id==='mira')?id:null);if(!k)return false;const o=SP[k][0];SP[k]=visN(visSplit(img,o.width*2,o.height*2,true),2);return true}
  if(cat==='monster'){const d=ED[id];if(!d||!SP[d.spr])return false;const a=Array.isArray(SP[d.spr]),o=a?SP[d.spr][0]:SP[d.spr],f=visSplit(img,o.width,o.height,true);SP[d.spr]=a?visN(f,2):f[0];return true}
  if(cat==='boss'){const k=id==='trama'?'boss':'boss_'+id;if(!['trama','gelo','selva','deserto','masmorra'].includes(id))return false;const o=SP.boss[0];SP[k]=visN(visSplit(img,o.width,o.height,true),2);return true}
  if(cat==='weapon'){if(!WD_[id]||!SP['w_'+id])return false;const o=SP['w_'+id];SP['w_'+id]=visSplit(img,o.width,o.height,true,1)[0];const c=document.createElement('canvas');c.width=c.height=20;const g=c.getContext('2d');g.translate(10,10);g.rotate(-Math.PI/4);g.drawImage(SP['w_'+id],-Math.floor(SP['w_'+id].width/2),-Math.floor(SP['w_'+id].height/2));SP['i_'+id]=c;return true}

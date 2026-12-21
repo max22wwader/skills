@@ -105,3 +105,9 @@ Atualizar somente após mudanças relevantes.
 - Veios voltam 40 s depois de esgotados. O estado (quantidade restante e momento da ultima extracao) e salvo em SAVE.veins com a chave interior:indice, entao sobrevive a recarregar a pagina.
 - O mineiro Gorm agora e apenas guia (dicas), sem extracao por dialogo.
 - Teste: t22 (minerar, esgotar, respawn, veio raro, sair) sem erros de pagina. O trecho da mina do t19 (EXTRAIR CRISTAL por dialogo) esta obsoleto.
+
+## NPCs do mapa em 2x
+- Todos os NPCs do mapa (vila, Safe Zone e interiores) sao desenhados em 2x, proporcionais ao sprite, sem suavizacao (pixel art nitido).
+- Os PNGs do pacote sao reamostrados para 36x40 (npc_*), entao ficam mais detalhados que antes. Sprites gerados (18x20) sao duplicados.
+- Rotulos fixos da Safe Zone (ALMAS, ATELIE, MISSOES, BAU, SERVICOS) foram subidos para nao cobrir os sprites.
+- Testes: t13, t15, t22, t23 sem erros de pagina.
