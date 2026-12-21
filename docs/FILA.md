@@ -57,11 +57,11 @@ Já existe no motor: escolas/elementos/reações, progressão, sobrevivência (h
 Ordem proposta: (A) vento global + grama interativa (curva ao herói, shader) + flores/árvores por partes; (B) capa com tecido (ossos secundários/molas); (C) água: volume, natação, mergulho, fôlego; (D) mira inteligente (TargetingManager, Tab, indicador); (E) materiais (inflamável…) + fogo em árvore + coleta por partes; (F) animal com esqueleto/rig; (G) superfícies/passos/sons; (H) salvar alterações do ambiente. Cada etapa só é "pronta" após rodar no navegador. Referências visuais do usuário: imagens de grama/flores/folhas/capa/água/ervas.
 
 ## 5. Narrativa: RELIC_005 e QUEST_014 (FEITO em parte em 2026-12-21)
-- FEITO: QUEST_014 ganhou escolhas (provisórias). A: "Aceitar a Maldição de Vhaelor" liga `aceitou_maldicao_vhaelor` (ENDING_003 -> RELIC_005) e baixa o favor de DEITY_SOLARA; B: "Recusar a Maldição" sobe o favor. Efeito novo `flag` em `src/quests.js` (applyQuestChoice).
+- FEITO: QUEST_014 ganhou escolhas (aprovadas pelo usuário em 2026-12-21). A: "Aceitar a Maldição de Vhaelor" liga `aceitou_maldicao_vhaelor` (ENDING_003 -> RELIC_005) e baixa o favor de DEITY_SOLARA; B: "Recusar a Maldição" sobe o favor. Efeito novo `flag` em `src/quests.js` (applyQuestChoice).
 - FEITO: validação no servidor dos objetivos verificáveis: coleta (item no inventário do servidor) e abate (mortes contadas pelo servidor desde que a missão foi aceita). 13 de 63 objetivos (5 coleta, 8 abate).
 - FEITO: dreno da maldição no servidor (RELIC_001: 1 Vitalidade/hora equipada; reforjada: metade), aplicado a cada requisição autenticada pelo relógio do servidor.
 - PENDENTE: objetivos de NPC, exploração e região (7) e manuais (43) seguem confirmados pelo cliente. Para validar, o posicionamento do mundo (estruturas, NPCs, regiões) precisa ir do cliente para `src/`, e os objetivos manuais precisam de dados estruturados.
-- PENDENTE (decisão do usuário): origens provisórias de RELIC_002 (QUEST_029), RELIC_003 (QUEST_017) e RELIC_004 (QUEST_025) em `server/relicSources.js`; textos das escolhas do QUEST_014.
+- FEITO (2026-12-21): origens de RELIC_002 (QUEST_029), RELIC_003 (QUEST_017) e RELIC_004 (QUEST_025) e textos das escolhas do QUEST_014 aprovados pelo usuário.
 
 ## 6. Renderização do mapa inteiro e casas por dentro (PENDENTE, pedido em 2026-12-20)
 - Renderização: deixar a qualidade uniforme no mapa inteiro (distância de desenho, névoa, nível de detalhe das árvores e da grama longe do início; sem trechos vazios ou ralos).

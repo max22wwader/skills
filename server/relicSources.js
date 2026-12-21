@@ -3,7 +3,7 @@
 // (ou o final) é concluído no servidor. Cada entrada aponta para um id que existe em data/quests.json
 // (missão) ou data/quests.json endings (final). Teste em tests/server.test.js confere as referências.
 //
-// Provisórios (escolhas de design, a confirmar): RELIC_002, 003 e 004 não tinham origem nos dados;
+// RELIC_002, 003 e 004 não tinham origem nos dados; origens aprovadas pelo usuário em 2026-12-21:
 // usei missões da região de cada tema (Leviatã/água, Mil Vozes/pedras, Arco/caça).
 const RELIC_SOURCES = {
   RELIC_001: { kind: 'quest', id: 'QUEST_008' },  // Lâmina do Crepúsculo Partido: A Ascensão a Aurora Partida

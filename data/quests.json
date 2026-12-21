@@ -476,7 +476,7 @@
       "monsters": [
         "BOSS_005"
       ],
-      "choices_note": "Provisório (fase narrativa, 2026-12-21): textos e efeitos das escolhas a revisar com a lore. A escolha A liga a flag usada pelo ENDING_003 (RELIC_005).",
+      "choices_note": "Textos e efeitos aprovados pelo usuário em 2026-12-21 (fase narrativa). A escolha A liga a flag usada pelo ENDING_003 (RELIC_005).",
       "choices": [
         {
           "id": "A",

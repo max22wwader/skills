@@ -3,6 +3,10 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-21 (aprovação da fase narrativa)
+
+- Usuário aprovou as origens de RELIC_002 (QUEST_029), RELIC_003 (QUEST_017) e RELIC_004 (QUEST_025) e as escolhas do QUEST_014. Notas de provisório trocadas por aprovado em `server/relicSources.js`, `data/quests.json` e docs; bundles regerados.
+
 ## 2026-12-21 (fase narrativa: QUEST_014, objetivos no servidor e dreno da maldição)
 
 - `data/quests.json`: QUEST_014 com escolhas provisórias (A aceita a Maldição de Vhaelor e liga `aceitou_maldicao_vhaelor`; B recusa). `src/quests.js`: efeito `flag` nas escolhas. Pela rota `/quests/QUEST_014/choice`, a escolha A leva ao ENDING_003 e à RELIC_005 (com Solara hostil e espírito 35).
