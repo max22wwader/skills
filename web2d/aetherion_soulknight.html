@@ -798,6 +798,7 @@ function drawHubDeco(){
  for(const[x,y]of[[32,40],[704,40],[30,380],[700,380],[200,450],[540,450]]){ctx.fillStyle='#3d5a2e';ctx.fillRect(x-8,y,16,10);ctx.fillStyle='#4c6e38';ctx.fillRect(x-6,y-4,12,8);ctx.fillStyle='#2d4422';ctx.fillRect(x-8,y+8,16,2)}
  // barris e caixas decorativos
  for(const s of WD.solids){if(s.w===14){ctx.drawImage(SP.barrel,s.x-1,s.y-2)}else if(s.w===12&&s.h===12){ctx.drawImage(SP.crate,s.x-2,s.y-3)}}}
+function drawNpcOne(n){if(n.nod)return;shadow(n.x,n.y,12);const spr=SP[n.spr][((G.t*2)|0)%2];const dw=spr.width,dh=spr.height;ctx.imageSmoothingEnabled=false;ctx.drawImage(spr,Math.round(n.x-dw/2),Math.round(n.y+6-dh),dw,dh)}
 function drawLights(){
  const lc=drawLights.c||(drawLights.c=document.createElement('canvas'));lc.width=W;lc.height=H;const g=lc.getContext('2d');g.imageSmoothingEnabled=false;
  g.globalCompositeOperation='source-over';g.fillStyle=WD.kind==='hub'?(WD.interior?'rgba(18,10,16,.2)':'rgba(8,10,40,'+hubDark()+')'):'rgba(8,6,16,.12)';g.fillRect(0,0,W,H);if(WD.kind==='dungeon'&&D){g.globalAlpha=.45;g.fillStyle=bio().tint;g.fillRect(0,0,W,H);g.globalAlpha=1}
@@ -894,6 +895,7 @@ function drawWorld(){
  if(WD.id==='open'&&!WD.interior){treeHint();drawAxe()}
  for(const p of ents.pa){ctx.globalAlpha=clamp(p.life/p.max*1.5,0,1);ctx.fillStyle=p.col;ctx.fillRect(Math.round(p.x),Math.round(p.y),p.wsp&&p.sz===1?5:p.sz,p.sz)}ctx.globalAlpha=1;
  drawLights();
+ if(WD.kind==='hub')for(const n of WD.npcs)drawNpcOne(n);
  for(const t of ents.tx){ctx.globalAlpha=clamp(1.6-t.t*1.6,0,1);txtO(t.s,t.x,t.y,t.col,t.sc,'c')}ctx.globalAlpha=1;
  ctx.restore()}
 
