@@ -70,11 +70,18 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 
 ## Histórico git (desde o primeiro commit)
 
-- Commits: 138
-- Arquivos: adicionados 160, modificados 1, removidos 0
+- Commits: 145
+- Arquivos: adicionados 165, modificados 1, removidos 0
 
 ### Últimos 30 commits
 
+- `631b515 2026-12-22 Relampago e pulso de aurora: folhas de 8 quadros (73.png, 74.png) com fallback procedural`
+- `74c2918 2026-12-22 Prisao de geada: folha de 8 quadros (72.png) com desenho procedural como reserva`
+- `24e2db8 2026-12-22 Vortice arcano: folha de 8 quadros (70.png) no lugar do desenho procedural`
+- `ff80e94 2026-12-22 Golem de gelo: sprite de 8 quadros (24 px, padrao de altura unica)`
+- `9449f21 2026-12-22 Monstros novos: IA reaproveitada (14 tipos de fogo, gelo, caverna e pantano)`
+- `06289ca 2026-12-22 Rã Tóxica: cooldown do cuspe usa spCd (nao bloqueia dano)`
+- `e32a5d1 2026-12-22 Registro: imagens de monstros (36) e pisos de bioma, tabela de biomas`
 - `a29f139 2026-12-22 Docs: registro gerado por script (monstros, altura, historico git)`
 - `419b941 2026-12-22 Desempenho: sway agrupa linhas com mesmo deslocamento (pixel identico)`
 - `267c1c5 2026-12-22 Docs: medicao de desempenho emulada no celular (item 8)`
@@ -98,13 +105,6 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 - `a64574a 2026-12-22 Mundo aberto: barraca, bigorna e bau decorativos do sheet`
 - `d1d73b6 2026-12-22 Mundo aberto: poco (com colisao) e placa do sheet`
 - `0b6b632 2026-12-22 Biomas: fogueira e tocha animadas do sheet (DEC) na Mina`
-- `c741fbf 2026-12-22 Biomas: toco e pedras menores do sheet como decoracao`
-- `22f3fa2 2026-12-22 Biomas: arvores (carvalho, pinheiro) e pedra grande do sheet do autor`
-- `16996f7 2026-12-22 Corrige escopo de ZT nos pisos de bioma (ReferenceError no hub)`
-- `9eed0d8 2026-12-22 Biomas: pisos 16x16 do autor por zona (grama, terra, pedra, agua)`
-- `5a6c219 2026-12-22 Monstros: morcego e gosma arcana com sheets de 8 estados`
-- `fc6a58f 2026-12-22 Monstros: sheets de 8 estados para golem, goblin e esqueleto (monState)`
-- `406d29b 2026-12-22 Livro de magia: remove sprite aberto 10x7 (sheet de 8 quadros e o unico disparo)`
 
 ## Pendências do registro
 

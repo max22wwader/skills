@@ -49,7 +49,13 @@ Estas sheets estao no codigo como data URL (PNG), carregadas por `sheetLoad`:
 | atk_cajado | 144x20 | ataque de fogo e gelo (sheet do autor, alfa binario) |
 | atk_livro | 144x20 | ataque do livro (sheet 7, reduzida ou nativa) |
 | atk_lanca, atk_martelo, atk_adaga, atk_arco | 144x20 | embutidas, sem arma no jogo ainda |
-| mon_<tipo> | 144x20 | opcional por monstro, nenhuma carregada |
+| mon_golem_gelo | 192x24 (8 quadros 24x24) | Golem de Gelo, sprite do autor (`71.png`), altura 24 px (`MON_H`) |
+| fx_vortex | 1344x180 (8 quadros 168 px) | Vórtice Arcano (`vortice`, `70.png`), troca de quadro pelo tempo de vida |
+| fx_geada | 1344x179 (8 quadros 168 px) | Prisão de Geada (`geada`, `72.png`), desenho procedural como reserva |
+| fx_relampago | 1344x171 (8 quadros 168 px) | Relâmpago em Cadeia (`rel`, `73.png`), desenhado em cada alvo atingido (escala 0,6) |
+| fx_aurora | 1344x162 (8 quadros 168 px) | Pulso de Aurora (`aurora`, `74.png`), raio de 72 px |
+| fx_bau_loot | 72x16 (4 quadros 18x16) | Baú de loot: fechado, abrindo, abrindo mais, aberto |
+| mon_<tipo> (demais) | 144x20 | opcional por monstro, nenhuma carregada |
 | livro (LIVRO_PX) | 16x16 (pixels em codigo) | mao e icone do Livro de Magia |
 
 Regra: sheet de ataque com alfa binario (0 ou 255), sem fundo cinza. Reducao 2x feita por amostragem direta.
