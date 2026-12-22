@@ -137,3 +137,5 @@ Atualizar somente após mudanças relevantes.
 - Icone do livro (16x16 na mao, 20x20 no inventario) embutido em `LIVRO_PX`. Pendente: confirmar a arte com o autor.
 - Testado em Chromium headless (teclas reais, capturas, sem erros): ataques das armas, estados do Kael, dash contra inimigo, livro contra um e dois inimigos.
 - Pendente: teste em celular, teste de inventario com icone, sheets de lanca, martelo, adaga e arco (aguardam arma no jogo), e a sheet de cajado com alfa limpo para avaliar em tela ampla.
+
+Atualizacao (livro abre ao conjurar): sprite do livro aberto 18x12 (LIVRO_OPEN_PX, desenhado pelo usuario) aparece na mao durante p.swing; a sheet atk_livro nao e mais usada para o livro (ATK_MAP mantido).
