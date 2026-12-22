@@ -1040,7 +1040,7 @@ function updMenu(dt){
  for(const p of menuParts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}menuParts=menuParts.filter(p=>p.life>0);
  if(KP.ArrowLeft||KP.KeyA){nextSkin(-1);sfx('ui');save()}if(KP.ArrowRight||KP.KeyD){nextSkin(1);sfx('ui');save()}
  if(KP.Enter||KP.Space)startGame();if(KP.KeyM){SAVE.mute=!SAVE.mute;save()}}
-function startGame(){fadeTo(()=>{G.scene='play';G.world='hub';WD=hubWorld;resetEnts();P=newPlayer(368,238);D=null;RM=null;G.over=null;G.modal=null;G.dlg=null;G.paused=false;banner('VILA DE AETHERION','MUNDO ABERTO - A FOGUEIRA LEVA A SAFE ZONE',3.4);updCam()},.25)}
+function startGame(){VEIO_MATS.forEach(veioIcon);fadeTo(()=>{G.scene='play';G.world='hub';WD=hubWorld;resetEnts();P=newPlayer(368,238);D=null;RM=null;G.over=null;G.modal=null;G.dlg=null;G.paused=false;banner('VILA DE AETHERION','MUNDO ABERTO - A FOGUEIRA LEVA A SAFE ZONE',3.4);updCam()},.25)}
 function drawMenuBg(){
  const t=G.t;ctx.fillStyle='#1c1410';ctx.fillRect(0,0,W,H);if(VBG.menu){ctx.drawImage(VBG.menu,0,0,W,H);return}
  // parede de fundo
@@ -1422,20 +1422,26 @@ escriba:{hi:'MISSOES DISPONIVEIS, KAEL. A TRAMA RECOMPENSA QUEM A CUMPRE.',lines
  lire:{hi:'QUE A LUZ DA AURORA ACALME SUAS FERIDAS, FILHO.',lines:['A NEVOA VERMELHA ADOECE O CORPO E A ALMA.','HA UM RITUAL ANTIGO. SO O CONTO A QUEM CONHECO BEM.'],ch:d=>[{l:'CURAR - GRATIS',f:()=>{fullHeal();say(d,'A LUZ ABRACA VOCE. VA COM CUIDADO.');sfx('open')}}]}};
 /* ---- mina: veios de exploracao ---- */
 const VEIN_RESPAWN=40000;
-function refreshVeins(){if(!WD||!WD.veins)return;const now=Date.now();for(const v of WD.veins)if(v.left<=0&&now-v.t>VEIN_RESPAWN)v.left=v.max}
+const VEIN_DEF={pedra:{max:5,resp:45000,q:[2,3],b:['carvao',.15]},carvao:{max:4,resp:60000,q:[1,2],b:['pedra',.30]},cobre:{max:4,resp:75000,q:[1,2],b:['pedra',.25]},malaquita:{max:3,resp:90000,q:[1,2],b:['cobre',.35]},ouro:{max:3,resp:120000,q:[1,1],b:['pedra',.20]},cristal:{max:2,resp:150000,q:[1,1],b:['essencia',.10]}};
+const VEIO_MATS=['pedra','carvao','cobre','malaquita','ouro'];
+function refreshVeins(){if(!WD||!WD.veins)return;const now=Date.now();for(const v of WD.veins)if(v.left<=0&&now-v.t>(v.resp||VEIN_RESPAWN))v.left=v.max}
 function veinNear(){if(!WD||!WD.veins||!P)return null;return WD.veins.find(v=>v.left>0&&Math.hypot(P.x-(v.tx*T+8),P.y-(v.ty*T+8))<22)||null}
 function nearVein(){return !!veinNear()}
-function mineVein(){refreshVeins();const v=veinNear();if(!v)return;
- v.left--;v.t=Date.now();const rare=v.k==='essencia';
+function mineVein(){refreshVeins();const v=veinNear();if(!v)return;const def=VEIN_DEF[v.k];
+ v.left--;v.t=Date.now();
  SAVE.veins=SAVE.veins||{};SAVE.veins[WD.interior+':'+WD.veins.indexOf(v)]={left:v.left,t:v.t};
- SAVE.mats[v.k]=(SAVE.mats[v.k]||0)+1;SAVE.coins+=rare?5:2;gainCx(1);save();
- sfx('crit');puff(v.tx*T+8,v.ty*T+8,rare?16:10,rare?['#e0b8ff','#c084fc','#fff']:['#cfeaff','#7fd8ff','#fff'],40,.4,2);
- G.msg={s:(rare?'ESSENCIA RARA! ':'CRISTAL EXTRAIDO ')+'+1 '+MATN[v.k]+' +'+(rare?5:2)+' MOEDAS',t:1.6}}
-const VEIO={};function veioImg(k){if(!VEIO[k]&&DEFAULT_ASSETS['veio_'+k]){const i=new Image();i.src=DEFAULT_ASSETS['veio_'+k];VEIO[k]=i}return VEIO[k]&&VEIO[k].complete&&VEIO[k].naturalWidth?VEIO[k]:null}
+ const amt=def.q[0]+Math.floor(Math.random()*(def.q[1]-def.q[0]+1));
+ SAVE.mats[v.k]=(SAVE.mats[v.k]||0)+amt;
+ let bonus='';if(def.b&&Math.random()<def.b[1]){SAVE.mats[def.b[0]]=(SAVE.mats[def.b[0]]||0)+1;bonus=' +1 '+MATN[def.b[0]]}
+ SAVE.coins+=2;gainCx(1);save();
+ sfx('crit');puff(v.tx*T+8,v.ty*T+8,10,['#cfeaff','#7fd8ff','#fff'],40,.4,2);
+ G.msg={s:'+'+amt+' '+MATN[v.k]+bonus+' +2 MOEDAS',t:1.6}}
+const VEIO={};function veioIcon(k){const key=k==='malaquita'?'verde':k;const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=10;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(i,0,0,10,10);SP.mat[k]=c};i.src=DEFAULT_ASSETS['veio_'+key];SP.mat[k]=SP.mat[k]||SP.mat.cristal}
+function veioImg(k){if(!VEIO[k]&&DEFAULT_ASSETS['veio_'+k]){const i=new Image();i.src=DEFAULT_ASSETS['veio_'+k];VEIO[k]=i}return VEIO[k]&&VEIO[k].complete&&VEIO[k].naturalWidth?VEIO[k]:null}
 function drawVein(v){refreshVeins();const x=v.tx*T,y=v.ty*T,on=v.left>0;
  const c=v.k==='essencia'?['#5a2a9a','#c084fc','#e0b8ff']:['#2a6a9a','#38BDF8','#bdeaff'];
  R2(x+2,y+11,12,4,'#14101a');
- const vi=on&&v.k==='cristal'&&veioImg('cristal');if(vi){ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(vi,Math.round(x),Math.round(y-2));ctx.restore()}
+ const vi=on&&veioImg(v.k==='malaquita'?'verde':v.k);if(vi){ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(vi,Math.round(x),Math.round(y-2));ctx.restore()}
  else if(on){const p=(.55+.45*Math.sin(G.t*4+v.tx)).toFixed(2);R2(x+4,y+3,8,9,c[0]);R2(x+5,y+1,6,10,c[1]);R2(x+6,y-1,3,3,c[2]);R2(x+7,y+4,2,2,'rgba(255,255,255,'+p+')')}
  else{R2(x+3,y+9,10,4,'#4a4450');R2(x+5,y+8,6,2,'#5e5866')}
  if(on&&P&&Math.hypot(P.x-(x+8),P.y-(y+8))<22)txtO('E: MINERAR',x+8,y-8,'#E09F3E',1,'c')}
@@ -1542,7 +1548,7 @@ const INT={
   npcs:[['mira',128,72]]},
  mina:{n:'MINA DE CRISTAL',w:24,h:14,wall:'#3a3640',wall2:'#2a262e',floor:'stone',tint:'rgba(90,60,140,.18)',
   deco:[['candle',2,4],['candle',15,4],['candle',21,4],['crate',4,8],['barrel',13,8],['crate',14,8],['plant',1,9],['barrel',20,8]],
-  veins:[[6,5,'cristal'],[10,9,'cristal'],[16,6,'cristal'],[20,11,'cristal'],[3,11,'cristal'],[21,3,'essencia']],
+  veins:[[5,3,'pedra'],[8,3,'pedra'],[12,3,'pedra'],[18,3,'pedra'],[7,6,'pedra'],[14,11,'pedra'],[3,6,'carvao'],[11,5,'carvao'],[17,8,'carvao'],[9,11,'carvao'],[19,6,'carvao'],[6,9,'cobre'],[10,7,'cobre'],[16,10,'cobre'],[22,8,'cobre'],[9,4,'malaquita'],[18,6,'malaquita'],[3,3,'malaquita'],[13,4,'ouro'],[22,5,'ouro'],[6,5,'cristal'],[20,11,'cristal']],
   npcs:[['mineiro',168,80]]},
  santuario:{n:'SANTUARIO DO VALE',w:18,h:12,wall:'#c8c0a8',wall2:'#9a9078',floor:'stone',tint:'rgba(60,90,160,.2)',
   deco:[['banner',2,1,{c:'#38BDF8'}],['window',5,0],['banner',8,1,{c:'#E09F3E'}],['window',11,0],['banner',15,1,{c:'#38BDF8'}],['fountain',3,5],['bench',10,8],['bench',10,5],['candle',1,3],['candle',16,3],['candle',8,3],['plant',16,9]],
@@ -1553,7 +1559,7 @@ function makeInterior(id){const d=INT[id],w=d.w,h=d.h;
  for(const[t,tx,ty,pr]of d.deco){const dc=DEC[t],pw=(pr&&pr.p)||dc.w,ph=dc.h;if(dc.solid&&ty+ph>3)o.solids.push({x:tx*T+1,y:Math.max(ty,3)*T,w:pw*T-2,h:(ty+ph-Math.max(ty,3))*T-(t==='counter'||t==='table'||t==='desk'?2:0)});
   if(dc.light)o.lights.push([tx*T+pw*8,ty*T+ph*8,dc.light]);if(t==='window')o.lights.push([tx*T+16,ty*T+30,46])}
  for(const[nid,x,y]of d.npcs)o.npcs.push({id:nid,n:NPCN[nid],x,y,spr:(SP['n_'+nid]?'n_'+nid:nid),r:40});
- o.veins=(d.veins||[]).map(([tx,ty,k])=>{const n=k==='essencia'?1:2;return{tx,ty,k,max:n,left:n,t:0}});
+ o.veins=(d.veins||[]).map(([tx,ty,k])=>{const dd=VEIN_DEF[k]||{max:2,resp:VEIN_RESPAWN};return{tx,ty,k,max:dd.max,left:dd.max,t:0,resp:dd.resp}});
  o.veins.forEach((v,i)=>{const sv=(SAVE.veins||{})[id+':'+i];if(sv){v.left=Math.max(0,Math.min(v.max,sv.left|0));v.t=sv.t||0}});
  return o}
 function drawInterior(){const d=INT[WD.interior],w=WD.w,h=WD.h;
@@ -1629,7 +1635,7 @@ function bossLine(){return bio().n}
 
 
 /* ---------- REINOS (biomas jogaveis), BAU, MISSOES, RARIDADE ---------- */
-const MAT2={gelo:['CRISTAL DE GELO',18],seiva:['SEIVA VIVA',18],areia:['AREIA SOLAR',18],geoda:['GEODA ABISSAL',18]};
+const MAT2={gelo:['CRISTAL DE GELO',18],seiva:['SEIVA VIVA',18],areia:['AREIA SOLAR',18],geoda:['GEODA ABISSAL',18],pedra:['PEDRA',2],carvao:['CARVAO',3],cobre:['MINERIO DE COBRE',6],malaquita:['MALAQUITA',9],ouro:['MINERIO DE OURO',14]};
 for(const k in MAT2){MATN[k]=MAT2[k][0];MATV[k]=MAT2[k][1]}
 const MATR={madeira:0,carne:0,osso:0,couro:1,pelagem:1,presa:1,chifre:2,garra:2,cristal:3,essencia:3,gelo:3,seiva:3,areia:3,geoda:3};
 const RARN=['COMUM','INCOMUM','RARO','EPICO'],RARC=['#cbd5e1','#8fe0a0','#38BDF8','#c084fc'];
