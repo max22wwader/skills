@@ -818,6 +818,7 @@ function drawEnemy(e){
  if(e.boss){if(rnd()<.6)ents.pa.push({x:e.x+rr(-14,14),y:e.y-rr(10,40),vx:rr(-6,6),vy:-rr(16,36),life:.5,max:.5,col:pick(e.ph===2?['#ff3a2a','#ffb43a']:['#ff6a1f','#ffb43a']),sz:2,grav:0})}
  const spr=SP[e.spr],fr=Math.floor(e.anim)%2,s=e.type==='cultista'?SP.cult[(e.anim|0)%2+ (e.st?0:2)*0]:Array.isArray(spr)?spr[fr]:spr;
  let img=e.type==='cultista'?SP.cult[Math.floor(e.anim*.5)%2]:s;
+ {const sf=e.type!=='cultista'&&sheetFrames('mon_'+e.type);if(sf)img=sf[Math.floor(e.anim*8)%8];}
  const w=img.width,h=img.height,ed=ED[e.type];e.img=img;e._fly=ed.fly?Math.round(ed.fly+Math.sin(G.t*6+e.x)*1.5):0;shadow(e.x,e.y,ed.sh||(e.boss?34:e.type==='golem'?20:12));
  let by=(ed.by!==undefined?ed.by:e.type==='cultista'?3:e.type==='rata'?2:e.type==='golem'?3:4);e._by=by;
  if(e.st==='tele'&&((G.t*14)|0)%2){ctx.globalAlpha=.5}
