@@ -839,7 +839,7 @@ function drawEnemy(e){
  if(!e.boss&&e.hp<e.mhp){const bw=Math.max(14,e.r*2+4),bx=Math.round(e.x-bw/2),by2=Math.round(e.y-h-5);ctx.fillStyle='#14101a';ctx.fillRect(bx-1,by2-1,bw+2,4);ctx.fillStyle='#3a1414';ctx.fillRect(bx,by2,bw,2);ctx.fillStyle='#e0453a';ctx.fillRect(bx,by2,Math.round(bw*clamp(e.hp/e.mhp,0,1)),2)}}
 function drawPlayer(){
  if(G.dying){drawDyingKael();return}
- const p=P,k=KSK[SAVE.skin],f=p.moving?2+(Math.floor(p.anim)%2):(Math.floor(p.anim)%2),img=SP.kael[SAVE.skin][f];
+ const p=P,k=KSK[SAVE.skin],f=p.moving?2+(Math.floor(p.anim)%2):(Math.floor(p.anim)%2),sf=sheetFrames('kael_'+SAVE.skin),img=sf?sf[(p.moving?4:0)+Math.floor(p.anim*4)%4]:SP.kael[SAVE.skin][f];
  shadow(p.x,p.y,12);
  if(p.inv>0&&p.dashT<=0&&Math.floor(G.t*20)%2)return;
  for(const gh of ents.fl){ctx.globalAlpha=gh.t/gh.max*.5;ctx.drawImage(tint(img,Math.floor(G.t*30)%2?'#38BDF8':'#ff6a1f'),Math.round(gh.x-9*gh.face*0)-9,Math.round(gh.y+3)-20);ctx.globalAlpha=1}
