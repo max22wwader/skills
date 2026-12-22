@@ -6,6 +6,25 @@ Gerado por `scripts/gerar-registro.py`. Não editar à mão.
 
 - Todos os monstros e o chefe: **24 px** (`MON_H`, `web2d/aetherion_soulknight.html`).
 
+## Imagens
+
+- Monstros e chefe (36 tipos, com HP e dano): `docs/registro/monstros.png`
+- Pisos dos biomas de masmorra (6): `docs/registro/biomas_piso.png`
+- Para regenerar as imagens: `node scripts/registro/fichas.js TMP && node scripts/registro/biomas.js TMP && python3 scripts/registro/rotular.py TMP`
+
+## Biomas de masmorra (`BIOMES`)
+
+| Bioma | Subtítulo | Monstros específicos (`mons`) |
+|---|---|---|
+| ENCOSTA DAS CINZAS | A TERRA AINDA QUEIMA | besouro_fogo,slime_fogo,tartaruga_fogo,golem_fogo |
+| VALE DOURADO | TRIGO MORTO E ECOS | - |
+| FERROPROFUNDO | O METAL RESPIRA | - |
+| PANTANO DAS VOZES | SUSSURROS NA NEVOA | - |
+| AURORA PARTIDA | O CEU RACHOU AO MEIO | boneco_gelo,caranguejo_gelo,elemental_gelo,esqueleto_gelo,golem_gelo,lobo_gelo,slime_gelo,yeti_gelo |
+| CORACAO DE NYXALIA | A TRAMA SE ROMPE AQUI | - |
+
+Zonas do mundo aberto (`NEW_W`): zona 1 = Vila/Floresta (lobo_floresta, cogu_esporo); zona 2 = Montanha (aranha_cristal, besouro_minerio); zona 3 = Pântano (ra_toxica, sanguessuga, esqueleto_pantano).
+
 ## Monstros e chefe (`ED`)
 
 | Chave | Nome | HP | Velocidade | Raio | Dano | Altura |
@@ -51,11 +70,12 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 
 ## Histórico git (desde o primeiro commit)
 
-- Commits: 137
-- Arquivos: adicionados 158, modificados 1, removidos 0
+- Commits: 138
+- Arquivos: adicionados 160, modificados 1, removidos 0
 
 ### Últimos 30 commits
 
+- `a29f139 2026-12-22 Docs: registro gerado por script (monstros, altura, historico git)`
 - `419b941 2026-12-22 Desempenho: sway agrupa linhas com mesmo deslocamento (pixel identico)`
 - `267c1c5 2026-12-22 Docs: medicao de desempenho emulada no celular (item 8)`
 - `9661bf4 2026-12-22 Baus de loot: sheet dedicada de 4 estados (18x16) com abertura animada`
@@ -85,10 +105,9 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 - `5a6c219 2026-12-22 Monstros: morcego e gosma arcana com sheets de 8 estados`
 - `fc6a58f 2026-12-22 Monstros: sheets de 8 estados para golem, goblin e esqueleto (monState)`
 - `406d29b 2026-12-22 Livro de magia: remove sprite aberto 10x7 (sheet de 8 quadros e o unico disparo)`
-- `4e3bcfb 2026-12-22 Livro de magia: sheet de ataque de 8 quadros (abre o livro no disparo)`
 
 ## Pendências do registro
 
-- Imagens individuais de cada monstro, chefe e bioma: não incluídas aqui.
+- Imagens individuais de cada monstro e bioma: incluídas em folha única; chefe e biomas de zona do mundo aberto sem imagem própria.
 - Magias, menu inicial, tela de morte, prints e armas: não incluídos aqui; listar em etapa separada.
 - Tamanhos de NPCs e personagens e padrões de dano por ataque: não incluídos aqui.
