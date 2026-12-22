@@ -134,11 +134,12 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 
 ## Histórico git (desde o primeiro commit)
 
-- Commits: 149
-- Arquivos: adicionados 165, modificados 1, removidos 0
+- Commits: 150
+- Arquivos: adicionados 187, modificados 1, removidos 0
 
 ### Últimos 30 commits
 
+- `40964b2 2026-12-22 Registro: magias, armas, chefes por reino e prints (menu, morte, magias, chefes), com scripts de captura`
 - `3165173 2026-12-22 Chefes de reino: elemento do Deserto vira fogo e paleta de brasa (BOSSC), demais batem com o tema`
 - `0786bb8 2026-12-22 Reinos: listas de monstros por bioma para gelo, selva, deserto e masmorra; registro com tabela de reinos`
 - `7e682b0 2026-12-22 Spawns por bioma: cada bioma da Jornada sorteia so da sua lista; mundo aberto com zona conferida por hubZone; registro regenerado`
@@ -168,7 +169,6 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 - `fdf7705 2026-12-22 Criaturas por bioma: lobo, cogumelo, rã, sanguessuga, aranha e besouro do sheet`
 - `5d5a825 2026-12-22 Docs: item 4 do roadmap (biomas) marcado como feito`
 - `c350a25 2026-12-22 Biomas: bordas de agua do sheet e agua turva no Pantano`
-- `997c524 2026-12-22 Mundo aberto: cogumelo vermelho fora do canto do HUD`
 
 ## Pendências do registro
 
