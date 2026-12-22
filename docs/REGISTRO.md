@@ -23,6 +23,15 @@ Gerado por `scripts/gerar-registro.py`. Não editar à mão.
 | AURORA PARTIDA | O CEU RACHOU AO MEIO | boneco_gelo,caranguejo_gelo,elemental_gelo,esqueleto_gelo,golem_gelo,lobo_gelo,slime_gelo,yeti_gelo |
 | CORACAO DE NYXALIA | A TRAMA SE ROMPE AQUI | besta,diabrete,cultista,gosma,garg,orc,esqueleto |
 
+## Reinos (biomas jogáveis, `REALMS`)
+
+| Bioma do reino | Monstros específicos (`mons`) |
+|---|---|
+| MONTANHAS GELADAS | boneco_gelo,caranguejo_gelo,elemental_gelo,esqueleto_gelo,golem_gelo,lobo_gelo,slime_gelo,yeti_gelo |
+| SELVA PROFUNDA | lobo_floresta,cogu_esporo,javali,cervo,treant,goblin,urso,besta |
+| DESERTO DE MALAKOR | esqueleto,cultista,orc,garg,golem_fogo,tartaruga_fogo,besouro_fogo |
+| MASMORRA ABISSAL | golem,esqueleto,cultista,diabrete,morcego,aranha_cristal,besouro_minerio,garg,gosma |
+
 Zonas do mundo aberto (`NEW_W`, conferidas por `hubZone`): zona 1 = Vila/Floresta (lobo_floresta, cogu_esporo, goblin, cervo); zona 2 = Montanha (aranha_cristal, besouro_minerio, garg, lobo); zona 3 = Pântano (ra_toxica, sanguessuga só em água rasa, esqueleto_pantano, diabrete); zona 4 = Longe da vila (treant, besta, urso, javali).
 
 | besouro_fogo | Besouro de Brasa | 30 | 52 | 7 | 1 | 24 px |
@@ -66,11 +75,12 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 
 ## Histórico git (desde o primeiro commit)
 
-- Commits: 146
+- Commits: 147
 - Arquivos: adicionados 165, modificados 1, removidos 0
 
 ### Últimos 30 commits
 
+- `7e682b0 2026-12-22 Spawns por bioma: cada bioma da Jornada sorteia so da sua lista; mundo aberto com zona conferida por hubZone; registro regenerado`
 - `49623f3 2026-12-22 Docs: sheets de magia, golem de gelo e Lote C no ASSETS, ROADMAP e REGISTRO`
 - `631b515 2026-12-22 Relampago e pulso de aurora: folhas de 8 quadros (73.png, 74.png) com fallback procedural`
 - `74c2918 2026-12-22 Prisao de geada: folha de 8 quadros (72.png) com desenho procedural como reserva`
@@ -100,7 +110,6 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 - `997c524 2026-12-22 Mundo aberto: cogumelo vermelho fora do canto do HUD`
 - `d8f4f6a 2026-12-22 Biomas: arbusto, flores, cogumelos, cercas, barril e caixas do sheet`
 - `a64574a 2026-12-22 Mundo aberto: barraca, bigorna e bau decorativos do sheet`
-- `d1d73b6 2026-12-22 Mundo aberto: poco (com colisao) e placa do sheet`
 
 ## Pendências do registro
 

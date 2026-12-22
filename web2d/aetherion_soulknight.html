@@ -1756,11 +1756,11 @@ const MAT2={gelo:['CRISTAL DE GELO',18],seiva:['SEIVA VIVA',18],areia:['AREIA SO
 for(const k in MAT2){MATN[k]=MAT2[k][0];MATV[k]=MAT2[k][1]}
 const MATR={madeira:0,carne:0,osso:0,couro:1,pelagem:1,presa:1,chifre:2,garra:2,cristal:3,essencia:3,gelo:3,seiva:3,areia:3,geoda:3};
 const RARN=['COMUM','INCOMUM','RARO','EPICO'],RARC=['#cbd5e1','#8fe0a0','#38BDF8','#c084fc'];
-const mkBiome=(n,sub,c,tint,amb,pref)=>({n,sub,c,tint,amb,pref});
-const ICE=mkBiome('MONTANHAS GELADAS','NEVE ETERNA E GELO VIVO',['#15233a','#5a8ab8','#eaf6ff'],'rgba(120,170,255,.16)','snow',{lobo:.12,garg:.1,diabrete:.08,urso:.08}),
- JUN=mkBiome('SELVA PROFUNDA','CIPOS, RUINAS E OLHOS NA COPA',['#0e2812','#2f7a34','#8ad060'],'rgba(20,80,20,.2)','spore',{javali:.1,treant:.14,besta:.08,cervo:.06}),
- DES=mkBiome('DESERTO DE MALAKOR','O SOL REGISTRA CADA PASSO',['#3a2814','#b88a48','#f6dc90'],'rgba(140,90,10,.18)','sand',{esqueleto:.12,garg:.08,cultista:.08,orc:.06}),
- MAS=mkBiome('MASMORRA ABISSAL','O SUBTERRANEO RESPIRA',['#14121c','#44405a','#9a8ad8'],'rgba(30,10,60,.26)','spark',{esqueleto:.12,golem:.1,cultista:.1,diabrete:.06});
+const mkBiome=(n,sub,c,tint,amb,pref,mons)=>({n,sub,c,tint,amb,pref,mons});
+const ICE=mkBiome('MONTANHAS GELADAS','NEVE ETERNA E GELO VIVO',['#15233a','#5a8ab8','#eaf6ff'],'rgba(120,170,255,.16)','snow',{lobo:.12,garg:.1,diabrete:.08,urso:.08},['boneco_gelo','caranguejo_gelo','elemental_gelo','esqueleto_gelo','golem_gelo','lobo_gelo','slime_gelo','yeti_gelo']),
+ JUN=mkBiome('SELVA PROFUNDA','CIPOS, RUINAS E OLHOS NA COPA',['#0e2812','#2f7a34','#8ad060'],'rgba(20,80,20,.2)','spore',{javali:.1,treant:.14,besta:.08,cervo:.06},['lobo_floresta','cogu_esporo','javali','cervo','treant','goblin','urso','besta']),
+ DES=mkBiome('DESERTO DE MALAKOR','O SOL REGISTRA CADA PASSO',['#3a2814','#b88a48','#f6dc90'],'rgba(140,90,10,.18)','sand',{esqueleto:.12,garg:.08,cultista:.08,orc:.06},['esqueleto','cultista','orc','garg','golem_fogo','tartaruga_fogo','besouro_fogo']),
+ MAS=mkBiome('MASMORRA ABISSAL','O SUBTERRANEO RESPIRA',['#14121c','#44405a','#9a8ad8'],'rgba(30,10,60,.26)','spark',{esqueleto:.12,golem:.1,cultista:.1,diabrete:.06},['golem','esqueleto','cultista','diabrete','morcego','aranha_cristal','besouro_minerio','garg','gosma']);
 const REALMS=[{id:'trama',n:'JORNADA DA TRAMA',floors:6,b:BIOMES,mat:null},
  {id:'gelo',n:'MONTANHAS GELADAS',floors:3,b:[ICE,ICE,ICE],mat:'gelo'},{id:'selva',n:'SELVA PROFUNDA',floors:3,b:[JUN,JUN,JUN],mat:'seiva'},
  {id:'deserto',n:'DESERTO DE MALAKOR',floors:3,b:[DES,DES,DES],mat:'areia'},{id:'masmorra',n:'MASMORRA ABISSAL',floors:3,b:[MAS,MAS,MAS],mat:'geoda'}];
