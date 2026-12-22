@@ -134,11 +134,12 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 
 ## Histórico git (desde o primeiro commit)
 
-- Commits: 151
+- Commits: 152
 - Arquivos: adicionados 189, modificados 1, removidos 0
 
 ### Últimos 30 commits
 
+- `dc45ec4 2026-12-22 Registro: atualiza pendências e liga a seção de tamanhos`
 - `5e0b8b8 2026-12-22 Registro: tamanhos reais de jogador, NPCs e monstros (medidos no jogo)`
 - `40964b2 2026-12-22 Registro: magias, armas, chefes por reino e prints (menu, morte, magias, chefes), com scripts de captura`
 - `3165173 2026-12-22 Chefes de reino: elemento do Deserto vira fogo e paleta de brasa (BOSSC), demais batem com o tema`
@@ -168,12 +169,11 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 - `51f9685 2026-12-22 Criaturas: Esqueleto do Pantano (paleta musgo do esqueleto) no pantano`
 - `1ab67c9 2026-12-22 Criaturas: ataques especiais (recuo do lobo, esporos, cuspe da ra)`
 - `fdf7705 2026-12-22 Criaturas por bioma: lobo, cogumelo, rã, sanguessuga, aranha e besouro do sheet`
-- `5d5a825 2026-12-22 Docs: item 4 do roadmap (biomas) marcado como feito`
 
 ## Pendências do registro
 
 - Imagens individuais de cada monstro e bioma: incluídas em folha única; chefe e biomas de zona do mundo aberto sem imagem própria.
-- Sprites de ataque por arma: não incluídos.
+- Armas em uso: capturas em `docs/registro/prints/armas/` e mosaico `docs/registro/armas.png` (gerados por `scripts/registro/armas.js`).
 - Padrões de dano por ataque dos monstros (além do contato `dmg`): não incluídos.
 
 ## Tamanhos
