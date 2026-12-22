@@ -58,7 +58,8 @@ out += ['', f'Total de entradas em `ED`: {len(rows)}. Dano de todos os monstros 
         '### Últimos 30 commits', ''] + [f'- `{c}`' for c in commits[:30]] + ['',
         '## Pendências do registro', '',
         '- Imagens individuais de cada monstro e bioma: incluídas em folha única; chefe e biomas de zona do mundo aberto sem imagem própria.',
-        '- Sprites de ataque por arma e tamanhos de NPCs e personagens: não incluídos.',
-        '- Padrões de dano por ataque dos monstros (além do contato `dmg`): não incluídos.', '']
+        '- Sprites de ataque por arma: não incluídos.',
+        '- Padrões de dano por ataque dos monstros (além do contato `dmg`): não incluídos.', '',
+        '## Tamanhos', '', 'Tamanhos reais de jogador, NPCs e monstros: `docs/registro/TAMANHOS.md` (gerado por `scripts/registro/tamanhos.js`).', '']
 (root / 'docs' / 'REGISTRO.md').write_text('\n'.join(out), encoding='utf-8')
 print('ok', len(rows))

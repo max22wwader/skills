@@ -134,11 +134,12 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 
 ## Histórico git (desde o primeiro commit)
 
-- Commits: 150
-- Arquivos: adicionados 187, modificados 1, removidos 0
+- Commits: 151
+- Arquivos: adicionados 189, modificados 1, removidos 0
 
 ### Últimos 30 commits
 
+- `5e0b8b8 2026-12-22 Registro: tamanhos reais de jogador, NPCs e monstros (medidos no jogo)`
 - `40964b2 2026-12-22 Registro: magias, armas, chefes por reino e prints (menu, morte, magias, chefes), com scripts de captura`
 - `3165173 2026-12-22 Chefes de reino: elemento do Deserto vira fogo e paleta de brasa (BOSSC), demais batem com o tema`
 - `0786bb8 2026-12-22 Reinos: listas de monstros por bioma para gelo, selva, deserto e masmorra; registro com tabela de reinos`
@@ -168,10 +169,13 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 - `1ab67c9 2026-12-22 Criaturas: ataques especiais (recuo do lobo, esporos, cuspe da ra)`
 - `fdf7705 2026-12-22 Criaturas por bioma: lobo, cogumelo, rã, sanguessuga, aranha e besouro do sheet`
 - `5d5a825 2026-12-22 Docs: item 4 do roadmap (biomas) marcado como feito`
-- `c350a25 2026-12-22 Biomas: bordas de agua do sheet e agua turva no Pantano`
 
 ## Pendências do registro
 
 - Imagens individuais de cada monstro e bioma: incluídas em folha única; chefe e biomas de zona do mundo aberto sem imagem própria.
-- Sprites de ataque por arma e tamanhos de NPCs e personagens: não incluídos.
+- Sprites de ataque por arma: não incluídos.
 - Padrões de dano por ataque dos monstros (além do contato `dmg`): não incluídos.
+
+## Tamanhos
+
+Tamanhos reais de jogador, NPCs e monstros: `docs/registro/TAMANHOS.md` (gerado por `scripts/registro/tamanhos.js`).
