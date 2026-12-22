@@ -474,9 +474,9 @@ function updEnemies(dt){
   if(e.boss&&e.freeze>0)e.freeze=0;if(e.freeze>0)continue;
   const sl=e.chill>0?.55:1,dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;e.face=dx>=0?1:-1;
   if(e.type==='rata'){let s=e.spd*sl;if(e.st==='lunge'){s*=2.6;e.stT-=dt;if(e.stT<=0)e.st=''}else{e.atk-=dt;if(e.atk<=0&&d<90){e.st='lunge';e.stT=.35;e.atk=rr(1.4,2.4)}}moveE(e,ux*s*dt,uy*s*dt,'e')}
-  else if(e.type==='cultista'||e.type==='esqueleto'||e.type==='esqueleto_pantano'){if(e.rooted>0){e.rooted-=dt;continue}let s=0;if(d<64)s=-1;else if(d>110)s=1;const sx=-uy*e.sdir*.6,sy=ux*e.sdir*.6;moveE(e,(ux*s+sx)*e.spd*sl*dt,(uy*s+sy)*e.spd*sl*dt,'e');if(rnd()<dt*.4)e.sdir*=-1;
+  else if(e.type==='cultista'||e.type==='esqueleto'||e.type==='esqueleto_pantano'||e.type==='esqueleto_gelo'){if(e.rooted>0){e.rooted-=dt;continue}let s=0;if(d<64)s=-1;else if(d>110)s=1;const sx=-uy*e.sdir*.6,sy=ux*e.sdir*.6;moveE(e,(ux*s+sx)*e.spd*sl*dt,(uy*s+sy)*e.spd*sl*dt,'e');if(rnd()<dt*.4)e.sdir*=-1;
    e.atk-=dt;if(e.atk<=0&&d<190){e.atk=rr(1.5,2.2)/(1+.1*(D?D.floor-1:0));const a=Math.atan2(dy,dx),n=(D&&D.floor>=2)?3:1;for(let i=0;i<n;i++){const o=(i-(n-1)/2)*.28;ents.pr.push({x:e.x,y:e.y-6,vx:Math.cos(a+o)*88,vy:Math.sin(a+o)*88,r:3,life:3,dmg:1,team:'e',kind:'orb',col:e.type.startsWith('esqueleto')?'#e8e0d0':'#c04aff',hit:new Set()})}puff(e.x,e.y-8,4,[e.type.startsWith('esqueleto')?'#e8e0d0':'#c04aff','#fff'],25,.25,1);sfx('shoot')}}
-  else if(e.type==='golem'||e.type==='urso'){if(e.rooted>0){e.rooted-=dt;continue}
+  else if(e.type==='golem'||e.type==='urso'||e.type==='golem_fogo'||e.type==='golem_gelo'){if(e.rooted>0){e.rooted-=dt;continue}
    if(e.st==='wind'){e.stT-=dt;if(e.stT<=0){e.st='';e.atk=rr(1.8,2.6);ents.fx.push({k:'ring',x:e.x,y:e.y,r:40,t:.3,max:.3,col:'#ff6a1f'});shake(5);sfx('boom');puff(e.x,e.y,16,['#ff6a1f','#ffb43a','#4a3d3a'],70,.5,2);if(Math.hypot(P.x-e.x,P.y-e.y)<40+5)hurtP(2)}}
    else{moveE(e,ux*e.spd*sl*dt,uy*e.spd*sl*dt,'e');e.atk-=dt;if(e.atk<=0&&d<54){e.st='wind';e.stT=.7;ents.fx.push({k:'tele',x:e.x,y:e.y,r:40,t:.7,max:.7})}}}
   else if(AIT[e.type]){if(e.rooted>0){e.rooted-=dt}else AIT[e.type](e,dt,ux,uy,d,sl)}
@@ -850,6 +850,20 @@ function drawLights(){
  // brilho quente aditivo
  ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.06;for(const l of WD.lights){ctx.fillStyle='#ff9a3a';ctx.beginPath();ctx.arc(Math.round(l[0]-camX),Math.round(l[1]-camY),Math.round(l[2]*.55),0,6.283);ctx.fill()}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.restore()}
 
+/* IA dos novos monstros: reaproveita as IAs existentes (golem e esqueleto tem ramos proprios em updEnemies) */
+Object.assign(AIT,{
+ besouro_fogo:AIT.besouro_minerio,
+ slime_fogo:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:2.0,zf:4,z:.4,range:80,dur:.3,cd:[1.6,2.4]}),
+ tartaruga_fogo:AIT.orc,
+ boneco_gelo:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:1.8,zf:3,z:.3,range:70,dur:.25,cd:[1.8,2.6]}),
+ caranguejo_gelo:AIT.javali,
+ elemental_gelo:impAI,
+ lobo_gelo:AIT.lobo_floresta,
+ slime_gelo:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:2.0,zf:4,z:.4,range:80,dur:.3,cd:[1.6,2.4]}),
+ yeti_gelo:AIT.orc,
+ morcego:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:2.6,zf:8,z:.8,range:95,dur:.3,cd:[1.3,2.0]}),
+ gosma:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:2.1,zf:3,z:.3,range:75,dur:.28,cd:[1.5,2.2]})
+});
 const MON_H=24; // altura única de todos os monstros, inclusive o chefe
 function drawEnemy(e){
  if(e.air){shadow(e.x,e.y,34);ctx.globalAlpha=.4;ctx.fillStyle='#ff6a1f';ctx.fillRect(Math.round(e.x-2),Math.round(e.y-70+Math.sin(G.t*30)*2),4,8);ctx.globalAlpha=1;return}
