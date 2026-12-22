@@ -422,7 +422,7 @@ function usePotion(k){const n=SAVE.potions[k];if(!n||P.hp<=0)return;
 
 /* ---------- atualização: jogador ---------- */
 function updPlayer(dt){
- const p=P;p.t+=dt;tickBuffs(dt);if(p.inv>0)p.inv-=dt;if(p.flash>0)p.flash-=dt;if(p.cd>0)p.cd-=dt;if(p.cd1>0)p.cd1-=dt;if(p.cd2>0)p.cd2-=dt;for(const k in p.scd)if(p.scd[k]>0)p.scd[k]-=dt;if(p.dashCd>0)p.dashCd-=dt;if(p.swing>0)p.swing-=dt;
+ const p=P;p.t+=dt;tickBuffs(dt);if(p.jumpT>0)p.jumpT-=dt;if(KP.KeyB&&!(p.jumpT>0))p.jumpT=.45;p.crouch=!!K.KeyN;if(p.inv>0)p.inv-=dt;if(p.flash>0)p.flash-=dt;if(p.cd>0)p.cd-=dt;if(p.cd1>0)p.cd1-=dt;if(p.cd2>0)p.cd2-=dt;for(const k in p.scd)if(p.scd[k]>0)p.scd[k]-=dt;if(p.dashCd>0)p.dashCd-=dt;if(p.swing>0)p.swing-=dt;
  let mx=0,my=0;if(K.KeyA||K.ArrowLeft)mx--;if(K.KeyD||K.ArrowRight)mx++;if(K.KeyW||K.ArrowUp)my--;if(K.KeyS||K.ArrowDown)my++;
  if(stick.on){const dx=stick.x-stick.ox,dy=stick.y-stick.oy,d=Math.hypot(dx,dy);if(d>5){const m=Math.min(1,d/26);mx=dx/d*m;my=dy/d*m}}
  const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}p.moving=ml>.1;
@@ -1443,10 +1443,14 @@ const KAEL_SHEETS={'kael_andando_baixo':'data:image/png;base64,iVBORw0KGgoAAAANS
 for(const k in KAEL_SHEETS)sheetLoad(k,KAEL_SHEETS[k]);
 function kaelImg(p,f){const sk=SAVE.skin;if(sk!==0)return SP.kael[sk][f];
  const side=Math.abs(Math.cos(p.aim))>.7,up=Math.sin(p.aim)<-.7;
- let key=p.dashT>0?'dash':p.moving?(side?'andando_lados':up?'andando_cima':'andando_baixo'):'andando_baixo';
+ let key,fr;
+ if(p.dashT>0){key='slide';fr=Math.min(7,Math.floor((1-p.dashT/.17)*8))}
+ else if(p.jumpT>0){key='pulando';fr=Math.min(7,Math.floor((1-p.jumpT/.45)*8))}
+ else if(p.crouch&&!p.moving){key='agachando';fr=3+Math.floor(G.t*6)%3}
+ else{key=p.moving?(side?'andando_lados':up?'andando_cima':'andando_baixo'):'andando_baixo';fr=p.moving?Math.floor(p.anim*4)%8:0}
  const sf=sheetFrames('kael_'+key);if(!sf)return SP.kael[sk][f];
- const fr=p.moving?Math.floor(p.anim*4)%8:0;const c=sf[fr];
- if(side&&p.face<0)return mirrorC(c,fr);return c}
+ const c=sf[fr];
+ if(side&&p.face<0&&key.startsWith('andando'))return mirrorC(c,fr);return c}
 function mirrorC(c,i){const key='_m'+i;const m=c._m||(c._m={});if(m[key])return m[key];const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const g=o.getContext('2d');g.translate(o.width,0);g.scale(-1,1);g.drawImage(c,0,0);return m[key]=o}
 
 function sheetLoad(key,src){const i=new Image();i.src=src;SHEETS[key]=i}
