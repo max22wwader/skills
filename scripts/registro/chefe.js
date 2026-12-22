@@ -39,6 +39,8 @@ function one(src, re, nome) {
   const [expR] = one(F, /<f\.r\+(\d+)\)hurtP\(2\)/, 'raio explosão');
   const [lanDmg] = one(c.bs, /dmg:(\d)/, 'dano dos tiros');
   const [fireTk] = one(H, /h\.tk=([\d.]+);hurtP\(1\)/, 'intervalo fogo');
+  const [chTele] = one(U, /tele:([\d.]+),reach:150/, 'telegrafia correntes');
+  const [lpLand] = one(U, /e\.stT<=\.(\d+)&&!e\.landed/, 'pouso salto');
   const [spDur] = one(U, /pat==='spiral'\)\{e\.stT=([\d.]+)/, 'duração espiral');
   const [spInt] = one(U, /e\.st==='spiral'&&e\.sp2<=0\)\{e\.sp2=([\d.]+)\/fast/, 'intervalo espiral');
   const [spA, spB] = one(U, /const n=ph>0\?(\d):(\d);/, 'tiros espiral');
@@ -56,7 +58,9 @@ function one(src, re, nome) {
   const pools = c.bpat;
   const nomes = { chains: 'correntes', waves: 'ondas', flames: 'chamas', burst: 'rajada', spiral: 'espiral', leap: 'salto' };
   const pn = arr => arr.map(x => nomes[x]).join(', ');
-  const v = (x) => { const t = String(Number(x)).replace('.', ','); return t.startsWith(',') ? '0' + t : t; };
+  const k1 = 1 + +fastK, k2 = 1 + 2 * +fastK; // velocidade da fase 2 e da fúria
+  const ef = (base) => `${v(base)} s (fase 1), ${v(base / k1)} s (fase 2), ${v(base / k2)} s (fúria)`;
+  const v = (x) => { const t = String(Math.round(Number(x) * 100) / 100).replace('.', ','); return t.startsWith(',') ? '0' + t : t; };
   const L = ['# Chefe Ashen Weaver (trama)', '', 'Gerado por `scripts/registro/chefe.js` a partir do código (`updBoss`, `updFx`, `updHazards`, `BPAT`). Não editar à mão.', '',
     `Chefe com ${c.hp} PV. Contato: dano ${c.dmg} (sem contato durante a introdução).`,
     'Invencibilidade de 0,9 s após cada dano recebido. A armadura absorve dano antes da vida.', '',
@@ -65,13 +69,13 @@ function one(src, re, nome) {
     `| 2 | ${f2}% a ${f1}% | ${pn(pools[1])} | ×${v((1 + +fastK * 1).toFixed(2))} | onda de ${entSpd} px/s, ${entN1} cultistas |`,
     `| 3 (fúria) | abaixo de ${f2}% | ${pn(pools[2])} | ×${v((1 + +fastK * 2).toFixed(2))} | onda de ${entSpd} px/s com dano 2, ${entN2} cultista |`, '',
     '## Ataques', '', '| Padrão | Efeito | Dano | Quantidade (fase 1/2/3) | Cadência e duração |', '|---|---|---|---|---|',
-    `| correntes | braços giram em volta do chefe, alcance até ${chCap} px; na fase 2+ lançam lanças | 1 por contato; lança ${lanDmg} | braços ${+chN}/${+chN + 1}/${+chN + 2}; lanças na fase 2+ | lanças a cada ${v(chInt)} s; braços por ${v(chStT)} s |`,
+    `| correntes | braços giram em volta do chefe, alcance até ${chCap} px; na fase 2+ lançam lanças | 1 por contato; lança ${lanDmg} | braços ${+chN}/${+chN + 1}/${+chN + 2}; lanças na fase 2+ | lanças após ${v(chTele)} s de telegrafia, a cada ${v(chInt / k1)} s (fase 2) e ${v(chInt / k2)} s (fúria); braços por ${v(chStT)} s |`,
     `| ondas | anéis com abertura de passagem | 1 (fase 1-2); 2 (fúria) | ${+wnBase}/${+wnBase + 1}/${+wnBase + 2} ondas | intervalo ${v(wInt)} s ÷ (1 + ${v(wIntK)} × fase); velocidade ${wSpdBase}/${+wSpdBase + +wSpdK}/${+wSpdBase + 2 * +wSpdK} px/s; abertura ${v(wGapLo)} rad (fase 1-2) ou ${v(wGapHi)} rad (fúria) |`,
     `| chamas | marca ${flN}/${+flN + +flN2}/${+flN + 2 * +flN2} pontos (o primeiro sobre o jogador); ao explodir, zona de fogo | explosão 2 em raio ${+flR + +expR} px; fogo: dano 1 a cada ${v(fireTk)} s por ${v(fireLife)} s, raio ${+flR * 0.9} px | ${flN}/${+flN + +flN2}/${+flN + 2 * +flN2} explosões | telegrafia de ${v(flT0)} s + ${v(flTk)} s por marca; duração ${v(flStT)} s |`,
-    `| espiral | tiros em espiral girando | 1 por tiro | ${spB} tiros (fase 1); ${spA} (fases 2 e 3) por disparo | disparo a cada ${v(spInt)} s; ${v(spDur)} s de duração; velocidade ${spSpd} |`,
-    `| rajada | anel de tiros | 1 por tiro | ${brBase}/${+brBase + +brK}/${+brBase + 2 * +brK} tiros | disparo a cada ${v(brInt)} s; ${v(brDur)} s de duração; velocidade ${brSpd} |`,
-    `| salto | pousa sobre a posição do jogador e cria onda | pouso ${lpDmg} em raio ${lpRad} px; onda 1 (fase 2) ou 2 (fúria) | 1 pouso | telegrafia de ${v(lpT)} s; voo nos últimos ${v(lpAir)} s da telegrafia; duração ${v(lpDur)} s |`, '',
-    'Observação: ataques não se repetem em sequência (o último padrão sai do sorteio).', ''];
+    `| espiral | tiros em espiral girando | 1 por tiro | ${spB} tiros (fase 1); ${spA} (fases 2 e 3) por disparo | disparo a cada ${ef(+spInt)}; ${v(spDur)} s de duração; velocidade ${spSpd} |`,
+    `| rajada | anel de tiros | 1 por tiro | ${brBase}/${+brBase + +brK}/${+brBase + 2 * +brK} tiros | disparo a cada ${ef(+brInt)}; ${v(brDur)} s de duração; velocidade ${brSpd} |`,
+    `| salto | pousa sobre a posição do jogador e cria onda | pouso ${lpDmg} em raio ${lpRad} px; onda 1 (fase 2) ou 2 (fúria) | 1 pouso | marca no chão de ${v(lpT)} s; voo entre ${v(+lpDur - +lpAir)} s e ${v(+lpDur - +('0.' + lpLand))} s do ataque (pouso no fim); duração ${v(lpDur)} s |`, '',
+    'Observação: a velocidade da fase também acelera as cadências (lanças, espiral e rajada). Ataques não se repetem em sequência (o último padrão sai do sorteio).', ''];
   fs.writeFileSync(path.join(ROOT, 'docs', 'registro', 'CHEFE.md'), L.join('\n'), 'utf-8');
   console.log('ok chefe');
   await b.close();
