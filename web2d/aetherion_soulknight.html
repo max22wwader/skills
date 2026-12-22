@@ -1991,8 +1991,9 @@ function drawChars(){ctx.fillStyle='rgba(8,6,14,.78)';ctx.fillRect(0,0,W,H);cons
 /* chefes por reino */
 const BOSSN={gelo:'RAINHA DO GELO RACHADO',selva:'MATRIARCA DAS RAIZES',deserto:'COLOSSO DE MALAKOR',masmorra:'DEVORADOR DE GEODAS',trama:'ASHEN WEAVER'};
 const BOSSS={gelo:'O GELO RACHA SOB SEUS PES',selva:'AS RAIZES DESPERTAM',deserto:'A AREIA SE LEVANTA',masmorra:'O ABISMO TEM FOME',trama:'O TECEDOR DE CINZAS DESPERTA'};
-const BELEM={gelo:'ice',selva:'poison',deserto:'phys',masmorra:'dark',trama:'fire'};
-function bossVar(rk){if(SP['boss_'+rk])return;const c=realm().b[0].c;try{SP['boss_'+rk]=[0,1].map(f=>recolor(SP.boss[f],[c[0],c[1],c[2]]))}catch(e){SP['boss_'+rk]=SP.boss}}
+const BELEM={gelo:'ice',selva:'poison',deserto:'fire',masmorra:'dark',trama:'fire'};
+const BOSSC={deserto:['#2a1a10','#7a3a1a','#ff9a3a']};
+function bossVar(rk){if(SP['boss_'+rk])return;const c=BOSSC[rk]||realm().b[0].c;try{SP['boss_'+rk]=[0,1].map(f=>recolor(SP.boss[f],[c[0],c[1],c[2]]))}catch(e){SP['boss_'+rk]=SP.boss}}
 const _mkE=mkEnemy;mkEnemy=function(t,x,y){const e=_mkE(t,x,y);if(t==='boss'){const rk=G.world==='dungeon'?realm().id:'trama';e.rk=rk;e.nm=BOSSN[rk];if(rk!=='trama'){bossVar(rk);e.spr='boss_'+rk}}return e};
 function eShot(x,y,a,spd,col,elem,life=3.6){ents.pr.push({x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,r:3,life,dmg:1,team:'e',kind:'eorb',col,elem,hit:new Set()})}
 function bossX(e,dt){const rk=e.rk;if(!rk||rk==='trama')return;
