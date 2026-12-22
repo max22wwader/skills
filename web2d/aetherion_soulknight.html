@@ -534,7 +534,7 @@ const AIT={goblin:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:2.4,zf:7,z:.7,ra
  lobo_floresta:(e,dt,ux,uy,d,sl)=>recuoAI(e,dt,ux,uy,d,sl,{m:2.9,range:95,dur:.35,cd:[1.6,2.4]}),
  cogu_esporo:esporoAI,
  ra_toxica:cuspeAI,
- sanguessuga:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:2,zf:1,z:.3,range:50,dur:.25,cd:[1.6,2.4]}),
+ sanguessuga:(e,dt,ux,uy,d,sl)=>{const ox=e.x,oy=e.y;lungeAI(e,dt,ux,uy,d,sl,{m:2,zf:1,z:.3,range:50,dur:.25,cd:[1.6,2.4]});if(!shallowAt(e.x,e.y)){e.x=ox;e.y=oy;e.st=''}},
  aranha_cristal:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:2.4,zf:5,z:.6,range:100,dur:.3,cd:[1.4,2.2]}),
  besouro_minerio:(e,dt,ux,uy,d,sl)=>chargeAI(e,dt,ux,uy,d,sl,{range:120,tele:.6,spd:150,dur:.45,stun:.8,cdmg:1,cd:2.4,dust:['#C9A24A','#5a4a30']}),
  diabrete:impAI,treant:treantAI,cervo:fleeAI};
@@ -1373,6 +1373,8 @@ function expandWorld(w){
  cluster('bush',60,40,30,40,16);cluster('bush',24,50,18,20,16);
  let g=0,c=0;while(c<340&&g<9000){g++;const x=Math.round(rs()*HW*T),y=Math.round(rs()*HH*T);if(okv(x,y,2,8)){add('tuft',x,y,8);c++}}
  g=0;c=0;while(c<150&&g<9000){g++;const x=Math.round(rs()*HW*T),y=Math.round(rs()*HH*T),z=hubZone(Math.floor(x/T),Math.floor(y/T));if(z===-1||z===1){if(okv(x,y,2,10)){add('flor',x,y,10);c++}}}}
+// água rasa: tile de água com terra ao lado (borda), usada pela sanguessuga
+function shallowAt(x,y){const w=WD;if(!w||!w.tiles)return false;const tx=Math.floor(x/T),ty=Math.floor(y/T);if(tx<0||ty<0||tx>=w.w||ty>=w.h)return false;if(w.tiles[ty*w.w+tx]!==4)return false;const n=(a,b)=>a<0||b<0||a>=w.w||b>=w.h?1:w.tiles[b*w.w+a];return n(tx-1,ty)!==4||n(tx+1,ty)!==4||n(tx,ty-1)!==4||n(tx,ty+1)!==4}
 function spawnOpen(){
  for(const c of SECRET_CH)if(!SAVE.found['ch_'+c.id])ents.ch.push({x:c.x,y:c.y,open:false,rare:true,sid:'ch_'+c.id});
  // mundo aberto calmo: apenas 2 criaturas selvagens (antes eram 29), longe da vila
@@ -1380,7 +1382,7 @@ function spawnOpen(){
  for(const[ts,cx,cy]of W_)for(let g=0;g<60;g++){const x=cx*T+rr(-40,40),y=cy*T+rr(-30,30);if(blocked(x,y,10,'e'))continue;const e=mkEnemy(pick(ts),x,y);e.wild=true;e.act=0;ents.en.push(e);break}
 // criaturas novas por bioma (spec): Vila/Floresta=zona 1, Pântano=zona 3, Montanha=zona 2
 const NEW_W=[['lobo_floresta',1,60,20],['lobo_floresta',1,66,24],['cogu_esporo',1,56,28],['cogu_esporo',1,70,16],['ra_toxica',3,20,46],['ra_toxica',3,26,50],['sanguessuga',3,18,52],['aranha_cristal',2,92,18],['aranha_cristal',2,100,24],['besouro_minerio',2,96,30],['esqueleto_pantano',3,22,44],['esqueleto_pantano',3,28,50]];
-for(const[tp,zn,cx,cy]of NEW_W)for(let g=0;g<80;g++){const x=cx*T+rr(-30,30),y=cy*T+rr(-24,24);if(hubZone(Math.floor(x/T),Math.floor(y/T))!==zn||blocked(x,y,10,'e'))continue;const e=mkEnemy(tp,x,y);e.wild=true;e.act=0;ents.en.push(e);break}}
+for(const[tp,zn,cx,cy]of NEW_W){if(tp==='sanguessuga'){const c=[];for(let ty=0;ty<WD.h;ty++)for(let tx=0;tx<WD.w;tx++)if(hubZone(tx,ty)===zn&&shallowAt(tx*T+8,ty*T+8))c.push([tx,ty]);if(c.length){const[tx,ty]=pick(c);const e=mkEnemy(tp,tx*T+8,ty*T+8);e.wild=true;e.act=0;ents.en.push(e)}continue}for(let g=0;g<80;g++){const x=cx*T+rr(-30,30),y=cy*T+rr(-24,24);if(hubZone(Math.floor(x/T),Math.floor(y/T))!==zn||blocked(x,y,10,'e'))continue;if(tp==='sanguessuga'&&!shallowAt(x,y))continue;const e=mkEnemy(tp,x,y);e.wild=true;e.act=0;ents.en.push(e);break}}}
 const _resetEnts=resetEnts;resetEnts=function(){_resetEnts();if(G.world==='hub'&&WD&&WD.id==='open'&&!WD.interior)spawnOpen()};
 function makeSafe(){
  const SW=44,SH=30,w={kind:'hub',id:'safe',w:SW,h:SH,tiles:new Uint8Array(SW*SH),solids:[],obs:[],lights:[],torches:[],name:'SAFE ZONE',safe:true};
