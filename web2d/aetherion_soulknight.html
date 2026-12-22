@@ -840,7 +840,7 @@ function drawEnemy(e){
 function drawPlayer(){
  if(G.dying){drawDyingKael();return}
  const p=P,k=KSK[SAVE.skin],f=p.moving?2+(Math.floor(p.anim)%2):(Math.floor(p.anim)%2),img=kaelImg(p,f);
- const lift=p.jumpT>0?Math.round(Math.sin(Math.PI*(1-p.jumpT/.45))*10):0;
+ const lift=p.jumpT>0?Math.round(Math.sin(Math.PI*(1-p.jumpT/.45))*14):0;
  shadow(p.x,p.y,12-lift*.3);
  if(p.inv>0&&p.dashT<=0&&Math.floor(G.t*20)%2)return;
  for(const gh of ents.fl){ctx.globalAlpha=gh.t/gh.max*.5;ctx.drawImage(tint(img,Math.floor(G.t*30)%2?'#38BDF8':'#ff6a1f'),Math.round(gh.x-9*gh.face*0)-9,Math.round(gh.y+3)-20);ctx.globalAlpha=1}
