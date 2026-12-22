@@ -1,0 +1,48 @@
+# Padrões de dano por ataque dos monstros
+
+Gerado por `scripts/registro/danos.js` a partir do código (`ED`, `AIT`, `updEnemies`). Não editar à mão.
+
+- Contato: todo monstro causa `dmg` de `ED` ao encostar (exceto o cervo, com 0). O jogador tem 0,9 s de invencibilidade após cada dano.
+- Dano recebido passa primeiro pela armadura (`P.armor`), depois pela vida.
+
+| Tipo | Família (IA) | Dano de contato | Ataque especial | Alcance / recarga |
+|---|---|---|---|---|
+| besouro_fogo | chargeAI | 1 (1 na carga) | Investida: telegrafa, avança e atordoa ao bater. Dano de contato durante a carga é `cdmg`. | 120 px / 2.4 s |
+| slime_fogo | lungeAI | 1 | Bote dirigido. Dano só por contato durante o bote. | 80 px / 1.6–2.4 s |
+| tartaruga_fogo | chargeAI | 1 (2 na carga) | Investida: telegrafa, avança e atordoa ao bater. Dano de contato durante a carga é `cdmg`. | 140 px / 2.5 s |
+| golem_fogo | ramo próprio | 1 | Onda de impacto após telegrafia de 0,7 s, raio 45 px, dano 2 no jogador. | - |
+| boneco_gelo | lungeAI | 1 | Bote dirigido. Dano só por contato durante o bote. | 70 px / 1.8–2.6 s |
+| caranguejo_gelo | chargeAI | 1 (1 na carga) | Investida: telegrafa, avança e atordoa ao bater. Dano de contato durante a carga é `cdmg`. | 130 px / 2.2 s |
+| elemental_gelo | impAI | 1 | Lança 2 projéteis de dano 1 após conjurar e teleporta para perto do jogador. | - |
+| esqueleto_gelo | ramo próprio | 1 | Projéteis de dano 1 em leque: 1 projétil; 3 a partir do andar 2. | - |
+| golem_gelo | ramo próprio | 1 | Onda de impacto após telegrafia de 0,7 s, raio 45 px, dano 2 no jogador. | - |
+| lobo_gelo | recuoAI | 1 | Recua e depois dá o bote. Dano só por contato. | 95 px / 1.6–2.4 s |
+| slime_gelo | lungeAI | 1 | Bote dirigido. Dano só por contato durante o bote. | 80 px / 1.6–2.4 s |
+| yeti_gelo | chargeAI | 1 (2 na carga) | Investida: telegrafa, avança e atordoa ao bater. Dano de contato durante a carga é `cdmg`. | 140 px / 2.5 s |
+| rata | ramo próprio | 1 | Bote rápido (lunge). Dano só por contato. | - |
+| cultista | ramo próprio | 1 | Projéteis de dano 1 em leque: 1 projétil; 3 a partir do andar 2. | - |
+| golem | ramo próprio | 1 | Onda de impacto após telegrafia de 0,7 s, raio 45 px, dano 2 no jogador. | - |
+| esqueleto | ramo próprio | 1 | Projéteis de dano 1 em leque: 1 projétil; 3 a partir do andar 2. | - |
+| goblin | lungeAI | 1 | Bote dirigido. Dano só por contato durante o bote. | 70 px / 1.2–2 s |
+| orc | chargeAI | 1 (2 na carga) | Investida: telegrafa, avança e atordoa ao bater. Dano de contato durante a carga é `cdmg`. | 140 px / 2.5 s |
+| garg | chargeAI | 1 (2 na carga) | Investida: telegrafa, avança e atordoa ao bater. Dano de contato durante a carga é `cdmg`. | 170 px / 2.2 s |
+| morcego | lungeAI | 1 | Bote dirigido. Dano só por contato durante o bote. | 95 px / 1.3–2.0 s |
+| gosma | lungeAI | 1 | Bote dirigido. Dano só por contato durante o bote. | 75 px / 1.5–2.2 s |
+| diabrete | impAI | 1 | Lança 2 projéteis de dano 1 após conjurar e teleporta para perto do jogador. | - |
+| treant | treantAI | 1 | Invoca raízes no jogador (2, ou 3 no andar 3+). Cada raiz dá dano 1 após 0,9 s. | - |
+| javali | chargeAI | 1 (1 na carga) | Investida: telegrafa, avança e atordoa ao bater. Dano de contato durante a carga é `cdmg`. | 130 px / 2.2 s |
+| lobo | lungeAI | 1 | Bote dirigido. Dano só por contato durante o bote. | 85 px / 1.1–1.8 s |
+| urso | ramo próprio | 1 | Onda de impacto após telegrafia de 0,7 s, raio 45 px, dano 2 no jogador. | - |
+| cervo | fleeAI | 0 | Foge do jogador. Sem ataque. | - |
+| besta | chargeAI | 1 (1 na carga) | Investida: telegrafa, avança e atordoa ao bater. Dano de contato durante a carga é `cdmg`. | 150 px / 1.6 s |
+| lobo_floresta | recuoAI | 1 | Recua e depois dá o bote. Dano só por contato. | 95 px / 1.6–2.4 s |
+| cogu_esporo | esporoAI | 1 | Solta 8 esporos em anel, projéteis de dano 1. | - |
+| ra_toxica | cuspeAI | 1 | Cuspe venenoso em projétil de dano 1, alternado com saltos. | - |
+| sanguessuga | lungeAI | 1 | Bote dirigido. Dano só por contato durante o bote. | 50 px / 1.6–2.4 s |
+| aranha_cristal | lungeAI | 1 | Bote dirigido. Dano só por contato durante o bote. | 100 px / 1.4–2.2 s |
+| besouro_minerio | chargeAI | 1 (1 na carga) | Investida: telegrafa, avança e atordoa ao bater. Dano de contato durante a carga é `cdmg`. | 120 px / 2.4 s |
+| esqueleto_pantano | ramo próprio | 1 | Projéteis de dano 1 em leque: 1 projétil; 3 a partir do andar 2. | - |
+
+## Ramos por tipo (em `updEnemies`)
+
+- Rato: presente. Golem/urso: presente.

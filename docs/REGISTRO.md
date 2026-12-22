@@ -140,11 +140,12 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 
 ## Histórico git (desde o primeiro commit)
 
-- Commits: 153
+- Commits: 154
 - Arquivos: adicionados 212, modificados 1, removidos 0
 
 ### Últimos 30 commits
 
+- `cb1ba70 2026-12-22 Registro: inclui as 6 armas base de WD_ na tabela de armas`
 - `8bc81da 2026-12-22 Registro: capturas das armas em uso (golpe) e mosaico`
 - `dc45ec4 2026-12-22 Registro: atualiza pendências e liga a seção de tamanhos`
 - `5e0b8b8 2026-12-22 Registro: tamanhos reais de jogador, NPCs e monstros (medidos no jogo)`
@@ -174,12 +175,11 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 - `ede21e4 2026-12-22 Docs: item 6 do roadmap (efeitos de combate) verificado e marcado como feito`
 - `2683308 2026-12-22 Criaturas: sanguessuga restrita a agua rasa (borda de agua)`
 - `51f9685 2026-12-22 Criaturas: Esqueleto do Pantano (paleta musgo do esqueleto) no pantano`
-- `1ab67c9 2026-12-22 Criaturas: ataques especiais (recuo do lobo, esporos, cuspe da ra)`
 
 ## Pendências do registro
 
 - Imagens individuais de cada monstro e bioma: incluídas em folha única; chefe e biomas de zona do mundo aberto sem imagem própria.
-- Padrões de dano por ataque dos monstros (além do contato `dmg`): não incluídos.
+- Padrões de dano por ataque dos monstros: `docs/registro/DANOS.md` (gerado por `scripts/registro/danos.js`). Chefe fora dessa tabela.
 
 ## Tamanhos
 
