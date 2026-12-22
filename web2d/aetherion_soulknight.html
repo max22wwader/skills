@@ -1447,7 +1447,7 @@ function kaelImg(p,f){const sk=SAVE.skin;if(sk!==0)return SP.kael[sk][f];
  let key,fr;
  if(p.dashT>0){key='slide';fr=Math.min(7,Math.floor((1-p.dashT/.17)*8))}
  else if(p.jumpT>0){key='pulando';fr=Math.min(7,Math.floor((1-p.jumpT/.45)*8))}
- else if(p.crouch&&!p.moving){key='agachando';fr=3+Math.floor(G.t*6)%3}
+ else if(p.crouch&&!p.moving){key='agachando';fr=1}
  else{key=p.moving?(side?'andando_lados':up?'andando_cima':'andando_baixo'):'andando_baixo';fr=p.moving?Math.floor(p.anim*4)%8:0}
  const sf=sheetFrames('kael_'+key);if(!sf)return SP.kael[sk][f];
  const c=sf[fr];
