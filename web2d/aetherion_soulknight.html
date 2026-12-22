@@ -1312,7 +1312,7 @@ function buildVeg(){
   disc(g,20,10,7,'#4c8a38');disc(g,30,13,5,'#4c8a38');disc(g,12,17,4,'#4c8a38');disc(g,18,8,3,'#62a448');disc(g,28,10,2,'#62a448');for(let i=0;i<40;i++)R(g,'#25521f',ri(6,40),ri(6,32),2,1)});
  SP.pine=mk(28,44,g=>{R(g,'#5a3a24',12,34,4,8);R(g,'#4a2e1c',12,34,1,8);[[14,2,5],[14,9,8],[14,17,11],[14,26,13]].forEach(([cx,y,hw],ti)=>{for(let r=0;r<11;r++){const wd=Math.round(hw*(r/10)+1);R(g,ti%2?'#2f6a2a':'#3d7a2c',cx-wd,y+r,wd*2,1);R(g,'#25521f',cx-wd,y+r,1,1);R(g,'#5a9a3a',cx-wd+1,y+r,1,1)}});R(g,'#5a9a3a',13,3,1,2)});
 }
-function sway(img,x,y,amp,ph){const w=img.width,h=img.height,b=windAmt();for(let r=0;r<h;r++){const k=Math.pow((h-1-r)/h,1.5),off=Math.round((Math.sin(G.t*2.2+ph)*(.4+b)+b*.8)*amp*k);ctx.drawImage(img,0,r,w,1,x+off,y+r,w,1)}}
+function sway(img,x,y,amp,ph){const w=img.width,h=img.height,b=windAmt();let s=0,po=0;for(let r=0;r<=h;r++){let off=NaN;if(r<h){const k=Math.pow((h-1-r)/h,1.5);off=Math.round((Math.sin(G.t*2.2+ph)*(.4+b)+b*.8)*amp*k)}if(r===h||off!==po){if(r>s)ctx.drawImage(img,0,s,w,r-s,x+po,y+s,w,r-s);s=r;po=off}}}
 const VAMP={oak:2.6,pine:2.2,bush:1.5,tuft:1.7,flor:1.9,toco:0,pedra_m:0,pedra_p:0,poco:0,placa:0,barraca:0,bigorna:0,bigorna_lenha:0,bau1:0,bau2:0,bau3:0,cogu_marrom:0,cogu_vermelho:0,cerca_larga:0,cerca_poste:0,cerca_trilho:0,barril:0,caixa:0,caixa_pequena:0};
 function drawVegBase(v){const img=v.k==='tuft'?SP.tuft[v.v]:v.k==='flor'?SP.flor[v.v]:SP[v.k];let amp=VAMP[v.k];const dd=Math.hypot(P.x-v.x,P.y-v.y);if(dd<22)amp+=3*(1-dd/22)*(.6+.4*Math.sin(G.t*16));
  if(v.k==='oak'||v.k==='pine'||v.k==='bush')shadow(v.x,v.y,v.k==='bush'?20:v.k==='oak'?30:20);
