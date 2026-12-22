@@ -53,3 +53,17 @@ Estas sheets estao no codigo como data URL (PNG), carregadas por `sheetLoad`:
 | livro (LIVRO_PX) | 16x16 (pixels em codigo) | mao e icone do Livro de Magia |
 
 Regra: sheet de ataque com alfa binario (0 ou 255), sem fundo cinza. Reducao 2x feita por amostragem direta.
+
+## Padrão de tamanho dos sprites (item 8 do roadmap)
+
+Todos os sprites são desenhados em 1:1 na grade de pixels do jogo (sem escala fracionária, que deixaria os pixels irregulares). A variação de tamanho é intencional por tipo, e este é o padrão de referência, medido em 2026-12-22:
+
+| Classe | Altura (px) | Exemplos |
+| --- | --- | --- |
+| Pequeno | 12 a 16 | Rata (16×12), Sanguessuga (18×14), Besouro de Minério (20×16) |
+| Comum | 17 a 24 | Gosma, Goblin, Morcego, Lobo da Floresta, Cogumelo Esporo, Rã Tóxica, Aranha de Cristal, Esqueleto do Pântano |
+| Elite | 25 a 30 | Golem, Orc, Urso, Cervo, Garg, Yeti, Tartaruga de Fogo |
+| Grande | 31 a 40 | Treant (32×38) |
+| Chefe | 48 a 52 | Ashen Weaver (48×52) |
+
+Regra: novo sprite deve ficar na faixa da sua classe e ser desenhado no tamanho da especificação. Se for preciso reduzir um sprite fora da faixa, a arte deve ser refeita pelo autor, não escalada no código.
