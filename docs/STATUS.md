@@ -139,3 +139,5 @@ Atualizar somente após mudanças relevantes.
 - Pendente: teste em celular, teste de inventario com icone, sheets de lanca, martelo, adaga e arco (aguardam arma no jogo), e a sheet de cajado com alfa limpo para avaliar em tela ampla.
 
 Atualizacao (livro abre ao conjurar): sprite do livro aberto 10x7, reduzido de 18x12 (LIVRO_OPEN_PX, desenhado pelo usuario) aparece na mao durante p.swing; a sheet atk_livro nao e mais usada para o livro (ATK_MAP mantido).
+
+Atualizacao (sheet atk_livro nova, 8 quadros): sheet do usuario (5068x704) reduzida para 144x20 (BOX + alfa binario 128), embutida como ATK_SHEETS.atk_livro. Durante o disparo a sheet substitui a mao; o sprite aberto 10x7 (LIVRO_OPEN_PX) so aparece se o sheet nao existir.
