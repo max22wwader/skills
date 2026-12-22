@@ -29,7 +29,7 @@ Recortado das imagens enviadas (fundo transparente, sem redesenho).
 - PADRAO: o pacote esta embutido no HTML (`DEFAULT_ASSETS`, WebP em base64, ~167 KB) e e carregado automaticamente ao abrir o jogo. Nao precisa arrastar arquivos.
 - Arquivos arrastados pelo usuario sobrescrevem o padrao; "LIMPAR ARQ." remove os personalizados e recarrega a pagina, voltando ao pacote padrao.
 - Os arquivos abaixo sao os originais (PNG) para edicao; arraste-os para trocar algum asset:
-- npc_* e portrait_*: dorn, mira, escriba, almas, lyra, ysolde, borin, lire, dren (o retrato no dialogo fica otimo; o sprite pequeno do mapa perde detalhe).
+- npc_* e portrait_*: dorn, mira, escriba, almas, lyra, ysolde, borin, lire, dren, irra, elara, alquimista (o retrato no dialogo fica otimo; o sprite pequeno do mapa perde detalhe).
 - boss_trama (Tecedor das Cinzas), boss_gelo (Rainha), boss_masmorra (Feiticeiro do Vazio); monster_golem/diabrete/lobo/cultista/esqueleto (fogo) e monster_besta.
 - floor_0 (lava), floor_gelo, floor_4 (neve), floor_2, floor_masmorra, floor_hub (grama).
 - extras/: demais criaturas, chefes, objetos e quadros de animacao, para uso futuro (nao sao carregados por nome).

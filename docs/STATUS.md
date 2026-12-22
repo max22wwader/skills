@@ -116,3 +116,11 @@ Atualizar somente após mudanças relevantes.
 - O navegador suspende o AudioContext (troca de aba, tela bloqueada, inatividade). Antes, so era retomado em clique no canvas ou tecla.
 - Agora retoma em qualquer toque, clique ou tecla (captura no documento), ao voltar para a aba, e tenta a cada segundo enquanto suspenso.
 - Verificado: toque real no canvas, suspender e retomar por toque e tecla. Pendente: confirmar no aparelho do usuario.
+
+## NPCs femininas e Alquimista (18x20)
+- Sprites 18x20 aplicados em DEFAULT_ASSETS: npc_irra, npc_elara, npc_lire, npc_lyra (versao ruiva com frasco ciano), npc_ysolde, npc_mira; retratos em alta em portrait_*.
+- NOVO NPC alquimista ("Alquimista do Capuz Verde"): vila em (430, 262), dialogo e venda de pocao de vida (buy hp 30).
+- Mapeamento das PNGs enviadas: 44 Irra, 45/50 Alquimista (50 identica a 45), 46 Elara, 47 Lire, 48 Lyra, 49 Ysolde. 41 Mira segue igual.
+- Checagem de colisao: livre de sólidos, obstaculos e outros NPCs; captura visual conferida.
+- Testes: sintaxe ok e sem erros de pagina no headless; sprites medidos em 18x20.
+- Pendente: Mira nao veio no ultimo lote (mantida a PNG 41); confirmar visual no PC.
