@@ -33,13 +33,32 @@ for n, mons_ in realms:
 out += ['', 'Zonas do mundo aberto (`NEW_W`, conferidas por `hubZone`): zona 1 = Vila/Floresta (lobo_floresta, cogu_esporo, goblin, cervo); zona 2 = Montanha (aranha_cristal, besouro_minerio, garg, lobo); zona 3 = Pântano (ra_toxica, sanguessuga só em água rasa, esqueleto_pantano, diabrete); zona 4 = Longe da vila (treant, besta, urso, javali).', '']
 for k, n, hp, spd, r, dmg in rows:
     out.append(f'| {k} | {n} | {hp} | {spd} | {r} | {dmg} | 24 px |')
+spells_src = re.search(r'const SPELLS=\[(.*?)\];\n', html, re.S).group(1)
+spells = re.findall(r"\{id:'([^']+)',n:'([^']+)',el:'([^']+)',cost:(\d+),cd:([\d.]+),col:'[^']*',d:'([^']*)'\}", spells_src)
+weapons = [(m.group(1), dict(re.findall(r"(\w+):('[^']*'|[\d.]+)", m.group(2)))) for m in re.finditer(r"^W2\('([^']+)',\{(.*?)\}\);", html, re.M)]
+out += ['', '## Magias (`SPELLS`)', '', 'Prints individuais: `docs/registro/prints/magias/`. Mosaico: `docs/registro/magias.png`.', '',
+        '| Ordem | Chave | Nome | Elemento | Custo (energia) | Recarga (s) | Descrição |', '|---|---|---|---|---|---|---|']
+for i, (sid, n_, el, cost, cd, d) in enumerate(spells):
+    out.append(f'| {i} | {sid} | {n_} | {el} | {cost} | {cd} | {d} |')
+out += ['', '## Armas (`W2`)', '', f'Armas listadas no código: {len(weapons)}. Sprites de ataque por arma: pendentes.', '',
+        '| Chave | Nome | Categoria | Tipo | Dano | Alcance | Recarga (s) | Elemento | Raridade | Preço | Descrição |', '|---|---|---|---|---|---|---|---|---|---|---|']
+for wid, f in weapons:
+    q = lambda v: v.strip("'") if v else '-'
+    out.append(f"| {wid} | {q(f.get('n'))} | {q(f.get('cat'))} | {q(f.get('type'))} | {q(f.get('dmg'))} | {q(f.get('range'))} | {q(f.get('cd'))} | {q(f.get('elem'))} | {q(f.get('rar'))} | {q(f.get('price'))} | {q(f.get('desc'))} |")
+bossn = dict(re.findall(r"(\w+):'([^']*)'", re.search(r"const BOSSN=\{(.*?)\};", html).group(1)))
+belem = dict(re.findall(r"(\w+):'([^']*)'", re.search(r"const BELEM=\{(.*?)\};", html).group(1)))
+out += ['', '## Chefes por reino (`BOSSN`, `BELEM`)', '', 'Sprites (frame 0, sheet original 48×52; no jogo o chefe tem altura de 24 px): `docs/registro/prints/chefes/`.', '',
+        '| Reino | Chefe | Elemento | Sprite |', '|---|---|---|---|']
+for rk, nome in bossn.items():
+    out.append(f'| {rk} | {nome} | {belem.get(rk, "-")} | `docs/registro/prints/chefes/chefe_{rk}.png` |')
+out += ['', '## Prints', '', '- Menu inicial: `docs/registro/prints/menu_inicial.png`', '- Tela de morte: `docs/registro/prints/tela_morte.png`', '']
 out += ['', f'Total de entradas em `ED`: {len(rows)}. Dano de todos os monstros em `ED`: `dmg` (1, exceto cervo com 0).', '',
         '## Histórico git (desde o primeiro commit)', '', f'- Commits: {len(commits)}',
         f'- Arquivos: adicionados {cnt.get("A",0)}, modificados {cnt.get("M",0)}, removidos {cnt.get("D",0)}', '',
         '### Últimos 30 commits', ''] + [f'- `{c}`' for c in commits[:30]] + ['',
         '## Pendências do registro', '',
         '- Imagens individuais de cada monstro e bioma: incluídas em folha única; chefe e biomas de zona do mundo aberto sem imagem própria.',
-        '- Magias, menu inicial, tela de morte, prints e armas: não incluídos aqui; listar em etapa separada.',
-        '- Tamanhos de NPCs e personagens e padrões de dano por ataque: não incluídos aqui.', '']
+        '- Sprites de ataque por arma e tamanhos de NPCs e personagens: não incluídos.',
+        '- Padrões de dano por ataque dos monstros (além do contato `dmg`): não incluídos.', '']
 (root / 'docs' / 'REGISTRO.md').write_text('\n'.join(out), encoding='utf-8')
 print('ok', len(rows))

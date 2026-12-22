@@ -71,15 +71,76 @@ Zonas do mundo aberto (`NEW_W`, conferidas por `hubZone`): zona 1 = Vila/Florest
 | esqueleto_pantano | Esqueleto do Pântano | 24 | 28 | 6 | 1 | 24 px |
 | boss | Ashen Weaver | 700 | 16 | 15 | 1 | 24 px |
 
+## Magias (`SPELLS`)
+
+Prints individuais: `docs/registro/prints/magias/`. Mosaico: `docs/registro/magias.png`.
+
+| Ordem | Chave | Nome | Elemento | Custo (energia) | Recarga (s) | Descrição |
+|---|---|---|---|---|---|---|
+| 0 | lanca | Lanca Solar | FOGO | 10 | 3 | LANCA PERFURANTE QUE EXPLODE |
+| 1 | mare | Mare Cortante | AGUA | 12 | 4 | ONDA QUE EMPURRA E MOLHA (F) |
+| 2 | geada | Prisao de Geada | GELO | 14 | 7 | CONGELA INIMIGOS EM AREA |
+| 3 | rel | Relampago em Cadeia | RAIO | 18 | 6 | RAIO QUE SALTA ENTRE ALVOS (R) |
+| 4 | obsid | Muralha de Obsidiana | TERRA | 12 | 9 | MURO QUE BLOQUEIA TIROS |
+| 5 | vacuo | Corte de Vacuo | AR | 8 | 2.5 | LAMINA DE AR QUE ATRAVESSA |
+| 6 | raizes | Raizes Prisioneiras | NATUREZA | 13 | 8 | PRENDE E FERE INIMIGOS |
+| 7 | aurora | Pulso de Aurora | LUZ | 16 | 9 | PULSO DE LUZ: CURA E REPELE |
+| 8 | vortice | Vortice do Crepusculo | TREVAS | 22 | 10 | PUXA INIMIGOS PARA O CENTRO |
+| 9 | sombra | Convocar Sombra | ESPIRITO | 28 | 14 | ALIADO SOMBRIO LUTA POR VOCE |
+| 10 | fenda | Fenda Dimensional | ARCANO | 36 | 12 | TELEPORTE COM ONDA ARCANA |
+| 11 | pacto | Pacto Carmesim | SANGUE | 0 | 16 | SACRIFICA 1 VIDA: DANO X1.6 (8S) |
+
+## Armas (`W2`)
+
+Armas listadas no código: 15. Sprites de ataque por arma: pendentes.
+
+| Chave | Nome | Categoria | Tipo | Dano | Alcance | Recarga (s) | Elemento | Raridade | Preço | Descrição |
+|---|---|---|---|---|---|---|---|---|---|---|
+| adaga | Adaga Silente | adaga | melee | 7 | 22 | .22 | phys | 0 | 80 | GOLPES RAPIDOS |
+| lanca | Lanca de Guarda | lanca | melee | 16 | 50 | .5 | phys | 1 | 130 | ESTOCADA LONGA |
+| machado | Machado de Batalha | machado | melee | 27 | 30 | .8 | phys | 2 | 200 | ARCO AMPLO + ONDA |
+| arco | Arco Curto | arco | arrow | 11 | - | .42 | phys | 1 | 140 | FLECHA PERFURANTE |
+| raio | Cajado Tempestade | cajado | chain | 9 | - | .7 | elec | 2 | 220 | RAIO EM CADEIA |
+| veneno | Cajado Peconhento | cajado | venom | 6 | - | .6 | poison | 1 | 170 | NUVEM DE VENENO |
+| arcano | Cajado Arcano | magica | orb | 14 | - | .8 | arcane | 2 | 240 | ORBE QUE EXPLODE |
+| arcabuz | Arcabuz Rubro | fogo | bullet | 22 | - | .6 | phys | 2 | 260 | TIRO POTENTE |
+| arco_glacial | Arco Glacial | arco | arrow | 16 | - | .4 | ice | 3 | - | FLECHA GELADA DO REINO DE GELO |
+| lanca_cipo | Lanca de Cipo | lanca | melee | 20 | 52 | .45 | poison | 3 | - | ESTOCADA PEÇONHENTA |
+| machado_areia | Machado de Malakor | machado | melee | 32 | 32 | .75 | phys | 3 | - | ONDA DE AREIA |
+| cajado_sombrio | Cajado Sombrio | cajado | dark | 13 | - | .55 | dark | 3 | - | ABSORVE ENERGIA |
+| tocha_solar | Tocha Solar | especial | melee | 16 | 34 | .3 | fire | 4 | - | EVOLUCAO DA TOCHA |
+| espada_aurora | Lamina da Aurora | especial | melee | 30 | 42 | .42 | fire | 4 | - | EVOLUCAO DA ESPADA |
+| coracao | Coracao de Nyxalia | especial | orb | 20 | - | .5 | arcane | 5 | - | ARMA UNICA DA TRAMA |
+
+## Chefes por reino (`BOSSN`, `BELEM`)
+
+Sprites (frame 0, sheet original 48×52; no jogo o chefe tem altura de 24 px): `docs/registro/prints/chefes/`.
+
+| Reino | Chefe | Elemento | Sprite |
+|---|---|---|---|
+| gelo | RAINHA DO GELO RACHADO | ice | `docs/registro/prints/chefes/chefe_gelo.png` |
+| selva | MATRIARCA DAS RAIZES | poison | `docs/registro/prints/chefes/chefe_selva.png` |
+| deserto | COLOSSO DE MALAKOR | fire | `docs/registro/prints/chefes/chefe_deserto.png` |
+| masmorra | DEVORADOR DE GEODAS | dark | `docs/registro/prints/chefes/chefe_masmorra.png` |
+| trama | ASHEN WEAVER | fire | `docs/registro/prints/chefes/chefe_trama.png` |
+
+## Prints
+
+- Menu inicial: `docs/registro/prints/menu_inicial.png`
+- Tela de morte: `docs/registro/prints/tela_morte.png`
+
+
 Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exceto cervo com 0).
 
 ## Histórico git (desde o primeiro commit)
 
-- Commits: 147
+- Commits: 149
 - Arquivos: adicionados 165, modificados 1, removidos 0
 
 ### Últimos 30 commits
 
+- `3165173 2026-12-22 Chefes de reino: elemento do Deserto vira fogo e paleta de brasa (BOSSC), demais batem com o tema`
+- `0786bb8 2026-12-22 Reinos: listas de monstros por bioma para gelo, selva, deserto e masmorra; registro com tabela de reinos`
 - `7e682b0 2026-12-22 Spawns por bioma: cada bioma da Jornada sorteia so da sua lista; mundo aberto com zona conferida por hubZone; registro regenerado`
 - `49623f3 2026-12-22 Docs: sheets de magia, golem de gelo e Lote C no ASSETS, ROADMAP e REGISTRO`
 - `631b515 2026-12-22 Relampago e pulso de aurora: folhas de 8 quadros (73.png, 74.png) com fallback procedural`
@@ -108,11 +169,9 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 - `5d5a825 2026-12-22 Docs: item 4 do roadmap (biomas) marcado como feito`
 - `c350a25 2026-12-22 Biomas: bordas de agua do sheet e agua turva no Pantano`
 - `997c524 2026-12-22 Mundo aberto: cogumelo vermelho fora do canto do HUD`
-- `d8f4f6a 2026-12-22 Biomas: arbusto, flores, cogumelos, cercas, barril e caixas do sheet`
-- `a64574a 2026-12-22 Mundo aberto: barraca, bigorna e bau decorativos do sheet`
 
 ## Pendências do registro
 
 - Imagens individuais de cada monstro e bioma: incluídas em folha única; chefe e biomas de zona do mundo aberto sem imagem própria.
-- Magias, menu inicial, tela de morte, prints e armas: não incluídos aqui; listar em etapa separada.
-- Tamanhos de NPCs e personagens e padrões de dano por ataque: não incluídos aqui.
+- Sprites de ataque por arma e tamanhos de NPCs e personagens: não incluídos.
+- Padrões de dano por ataque dos monstros (além do contato `dmg`): não incluídos.
