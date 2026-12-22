@@ -522,8 +522,8 @@ function esporoAI(e,dt,ux,uy,d,sl){ // cogumelo esporo: nuvem de esporos em anel
  moveE(e,ux*e.spd*sl*dt,uy*e.spd*sl*dt,'e');e.atk-=dt;
  if(e.atk<=0&&d<72){e.st='esporo';e.stT=.8}}
 function cuspeAI(e,dt,ux,uy,d,sl){ // rã tóxica: alterna saltos e cuspe venenoso
- if(e.st==='cuspe'){e.stT-=dt;if(e.stT<=0){e.st='';e.sp=rr(2.2,3);const a=Math.atan2(P.y-e.y+4,P.x-e.x);ents.pr.push({x:e.x,y:e.y-4,vx:Math.cos(a)*110,vy:Math.sin(a)*110,r:3,life:2,dmg:1,team:'e',kind:'orb',col:'#a6ff3a',hit:new Set()});sfx('shoot')}return}
- if(e.st===''){e.sp=(e.sp??rr(2,3))-dt;if(e.sp<=0&&d<130){e.st='cuspe';e.stT=.45;return}}
+ if(e.st==='cuspe'){e.stT-=dt;if(e.stT<=0){e.st='';e.spCd=rr(2.2,3);const a=Math.atan2(P.y-e.y+4,P.x-e.x);ents.pr.push({x:e.x,y:e.y-4,vx:Math.cos(a)*110,vy:Math.sin(a)*110,r:3,life:2,dmg:1,team:'e',kind:'orb',col:'#a6ff3a',hit:new Set()});sfx('shoot')}return}
+ if(e.st===''){e.spCd=(e.spCd??rr(2,3))-dt;if(e.spCd<=0&&d<130){e.st='cuspe';e.stT=.45;return}}
  lungeAI(e,dt,ux,uy,d,sl,{m:2.2,zf:4,z:.5,range:110,dur:.3,cd:[2,3]})}
 const AIT={goblin:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:2.4,zf:7,z:.7,range:70,dur:.3,cd:[1.2,2]}),
  lobo:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:2.9,zf:3,z:.8,range:85,dur:.35,cd:[1.1,1.8]}),
