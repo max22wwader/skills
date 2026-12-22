@@ -849,7 +849,7 @@ function drawLights(){
  // brilho quente aditivo
  ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.06;for(const l of WD.lights){ctx.fillStyle='#ff9a3a';ctx.beginPath();ctx.arc(Math.round(l[0]-camX),Math.round(l[1]-camY),Math.round(l[2]*.55),0,6.283);ctx.fill()}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.restore()}
 
-const MON_H=24; // altura única dos monstros (chefe mantém a própria escala)
+const MON_H=24; // altura única de todos os monstros, inclusive o chefe
 function drawEnemy(e){
  if(e.air){shadow(e.x,e.y,34);ctx.globalAlpha=.4;ctx.fillStyle='#ff6a1f';ctx.fillRect(Math.round(e.x-2),Math.round(e.y-70+Math.sin(G.t*30)*2),4,8);ctx.globalAlpha=1;return}
  if(e.boss){if(rnd()<.6)ents.pa.push({x:e.x+rr(-14,14),y:e.y-rr(10,40),vx:rr(-6,6),vy:-rr(16,36),life:.5,max:.5,col:pick(e.ph===2?['#ff3a2a','#ffb43a']:['#ff6a1f','#ffb43a']),sz:2,grav:0})}
@@ -861,7 +861,7 @@ function drawEnemy(e){
  if(e.st==='tele'&&((G.t*14)|0)%2){ctx.globalAlpha=.5}
  ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y+by-e._fly));
  if(e.face<0)ctx.scale(-1,1);
- const msc=e.boss?1:MON_H/h;if(msc!==1)ctx.scale(msc,msc);
+ const msc=MON_H/h;if(msc!==1)ctx.scale(msc,msc);
  if(e.st==='wind')ctx.translate(0,-2*Math.sin(G.t*40));
  ctx.drawImage(img,-Math.floor(w/2),-h);
  if(e.fl>0)ctx.drawImage(whiten(img),-Math.floor(w/2),-h);
