@@ -90,27 +90,33 @@ Prints individuais: `docs/registro/prints/magias/`. Mosaico: `docs/registro/magi
 | 10 | fenda | Fenda Dimensional | ARCANO | 36 | 12 | TELEPORTE COM ONDA ARCANA |
 | 11 | pacto | Pacto Carmesim | SANGUE | 0 | 16 | SACRIFICA 1 VIDA: DANO X1.6 (8S) |
 
-## Armas (`W2`)
+## Armas (`W2` e `WD_`)
 
-Armas listadas no código: 15. Sprites de ataque por arma: pendentes.
+Armas listadas no código: 21 (origem `W2` ou `base`, esta última de `WD_`). Capturas em uso: `docs/registro/prints/armas/` e mosaico `docs/registro/armas.png`.
 
-| Chave | Nome | Categoria | Tipo | Dano | Alcance | Recarga (s) | Elemento | Raridade | Preço | Descrição |
-|---|---|---|---|---|---|---|---|---|---|---|
-| adaga | Adaga Silente | adaga | melee | 7 | 22 | .22 | phys | 0 | 80 | GOLPES RAPIDOS |
-| lanca | Lanca de Guarda | lanca | melee | 16 | 50 | .5 | phys | 1 | 130 | ESTOCADA LONGA |
-| machado | Machado de Batalha | machado | melee | 27 | 30 | .8 | phys | 2 | 200 | ARCO AMPLO + ONDA |
-| arco | Arco Curto | arco | arrow | 11 | - | .42 | phys | 1 | 140 | FLECHA PERFURANTE |
-| raio | Cajado Tempestade | cajado | chain | 9 | - | .7 | elec | 2 | 220 | RAIO EM CADEIA |
-| veneno | Cajado Peconhento | cajado | venom | 6 | - | .6 | poison | 1 | 170 | NUVEM DE VENENO |
-| arcano | Cajado Arcano | magica | orb | 14 | - | .8 | arcane | 2 | 240 | ORBE QUE EXPLODE |
-| arcabuz | Arcabuz Rubro | fogo | bullet | 22 | - | .6 | phys | 2 | 260 | TIRO POTENTE |
-| arco_glacial | Arco Glacial | arco | arrow | 16 | - | .4 | ice | 3 | - | FLECHA GELADA DO REINO DE GELO |
-| lanca_cipo | Lanca de Cipo | lanca | melee | 20 | 52 | .45 | poison | 3 | - | ESTOCADA PEÇONHENTA |
-| machado_areia | Machado de Malakor | machado | melee | 32 | 32 | .75 | phys | 3 | - | ONDA DE AREIA |
-| cajado_sombrio | Cajado Sombrio | cajado | dark | 13 | - | .55 | dark | 3 | - | ABSORVE ENERGIA |
-| tocha_solar | Tocha Solar | especial | melee | 16 | 34 | .3 | fire | 4 | - | EVOLUCAO DA TOCHA |
-| espada_aurora | Lamina da Aurora | especial | melee | 30 | 42 | .42 | fire | 4 | - | EVOLUCAO DA ESPADA |
-| coracao | Coracao de Nyxalia | especial | orb | 20 | - | .5 | arcane | 5 | - | ARMA UNICA DA TRAMA |
+| Chave | Nome | Categoria | Tipo | Dano | Alcance | Recarga (s) | Elemento | Raridade | Preço | Descrição | Origem |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| adaga | Adaga Silente | adaga | melee | 7 | 22 | .22 | phys | 0 | 80 | GOLPES RAPIDOS | W2 |
+| lanca | Lanca de Guarda | lanca | melee | 16 | 50 | .5 | phys | 1 | 130 | ESTOCADA LONGA | W2 |
+| machado | Machado de Batalha | machado | melee | 27 | 30 | .8 | phys | 2 | 200 | ARCO AMPLO + ONDA | W2 |
+| arco | Arco Curto | arco | arrow | 11 | - | .42 | phys | 1 | 140 | FLECHA PERFURANTE | W2 |
+| raio | Cajado Tempestade | cajado | chain | 9 | - | .7 | elec | 2 | 220 | RAIO EM CADEIA | W2 |
+| veneno | Cajado Peconhento | cajado | venom | 6 | - | .6 | poison | 1 | 170 | NUVEM DE VENENO | W2 |
+| arcano | Cajado Arcano | magica | orb | 14 | - | .8 | arcane | 2 | 240 | ORBE QUE EXPLODE | W2 |
+| arcabuz | Arcabuz Rubro | fogo | bullet | 22 | - | .6 | phys | 2 | 260 | TIRO POTENTE | W2 |
+| arco_glacial | Arco Glacial | arco | arrow | 16 | - | .4 | ice | 3 | - | FLECHA GELADA DO REINO DE GELO | W2 |
+| lanca_cipo | Lanca de Cipo | lanca | melee | 20 | 52 | .45 | poison | 3 | - | ESTOCADA PEÇONHENTA | W2 |
+| machado_areia | Machado de Malakor | machado | melee | 32 | 32 | .75 | phys | 3 | - | ONDA DE AREIA | W2 |
+| cajado_sombrio | Cajado Sombrio | cajado | dark | 13 | - | .55 | dark | 3 | - | ABSORVE ENERGIA | W2 |
+| tocha_solar | Tocha Solar | especial | melee | 16 | 34 | .3 | fire | 4 | - | EVOLUCAO DA TOCHA | W2 |
+| espada_aurora | Lamina da Aurora | especial | melee | 30 | 42 | .42 | fire | 4 | - | EVOLUCAO DA ESPADA | W2 |
+| coracao | Coracao de Nyxalia | especial | orb | 20 | - | .5 | arcane | 5 | - | ARMA UNICA DA TRAMA | W2 |
+| tocha | Tocha Elemental | - | melee | 10 | 26 | .34 | fire | - | 0 | CORPO A CORPO + BRASA | base |
+| fogo | Cajado de Fogo | - | proj | 11 | - | .3 | fire | - | 0 | PROJETIL IGNEO | base |
+| vento | Orbe de Vento | - | tornado | 4 | - | .85 | wind | - | 100 | TORNADO QUE EMPURRA | base |
+| espada | Espada Longa Runica | - | melee | 19 | 36 | .5 | fire | - | 150 | ARCO DE CORTE FLAMEJANTE | base |
+| gelo | Cajado de Gelo | - | shards | 8 | - | .55 | ice | - | 120 | CRISTAIS CONGELANTES | base |
+| livro | Livro de Magia | - | book | 4 | - | .55 | elec | - | 140 | LEQUE DE PROJETEIS ARCANOS | base |
 
 ## Chefes por reino (`BOSSN`, `BELEM`)
 
@@ -134,11 +140,12 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 
 ## Histórico git (desde o primeiro commit)
 
-- Commits: 152
-- Arquivos: adicionados 189, modificados 1, removidos 0
+- Commits: 153
+- Arquivos: adicionados 212, modificados 1, removidos 0
 
 ### Últimos 30 commits
 
+- `8bc81da 2026-12-22 Registro: capturas das armas em uso (golpe) e mosaico`
 - `dc45ec4 2026-12-22 Registro: atualiza pendências e liga a seção de tamanhos`
 - `5e0b8b8 2026-12-22 Registro: tamanhos reais de jogador, NPCs e monstros (medidos no jogo)`
 - `40964b2 2026-12-22 Registro: magias, armas, chefes por reino e prints (menu, morte, magias, chefes), com scripts de captura`
@@ -168,12 +175,10 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 - `2683308 2026-12-22 Criaturas: sanguessuga restrita a agua rasa (borda de agua)`
 - `51f9685 2026-12-22 Criaturas: Esqueleto do Pantano (paleta musgo do esqueleto) no pantano`
 - `1ab67c9 2026-12-22 Criaturas: ataques especiais (recuo do lobo, esporos, cuspe da ra)`
-- `fdf7705 2026-12-22 Criaturas por bioma: lobo, cogumelo, rã, sanguessuga, aranha e besouro do sheet`
 
 ## Pendências do registro
 
 - Imagens individuais de cada monstro e bioma: incluídas em folha única; chefe e biomas de zona do mundo aberto sem imagem própria.
-- Armas em uso: capturas em `docs/registro/prints/armas/` e mosaico `docs/registro/armas.png` (gerados por `scripts/registro/armas.js`).
 - Padrões de dano por ataque dos monstros (além do contato `dmg`): não incluídos.
 
 ## Tamanhos

@@ -40,11 +40,15 @@ out += ['', '## Magias (`SPELLS`)', '', 'Prints individuais: `docs/registro/prin
         '| Ordem | Chave | Nome | Elemento | Custo (energia) | Recarga (s) | Descrição |', '|---|---|---|---|---|---|---|']
 for i, (sid, n_, el, cost, cd, d) in enumerate(spells):
     out.append(f'| {i} | {sid} | {n_} | {el} | {cost} | {cd} | {d} |')
-out += ['', '## Armas (`W2`)', '', f'Armas listadas no código: {len(weapons)}. Sprites de ataque por arma: pendentes.', '',
-        '| Chave | Nome | Categoria | Tipo | Dano | Alcance | Recarga (s) | Elemento | Raridade | Preço | Descrição |', '|---|---|---|---|---|---|---|---|---|---|---|']
-for wid, f in weapons:
+base_src = re.search(r"const WD_=\{(.*?)\};\n", html, re.S).group(1)
+base = [(m.group(1), dict(re.findall(r"(\w+):('[^']*'|[\d.]+)", m.group(2)))) for m in re.finditer(r"(\w+):\{([^{}]*)\}", base_src)]
+seen = {wid for wid, _ in weapons}
+weapons = [(wid, f, 'W2') for wid, f in weapons] + [(wid, f, 'base') for wid, f in base if wid not in seen]
+out += ['', '## Armas (`W2` e `WD_`)', '', f'Armas listadas no código: {len(weapons)} (origem `W2` ou `base`, esta última de `WD_`). Capturas em uso: `docs/registro/prints/armas/` e mosaico `docs/registro/armas.png`.', '',
+        '| Chave | Nome | Categoria | Tipo | Dano | Alcance | Recarga (s) | Elemento | Raridade | Preço | Descrição | Origem |', '|---|---|---|---|---|---|---|---|---|---|---|---|']
+for wid, f, origem in weapons:
     q = lambda v: v.strip("'") if v else '-'
-    out.append(f"| {wid} | {q(f.get('n'))} | {q(f.get('cat'))} | {q(f.get('type'))} | {q(f.get('dmg'))} | {q(f.get('range'))} | {q(f.get('cd'))} | {q(f.get('elem'))} | {q(f.get('rar'))} | {q(f.get('price'))} | {q(f.get('desc'))} |")
+    out.append(f"| {wid} | {q(f.get('n'))} | {q(f.get('cat'))} | {q(f.get('type'))} | {q(f.get('dmg'))} | {q(f.get('range'))} | {q(f.get('cd'))} | {q(f.get('elem'))} | {q(f.get('rar'))} | {q(f.get('price'))} | {q(f.get('desc'))} | {origem} |")
 bossn = dict(re.findall(r"(\w+):'([^']*)'", re.search(r"const BOSSN=\{(.*?)\};", html).group(1)))
 belem = dict(re.findall(r"(\w+):'([^']*)'", re.search(r"const BELEM=\{(.*?)\};", html).group(1)))
 out += ['', '## Chefes por reino (`BOSSN`, `BELEM`)', '', 'Sprites (frame 0, sheet original 48×52; no jogo o chefe tem altura de 24 px): `docs/registro/prints/chefes/`.', '',
@@ -58,7 +62,6 @@ out += ['', f'Total de entradas em `ED`: {len(rows)}. Dano de todos os monstros 
         '### Últimos 30 commits', ''] + [f'- `{c}`' for c in commits[:30]] + ['',
         '## Pendências do registro', '',
         '- Imagens individuais de cada monstro e bioma: incluídas em folha única; chefe e biomas de zona do mundo aberto sem imagem própria.',
-        '- Armas em uso: capturas em `docs/registro/prints/armas/` e mosaico `docs/registro/armas.png` (gerados por `scripts/registro/armas.js`).',
         '- Padrões de dano por ataque dos monstros (além do contato `dmg`): não incluídos.', '',
         '## Tamanhos', '', 'Tamanhos reais de jogador, NPCs e monstros: `docs/registro/TAMANHOS.md` (gerado por `scripts/registro/tamanhos.js`).', '']
 (root / 'docs' / 'REGISTRO.md').write_text('\n'.join(out), encoding='utf-8')
