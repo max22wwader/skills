@@ -124,3 +124,16 @@ Atualizar somente após mudanças relevantes.
 - Checagem de colisao: livre de sólidos, obstaculos e outros NPCs; captura visual conferida.
 - Testes: sintaxe ok e sem erros de pagina no headless; sprites medidos em 18x20.
 - Pendente: Mira nao veio no ultimo lote (mantida a PNG 41); confirmar visual no PC.
+
+## Atualizacao 2026-12-22 (web2d: mina, Kael, ataques, livro)
+- Mina de Cristal (interior): 22 veios em 6 tipos (pedra, carvao, cobre, malaquita, ouro, cristal), com limite de coletas por veio, respawn, drop e chance de bonus (`VEIN_DEF`). Save de veio por indice (`SAVE.veins[interior:indice]`); saves antigos podem estar desatualizados.
+- Sheets (helper `sheetLoad`/`sheetFrames`, 8 quadros, sem sheet cai no sprite atual):
+  - Kael (skin 0): `KAEL_SHEETS`, 10 linhas x 8 quadros (andando, correndo, slide, dash, pulando, agachando).
+  - Monstros: `mon_<tipo>` aceito, nenhuma carregada ainda.
+  - Ataques (`ATK_SHEETS` + `ATK_MAP`): espada→atk_espada; fogo e gelo→atk_cajado; livro→atk_livro. Sheets atk_lanca, atk_martelo, atk_adaga e atk_arco embutidas, sem arma no jogo.
+- Estados do Kael: pulo com elevacao de 14 px (tecla B), agachar (N, quadro 1 fixo), dash com pose de deslize (Shift). Dash so esquiva: sem dano em inimigos.
+- Arma nova `livro` (Livro de Magia): tipo `book`, 5 projeteis em leque, dano 4 por projetil, cd 0,55 s, custo 5, preco 140. Projeteis param no primeiro inimigo atingido (`pierce: 0`).
+- Orbe de vento volta ao visual padrao (sem sheet).
+- Icone do livro (16x16 na mao, 20x20 no inventario) embutido em `LIVRO_PX`. Pendente: confirmar a arte com o autor.
+- Testado em Chromium headless (teclas reais, capturas, sem erros): ataques das armas, estados do Kael, dash contra inimigo, livro contra um e dois inimigos.
+- Pendente: teste em celular, teste de inventario com icone, sheets de lanca, martelo, adaga e arco (aguardam arma no jogo), e a sheet de cajado com alfa limpo para avaliar em tela ampla.

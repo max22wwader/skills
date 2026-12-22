@@ -39,3 +39,17 @@ Recortado das imagens enviadas (fundo transparente, sem redesenho).
 - Safe Zone (mapa separado, sem inimigos): Forja (Dorn), Loja (Mira), Almas (personagens), Atelie (skins, Sedna), Missoes (Escriba), Bau (materiais e armas), Servicos (Vesper), area de treino com 3 bonecos, Portal dos Reinos e saida (NPC Saida: volta para a fogueira).
 - Fim de missao e morte levam a Safe Zone. Nada do progresso e perdido na troca de mapa (SAVE intacto).
 - Mundo aberto 110x72 tiles: sem paredes internas; montanhas, lagos, caminhos de terra, florestas, ruinas, bosque secreto, 3 baus escondidos, 7 regioes descobriveis (+moedas/XP) e monstros selvagens por regiao (so atacam de perto).
+
+# Sheets embutidas no HTML (nao ficam em DEFAULT_ASSETS)
+Estas sheets estao no codigo como data URL (PNG), carregadas por `sheetLoad`:
+| Chave | Tamanho | Uso |
+|---|---|---|
+| kael_<linha> (10 linhas) | 144x200 px (8 quadros 18x20 por linha) | Kael skin 0: `KAEL_SHEETS` |
+| atk_espada | 144x20 | ataque da espada (`ATK_MAP`) |
+| atk_cajado | 144x20 | ataque de fogo e gelo (sheet do autor, alfa binario) |
+| atk_livro | 144x20 | ataque do livro (sheet 7, reduzida ou nativa) |
+| atk_lanca, atk_martelo, atk_adaga, atk_arco | 144x20 | embutidas, sem arma no jogo ainda |
+| mon_<tipo> | 144x20 | opcional por monstro, nenhuma carregada |
+| livro (LIVRO_PX) | 16x16 (pixels em codigo) | mao e icone do Livro de Magia |
+
+Regra: sheet de ataque com alfa binario (0 ou 255), sem fundo cinza. Reducao 2x feita por amostragem direta.
