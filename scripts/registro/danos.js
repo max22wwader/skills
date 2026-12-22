@@ -21,6 +21,7 @@ const ALC = {
   golem_fogo: '54 px (ativa o golpe) / 1,8–2,6 s', golem_gelo: '54 px (ativa o golpe) / 1,8–2,6 s',
   cogu_esporo: '72 px / 3–4 s', diabrete: '- / 2,2–3,2 s', elemental_gelo: '- / 2,2–3,2 s',
   treant: '- / 2,4–3,2 s',
+  ra_toxica: '130 px (cuspe) / 2,2–3 s',
 };
 const TIPO = {
   rata: 'Bote rápido (lunge). Dano só por contato.',
@@ -28,6 +29,7 @@ const TIPO = {
   esqueleto: 'Projéteis de dano 1 em leque: 1 projétil; 3 a partir do andar 2.',
   esqueleto_pantano: 'Projéteis de dano 1 em leque: 1 projétil; 3 a partir do andar 2.',
   esqueleto_gelo: 'Projéteis de dano 1 em leque: 1 projétil; 3 a partir do andar 2.',
+  ra_toxica: 'Cuspe a até 130 px: telegrafa 0,45 s e dispara 1 projétil de dano 1 (110 px/s, dura 2 s). Entre os cuspes, salta com alcance de 110 px.',
   golem: 'Onda de impacto após telegrafia de 0,7 s, raio 45 px, dano 2 no jogador.',
   urso: 'Onda de impacto após telegrafia de 0,7 s, raio 45 px, dano 2 no jogador.',
   golem_fogo: 'Onda de impacto após telegrafia de 0,7 s, raio 45 px, dano 2 no jogador.',

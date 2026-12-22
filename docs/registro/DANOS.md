@@ -37,7 +37,7 @@ Gerado por `scripts/registro/danos.js` a partir do código (`ED`, `AIT`, `updEne
 | besta | chargeAI | 1 (1 na carga) | Investida: telegrafa, avança e atordoa ao bater. Dano de contato durante a carga é `cdmg`. | 150 px / 1.6 s |
 | lobo_floresta | recuoAI | 1 | Recua e depois dá o bote. Dano só por contato. | 95 px / 1.6–2.4 s |
 | cogu_esporo | esporoAI | 1 | Solta 8 esporos em anel, projéteis de dano 1. | 72 px / 3–4 s |
-| ra_toxica | cuspeAI | 1 | Cuspe venenoso em projétil de dano 1, alternado com saltos. | - |
+| ra_toxica | cuspeAI | 1 | Cuspe a até 130 px: telegrafa 0,45 s e dispara 1 projétil de dano 1 (110 px/s, dura 2 s). Entre os cuspes, salta com alcance de 110 px. | 130 px (cuspe) / 2,2–3 s |
 | sanguessuga | lungeAI | 1 | Bote dirigido. Dano só por contato durante o bote. | 50 px / 1.6–2.4 s |
 | aranha_cristal | lungeAI | 1 | Bote dirigido. Dano só por contato durante o bote. | 100 px / 1.4–2.2 s |
 | besouro_minerio | chargeAI | 1 (1 na carga) | Investida: telegrafa, avança e atordoa ao bater. Dano de contato durante a carga é `cdmg`. | 120 px / 2.4 s |
