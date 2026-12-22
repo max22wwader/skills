@@ -140,11 +140,17 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 
 ## Histórico git (desde o primeiro commit)
 
-- Commits: 156
-- Arquivos: adicionados 214, modificados 1, removidos 0
+- Commits: 162
+- Arquivos: adicionados 221, modificados 1, removidos 0
 
 ### Últimos 30 commits
 
+- `17bcf94 2026-12-22 Registro: cdmg das investidas conferido no jogo e regra de atordoado no DANOS.md`
+- `0f04cff 2026-12-22 Registro: cuspe da Rã Tóxica revisado no jogo (alcance 130 px, telegrafia 0,45 s, recarga 2,2–3 s)`
+- `9ef64a6 2026-12-22 Registro: DANOS.md revisado no jogo (raízes do treant, alcance e recarga das IAs próprias) e teste de comportamento`
+- `30cfeb2 2026-12-22 Registro: raio real do pouso do salto (33 px com o jogador) e teste de medição de raios`
+- `13b33c8 2026-12-22 Registro: revisão do chefe no jogo (cadências efetivas por fase, voo do salto) e teste de comportamento`
+- `9582e0b 2026-12-22 Registro: fases e ataques do Ashen Weaver lidos do código (chefe.js)`
 - `a04a1b7 2026-12-22 Registro: ataques e fases do chefe Ashen Weaver`
 - `fad1b94 2026-12-22 Registro: padrões de dano por ataque dos monstros (lidos do código)`
 - `cb1ba70 2026-12-22 Registro: inclui as 6 armas base de WD_ na tabela de armas`
@@ -169,12 +175,6 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 - `9661bf4 2026-12-22 Baus de loot: sheet dedicada de 4 estados (18x16) com abertura animada`
 - `462cbc1 2026-12-22 Hub: fogueira usa a sheet animada (4 quadros)`
 - `e6711c2 2026-12-22 Monstros: quadro de morte (7) no efeito de desaparecimento, na altura unica`
-- `4e3c6e6 2026-12-22 Chefe entra na altura unica de 24 px dos monstros`
-- `38ea2f1 2026-12-22 Monstros com altura unica de 24 px (chefe mantem escala)`
-- `3ce65d7 2026-12-22 Docs: padrao de tamanho dos sprites por classe (1:1, sem escala fracionaria)`
-- `30f1d2b 2026-12-22 Docs: item 8 do roadmap (desempenho medido) marcado como parcial`
-- `549e371 2026-12-22 Docs: item 7 do roadmap (ambiente vivo) auditado, parcial: animais visuais pendentes`
-- `ede21e4 2026-12-22 Docs: item 6 do roadmap (efeitos de combate) verificado e marcado como feito`
 
 ## Chefe Ashen Weaver (trama)
 
