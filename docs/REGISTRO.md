@@ -16,19 +16,15 @@ Gerado por `scripts/gerar-registro.py`. Não editar à mão.
 
 | Bioma | Subtítulo | Monstros específicos (`mons`) |
 |---|---|---|
-| ENCOSTA DAS CINZAS | A TERRA AINDA QUEIMA | besouro_fogo,slime_fogo,tartaruga_fogo,golem_fogo |
-| VALE DOURADO | TRIGO MORTO E ECOS | - |
-| FERROPROFUNDO | O METAL RESPIRA | - |
-| PANTANO DAS VOZES | SUSSURROS NA NEVOA | - |
+| ENCOSTA DAS CINZAS | A TERRA AINDA QUEIMA | besouro_fogo,slime_fogo,tartaruga_fogo,golem_fogo,golem,cultista |
+| VALE DOURADO | TRIGO MORTO E ECOS | goblin,lobo,lobo_floresta,javali,urso,cervo,cogu_esporo,treant |
+| FERROPROFUNDO | O METAL RESPIRA | morcego,aranha_cristal,besouro_minerio,golem,garg,esqueleto,rata,orc |
+| PANTANO DAS VOZES | SUSSURROS NA NEVOA | ra_toxica,esqueleto_pantano,gosma,cogu_esporo,rata,morcego |
 | AURORA PARTIDA | O CEU RACHOU AO MEIO | boneco_gelo,caranguejo_gelo,elemental_gelo,esqueleto_gelo,golem_gelo,lobo_gelo,slime_gelo,yeti_gelo |
-| CORACAO DE NYXALIA | A TRAMA SE ROMPE AQUI | - |
+| CORACAO DE NYXALIA | A TRAMA SE ROMPE AQUI | besta,diabrete,cultista,gosma,garg,orc,esqueleto |
 
-Zonas do mundo aberto (`NEW_W`): zona 1 = Vila/Floresta (lobo_floresta, cogu_esporo); zona 2 = Montanha (aranha_cristal, besouro_minerio); zona 3 = Pântano (ra_toxica, sanguessuga, esqueleto_pantano).
+Zonas do mundo aberto (`NEW_W`, conferidas por `hubZone`): zona 1 = Vila/Floresta (lobo_floresta, cogu_esporo, goblin, cervo); zona 2 = Montanha (aranha_cristal, besouro_minerio, garg, lobo); zona 3 = Pântano (ra_toxica, sanguessuga só em água rasa, esqueleto_pantano, diabrete); zona 4 = Longe da vila (treant, besta, urso, javali).
 
-## Monstros e chefe (`ED`)
-
-| Chave | Nome | HP | Velocidade | Raio | Dano | Altura |
-|---|---|---|---|---|---|---|
 | besouro_fogo | Besouro de Brasa | 30 | 52 | 7 | 1 | 24 px |
 | slime_fogo | Slime de Magma | 24 | 40 | 6 | 1 | 24 px |
 | tartaruga_fogo | Tartaruga de Cinza | 64 | 22 | 9 | 1 | 24 px |
@@ -70,11 +66,12 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 
 ## Histórico git (desde o primeiro commit)
 
-- Commits: 145
+- Commits: 146
 - Arquivos: adicionados 165, modificados 1, removidos 0
 
 ### Últimos 30 commits
 
+- `49623f3 2026-12-22 Docs: sheets de magia, golem de gelo e Lote C no ASSETS, ROADMAP e REGISTRO`
 - `631b515 2026-12-22 Relampago e pulso de aurora: folhas de 8 quadros (73.png, 74.png) com fallback procedural`
 - `74c2918 2026-12-22 Prisao de geada: folha de 8 quadros (72.png) com desenho procedural como reserva`
 - `24e2db8 2026-12-22 Vortice arcano: folha de 8 quadros (70.png) no lugar do desenho procedural`
@@ -104,7 +101,6 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 - `d8f4f6a 2026-12-22 Biomas: arbusto, flores, cogumelos, cercas, barril e caixas do sheet`
 - `a64574a 2026-12-22 Mundo aberto: barraca, bigorna e bau decorativos do sheet`
 - `d1d73b6 2026-12-22 Mundo aberto: poco (com colisao) e placa do sheet`
-- `0b6b632 2026-12-22 Biomas: fogueira e tocha animadas do sheet (DEC) na Mina`
 
 ## Pendências do registro
 

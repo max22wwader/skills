@@ -340,13 +340,13 @@ function mkEnemy(type,x,y){const d=ED[type],sc=1+.4*(D?D.floor-1:0);
 const SPT={1:[['rata',.2],['cultista',.18],['goblin',.18],['esqueleto',.14],['javali',.15],['lobo',.15]],
  2:[['cultista',.1],['golem',.11],['orc',.13],['diabrete',.11],['esqueleto',.09],['urso',.09],['lobo',.1],['javali',.09],['goblin',.08],['rata',.1],['morcego',.06],['gosma',.05]],
  3:[['golem',.09],['orc',.1],['garg',.14],['treant',.11],['besta',.12],['diabrete',.12],['urso',.1],['esqueleto',.08],['lobo',.07],['cultista',.07],['morcego',.06],['gosma',.05]]};
-function pickSpawn(fl){const b=bio();if(b.mons&&b.mons.length&&rnd()<.75)return b.mons[Math.floor(rnd()*b.mons.length)];const t=SPT[Math.min(3,fl)].map(([k,w])=>[k,w+((bio().pref||{})[k]||0)]);let r=rnd()*t.reduce((a,x)=>a+x[1],0);for(const[k,w]of t){r-=w;if(r<=0)return k}return t[0][0]}
+function pickSpawn(fl){const b=bio();if(b.mons&&b.mons.length)return b.mons[Math.floor(rnd()*b.mons.length)];const t=SPT[Math.min(3,fl)].map(([k,w])=>[k,w+((bio().pref||{})[k]||0)]);let r=rnd()*t.reduce((a,x)=>a+x[1],0);for(const[k,w]of t){r-=w;if(r<=0)return k}return t[0][0]}
 function spawnWave(){
  const fl=D.floor,out=[];
  if(RM.type==='boss'){out.push(['boss',RW*T/2,5*T])}
  else{const n=ri(3,4)+fl+(RM.wavesLeft===1?1:0);for(let i=0;i<n;i++){const t=pickSpawn(fl);let p,g=0;
    do{p={x:ri(3,RW-4)*T+8,y:ri(3,RH-4)*T+8};g++}while((blocked(p.x,p.y,8,'e')||dist(p,P)<80)&&g<60);out.push([t,p.x,p.y])}}
- if(RM.type!=='boss'&&rnd()<.1){let p,g=0;do{p={x:ri(3,RW-4)*T+8,y:ri(3,RH-4)*T+8};g++}while((blocked(p.x,p.y,8,'e')||dist(p,P)<80)&&g<60);out.push(['cervo',p.x,p.y])}
+ if(RM.type!=='boss'&&(bio().mons||[]).includes('cervo')&&rnd()<.1){let p,g=0;do{p={x:ri(3,RW-4)*T+8,y:ri(3,RH-4)*T+8};g++}while((blocked(p.x,p.y,8,'e')||dist(p,P)<80)&&g<60);out.push(['cervo',p.x,p.y])}
  for(const[t,x,y]of out)ents.sp.push({type:t,x,y,t:t==='boss'?1.3:.8,max:t==='boss'?1.3:.8})}
 function clearRoom(){RM.locked=false;RM.cleared=true;sfx('open');banner('SALA LIMPA!','',1.4);puff(P.x,P.y,10,['#E09F3E','#ffd76a'],60,.6);
  if(RM.type==='boss'){RM.portalOn=true;RM.chestPos={x:RW*T/2-30,y:RH*T/2+10,rare:true};ents.ch.push({x:RW*T/2,y:RH*T/2-8,portal:true},{x:RW*T/2-30,y:RH*T/2+10,open:false,rare:true});
@@ -1398,11 +1398,9 @@ function expandWorld(w){
 function shallowAt(x,y){const w=WD;if(!w||!w.tiles)return false;const tx=Math.floor(x/T),ty=Math.floor(y/T);if(tx<0||ty<0||tx>=w.w||ty>=w.h)return false;if(w.tiles[ty*w.w+tx]!==4)return false;const n=(a,b)=>a<0||b<0||a>=w.w||b>=w.h?1:w.tiles[b*w.w+a];return n(tx-1,ty)!==4||n(tx+1,ty)!==4||n(tx,ty-1)!==4||n(tx,ty+1)!==4}
 function spawnOpen(){
  for(const c of SECRET_CH)if(!SAVE.found['ch_'+c.id])ents.ch.push({x:c.x,y:c.y,open:false,rare:true,sid:'ch_'+c.id});
- // mundo aberto calmo: apenas 2 criaturas selvagens (antes eram 29), longe da vila
- const W_=[[['treant','diabrete','besta'],28,50],[['lobo','garg','diabrete'],90,62]];
- for(const[ts,cx,cy]of W_)for(let g=0;g<60;g++){const x=cx*T+rr(-40,40),y=cy*T+rr(-30,30);if(blocked(x,y,10,'e'))continue;const e=mkEnemy(pick(ts),x,y);e.wild=true;e.act=0;ents.en.push(e);break}
+ // criaturas selvagens do mundo aberto: todas com zona conferida por hubZone (ver NEW_W)
 // criaturas novas por bioma (spec): Vila/Floresta=zona 1, Pântano=zona 3, Montanha=zona 2
-const NEW_W=[['lobo_floresta',1,60,20],['lobo_floresta',1,66,24],['cogu_esporo',1,56,28],['cogu_esporo',1,70,16],['ra_toxica',3,20,46],['ra_toxica',3,26,50],['sanguessuga',3,18,52],['aranha_cristal',2,92,18],['aranha_cristal',2,100,24],['besouro_minerio',2,96,30],['esqueleto_pantano',3,22,44],['esqueleto_pantano',3,28,50]];
+const NEW_W=[['lobo_floresta',1,60,20],['lobo_floresta',1,66,24],['cogu_esporo',1,56,28],['cogu_esporo',1,70,16],['goblin',1,62,22],['cervo',1,58,18],['aranha_cristal',2,92,18],['aranha_cristal',2,100,24],['besouro_minerio',2,96,30],['garg',2,92,24],['lobo',2,98,18],['ra_toxica',3,20,46],['ra_toxica',3,26,50],['sanguessuga',3,18,52],['esqueleto_pantano',3,22,44],['esqueleto_pantano',3,28,50],['diabrete',3,24,48],['treant',4,90,50],['besta',4,94,56],['urso',4,88,58],['javali',4,96,46]];
 for(const[tp,zn,cx,cy]of NEW_W){if(tp==='sanguessuga'){const c=[];for(let ty=0;ty<WD.h;ty++)for(let tx=0;tx<WD.w;tx++)if(hubZone(tx,ty)===zn&&shallowAt(tx*T+8,ty*T+8))c.push([tx,ty]);if(c.length){const[tx,ty]=pick(c);const e=mkEnemy(tp,tx*T+8,ty*T+8);e.wild=true;e.act=0;ents.en.push(e)}continue}for(let g=0;g<80;g++){const x=cx*T+rr(-30,30),y=cy*T+rr(-24,24);if(hubZone(Math.floor(x/T),Math.floor(y/T))!==zn||blocked(x,y,10,'e'))continue;if(tp==='sanguessuga'&&!shallowAt(x,y))continue;const e=mkEnemy(tp,x,y);e.wild=true;e.act=0;ents.en.push(e);break}}}
 const _resetEnts=resetEnts;resetEnts=function(){_resetEnts();if(G.world==='hub'&&WD&&WD.id==='open'&&!WD.interior)spawnOpen()};
 function makeSafe(){
@@ -1709,12 +1707,12 @@ function drawDyingKael(){const p=P,t=G.dying.t,img=SP.kael[SAVE.skin][0];shadow(
 /* ---------- BIOMAS POR ANDAR ---------- */
 const MAXF=6;
 const BIOMES=[
- {n:'ENCOSTA DAS CINZAS',sub:'A TERRA AINDA QUEIMA',c:['#1c1416','#4a3a3a','#8a6a5a'],tint:'rgba(60,14,6,.20)',amb:'ember',pref:{cultista:.08,esqueleto:.06},mons:['besouro_fogo','slime_fogo','tartaruga_fogo','golem_fogo']},
- {n:'VALE DOURADO',sub:'TRIGO MORTO E ECOS',c:['#2a2412','#6a5a2a','#c8a84a'],tint:'rgba(90,70,10,.16)',amb:'pollen',pref:{javali:.1,cervo:.06,lobo:.06}},
- {n:'FERROPROFUNDO',sub:'O METAL RESPIRA',c:['#16181e','#3a4250','#7a8aa0'],tint:'rgba(10,20,50,.24)',amb:'spark',pref:{golem:.1,orc:.08,urso:.05}},
- {n:'PANTANO DAS VOZES',sub:'SUSSURROS NA NEVOA',c:['#10201a','#2a4a34','#5a9a6a'],tint:'rgba(10,50,30,.24)',amb:'spore',pref:{treant:.12,diabrete:.08,besta:.05}},
+ {n:'ENCOSTA DAS CINZAS',sub:'A TERRA AINDA QUEIMA',c:['#1c1416','#4a3a3a','#8a6a5a'],tint:'rgba(60,14,6,.20)',amb:'ember',pref:{cultista:.08,esqueleto:.06},mons:['besouro_fogo','slime_fogo','tartaruga_fogo','golem_fogo','golem','cultista']},
+ {n:'VALE DOURADO',sub:'TRIGO MORTO E ECOS',c:['#2a2412','#6a5a2a','#c8a84a'],tint:'rgba(90,70,10,.16)',amb:'pollen',pref:{javali:.1,cervo:.06,lobo:.06},mons:['goblin','lobo','lobo_floresta','javali','urso','cervo','cogu_esporo','treant']},
+ {n:'FERROPROFUNDO',sub:'O METAL RESPIRA',c:['#16181e','#3a4250','#7a8aa0'],tint:'rgba(10,20,50,.24)',amb:'spark',pref:{golem:.1,orc:.08,urso:.05},mons:['morcego','aranha_cristal','besouro_minerio','golem','garg','esqueleto','rata','orc']},
+ {n:'PANTANO DAS VOZES',sub:'SUSSURROS NA NEVOA',c:['#10201a','#2a4a34','#5a9a6a'],tint:'rgba(10,50,30,.24)',amb:'spore',pref:{treant:.12,diabrete:.08,besta:.05},mons:['ra_toxica','esqueleto_pantano','gosma','cogu_esporo','rata','morcego']},
  {n:'AURORA PARTIDA',sub:'O CEU RACHOU AO MEIO',c:['#141a2e','#3a4a7a','#9ab0f0'],tint:'rgba(40,40,120,.22)',amb:'snow',pref:{garg:.1,diabrete:.08,lobo:.08},mons:['boneco_gelo','caranguejo_gelo','elemental_gelo','esqueleto_gelo','golem_gelo','lobo_gelo','slime_gelo','yeti_gelo']},
- {n:'CORACAO DE NYXALIA',sub:'A TRAMA SE ROMPE AQUI',c:['#1a0f26','#4a2a6a','#a060d0'],tint:'rgba(70,10,90,.26)',amb:'void',pref:{besta:.1,garg:.08,cultista:.08,diabrete:.08}}];
+ {n:'CORACAO DE NYXALIA',sub:'A TRAMA SE ROMPE AQUI',c:['#1a0f26','#4a2a6a','#a060d0'],tint:'rgba(70,10,90,.26)',amb:'void',pref:{besta:.1,garg:.08,cultista:.08,diabrete:.08},mons:['besta','diabrete','cultista','gosma','garg','orc','esqueleto']}];
 const bio=()=>{const b=realm().b;return b[Math.min(b.length-1,((D&&D.floor)||1)-1)]};
 const _bt={},_btk={};const tileKey=bm=>{const j=BIOMES.indexOf(bm);if(j>=0)return String(j);const r=REALMS.find(q=>q.b[0]===bm);return r?r.id:''};
 function hex2(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
