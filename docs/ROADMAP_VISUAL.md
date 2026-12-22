@@ -23,7 +23,7 @@ Grade horizontal de 8 quadros por categoria de arma.
 | Arma de fogo | F4 | 0,25 s | Disparo instantâneo |
 
 ## Pendências (em ordem)
-1. [feito: infraestrutura] `sheetLoad(key,src)` e `sheetFrames(key,n=8)` cortam uma sheet horizontal em 8 quadros; sem sheet, retornam null e o desenho atual segue. Aplicado em monstros: `sheetFrames('mon_'+tipo)` usa a sheet `mon_<tipo>` (8 quadros, por `anim*8`) quando carregada; sem ela, segue o sprite atual. Kael: `sheetFrames('kael_'+skin)` (8 quadros: 0-3 parado, 4-7 andando) em `drawPlayer`; sem sheet, segue o atual. Falta a carga das sheets.
+1. [feito: infraestrutura] `sheetLoad(key,src)` e `sheetFrames(key,n=8)` cortam uma sheet horizontal em 8 quadros; sem sheet, retornam null e o desenho atual segue. Aplicado em monstros: `sheetFrames('mon_'+tipo)` usa a sheet `mon_<tipo>` (8 quadros, por `anim*8`) quando carregada; sem ela, segue o sprite atual. Kael (skin 0): sheets `kael_<linha>` (10 linhas x 8 quadros 18x20, do PNG enviado) em `KAEL_SHEETS`. `kaelImg` escolhe andando baixo/cima/lados (espelha p/ esquerda) e dash; parado usa andando baixo. Ainda sem estado de pulo, agachar e deslizar. Outras skins usam o sprite atual.
 2. Animação de ataque do Kael por categoria, respeitando a direção.
 3. Monstros: 8 estados cada (parado, andar, correr, perseguir, atacar, dano, morte, habilidade).
 4. Biomas: floresta, montanhas geladas, deserto, pântano, cavernas (elementos e animações).
