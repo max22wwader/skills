@@ -56,7 +56,7 @@ Regra: sheet de ataque com alfa binario (0 ou 255), sem fundo cinza. Reducao 2x 
 
 ## Padrão de tamanho dos sprites (item 8 do roadmap)
 
-Todos os sprites são desenhados em 1:1 na grade de pixels do jogo (sem escala fracionária, que deixaria os pixels irregulares). A variação de tamanho é intencional por tipo, e este é o padrão de referência, medido em 2026-12-22:
+Padrão atual (decidido em 2026-12-22): todos os monstros comuns e de elite são desenhados com altura única de 24 px (`MON_H` em `drawEnemy`), escalados a partir do sprite original. O chefe mantém a própria escala. Essa escala fracionária pode deixar pixels irregulares, aceito pelo autor. Tabela de referência das alturas originais:
 
 | Classe | Altura (px) | Exemplos |
 | --- | --- | --- |
