@@ -813,7 +813,7 @@ function drawCamp(){const x=WD.camp.x,y=WD.camp.y;
  ctx.fillStyle='#4a3a2a';ctx.fillRect(x-14,y+4,28,8);ctx.fillStyle='#3a2c20';ctx.fillRect(x-12,y+6,24,5);
  for(let i=0;i<9;i++){ctx.fillStyle=i%2?'#6b7280':'#4F545E';const a=i/9*6.283;ctx.fillRect(Math.round(x+Math.cos(a)*15)-2,Math.round(y+6+Math.sin(a)*7)-1,4,3)}
  ctx.fillStyle='#5A3A24';ctx.fillRect(x-10,y+2,20,3);ctx.fillRect(x-8,y+5,16,2);
- const f=Math.floor(G.t*9)%3;ctx.fillStyle='#ff3a1f';ctx.fillRect(x-7,y-6,14,9);ctx.fillStyle='#ff6a1f';ctx.fillRect(x-5,y-12-f,10,13);ctx.fillStyle='#ffb43a';ctx.fillRect(x-3,y-8-f,6,9);ctx.fillStyle='#ffe9a0';ctx.fillRect(x-1,y-4,2,4);
+ if(ANIM_SP&&ANIM_SP.fogueira){const s=ANIM_SP.fogueira[Math.floor(G.t*8)%4];ctx.drawImage(s,Math.round(x-s.width/2),Math.round(y+8-s.height))}else{const f=Math.floor(G.t*9)%3;ctx.fillStyle='#ff3a1f';ctx.fillRect(x-7,y-6,14,9);ctx.fillStyle='#ff6a1f';ctx.fillRect(x-5,y-12-f,10,13);ctx.fillStyle='#ffb43a';ctx.fillRect(x-3,y-8-f,6,9);ctx.fillStyle='#ffe9a0';ctx.fillRect(x-1,y-4,2,4)}
  ctx.fillStyle='#7a5232';ctx.fillRect(x-30,y+14,22,5);ctx.fillRect(x+8,y+14,22,5);ctx.fillStyle='#5A3A24';ctx.fillRect(x-28,y+19,3,3);ctx.fillRect(x+26,y+19,3,3)}
 function drawDummy(){ctx.fillStyle='#5A3A24';ctx.fillRect(332,310,4,18);ctx.fillStyle='#c9b08a';ctx.fillRect(326,296,16,16);ctx.fillStyle='#8F7440';ctx.fillRect(326,296,16,2);ctx.fillRect(326,310,16,2);ctx.fillStyle='#322016';ctx.fillRect(331,300,2,2);ctx.fillRect(337,300,2,2);ctx.fillStyle='#5A3A24';ctx.fillRect(322,302,24,3)}
 function drawEntradas(){for(const[x,y,l]of[[88,240,'FORJA'],[588,240,'LOJA']]){R2(x-8,y-6,16,14,'#14101a');R2(x-7,y-5,14,12,'#6a4428');R2(x-6,y-4,12,2,'#8a6038');R2(x-1,y+2,2,2,'#E09F3E');txtO(l,x,y-12,'#E09F3E',1,'c')}
