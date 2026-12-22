@@ -507,12 +507,35 @@ function impAI(e,dt,ux,uy,d,sl){e.atk-=dt;
 function treantAI(e,dt,ux,uy,d,sl){if(d>56)moveE(e,ux*e.spd*sl*dt,uy*e.spd*sl*dt,'e');
  e.atk-=dt;if(e.atk<=0){e.atk=rr(2.4,3.2);const n=D&&D.floor>=3?3:2;for(let i=0;i<n;i++){const rx=i?clamp(P.x+rr(-50,50),24,RW*T-24):P.x,ry=i?clamp(P.y+rr(-36,36),24,RH*T-24):P.y;ents.hz.push({k:'root',x:rx,y:ry,r:20,t:0,pre:.9+i*.15,life:3,done:false})}sfx('lock')}}
 function fleeAI(e,dt,ux,uy,d,sl){const f=d<130?1.25:0,z=Math.sin(e.t*3)*.5;const ox=e.x,oy=e.y;moveE(e,(-ux+uy*z)*e.spd*sl*dt*f,(-uy-ux*z)*e.spd*sl*dt*f,'e');if(f&&Math.hypot(e.x-ox,e.y-oy)<.2){moveE(e,uy*e.spd*dt,-ux*e.spd*dt,'e')}}
+/* ---------- ataques especiais das criaturas da vila/pântano/montanha ---------- */
+function recuoAI(e,dt,ux,uy,d,sl,o){ // lobo da floresta: recua e depois dá o bote
+ let s=e.spd*sl;
+ if(e.st==='recuo'){e.stT-=dt;moveE(e,-ux*s*1.2*dt,-uy*s*1.2*dt,'e');if(e.stT<=0){e.st='lunge';e.stT=o.dur;e.lx=ux;e.ly=uy}return}
+ if(e.st==='lunge'){s*=o.m;e.stT-=dt;if(e.stT<=0)e.st='';moveE(e,e.lx*s*dt,e.ly*s*dt,'e');return}
+ moveE(e,ux*s*dt,uy*s*dt,'e');e.atk-=dt;
+ if(e.atk<=0&&d<o.range){e.st='recuo';e.stT=.3;e.atk=rr(o.cd[0],o.cd[1])}}
+function esporoAI(e,dt,ux,uy,d,sl){ // cogumelo esporo: nuvem de esporos em anel, área curta
+ if(e.st==='esporo'){e.stT-=dt;if(e.stT<=0){e.st='';e.atk=rr(3,4);ents.fx.push({k:'ring',x:e.x,y:e.y,r:46,t:.35,max:.35,col:'#c9f27a'});
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;ents.pr.push({x:e.x,y:e.y-4,vx:Math.cos(a)*46,vy:Math.sin(a)*46,r:3,life:1.7,dmg:1,team:'e',kind:'orb',col:'#c9f27a',hit:new Set()})}
+  sfx('shoot');puff(e.x,e.y-6,10,['#c9f27a','#e8f7b0'],30,.4,1)}return}
+ moveE(e,ux*e.spd*sl*dt,uy*e.spd*sl*dt,'e');e.atk-=dt;
+ if(e.atk<=0&&d<72){e.st='esporo';e.stT=.8}}
+function cuspeAI(e,dt,ux,uy,d,sl){ // rã tóxica: alterna saltos e cuspe venenoso
+ if(e.st==='cuspe'){e.stT-=dt;if(e.stT<=0){e.st='';e.sp=rr(2.2,3);const a=Math.atan2(P.y-e.y+4,P.x-e.x);ents.pr.push({x:e.x,y:e.y-4,vx:Math.cos(a)*110,vy:Math.sin(a)*110,r:3,life:2,dmg:1,team:'e',kind:'orb',col:'#a6ff3a',hit:new Set()});sfx('shoot')}return}
+ if(e.st===''){e.sp=(e.sp??rr(2,3))-dt;if(e.sp<=0&&d<130){e.st='cuspe';e.stT=.45;return}}
+ lungeAI(e,dt,ux,uy,d,sl,{m:2.2,zf:4,z:.5,range:110,dur:.3,cd:[2,3]})}
 const AIT={goblin:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:2.4,zf:7,z:.7,range:70,dur:.3,cd:[1.2,2]}),
  lobo:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:2.9,zf:3,z:.8,range:85,dur:.35,cd:[1.1,1.8]}),
  orc:(e,dt,ux,uy,d,sl)=>chargeAI(e,dt,ux,uy,d,sl,{range:140,tele:.7,spd:170,dur:.55,stun:1.1,cdmg:2,cd:2.5}),
  javali:(e,dt,ux,uy,d,sl)=>chargeAI(e,dt,ux,uy,d,sl,{range:130,tele:.55,spd:200,dur:.5,stun:.9,cdmg:1,cd:2.2}),
  garg:(e,dt,ux,uy,d,sl)=>chargeAI(e,dt,ux,uy,d,sl,{range:170,tele:.55,spd:230,dur:.4,stun:.9,cdmg:2,cd:2.2,dust:['#9aa0aa','#555b67']}),
  besta:(e,dt,ux,uy,d,sl)=>chargeAI(e,dt,ux,uy,d,sl,{range:150,tele:.35,spd:260,dur:.3,stun:.5,cdmg:1,cd:1.6,dust:['#a855f7','#2a1c3e']}),
+ lobo_floresta:(e,dt,ux,uy,d,sl)=>recuoAI(e,dt,ux,uy,d,sl,{m:2.9,range:95,dur:.35,cd:[1.6,2.4]}),
+ cogu_esporo:esporoAI,
+ ra_toxica:cuspeAI,
+ sanguessuga:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:2,zf:1,z:.3,range:50,dur:.25,cd:[1.6,2.4]}),
+ aranha_cristal:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:2.4,zf:5,z:.6,range:100,dur:.3,cd:[1.4,2.2]}),
+ besouro_minerio:(e,dt,ux,uy,d,sl)=>chargeAI(e,dt,ux,uy,d,sl,{range:120,tele:.6,spd:150,dur:.45,stun:.8,cdmg:1,cd:2.4,dust:['#C9A24A','#5a4a30']}),
  diabrete:impAI,treant:treantAI,cervo:fleeAI};
 
 /* ---------- CHEFE: Ashen Weaver (3 fases, correntes em espiral, ondas de fogo no chão, salto) ---------- */
