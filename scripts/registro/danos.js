@@ -10,8 +10,17 @@ const FAM = {
   esporoAI: 'Solta 8 esporos em anel, projéteis de dano 1.',
   cuspeAI: 'Cuspe venenoso em projétil de dano 1, alternado com saltos.',
   impAI: 'Lança 2 projéteis de dano 1 após conjurar e teleporta para perto do jogador.',
-  treantAI: 'Invoca raízes no jogador (2, ou 3 no andar 3+). Cada raiz dá dano 1 após 0,9 s.',
+  treantAI: 'Invoca raízes no jogador (2, ou 3 no andar 3+). A 1ª raiz dá dano 1 após 0,9 s; a 2ª e a 3ª, após 1,05 s e 1,2 s. Raio de acerto 24 px.',
   fleeAI: 'Foge do jogador. Sem ataque.',
+};
+// Alcance (px) e recarga (s) lidos do código de cada IA própria: d<N e rr(a,b) em atk.
+const ALC = {
+  cultista: '190 px / 1,5–2,2 s (÷ (1+0,1·(andar−1)))', esqueleto: '190 px / 1,5–2,2 s (÷ (1+0,1·(andar−1)))',
+  esqueleto_pantano: '190 px / 1,5–2,2 s (÷ (1+0,1·(andar−1)))', esqueleto_gelo: '190 px / 1,5–2,2 s (÷ (1+0,1·(andar−1)))',
+  golem: '54 px (ativa o golpe) / 1,8–2,6 s', urso: '54 px (ativa o golpe) / 1,8–2,6 s',
+  golem_fogo: '54 px (ativa o golpe) / 1,8–2,6 s', golem_gelo: '54 px (ativa o golpe) / 1,8–2,6 s',
+  cogu_esporo: '72 px / 3–4 s', diabrete: '- / 2,2–3,2 s', elemental_gelo: '- / 2,2–3,2 s',
+  treant: '- / 2,4–3,2 s',
 };
 const TIPO = {
   rata: 'Bote rápido (lunge). Dano só por contato.',
@@ -56,7 +65,7 @@ const TIPO = {
     if (k === 'cervo') especial = FAM.fleeAI;
     if (!v.upd && !AIT_OK(v.src)) missing.push(k);
     const contato = cdmg ? `${v.dmg} (${cdmg} na carga)` : String(v.dmg);
-    const alc = range ? `${range} px / ${cd} s` : (cd ? `- / ${cd} s` : '-');
+    const alc = range ? `${range} px / ${cd} s` : (ALC[k] || (cd ? `- / ${cd} s` : '-'));
     L.push(`| ${k} | ${f} | ${contato} | ${especial} | ${alc} |`);
   }
   function AIT_OK(s) { return !!s; }
