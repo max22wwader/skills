@@ -74,7 +74,7 @@ function one(src, re, nome) {
     `| chamas | marca ${flN}/${+flN + +flN2}/${+flN + 2 * +flN2} pontos (o primeiro sobre o jogador); ao explodir, zona de fogo | explosão 2 em raio ${+flR + +expR} px; fogo: dano 1 a cada ${v(fireTk)} s por ${v(fireLife)} s, raio ${+flR * 0.9} px | ${flN}/${+flN + +flN2}/${+flN + 2 * +flN2} explosões | telegrafia de ${v(flT0)} s + ${v(flTk)} s por marca; duração ${v(flStT)} s |`,
     `| espiral | tiros em espiral girando | 1 por tiro | ${spB} tiros (fase 1); ${spA} (fases 2 e 3) por disparo | disparo a cada ${ef(+spInt)}; ${v(spDur)} s de duração; velocidade ${spSpd} |`,
     `| rajada | anel de tiros | 1 por tiro | ${brBase}/${+brBase + +brK}/${+brBase + 2 * +brK} tiros | disparo a cada ${ef(+brInt)}; ${v(brDur)} s de duração; velocidade ${brSpd} |`,
-    `| salto | pousa sobre a posição do jogador e cria onda | pouso ${lpDmg} em raio ${lpRad} px; onda 1 (fase 2) ou 2 (fúria) | 1 pouso | marca no chão de ${v(lpT)} s; voo entre ${v(+lpDur - +lpAir)} s e ${v(+lpDur - +('0.' + lpLand))} s do ataque (pouso no fim); duração ${v(lpDur)} s |`, '',
+    `| salto | pousa sobre a posição do jogador e cria onda | pouso ${lpDmg} em raio ${+lpRad + 5} px (marca ${lpRad} px + jogador 5 px); onda 1 (fase 2) ou 2 (fúria) | 1 pouso | marca no chão de ${v(lpT)} s; voo entre ${v(+lpDur - +lpAir)} s e ${v(+lpDur - +('0.' + lpLand))} s do ataque (pouso no fim); duração ${v(lpDur)} s |`, '',
     'Observação: a velocidade da fase também acelera as cadências (lanças, espiral e rajada). Ataques não se repetem em sequência (o último padrão sai do sorteio).', ''];
   fs.writeFileSync(path.join(ROOT, 'docs', 'registro', 'CHEFE.md'), L.join('\n'), 'utf-8');
   console.log('ok chefe');
