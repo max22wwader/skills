@@ -1436,6 +1436,13 @@ function mineVein(){refreshVeins();const v=veinNear();if(!v)return;const def=VEI
  SAVE.coins+=2;gainCx(1);save();
  sfx('crit');puff(v.tx*T+8,v.ty*T+8,10,['#cfeaff','#7fd8ff','#fff'],40,.4,2);
  G.msg={s:'+'+amt+' '+MATN[v.k]+bonus+' +2 MOEDAS',t:1.6}}
+/* ---- spritesheets de 8 quadros (roadmap item 1). Sem sheet = retorna null e o desenho atual segue ---- */
+const SHEETS={};
+function sheetLoad(key,src){const i=new Image();i.src=src;SHEETS[key]=i}
+function sheetFrames(key,n){n=n||8;const im=SHEETS[key];if(!im||!im.complete||!im.naturalWidth)return null;
+ if(!im._f||im._f.length!==n){const fw=Math.floor(im.naturalWidth/n),fh=im.naturalHeight;im._f=[];
+  for(let i=0;i<n;i++){const c=document.createElement('canvas');c.width=fw;c.height=fh;c.getContext('2d').drawImage(im,i*fw,0,fw,fh,0,0,fw,fh);im._f.push(c)}}
+ return im._f}
 const VEIO={};function veioIcon(k){const key=k==='malaquita'?'verde':k;const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=10;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(i,0,0,10,10);SP.mat[k]=c};i.src=DEFAULT_ASSETS['veio_'+key];SP.mat[k]=SP.mat[k]||SP.mat.cristal}
 function veioImg(k){if(!VEIO[k]&&DEFAULT_ASSETS['veio_'+k]){const i=new Image();i.src=DEFAULT_ASSETS['veio_'+k];VEIO[k]=i}return VEIO[k]&&VEIO[k].complete&&VEIO[k].naturalWidth?VEIO[k]:null}
 function drawVein(v){refreshVeins();const x=v.tx*T,y=v.ty*T,on=v.left>0;

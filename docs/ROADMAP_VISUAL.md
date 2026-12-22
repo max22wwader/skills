@@ -23,7 +23,7 @@ Grade horizontal de 8 quadros por categoria de arma.
 | Arma de fogo | F4 | 0,25 s | Disparo instantâneo |
 
 ## Pendências (em ordem)
-1. Sistema de slicing de spritesheet 8 quadros por categoria, com fallback para o desenho atual.
+1. [feito: infraestrutura] `sheetLoad(key,src)` e `sheetFrames(key,n=8)` cortam uma sheet horizontal em 8 quadros; sem sheet, retornam null e o desenho atual segue. Falta usar em monstros e Kael.
 2. Animação de ataque do Kael por categoria, respeitando a direção.
 3. Monstros: 8 estados cada (parado, andar, correr, perseguir, atacar, dano, morte, habilidade).
 4. Biomas: floresta, montanhas geladas, deserto, pântano, cavernas (elementos e animações).
