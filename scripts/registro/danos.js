@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..', '..');
 const FAM = {
   lungeAI: 'Bote dirigido. Dano só por contato durante o bote.',
-  chargeAI: 'Investida: telegrafa, avança e atordoa ao bater. Dano de contato durante a carga é `cdmg`.',
+  chargeAI: 'Investida: telegrafa, avança e atordoa ao bater. Dano de contato durante a carga é `cdmg`; atordoado não causa dano.',
   recuoAI: 'Recua e depois dá o bote. Dano só por contato.',
   esporoAI: 'Solta 8 esporos em anel, projéteis de dano 1.',
   cuspeAI: 'Cuspe venenoso em projétil de dano 1, alternado com saltos.',
