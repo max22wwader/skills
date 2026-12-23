@@ -1285,10 +1285,10 @@ const SPF={
   puff(nx,ny-8,18,['#c084fc','#38BDF8','#fff'],70,.5,2);ents.fx.push({k:'ring',x:nx,y:ny,r:44,t:.35,max:.35,col:'#c084fc'});sfx('zap');shake(4);
   inRad(nx,ny,44,e=>{const q=Math.atan2(e.y-ny,e.x-nx);hitEnemy(e,wdmg('fogo')*1.5,{crit:false,kx:Math.cos(q)*140,ky:Math.sin(q)*140})})},
  pacto(){P.hp=Math.max(1,P.hp-1);addBuff('pacto','PACTO',8,'#e0243a');ftxt(P.x,P.y-20,'PACTO CARMESIM','#ff4a5a',1);ents.sv.push({k:'pacto',x:P.x,y:P.y,t:.6,max:.6,r:30});sfx('hurt');shake(4);puff(P.x,P.y-8,22,['#e0243a','#7a0e1e','#fff'],70,.7,2)}};
-function castSpell(){const sp=SPELLS[P.sp||0];sfx(SPSND[sp.id]||'sp_arcane',P.x,P.y);if(sp.id==='mare'){magGain('mare',1);return withMag('mare',skillWater)}if(sp.id==='rel'){magGain('rel',1);return withMag('rel',skillArcane)}
+function castSpell(){const sp=SPELLS[P.sp||0];sfx(SPSND[sp.id]||'sp_arcane',P.x,P.y);if(sp.id==='mare'){magCast('mare');return withMag('mare',skillWater)}if(sp.id==='rel'){magCast('rel');return withMag('rel',skillArcane)}
  if((P.scd[sp.id]||0)>0){G.msg={s:'EM RECARGA',t:.8};return}
  if(sp.id==='pacto'){if(P.hp<=1){G.msg={s:'VIDA INSUFICIENTE',t:1};return}}else if(P.en<spCost(sp)){G.msg={s:'SEM ENERGIA',t:1};return}
- P.en-=spCost(sp);magGain(sp.id,1);P.scd[sp.id]=sp.cd;P.swing=.2;withMag(sp.id,SPF[sp.id])}
+ P.en-=spCost(sp);magCast(sp.id);P.scd[sp.id]=sp.cd;P.swing=.2;withMag(sp.id,SPF[sp.id])}
 function updSpells(dt){
  for(const v of ents.sv){v.t-=dt;
   if(v.k==='poison'){v.tk-=dt;if(v.tk<=0){v.tk=.5;inRad(v.x,v.y,v.r,e=>{hitEnemy(e,v.d,{elem:'poison',crit:false})})}}
@@ -1565,14 +1565,28 @@ function magXp(id){return(SAVE.mag&&SAVE.mag[id])||0}
 function magLevel(id){const xp=magXp(id);let l=1;for(let i=1;i<MAG_XP_NIVEL.length;i++)if(xp>=MAG_XP_NIVEL[i])l=i+1;return l}
 function magGain(id,q){SAVE.mag=SAVE.mag||{};SAVE.mag[id]=Math.min(MAG_XP_MAX,magXp(id)+q)}
 function spCost(sp){if(!sp.cost)return 0;return Math.max(1,Math.round(sp.cost*(1-MAG_DESC_NIVEL*(magLevel(sp.id)-1))))}
+const SCHOOL_QUESTS={
+ elemental:[{id:'se_elem_1',n:'CHAMAS DE ESTUDO',d:'LANCE 10 MAGIAS ELEMENTAIS',st:'mc_elemental',g:10,c:40},{id:'se_aula',n:'ALUNO APLICADO',d:'FACA 3 AULAS',st:'aulas',g:3,c:60},{id:'se_elem_2',n:'MESTRE DOS ELEMENTOS',d:'LANCE 40 MAGIAS ELEMENTAIS',st:'mc_elemental',g:40,c:120}],
+ natural:[{id:'se_nat_1',n:'RAIZES FIRMES',d:'LANCE 10 MAGIAS NATURAIS',st:'mc_natural',g:10,c:40},{id:'se_nat_2',n:'GUARDIAO DO VENTO',d:'LANCE 40 MAGIAS NATURAIS',st:'mc_natural',g:40,c:120}],
+ arcana:[{id:'se_arc_1',n:'ECOS DO ARCANO',d:'LANCE 10 MAGIAS ARCANAS',st:'mc_arcana',g:10,c:40},{id:'se_arc_2',n:'SOMBRA ATENTA',d:'LANCE 40 MAGIAS ARCANAS',st:'mc_arcana',g:40,c:120}]
+};
+function schoolOf(id){const sc=SCHOOLS.find(x=>x.spells.includes(id));return sc?sc.id:null}
+function magCast(id){magGain(id,1);const k=schoolOf(id);if(k)bumpStat('mc_'+k)}
+function profChoices(d,sc){
+ const c=[{l:'ESTUDAR ('+MAG_PRECO_AULA+' MOEDAS)',f:()=>{
+   if(SAVE.coins<MAG_PRECO_AULA){say(d,'SEM MOEDAS SUFICIENTES. A MAGIA TAMBEM TEM PRECO.');sfx('hurt');return}
+   SAVE.coins-=MAG_PRECO_AULA;for(const id of sc.spells)magGain(id,MAG_XP_AULA);bumpStat('aulas');save();say(d,'AULA CONCLUIDA. +'+MAG_XP_AULA+' XP EM CADA MAGIA DA ESCOLA.');sfx('ui');d.choices=profChoices(d,sc)}}];
+ const qs=SCHOOL_QUESTS[sc.id]||[];
+ for(const q of qs){if(SAVE.qdone[q.id])continue;if(qProg(q)>=q.g)c.push({l:'RESGATAR '+q.n+' +'+q.c,f:()=>{SAVE.qdone[q.id]=1;SAVE.coins+=q.c;save();sfx('quest');say(d,'MISSAO CONCLUIDA: '+q.n+'! +'+q.c+' MOEDAS.');d.choices=profChoices(d,sc)}})}
+ const nx=qs.find(q=>!SAVE.qdone[q.id]);
+ if(nx)c.push({l:'PROXIMA: '+nx.n,f:()=>say(d,nx.d+' ('+qProg(nx)+'/'+nx.g+') RECOMPENSA '+nx.c+' MOEDAS.')});
+ c.push({l:'MEUS NIVEIS',f:()=>say(d,sc.spells.map(id=>{const sp=SPELLS.find(x=>x.id===id);return sp.n.toUpperCase()+' NV '+magLevel(id)}).join(' | '))});
+ c.push({l:'SAIR',f:()=>{G.dlg=null}});
+ return c}
 function openProfessor(n){
  const sc=SCHOOLS.find(x=>x.id===n.school);
  const d={npc:n,i:0,shown:0,text:sc.hi,choices:[],sel:0};G.dlg=d;sfx('talk');
- d.choices.push({l:'ESTUDAR ('+MAG_PRECO_AULA+' MOEDAS)',f:()=>{
-   if(SAVE.coins<MAG_PRECO_AULA){say(d,'SEM MOEDAS SUFICIENTES. A MAGIA TAMBEM TEM PRECO.');sfx('hurt');return}
-   SAVE.coins-=MAG_PRECO_AULA;for(const id of sc.spells)magGain(id,MAG_XP_AULA);save();say(d,'AULA CONCLUIDA. +'+MAG_XP_AULA+' XP EM CADA MAGIA DA ESCOLA.');sfx('ui')}});
- d.choices.push({l:'MEUS NIVEIS',f:()=>say(d,sc.spells.map(id=>{const sp=SPELLS.find(x=>x.id===id);return sp.n.toUpperCase()+' NV '+magLevel(id)}).join(' | '))});
- d.choices.push({l:'SAIR',f:()=>{G.dlg=null}});
+ d.choices=profChoices(d,sc);
 }
 function placeSchools(w){
  w.schools=[];
