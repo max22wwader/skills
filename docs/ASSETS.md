@@ -123,3 +123,9 @@ Script: `scripts/fatiar_folhas.py`. Gera 197 PNGs em `assets/sheets/recortes/` (
 - Cultivos: colunas = terra, semente, broto, jovem, adulta, colheita.
 
 **Atenção:** os tamanhos da tabela acima (18x11, 20x20, 10x10, 16x16) são menores que os recortes. Reduzir para esses tamanhos altera a arte do usuário, então não foi feito. Precisa de aprovação antes de ligar no jogo.
+
+## Arte aplicada no jogo
+
+- `w_picareta` (18x11): gerado de `assets/sheets/recortes/ferramentas/ferr_picareta.png` (115x125) por vizinho mais próximo, sem suavização, centralizado em 18x11. Arquivo: `assets/sheets/w_picareta.png`. Embutido no HTML como `ART_W_PICARETA` e carregado no boot por `loadArtSprites()`. Ao equipar com Y, `drawPick()` desenha na mão do Kael.
+- Teste: `scripts/registro/etapa9_picareta_arte_teste.js` (exit 0). Regressões etapa2 e etapa5 também passam.
+- Pendente: `w_enxada`, `w_regador`, `w_foice`, com a mesma redução. O quadro de uso com a mão não foi usado porque a proporção (84x100) daria 9 px de largura.

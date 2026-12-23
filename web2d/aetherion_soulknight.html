@@ -87,6 +87,9 @@ const KSK=[{robe:'#2B2A30',robe2:'#1f1e24',rune:'#FF6A1F',eyes:'#ffd27a',name:'T
  {robe:'#d8d0b8',robe2:'#a89a78',rune:'#E09F3E',eyes:'#38BDF8',name:'GUARDIAO DA AURORA',hp:7,armor:6,en:90,desc:'MAIS ESCUDO'},
  {robe:'#3a1f5c',robe2:'#241238',rune:'#c04aff',eyes:'#f0d0ff',name:'CAMINHANTE DO VAZIO',hp:5,armor:3,en:140,desc:'ARCANO'}];
 const SP={};
+/* arte enviada pelo usuario (assets/sheets/w_picareta.png, reduzida 115x125 -> 18x11 por vizinho mais proximo) */
+const ART_W_PICARETA='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAALCAYAAAByF90EAAABMUlEQVR4nI2SO0sDURCFz5lhO5s1IglYBRux9BHERsVCEgtB0MZO7ASJj8ZYCClja6FYin9BEAQLEfUnCFY2YmEXUiSXsdgH2d1gduDCvZeZb848iJSJanAxS/yT7LsDvZ5LxqVBgbuBJArFcrfRvLSH53cjGcNSOQabqsZHROB5HhaXq9ZotqxYKNmo749opPo/RZFZWINzDi9P9/T9MaxsbKPd6bRz6EkqUlWQxN3hqm1VZm28NNk9Oruw/n7lBt0c19za9ISJCEQElYVqng4FINEg6O36wOq1+RhCEiKCz6+f4TAJy7k937SduSkjCVEJEwQDqJ+cDgeRxGNr1/ZmyhZNLl3uoKllura/vmTu9xtXrx8kCRvkBMC55EJmfFQVZgYQIBiscfgGEO5FFvQHPm9WNPGfop4AAAAASUVORK5CYII=';
+function loadArtSprites(){const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=18;c.height=11;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(im,0,0);SP.w_picareta=c};im.src=ART_W_PICARETA}
 function buildSprites(){
  SP.kael=KSK.map(k=>[0,1,2,3].map(f=>human({style:k.style,hair:k.hair,legs:k.legs,belt:k.belt,hood:k.robe,robe:k.robe,robe2:k.robe2,rune:k.rune,eyes:k.eyes,skin:k.skin||'#e8b890'},f)));
  SP.cult=[0,1,2,3].map(f=>human({hood:'#5a2f78',robe:'#6a3a8a',robe2:'#43245c',eyes:'#ff3a3a',void:'#12081a',rune:'#c04aff'},f));
@@ -2451,7 +2454,7 @@ function loop(now){
  }catch(err){window.__err=(window.__err||[]);window.__err.push(String(err&&err.stack||err));if(window.__err.length<4)console.error(err)}
  for(const k in KP)delete KP[k];click=null;
  requestAnimationFrame(loop)}
-buildSprites();buildSprites2();buildSpellIcons();buildVeg();buildNpcSprites();buildWeaponSprites();buildFxAnims();makeExtraSprites();hubWorld=makeHub();safeWorld=makeSafe();saveMigrate();
+buildSprites();buildSprites2();buildSpellIcons();buildVeg();buildNpcSprites();buildWeaponSprites();buildFxAnims();makeExtraSprites();hubWorld=makeHub();safeWorld=makeSafe();saveMigrate();loadArtSprites();
 window.__aeth={updBoss,enterRoom,fadeTo,hitEnemy,clearRoom,G,get P(){return P},get D(){return D},get RM(){return RM},ents,SAVE,startGame,startRun,backToHub,nextFloor};
 requestAnimationFrame(loop);
 </script>
