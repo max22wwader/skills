@@ -1552,7 +1552,7 @@ function openVillager(n){
  if(n.prof==='COMERCIANTE')d.choices.push({l:'VENDER MATERIAIS ('+vilSellValue(v)+')',f:()=>vilSell(d,v)});
  if(n.prof==='FAZENDEIRO')d.choices.push({l:'SEMENTES DE TRIGO x3 - 6',f:()=>vilSeeds(d,v)});
  if(n.prof==='ALQUIMISTA')d.choices.push({l:'POCAO DE VIDA - 30',f:()=>buy('hp',30)});
- if(n.prof==='TAVERNEIRO'){d.choices.push({l:'QUARTO - '+VIL_QUARTO+' (DESCANSAR)',f:()=>vilQuarto(d,v)},{l:'COMPRAR',f:()=>tavCompra(d,n)},{l:'VENDER INGREDIENTES',f:()=>tavMenu(d,'O QUE VAI VENDER?',gVend,0,()=>openVillager(n))},{l:'RUMORES',f:()=>say(d,pick(pr.rumores))})}
+ if(n.prof==='TAVERNEIRO'){d.choices.push({l:'QUARTO - '+VIL_QUARTO+' (DESCANSAR)',f:()=>vilQuarto(d,v)},{l:'COMERCIO',f:()=>tavComercio(d,n)},{l:'COZINHAR',f:()=>tavMenu(d,'COZINHAR - ESCOLHA',gCozinha,0,()=>openVillager(n))},{l:'RUMORES',f:()=>say(d,pick(pr.rumores))})}
  d.choices.push({l:'CONVERSAR',f:()=>say(d,pick(pr.lines))},{l:'SAIR',f:()=>{G.dlg=null}});
 }
 function vilQuarto(d,v){if(SAVE.coins<VIL_QUARTO){say(d,'SEM MOEDAS PARA O QUARTO. VOLTE QUANDO TIVER.');sfx('hurt');return}SAVE.coins-=VIL_QUARTO;P.hp=P.mhp;P.en=P.men;vilGainExp(v);save();say(d,'DESCANSO COMPLETO. VIDA E ENERGIA CHEIAS.');sfx('ui')}
@@ -1573,7 +1573,15 @@ function tavMenu(d,title,gen,page,back,msg){const es=gen(d),per=4,n=Math.max(1,M
  ch.push({l:'VOLTAR',f:back});d.choices=ch;d.sel=0;say(d,msg||title)}
 const gComp=keys=>()=>keys.map(k=>({l:INFO(k).n+' - '+INFO(k).pr,f:()=>comprar(k)}));
 const gVend=()=>{const ks=Object.keys(INGR).filter(k=>SAVE.itens[k]>0);return ks.length?ks.map(k=>({l:'VENDER '+INGR[k].n+' x'+SAVE.itens[k]+' - '+sellP(k),f:()=>vender(k)})):[{l:'NADA PARA VENDER',f:()=>'VOCE NAO TEM INGREDIENTES.'}]};
-function tavCompra(d,n){const cats=()=>[{l:'ALIMENTOS',nav:true,f:()=>tavMenu(d,'ALIMENTOS',gComp(FK_ALIM),0,()=>tavCompra(d,n))},{l:'BEBIDAS',nav:true,f:()=>tavMenu(d,'BEBIDAS',gComp(FK_BEB),0,()=>tavCompra(d,n))},{l:'INGREDIENTES',nav:true,f:()=>tavMenu(d,'INGREDIENTES',gComp(FK_ING),0,()=>tavCompra(d,n))}];tavMenu(d,'O QUE VAI LEVAR?',cats,0,()=>openVillager(n))}
+function tavCompra(d,n){const cats=()=>[{l:'ALIMENTOS',nav:true,f:()=>tavMenu(d,'ALIMENTOS',gComp(FK_ALIM),0,()=>tavCompra(d,n))},{l:'BEBIDAS',nav:true,f:()=>tavMenu(d,'BEBIDAS',gComp(FK_BEB),0,()=>tavCompra(d,n))},{l:'INGREDIENTES',nav:true,f:()=>tavMenu(d,'INGREDIENTES',gComp(FK_ING),0,()=>tavCompra(d,n))}];tavMenu(d,'O QUE VAI LEVAR?',cats,0,()=>tavComercio(d,n))}
+const REC={pao:{ing:{farinha:1,sal:1}},carne_assada:{ing:{carne_crua:1,temperos:1}},peixe_assado:{ing:{peixe_cru:1,ervas_culinarias:1}},sopa_legumes:{ing:{cenoura:1,batata:1,sal:1}},ensopado_carne:{ing:{carne_crua:1,batata:1,temperos:1}},ensopado_vegetais:{ing:{cenoura:1,cogumelos_especiais:1,ervas_culinarias:1}},torta_frutas:{ing:{farinha:1,frutas_silvestres:1,ovos:1}},refeicao_reforcada:{ing:{carne_assada:1,cenoura:1,batata:1}},prato_especial:{ing:{carne_crua:1,ingrediente_magico:1,ervas_culinarias:1}},cha:{ing:{agua:1,ervas_culinarias:1}},bebida_energetica:{ing:{agua:1,frutas_silvestres:1,sal:1}}};
+const recFalta=k=>Object.entries(REC[k].ing).filter(([i,q])=>(SAVE.itens[i]||0)<q);
+function cozinhar(k){const r=REC[k];if(!r)return 'RECEITA DESCONHECIDA.';const falta=recFalta(k);
+ if(falta.length)return 'FALTA: '+falta.map(([i,q])=>INFO(i).n+' '+(SAVE.itens[i]||0)+'/'+q).join(', ')+'.';
+ for(const[i,q]of Object.entries(r.ing)){SAVE.itens[i]-=q;if(!SAVE.itens[i])delete SAVE.itens[i]}
+ SAVE.itens[k]=(SAVE.itens[k]||0)+1;save();sfx('coin');return 'COZINHADO: '+INFO(k).n+'.'}
+const gCozinha=()=>Object.keys(REC).map(k=>({l:INFO(k).n+(recFalta(k).length?' [FALTA]':' [OK]'),f:()=>cozinhar(k)}));
+function tavComercio(d,n){const cats=()=>[{l:'COMPRAR',nav:true,f:()=>tavCompra(d,n)},{l:'VENDER INGREDIENTES',nav:true,f:()=>tavMenu(d,'O QUE VAI VENDER?',gVend,0,()=>tavComercio(d,n))}];tavMenu(d,'COMERCIO',cats,0,()=>openVillager(n))}
 function vilSpotOK(w,tx,ty){
  if(tx<0||ty<0||tx>=w.w||ty>=w.h)return false;
  if(tx<HW&&ty<HH)return false;               // nunca dentro da area original (hub)

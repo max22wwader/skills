@@ -40,8 +40,8 @@ const { chromium } = require('playwright');
     SAVE.itens = {}; SAVE.coins = 100;
     openVillager(t);
     const labels = () => G.dlg.choices.map(c => c.l);
-    out.menuTaverna = ['QUARTO', 'COMPRAR', 'VENDER INGREDIENTES', 'RUMORES'].every(s => labels().some(l => l.startsWith(s)));
-    G.dlg.choices.find(c => c.l === 'COMPRAR').f();
+    out.menuTaverna = ['QUARTO', 'COMERCIO', 'COZINHAR', 'RUMORES'].every(s => labels().some(l => l.startsWith(s)));
+    G.dlg.choices.find(c => c.l === 'COMERCIO').f(); G.dlg.choices.find(c => c.l === 'COMPRAR').f();
     out.menuCategorias = labels().includes('ALIMENTOS') && labels().includes('BEBIDAS') && labels().includes('INGREDIENTES');
     G.dlg.choices.find(c => c.l === 'ALIMENTOS').f();
     out.paginaAlimentos = G.dlg.choices.length === 6 && G.dlg.choices[4].l.startsWith('PROXIMA') && G.dlg.choices[5].l === 'VOLTAR';
@@ -49,7 +49,7 @@ const { chromium } = require('playwright');
     out.compraPelaLoja = (SAVE.itens[FK_ALIM[0]] || 0) === 1;
     // venda pela taverna
     SAVE.itens = { sal: 2 }; openVillager(t);
-    G.dlg.choices.find(c => c.l.startsWith('VENDER INGREDIENTES')).f();
+    G.dlg.choices.find(c => c.l === 'COMERCIO').f(); G.dlg.choices.find(c => c.l.startsWith('VENDER INGREDIENTES')).f();
     out.menuVenda = labels().some(l => l.startsWith('VENDER SAL x2'));
     // inventário desenha sem erro
     G.modal = 'inv'; SAVE.itens = { pao: 2, farinha: 1 }; drawInv(); G.modal = null;

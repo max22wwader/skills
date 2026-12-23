@@ -29,7 +29,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_
     // venda pela taverna
     const t = hubWorld.npcs.find(n => n.vil && n.prof === 'TAVERNEIRO');
     openVillager(t);
-    G.dlg.choices.find(c => c.l.startsWith('VENDER INGREDIENTES')).f();
+    G.dlg.choices.find(c => c.l === 'COMERCIO').f(); G.dlg.choices.find(c => c.l.startsWith('VENDER INGREDIENTES')).f();
     const venda = G.dlg.choices.find(c => c.l.startsWith('VENDER OVOS'));
     r.menuVendeOvos = !!venda;
     venda.f();

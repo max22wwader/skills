@@ -93,3 +93,8 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Unificação de ovos e leite (etapa 24): galinha e vaca agora adicionam `ovos` e `leite` em `SAVE.itens`, o mesmo estoque da taverna e das futuras receitas. Lã continua em `SAVE.produtos`, sem consumidor.
   - Migração: `prodMigra()` roda ao carregar e após a leitura do IndexedDB. Transfere `produtos.ovo` e `produtos.leite` para `itens`, remove a chave legada e apaga `produtos` se ficar vazio. Idempotente.
   - Teste: `scripts/registro/etapa24_produtos_unificados_teste.js` (migração, remoção do campo, coleta, venda, salvamento). `etapa8_teste.js` atualizado para ler o leite de `SAVE.itens`.
+- Cozinha e receitas (etapa 25): o taverneiro ganhou COZINHAR e o menu COMERCIO (agrupa COMPRAR e VENDER INGREDIENTES, para manter 6 opções no diálogo).
+  - Receitas usam só itens de `SAVE.itens`. Mostram [OK] ou [FALTA] e, sem ingredientes, não consomem nada.
+  - Equilíbrio: custo de compra dos ingredientes é menor que o preço do prato em todas as receitas (checado no teste). Pratos não podem ser vendidos, então não há ciclo de lucro.
+  - Receitas removidas por custarem mais que o prato: suco_frutas, bebida_aventureiro, pao_integral (sem receita). Continuam disponíveis só para compra.
+  - Teste: `scripts/registro/etapa25_cozinha_teste.js`. Etapas 23 e 24 passam a abrir COMERCIO antes de comprar/vender.
