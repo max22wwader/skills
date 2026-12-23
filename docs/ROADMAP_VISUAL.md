@@ -41,4 +41,5 @@ Grade horizontal de 8 quadros por categoria de arma.
 - **Etapa 1 (diagnóstico e artes):** feita. Lista de artes em `ASSETS.md`, seção "Pedidos de arte — Expansão".
 - **Etapa 2 (mão exclusiva):** feita e testada. Com ferramenta na mão, a arma não aparece. Q, teclas 1–9, clique na barra e ataque guardam a ferramenta. Usa só sprites existentes, sem arte nova.
 - **Etapa 3 (instâncias encadeadas):** feita e testada com `scripts/registro/etapa3_teste.js`. Mina → Mina profunda (`mina_fundo`) com pilha de retorno (máx. 3 níveis). Sem arte nova; flag em `INST_FLAGS`.
-- **Etapas 4 a 8:** pendentes. Dependem de arte (ver `ASSETS.md`) ou do roteiro para os cenários.
+- **Etapa 4 (mundo 15x):** feita. O mundo aberto passou de 110x72 para 440x270 tiles (15x a área). A área original fica nas mesmas posições (`scripts/registro/etapa4_teste.js`). Alcance: 116.157 tiles acessíveis a partir do início (`scripts/registro/etapa4_alcance.js`). Chunks de 16 tiles existem como função `chunkOf`, sem streaming. Terreno novo é só grama; regiões novas são placeholders (`TERRAS DO LESTE/SUL (PLACEHOLDER)`) até o roteiro.
+- **Etapas 5 a 8:** pendentes. Dependem de arte (ver `ASSETS.md`) ou do roteiro para os cenários.

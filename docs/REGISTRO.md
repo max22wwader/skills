@@ -140,11 +140,12 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 
 ## Histórico git (desde o primeiro commit)
 
-- Commits: 164
-- Arquivos: adicionados 222, modificados 1, removidos 0
+- Commits: 165
+- Arquivos: adicionados 223, modificados 1, removidos 0
 
 ### Últimos 30 commits
 
+- `9f17cec 2026-12-23 Expansão Etapa 3: instâncias encadeadas (mina profunda) com pilha de retorno e teste`
 - `7b1c7cf 2026-12-23 Expansão Etapa 1-2: mão exclusiva da ferramenta (arma guardada ao trocar ou atacar), lista de artes e docs`
 - `2947fa4 2026-12-22 Registro: regenera REGISTRO.md com os commits de revisão do chefe, DANOS e cuspe`
 - `17bcf94 2026-12-22 Registro: cdmg das investidas conferido no jogo e regra de atordoado no DANOS.md`
@@ -174,7 +175,6 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 - `a29f139 2026-12-22 Docs: registro gerado por script (monstros, altura, historico git)`
 - `419b941 2026-12-22 Desempenho: sway agrupa linhas com mesmo deslocamento (pixel identico)`
 - `267c1c5 2026-12-22 Docs: medicao de desempenho emulada no celular (item 8)`
-- `9661bf4 2026-12-22 Baus de loot: sheet dedicada de 4 estados (18x16) com abertura animada`
 
 ## Chefe Ashen Weaver (trama)
 
@@ -186,6 +186,7 @@ Fases e ataques do chefe: `docs/registro/CHEFE.md` (gerado por `scripts/registro
 
 - Expansão (Etapa 2): mão exclusiva da ferramenta, testada com `scripts/registro/etapa2_teste.js`.
 - Expansão (Etapa 3): instâncias encadeadas (mina → mina profunda) com pilha de retorno, testada com `scripts/registro/etapa3_teste.js`.
+- Expansão (Etapa 4): mundo aberto 15x (440x270), área original intacta, testada com `scripts/registro/etapa4_teste.js`.
 ## Tamanhos
 
 Tamanhos reais de jogador, NPCs e monstros: `docs/registro/TAMANHOS.md` (gerado por `scripts/registro/tamanhos.js`).

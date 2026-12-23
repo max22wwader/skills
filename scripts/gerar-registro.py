@@ -66,6 +66,7 @@ out += ['', f'Total de entradas em `ED`: {len(rows)}. Dano de todos os monstros 
         '- Padrões de dano por ataque dos monstros: `docs/registro/DANOS.md` (gerado por `scripts/registro/danos.js`). Chefe fora dessa tabela.', '',
         '- Expansão (Etapa 2): mão exclusiva da ferramenta, testada com `scripts/registro/etapa2_teste.js`.',
         '- Expansão (Etapa 3): instâncias encadeadas (mina → mina profunda) com pilha de retorno, testada com `scripts/registro/etapa3_teste.js`.',
+        '- Expansão (Etapa 4): mundo aberto 15x (440x270), área original intacta, testada com `scripts/registro/etapa4_teste.js`.',
         '## Tamanhos', '', 'Tamanhos reais de jogador, NPCs e monstros: `docs/registro/TAMANHOS.md` (gerado por `scripts/registro/tamanhos.js`).', '']
 (root / 'docs' / 'REGISTRO.md').write_text('\n'.join(out), encoding='utf-8')
 print('ok', len(rows))

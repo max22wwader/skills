@@ -274,7 +274,7 @@ function makeHub(){
  w.doors=[{x:112,y:121,to:'casa'},{x:624,y:121,to:'santuario'},{x:88,y:372,to:'taverna'},{x:640,y:372,to:'arquivo'},{x:88,y:240,to:'forja'},{x:588,y:240,to:'loja'},{x:480,y:140,to:'mina'}];
  w.lights=[[368,154,64],[368,318,70],[112,222,50],[44,60,40],[690,60,40],[130,130,36],[606,130,36],[200,300,30],[540,300,30],[368,60,30]];
  w.torches=[[190,128],[546,128],[300,270],[436,270],[40,300],[696,300],[368,44],[170,332],[600,332]];
- w.veg=genVeg(w);expandWorld(w);
+ w.veg=genVeg(w);expandWorld(w);extendWorld(w);
  return w}
 
 /* ---------- DUNGEON (salas estilo Soul Knight) ---------- */
@@ -1364,6 +1364,7 @@ const SECRET_CH=[{id:'ruina',x:992,y:432},{id:'bosque',x:1600,y:800},{id:'pantan
 const REGIONS=[{id:'ruinas',n:'RUINAS ESQUECIDAS',x0:54,y0:21,x1:70,y1:33},{id:'bosque_sec',n:'BOSQUE SECRETO',x0:92,y0:43,x1:108,y1:58},
  {id:'campos',n:'CAMPOS DOURADOS',x0:46,y0:0,x1:79,y1:35},{id:'serra',n:'SERRA DE FERROPROFUNDO',x0:80,y0:0,x1:109,y1:35},
  {id:'pantano',n:'PANTANO DAS VOZES',x0:0,y0:36,x1:45,y1:71},{id:'floresta',n:'FLORESTA SUSSURRANTE',x0:46,y0:36,x1:79,y1:71},{id:'tundra',n:'TUNDRA DA AURORA',x0:80,y0:36,x1:109,y1:71}];
+REGIONS.push({id:'leste_pl',n:'TERRAS DO LESTE (PLACEHOLDER)',x0:110,y0:0,x1:439,y1:71},{id:'sul_pl',n:'TERRAS DO SUL (PLACEHOLDER)',x0:0,y0:72,x1:439,y1:269});
 function curRegion(){if(!P||!WD||WD.id!=='open'||WD.interior)return null;const tx=Math.floor(P.x/T),ty=Math.floor(P.y/T);for(const r of REGIONS)if(tx>=r.x0&&tx<=r.x1&&ty>=r.y0&&ty<=r.y1)return r.n;return null}
 function updRegion(){if(!P)return;const tx=Math.floor(P.x/T),ty=Math.floor(P.y/T);for(const r of REGIONS)if(tx>=r.x0&&tx<=r.x1&&ty>=r.y0&&ty<=r.y1){if(!SAVE.found[r.id]){SAVE.found[r.id]=1;SAVE.coins+=15;gainCx(10);banner('REGIAO DESCOBERTA',r.n+'  +15 MOEDAS',3);sfx('crit');save()}break}}
 function expandWorld(w){
@@ -1404,6 +1405,20 @@ function spawnOpen(){
 const NEW_W=[['lobo_floresta',1,60,20],['lobo_floresta',1,66,24],['cogu_esporo',1,56,28],['cogu_esporo',1,70,16],['goblin',1,62,22],['cervo',1,58,18],['aranha_cristal',2,92,18],['aranha_cristal',2,100,24],['besouro_minerio',2,96,30],['garg',2,92,24],['lobo',2,98,18],['ra_toxica',3,20,46],['ra_toxica',3,26,50],['sanguessuga',3,18,52],['esqueleto_pantano',3,22,44],['esqueleto_pantano',3,28,50],['diabrete',3,24,48],['treant',4,90,50],['besta',4,94,56],['urso',4,88,58],['javali',4,96,46]];
 for(const[tp,zn,cx,cy]of NEW_W){if(tp==='sanguessuga'){const c=[];for(let ty=0;ty<WD.h;ty++)for(let tx=0;tx<WD.w;tx++)if(hubZone(tx,ty)===zn&&shallowAt(tx*T+8,ty*T+8))c.push([tx,ty]);if(c.length){const[tx,ty]=pick(c);const e=mkEnemy(tp,tx*T+8,ty*T+8);e.wild=true;e.act=0;ents.en.push(e)}continue}for(let g=0;g<80;g++){const x=cx*T+rr(-30,30),y=cy*T+rr(-24,24);if(hubZone(Math.floor(x/T),Math.floor(y/T))!==zn||blocked(x,y,10,'e'))continue;if(tp==='sanguessuga'&&!shallowAt(x,y))continue;const e=mkEnemy(tp,x,y);e.wild=true;e.act=0;ents.en.push(e);break}}}
 const _resetEnts=resetEnts;resetEnts=function(){_resetEnts();if(G.world==='hub'&&WD&&WD.id==='open'&&!WD.interior)spawnOpen()};
+/* Expansao 15x: a area original (HW x HH) fica igual, na mesma posicao; o mundo cresce para leste e sul.
+   Nada da geracao original e recalculado (o RNG continua o mesmo). Terreno novo e tile de grama, sem conteudo novo. */
+const HWX=440,HHX=270;  // 440*270 = 15 x (110*72)
+const CHUNK=16;const chunkOf=(tx,ty)=>(Math.floor(tx/CHUNK))+','+(Math.floor(ty/CHUNK));
+function extendWorld(w){
+ if(w.w!==HW||w.h!==HH)return;
+ const ow=HW,oh=HH,nt=new Uint8Array(HWX*HHX),np=new Uint8Array(HWX*HHX);
+ for(let y=0;y<HHX;y++)for(let x=0;x<HWX;x++){
+  const edge=x===0||y===0||x===HWX-1||y===HHX-1;
+  let t=0,p=0;
+  if(x<ow&&y<oh){t=w.tiles[y*ow+x];p=w.path[y*ow+x];if(x===ow-1||y===oh-1)t=0} // remove a antiga borda, que separava as duas areas
+  nt[y*HWX+x]=edge?1:t;np[y*HWX+x]=p}
+ w.tiles=nt;w.path=np;w.w=HWX;w.h=HHX;w.ext={ow,oh};
+}
 function makeSafe(){
  const SW=44,SH=30,w={kind:'hub',id:'safe',w:SW,h:SH,tiles:new Uint8Array(SW*SH),solids:[],obs:[],lights:[],torches:[],name:'SAFE ZONE',safe:true};
  for(let y=0;y<SH;y++)for(let x=0;x<SW;x++)if(x===0||y===0||x===SW-1||y===SH-1)w.tiles[y*SW+x]=1;
