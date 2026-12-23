@@ -178,7 +178,15 @@ let SAVE={coins:0,weapons:{tocha:0,fogo:0},potions:{hp:1,en:1},best:0,kills:0,sk
 try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s)SAVE=Object.assign(SAVE,s)}catch(e){}
 SAVE.trees=SAVE.trees||{};if(SAVE.toolSel===undefined)SAVE.toolSel=null;
 SAVE.unl=SAVE.unl||{0:1,1:1,2:1};if(SAVE.skin>=3)SAVE.unl[SAVE.skin]=1;SAVE.cx=SAVE.cx||{[SAVE.skin]:SAVE.kills||0};SAVE.mats=SAVE.mats||{};SAVE.stash=SAVE.stash||{};SAVE.qdone=SAVE.qdone||{};SAVE.cleared=SAVE.cleared||{};SAVE.wstash=SAVE.wstash||{};SAVE.found=SAVE.found||{};SAVE.sortm=SAVE.sortm|0;if(SAVE.skin>=6)SAVE.skin=0;
-const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}};
+/* save principal em IndexedDB (banco aeth_save): migra o localStorage na primeira carga; o localStorage continua como copia de seguranca */
+const SAVE_DB={name:'aeth_save',store:'s',key:'save'};let SAVE_READY=false;
+function saveDbOpen(){return new Promise((res,rej)=>{if(!self.indexedDB)return rej(new Error('noidb'));const r=indexedDB.open(SAVE_DB.name,1);r.onupgradeneeded=()=>r.result.createObjectStore(SAVE_DB.store);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function saveDbPut(v){return saveDbOpen().then(db=>new Promise((res,rej)=>{const t=db.transaction(SAVE_DB.store,'readwrite');t.objectStore(SAVE_DB.store).put(v,SAVE_DB.key);t.oncomplete=()=>{db.close();res()};t.onerror=()=>rej(t.error)})).catch(()=>{})}
+function saveDbGet(){return saveDbOpen().then(db=>new Promise((res,rej)=>{const q=db.transaction(SAVE_DB.store).objectStore(SAVE_DB.store).get(SAVE_DB.key);q.onsuccess=()=>{db.close();res(q.result||null)};q.onerror=()=>rej(q.error)}))}
+async function saveMigrate(){try{const idbS=await saveDbGet();
+  if(idbS&&(idbS._t||0)>(SAVE._t||0))Object.assign(SAVE,idbS);
+  else if(!idbS||(SAVE._t||0)>(idbS._t||0))await saveDbPut(JSON.parse(JSON.stringify(SAVE)))}catch(e){}SAVE_READY=true}
+const save=()=>{try{SAVE._t=Date.now();const j=JSON.stringify(SAVE);localStorage.setItem(SKEY,j);if(SAVE_READY)saveDbPut(JSON.parse(j))}catch(e){}};
 
 /* ---------- dados ---------- */
 const WD_={ // armas
@@ -2443,7 +2451,7 @@ function loop(now){
  }catch(err){window.__err=(window.__err||[]);window.__err.push(String(err&&err.stack||err));if(window.__err.length<4)console.error(err)}
  for(const k in KP)delete KP[k];click=null;
  requestAnimationFrame(loop)}
-buildSprites();buildSprites2();buildSpellIcons();buildVeg();buildNpcSprites();buildWeaponSprites();buildFxAnims();makeExtraSprites();hubWorld=makeHub();safeWorld=makeSafe();
+buildSprites();buildSprites2();buildSpellIcons();buildVeg();buildNpcSprites();buildWeaponSprites();buildFxAnims();makeExtraSprites();hubWorld=makeHub();safeWorld=makeSafe();saveMigrate();
 window.__aeth={updBoss,enterRoom,fadeTo,hitEnemy,clearRoom,G,get P(){return P},get D(){return D},get RM(){return RM},ents,SAVE,startGame,startRun,backToHub,nextFloor};
 requestAnimationFrame(loop);
 </script>
