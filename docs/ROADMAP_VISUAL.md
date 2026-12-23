@@ -98,3 +98,6 @@ Grade horizontal de 8 quadros por categoria de arma.
   - Equilíbrio: custo de compra dos ingredientes é menor que o preço do prato em todas as receitas (checado no teste). Pratos não podem ser vendidos, então não há ciclo de lucro.
   - Receitas removidas por custarem mais que o prato: suco_frutas, bebida_aventureiro, pao_integral (sem receita). Continuam disponíveis só para compra.
   - Teste: `scripts/registro/etapa25_cozinha_teste.js`. Etapas 23 e 24 passam a abrir COMERCIO antes de comprar/vender.
+- Monstros por bioma (etapa 26): o mundo aberto sorteia cada criatura selvagem a partir do mapa de biomas (`w.biome`), não de retângulos fixos. Zona 1 = Floresta, zona 2 = Montanha, zona 3 = Pântano. Candidatos são calculados uma vez por bioma e ordenados pela distância ao ponto de origem. Teste: `scripts/registro/etapa26_monstros_bioma_teste.js`.
+  - Pendente: Planície, Deserto, Tundra, Praia, Lago, Selva, Vulcânica e Encantada não têm monstros no mundo aberto. Falta a especificação completa do seu PNG.
+  - Pendente: desenho do piso por bioma (exige arte), casas das vilas, entrada de caverna, árvores e veios por bioma (regras a definir).

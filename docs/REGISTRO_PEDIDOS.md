@@ -35,7 +35,7 @@ Foram 281 mensagens suas com texto (sem contar notificações automáticas), 69 
 Medido no navegador, com o jogo iniciado no mundo aberto (440×270 tiles):
 
 - **Biomas:** 11 biomas com distribuição de 105% normalizada para 100%. Os valores bateram com a meta (ex.: floresta 19,05%, planície 14,29%). **Mas o desenho usa só o piso padrão de grama.** `drawTiles` ignora `w.biome` fora das masmorras.
-- **Monstros:** 18 criaturas no mundo aberto. São posicionadas por retângulos fixos em `hubZone` (4 zonas), e não pelo mapa de biomas. Por isso a criatura pode nascer num bioma que não é o dela.
+- **Monstros (corrigido na etapa 26):** as 16 criaturas selvagens do mundo aberto nascem só no bioma da sua zona (zona 1 = Floresta, 2 = Montanha, 3 = Pântano), fora da água; a sanguessuga só em água rasa. Antes eram sorteadas por retângulos fixos (`hubZone`).
 - **Vilas:** 3 vilas com 15 aldeões. Os aldeões existem, mas nenhuma casa de vila é desenhada no mundo; só há portas para os interiores.
 - **Minas (veios):** 15 veios de minério no mundo aberto. Não apareceram nas capturas enviadas.
 - **Cavernas:** não existem no mundo aberto. Só há o som de caverna nas masmorras.

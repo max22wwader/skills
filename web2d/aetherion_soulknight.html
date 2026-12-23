@@ -1449,7 +1449,12 @@ function spawnOpen(){
  // criaturas selvagens do mundo aberto: todas com zona conferida por hubZone (ver NEW_W)
 // criaturas novas por bioma (spec): Vila/Floresta=zona 1, Pântano=zona 3, Montanha=zona 2
 const NEW_W=[['lobo_floresta',1,60,20],['lobo_floresta',1,66,24],['cogu_esporo',1,56,28],['cogu_esporo',1,70,16],['goblin',1,62,22],['cervo',1,58,18],['aranha_cristal',2,92,18],['aranha_cristal',2,100,24],['besouro_minerio',2,96,30],['garg',2,92,24],['lobo',2,98,18],['ra_toxica',3,20,46],['ra_toxica',3,26,50],['sanguessuga',3,18,52],['esqueleto_pantano',3,22,44],['esqueleto_pantano',3,28,50],['diabrete',3,24,48],['treant',4,90,50],['besta',4,94,56],['urso',4,88,58],['javali',4,96,46]];
-for(const[tp,zn,cx,cy]of NEW_W){if(tp==='sanguessuga'){const c=[];for(let ty=0;ty<WD.h;ty++)for(let tx=0;tx<WD.w;tx++)if(hubZone(tx,ty)===zn&&shallowAt(tx*T+8,ty*T+8))c.push([tx,ty]);if(c.length){const[tx,ty]=pick(c);const e=mkEnemy(tp,tx*T+8,ty*T+8);e.wild=true;e.act=0;ents.en.push(e)}continue}for(let g=0;g<80;g++){const x=cx*T+rr(-30,30),y=cy*T+rr(-24,24);if(hubZone(Math.floor(x/T),Math.floor(y/T))!==zn||blocked(x,y,10,'e'))continue;if(tp==='sanguessuga'&&!shallowAt(x,y))continue;if(tp!=='sanguessuga'&&tileAt(Math.floor(x/T),Math.floor(y/T))===4)continue;const e=mkEnemy(tp,x,y);e.wild=true;e.act=0;ents.en.push(e);break}}}
+/* monstros por bioma: zona 1 = Floresta, 2 = Montanha, 3 = Pantano (mapa de biomas w.biome, nao retangulos). */
+const SPAWN_BIOME={1:'floresta',2:'montanha',3:'pantano'},candB={};
+const bCand=(bi,sand)=>{const k=bi+(sand?'s':'');if(candB[k])return candB[k];const c=[];for(let ty=0;ty<WD.h;ty++)for(let tx=0;tx<WD.w;tx++){if(WD.biome[ty*WD.w+tx]!==bi)continue;const x=tx*T+8,y=ty*T+8;if(sand?!shallowAt(x,y):tileAt(tx,ty)===4)continue;if(blocked(x,y,10,'e'))continue;c.push([tx,ty,x,y])}return candB[k]=c};
+for(const[tp,zn,cx,cy]of NEW_W){const bi=BIOMAS.indexOf(SPAWN_BIOME[zn]),sand=tp==='sanguessuga';const cand=bCand(bi,sand);if(!cand.length)continue;
+ const near=cand.map(c=>[Math.hypot(c[0]-cx,c[1]-cy),c]).sort((a,b)=>a[0]-b[0]).slice(0,60).map(q=>q[1]);
+ const [tx,ty,x,y]=pick(near);const e=mkEnemy(tp,x,y);e.wild=true;e.act=0;ents.en.push(e)}}
 const _resetEnts=resetEnts;resetEnts=function(){_resetEnts();if(G.world==='hub'&&WD&&WD.id==='open'&&!WD.interior)spawnOpen()};
 /* Expansao 15x: a area original (HW x HH) fica igual, na mesma posicao; o mundo cresce para leste e sul.
    Nada da geracao original e recalculado (o RNG continua o mesmo). Terreno novo e tile de grama, sem conteudo novo. */
