@@ -101,3 +101,10 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Monstros por bioma (etapa 26): o mundo aberto sorteia cada criatura selvagem a partir do mapa de biomas (`w.biome`), não de retângulos fixos. Zona 1 = Floresta, zona 2 = Montanha, zona 3 = Pântano. Candidatos são calculados uma vez por bioma e ordenados pela distância ao ponto de origem. Teste: `scripts/registro/etapa26_monstros_bioma_teste.js`.
   - Pendente: Planície, Deserto, Tundra, Praia, Lago, Selva, Vulcânica e Encantada não têm monstros no mundo aberto. Falta a especificação completa do seu PNG.
   - Pendente: desenho do piso por bioma (exige arte), casas das vilas, entrada de caverna, árvores e veios por bioma (regras a definir).
+
+## Etapa 27 — Piso por bioma no mundo aberto
+
+- `drawTiles` usa `w.biome` no mundo aberto (`w.id==='open'`). Biomas com sprite existente (montanha, tundra, vulcanica) recebem o piso próprio; os demais mantêm `hubFloor`.
+- Teste: `scripts/registro/etapa27_bioma_render_teste.js` (conta tiles desenhados com o piso de gelo na tundra e zero na planície).
+- Regressão etapas 2 a 27: 28/28.
+- Pendente: arte de piso para planície, floresta, deserto, pântano, encantada, praia, lago e selva (ver `docs/ASSETS.md`).

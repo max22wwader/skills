@@ -143,3 +143,20 @@ Script: `scripts/fatiar_folhas.py`. Gera 197 PNGs em `assets/sheets/recortes/` (
 - **Não integrado.** A folha não tem grade fixa, e os tamanhos de peça são mistos. Precisa de recorte manual com a grade confirmada, como foi feito com as outras folhas.
 - A legenda escrita na própria imagem ("Modular 16-bit action...") não é texto do jogo.
 - Ainda não existem no repositório: `assets/trade/trade_ui_elements.png`, `assets/dialogue/dialogue_bubble_pack.png`, `assets/npcs/villagers_professions.png`. O sistema de comércio, os balões e os aldeões ainda não foram implementados.
+
+## Pisos de bioma no mundo aberto (etapa 27)
+
+Mapeamento em `BIOMA_PISO` (`web2d/aetherion_soulknight.html`), usando somente sprites já embutidos (`floor_gelo`, `floor_masmorra`, `floor_4`):
+
+| Bioma | Piso | Situação |
+| --- | --- | --- |
+| montanha | floor_masmorra | Aplicado. Sprite de masmorra usado como rocha; revisar com arte própria. |
+| tundra | floor_gelo | Aplicado. |
+| vulcanica | floor_4 | Aplicado. Confirmar visualmente se é lava/terreno ígneo. |
+| floresta, planicie | hubFloor (grama) | Sem sprite próprio. Pendência. |
+| deserto | hubFloor (grama) | Pendência: falta piso de areia. `floor_2` existe, mas não foi confirmado como deserto, então não foi usado. |
+| pantano, encantada, praia, lago, selva | hubFloor (grama) | Pendência de arte de piso. |
+
+Regra: o piso do bioma só é usado em grama livre. Caminho (`w.path`) e pedra (`hubCobble`) mantêm o piso original. A área original da vila é planície, então não muda.
+
+Pendências de arte (não criar sem aprovação do usuário): piso de planície, floresta, deserto, pântano, encantada, praia, lago e selva.

@@ -810,7 +810,7 @@ function drawTiles(){
  const BT=WD.kind==='dungeon'?biomeTiles(bio()):{floor:SP.floor,face:SP.wallFace,top:SP.wallTop},w=WD,x0=Math.max(0,Math.floor(camX/T)),x1=Math.min(w.w-1,Math.floor((camX+W)/T)),y0=Math.max(0,Math.floor(camY/T)),y1=Math.min(w.h-1,Math.floor((camY+H)/T));
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=w.tiles[y*w.w+x],px=x*T,py=y*T;
   if(t===4){ctx.drawImage(SP.grass[0],px,py);drawWater(px,py,x,y)}
-  else if(t===0||t===2){if(w.kind==='hub'){ctx.drawImage(hubFloor(w,x,y),px,py)}else ctx.drawImage(BT.floor[w.vars?w.vars[y*w.w+x]:0],px,py);
+  else if(t===0||t===2){if(w.kind==='hub'){const bi=w.id==='open'&&w.biome?w.biome[y*w.w+x]:-1;ctx.drawImage(bi>=0?openBiomeFloor(bi,w,x,y):hubFloor(w,x,y),px,py)}else ctx.drawImage(BT.floor[w.vars?w.vars[y*w.w+x]:0],px,py);
    if(t===2){ctx.fillStyle='rgba(8,6,12,.45)';ctx.fillRect(px,py,T,T);if(RM&&RM.locked){const a=.55+.3*Math.sin(G.t*8);ctx.fillStyle='rgba(255,106,31,'+a+')';const vert=(x===0||x===w.w-1);
      if(vert){for(let k=0;k<T;k+=4)ctx.fillRect(px+4,py+k,8,2)}else{for(let k=0;k<T;k+=4)ctx.fillRect(px+k,py+4,2,8)}
      ctx.fillStyle='#E09F3E';if(vert){ctx.fillRect(px+3,py,10,1);ctx.fillRect(px+3,py+15,10,1)}else{ctx.fillRect(px,py+3,1,10);ctx.fillRect(px+15,py+3,1,10)}}}}
@@ -819,6 +819,9 @@ function hubFloor(w,x,y){const h=hash(x,y)%4;
  if(w.id==='safe')return safeCobble(x,y)?SP.cobble[h]:SP.grass[h];
  if(w.path&&w.path[y*w.w+x]&&!hubCobble(x,y))return SP.dirt[h];
  if(hubCobble(x,y))return SP.cobble[h];const z=hubZone(x,y);return z>=0?zoneGrass(z,h):SP.grass[h]}
+// Piso do bioma no mundo aberto: so biomas com sprite existente (montanha, tundra, vulcanica). So em grama livre; caminho e pedra mantem hubFloor.
+const BIOMA_PISO={montanha:'masmorra',tundra:'gelo',vulcanica:'4'};
+function openBiomeFloor(bi,w,x,y){const fl=VT['floor_'+BIOMA_PISO[BIOMAS[bi]]];if(!fl||w.path[y*w.w+x]||hubCobble(x,y))return hubFloor(w,x,y);return fl[hash(x,y)%fl.length]}
 const safeCobble=(x,y)=>Math.pow((x-22)/14,2)+Math.pow((y-14)/8.5,2)<=1||(x>=21&&x<=22)||(y>=14&&y<=15&&x>2&&x<42);
 function hubCobble(x,y){const dx=x-23,dy=y-9.5;if(Math.abs(dx)<=2.2&&y<22)return true;if(y>=13&&y<=17&&x>=4&&x<=41)return true;if(Math.hypot(dx*1,(y-9.5)*1.2)<5.5)return true;if(Math.hypot(dx,y-19.8)<6.5)return true;if(y>=5&&y<=8&&(x>=3&&x<=12||x>=34&&x<=43))return true;return false}
 function drawTorch(x,y){const f=Math.floor(G.t*8+x)%3;ctx.fillStyle='#5a3a24';ctx.fillRect(Math.round(x-1),Math.round(y),3,5);ctx.fillStyle='#8f7440';ctx.fillRect(Math.round(x-2),Math.round(y-1),5,2);
