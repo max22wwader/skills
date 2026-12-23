@@ -73,3 +73,28 @@ Padrão atual (decidido em 2026-12-22): todos os monstros, inclusive o chefe, s�
 | Chefe | 48 a 52 | Ashen Weaver (48×52) |
 
 Regra: novo sprite deve ficar na faixa da sua classe e ser desenhado no tamanho da especificação. Se for preciso reduzir um sprite fora da faixa, a arte deve ser refeita pelo autor, não escalada no código.
+
+## Pedidos de arte — Expansão (Etapa 1)
+
+Nenhum PNG novo foi criado pelo Claude. Os sistemas abaixo ficam **desligados** até a arte chegar. Tamanhos seguem o padrão atual: tile 16 px, ferramenta na mão 18x11 (como `w_machado`), ícone de inventário 20x20 (como `i_machado`), ícone de material 10x10 (como `mat_*`), Kael 18x20, monstro comum 24 px de altura.
+
+| Arquivo | Tamanho | Quadros/estados | Uso |
+|---|---|---|---|
+| w_picareta.png | 18x11 | 1 (lateral direita; espelhado para esquerda) | ferramenta na mão |
+| w_enxada.png | 18x11 | 1 | ferramenta na mão |
+| w_regador.png | 18x11 | 1 | ferramenta na mão |
+| w_foice.png | 18x11 | 1 | ferramenta na mão |
+| i_picareta.png, i_enxada.png, i_regador.png, i_foice.png | 20x20 | 1 cada | inventário |
+| mat_ferro.png, mat_prata.png, mat_esmeralda.png, mat_minerio_magico.png | 10x10 | 1 cada | materiais de mineração |
+| deposito_pedra.png, deposito_carvao.png, deposito_cobre.png, deposito_ferro.png, deposito_ouro.png, deposito_cristal.png | 16x16 | 3 (intacto, danificado, esgotado) | nó de minério no mundo |
+| fruta_maca.png, fruta_laranja.png, fruta_banana.png, fruta_vermelha.png | 10x10 | 1 cada | coleta de frutas |
+| planta_<cultura>.png (trigo, milho, cenoura, batata, tomate, abobora, morango, repolho) | 16x16 | 6 estágios: terra preparada, semente, broto, jovem, adulta, colheita | agricultura (48 quadros no total) |
+| animal_<especie>.png (vaca, ovelha, galinha, porco, cabra, cavalo, pato, coelho) | a confirmar: proposta 16x16 para pequenos e 24x24 para grandes | 7: parado 2, andar 2, comendo 2, dormindo 1 + filhote (2/3 do tamanho) | pecuária |
+| cerca_*.png (horizontal, vertical, 4 cantos) | 16x16 | 6 peças | construção de cercados |
+| portao.png | 16x16 | 2 (fechado, aberto) | cercado |
+| curral.png, galinheiro.png, estabulo.png, celeiro.png | proposta: 48x48, 32x32, 64x48, 64x64 | 1 cada | construções |
+| tileset_mina.png, tileset_caverna.png | sheet 16x16 por tile | paredes, piso, minério | minas e cavernas |
+| tileset_templo.png, tileset_ruina.png, tileset_vila.png, tileset_escola.png | sheet 16x16 por tile | paredes, piso, decoração | ambientes de Ato |
+| fundo_interior_<ambiente>.png | 480x270 | 1 | fundo de cada instância |
+
+Pendente do roteiro: NPCs, diálogos e nomes dos locais de cada Ato. Os campos ficam com o texto `[PLACEHOLDER]` até o roteiro chegar.

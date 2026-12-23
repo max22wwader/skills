@@ -402,6 +402,7 @@ function playerDie(){if(G.over||G.dying)return;G.dying={t:0};shake(8);save();sfx
 /* ---------- jogador: ataques ---------- */
 function nearestEnemy(maxd=170){let b=null,bd=maxd;for(const e of ents.en){if(e.dead||e.sp)continue;const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){bd=d;b=e}}return b}
 function fire(){
+ if(toolInHand()){if(treeNear())return false;unequipTool()}
  const id=curW(),w=WD_[id];if(P.en<w.cost){if(!G.msg||G.msg.t<.1)G.msg={s:'SEM ENERGIA',t:1};return false}
  P.en-=w.cost;P.cd=w.cd;audWeapon(id,w);P.swing=.2;P.swDir*=-1;const a=P.aim,px=P.x+Math.cos(a)*8,py=P.y-7+Math.sin(a)*4,d=wdmg(id);
  if(w.type==='melee'){
@@ -453,8 +454,8 @@ function updPlayer(dt){
  if(KP.KeyC||KP.touch_spn){P.sp=(P.sp+1)%SPELLS.length;sfx('ui');G.msg={s:SPELLS[P.sp].n.toUpperCase(),t:1}}
  if((KP.KeyV||KP.touch_sp)&&G.world==='dungeon')castSpell();
  if(KP.KeyF||KP.touch_sk1)skillWater();if(KP.KeyR||KP.touch_sk2)skillArcane();
- if(KP.KeyQ||KP.touch_sw){P.cur=(P.cur+1)%owned().length;sfx('ui')}
- for(let i=1;i<=9;i++)if(KP['Digit'+i]&&owned()[i-1]){P.cur=i-1;sfx('ui')}
+ if(KP.KeyQ||KP.touch_sw){P.cur=(P.cur+1)%owned().length;unequipTool();sfx('ui')}
+ for(let i=1;i<=9;i++)if(KP['Digit'+i]&&owned()[i-1]){P.cur=i-1;unequipTool();sfx('ui')}
  if(KP.KeyZ)usePotion('hp');if(KP.KeyX)usePotion('en');
  // regenerações
  p.armT+=dt;if(p.armT>3&&p.armor<p.marmor)p.armor=Math.min(p.marmor,p.armor+dt*.9);
@@ -901,7 +902,7 @@ function drawPlayer(){
  if(p.swim){const bob=Math.round(Math.sin(G.t*6)*1),st=Math.floor(G.t*5)%2;ctx.save();ctx.beginPath();ctx.rect(Math.round(p.x)-14,Math.round(p.y)-30,28,31);ctx.clip();ctx.translate(Math.round(p.x),Math.round(p.y+5+bob));if(p.face<0)ctx.scale(-1,1);ctx.drawImage(img,-9,-20);ctx.fillStyle='#e8b890';ctx.fillRect(st?5:-8,-9,4,2);ctx.fillRect(st?-8:5,-6,4,2);ctx.restore();ctx.strokeStyle='rgba(207,234,255,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(Math.round(p.x),Math.round(p.y),10+Math.round(Math.sin(G.t*5)*1.5),4,0,0,6.283);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.7)';ctx.fillRect(Math.round(p.x)-9,Math.round(p.y)-1,3,1);ctx.fillRect(Math.round(p.x)+6,Math.round(p.y),3,1)}
  else{ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y+3-lift));if(p.face<0)ctx.scale(-1,1);ctx.drawImage(img,-9,-20);if(p.flash>0)ctx.drawImage(whiten(img),-9,-20);ctx.restore()}
  // arma na mão (gira 360 e mira)
- if(!atkSheet){const id=curW(),s=SP['w_'+id],a=p.aim;let ang=a;
+ if(!atkSheet&&!toolInHand()){const id=curW(),s=SP['w_'+id],a=p.aim;let ang=a;
   if(p.swing>0&&WD_[id].type==='melee'){const t=1-p.swing/.2;ang=a+p.swDir*(-1.2+2.4*t)}
   const vert=id==='livro'&&Math.abs(Math.sin(a))>.7;
   const hx=vert?p.x+6:p.x+Math.cos(a)*5,hy=vert?p.y-6-lift:p.y-8-lift+Math.sin(a)*3;ctx.save();ctx.translate(Math.round(hx),Math.round(hy));ctx.rotate(vert?0:ang);if(Math.cos(a)<0&&!vert)ctx.scale(1,-1);ctx.drawImage(s,vert?-5:-3,vert?-6:-5);ctx.restore();
@@ -985,7 +986,7 @@ function drawHUD(){
  const o=owned(),n=Math.max(o.length,1),sw=22,bx=Math.round(W/2-(n*sw)/2);frame(bx-3,H-30,n*sw+6,26);
  o.forEach((id,i)=>{const x=bx+i*sw,sel=i===P.cur%o.length;ctx.fillStyle=sel?'#3a2c20':'#14101a';ctx.fillRect(x,H-27,sw-2,20);if(sel){ctx.fillStyle='#E09F3E';ctx.fillRect(x,H-27,sw-2,1);ctx.fillRect(x,H-8,sw-2,1);ctx.fillRect(x,H-27,1,20);ctx.fillRect(x+sw-3,H-27,1,20)}
   ctx.drawImage(SP['i_'+id],x+1,H-27);txt(String(i+1),x+2,H-26,'#E09F3E',1);
-  if(click&&hitr(click,x,H-27,sw-2,20)){P.cur=i;sfx('ui');click=null}});
+  if(click&&hitr(click,x,H-27,sw-2,20)){P.cur=i;unequipTool();sfx('ui');click=null}});
  // placa da arma e recarga do dash
   {const wid=curW(),w=WD_[wid],nm=w.n.toUpperCase(),cw=tw(nm,1)+(w.cost?30:12),wx=Math.round(W/2-cw/2);frame(wx,H-43,cw,11,true);txt(nm,wx+4,H-40,'#ffd76a',1);if(w.cost){ctx.fillStyle=P.en>=w.cost?'#38BDF8':'#e0453a';ctx.fillRect(wx+cw-22,H-40,3,5);txt(String(w.cost),wx+cw-17,H-40,P.en>=w.cost?'#7fd8ff':'#ff8a7a',1)}
    const dx=bx-30,dy=H-27;ctx.fillStyle='#14101a';ctx.fillRect(dx,dy,22,20);ctx.fillStyle=P.dashCd>0?'#3a3440':'#8F7440';ctx.fillRect(dx+1,dy+1,20,18);if(P.dashCd>0){ctx.fillStyle='#E09F3E';ctx.fillRect(dx+1,dy+18,Math.round(20*(1-P.dashCd/.8)),1)}txt('DASH',dx+2,dy+7,P.dashCd>0?'#6b6470':'#1A1613',1)}
@@ -1563,6 +1564,9 @@ function treeSt(v){SAVE.trees=SAVE.trees||{};const k=treeKey(v);return SAVE.tree
 function treeSolidSync(v,on){if(!WD||!WD.solids)return;const oak=v.k==='oak';const sx=oak?v.x-5:v.x-4,sy=oak?v.y-6:v.y-5;const i=WD.solids.findIndex(q=>q.x===sx&&q.y===sy);
  if(!on&&i>=0)WD.solids.splice(i,1);if(on&&i<0)WD.solids.push({x:sx,y:sy,w:oak?10:8,h:oak?7:6})}
 const axeReady=()=>!!(SAVE.axe&&SAVE.axe.dur>0&&SAVE.toolSel==='machado');
+/* mão exclusiva: ferramenta na mão substitui a arma; a arma volta ao inventário (guardada) ao trocar ou atacar */
+const toolInHand=()=>!!(P&&WD&&!WD.interior&&WD.id==='open'&&SAVE.axe&&SAVE.axe.dur>0&&(axeReady()||P.chop));
+const unequipTool=()=>{if(SAVE.toolSel&&!(P&&P.chop)){SAVE.toolSel=null;save();G.msg={s:'MACHADO GUARDADO',t:1.2}}};
 function treeNear(){if(!WD||WD.interior||WD.id!=='open'||!WD.veg||!P)return null;let best=null,bd=CHOP_RANGE;
  for(const v of WD.veg){if(v.k!=='oak'&&v.k!=='pine')continue;if(treeFell(v))continue;const dx=v.x-P.x,dy=v.y-P.y;const d=Math.hypot(dx,dy);if(d<bd&&dx*P.face>=-4){bd=d;best=v}}return best}
 function treeUpdate(dt){if(!WD||WD.interior||WD.id!=='open'||!WD.veg)return;const now=Date.now();

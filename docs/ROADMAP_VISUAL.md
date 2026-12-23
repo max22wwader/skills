@@ -36,3 +36,8 @@ Grade horizontal de 8 quadros por categoria de arma.
 ## Corte de árvores (já implementado)
 - Machado obrigatório, comprado na Loja (FERRAMENTAS), equipado com T.
 - Ainda falta o quadro de corte do modelo de referência (figura 1 do caderno): usar a sequência de 8 quadros da espada/machado quando o PNG chegar.
+
+## Expansão (em andamento)
+- **Etapa 1 (diagnóstico e artes):** feita. Lista de artes em `ASSETS.md`, seção "Pedidos de arte — Expansão".
+- **Etapa 2 (mão exclusiva):** feita e testada. Com ferramenta na mão, a arma não aparece. Q, teclas 1–9, clique na barra e ataque guardam a ferramenta. Usa só sprites existentes, sem arte nova.
+- **Etapas 3 a 8:** pendentes. Dependem de arte (ver `ASSETS.md`) ou do roteiro para os cenários.

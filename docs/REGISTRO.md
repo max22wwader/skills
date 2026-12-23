@@ -140,11 +140,12 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 
 ## Histórico git (desde o primeiro commit)
 
-- Commits: 162
+- Commits: 163
 - Arquivos: adicionados 221, modificados 1, removidos 0
 
 ### Últimos 30 commits
 
+- `2947fa4 2026-12-22 Registro: regenera REGISTRO.md com os commits de revisão do chefe, DANOS e cuspe`
 - `17bcf94 2026-12-22 Registro: cdmg das investidas conferido no jogo e regra de atordoado no DANOS.md`
 - `0f04cff 2026-12-22 Registro: cuspe da Rã Tóxica revisado no jogo (alcance 130 px, telegrafia 0,45 s, recarga 2,2–3 s)`
 - `9ef64a6 2026-12-22 Registro: DANOS.md revisado no jogo (raízes do treant, alcance e recarga das IAs próprias) e teste de comportamento`
@@ -174,7 +175,6 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 - `267c1c5 2026-12-22 Docs: medicao de desempenho emulada no celular (item 8)`
 - `9661bf4 2026-12-22 Baus de loot: sheet dedicada de 4 estados (18x16) com abertura animada`
 - `462cbc1 2026-12-22 Hub: fogueira usa a sheet animada (4 quadros)`
-- `e6711c2 2026-12-22 Monstros: quadro de morte (7) no efeito de desaparecimento, na altura unica`
 
 ## Chefe Ashen Weaver (trama)
 
@@ -184,6 +184,7 @@ Fases e ataques do chefe: `docs/registro/CHEFE.md` (gerado por `scripts/registro
 - Imagens individuais de cada monstro e bioma: incluídas em folha única; chefe e biomas de zona do mundo aberto sem imagem própria.
 - Padrões de dano por ataque dos monstros: `docs/registro/DANOS.md` (gerado por `scripts/registro/danos.js`). Chefe fora dessa tabela.
 
+- Expansão (Etapa 2): mão exclusiva da ferramenta, testada com `scripts/registro/etapa2_teste.js`.
 ## Tamanhos
 
 Tamanhos reais de jogador, NPCs e monstros: `docs/registro/TAMANHOS.md` (gerado por `scripts/registro/tamanhos.js`).
