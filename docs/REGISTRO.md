@@ -140,11 +140,12 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 
 ## Histórico git (desde o primeiro commit)
 
-- Commits: 169
-- Arquivos: adicionados 228, modificados 1, removidos 0
+- Commits: 170
+- Arquivos: adicionados 231, modificados 1, removidos 0
 
 ### Últimos 30 commits
 
+- `fe68a69 2026-12-23 Expansão Etapa 8: save em IndexedDB com migração do localStorage, checklist dos 17 itens e pacote de publicação`
 - `b4469bb 2026-12-23 Expansão Etapa 7: animais em curral (galinha, vaca, ovelha), alimentação, produção, reprodução e teste`
 - `005cfe6 2026-12-23 Expansão Etapa 6: fazenda (enxada, regador, foice, plantio, crescimento, colheita) e cercas com detecção de curral`
 - `f48116a 2026-12-23 Expansão Etapa 5: picareta (mineração no mundo aberto), frutas e teste`
@@ -174,7 +175,6 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 - `24e2db8 2026-12-22 Vortice arcano: folha de 8 quadros (70.png) no lugar do desenho procedural`
 - `ff80e94 2026-12-22 Golem de gelo: sprite de 8 quadros (24 px, padrao de altura unica)`
 - `9449f21 2026-12-22 Monstros novos: IA reaproveitada (14 tipos de fogo, gelo, caverna e pantano)`
-- `06289ca 2026-12-22 Rã Tóxica: cooldown do cuspe usa spCd (nao bloqueia dano)`
 
 ## Chefe Ashen Weaver (trama)
 
@@ -190,6 +190,7 @@ Fases e ataques do chefe: `docs/registro/CHEFE.md` (gerado por `scripts/registro
 - Expansão (Etapa 5): picareta (tecla Y) e frutas no mundo aberto, testadas com `scripts/registro/etapa5_teste.js`.
 - Expansão (Etapa 6): fazenda (U/O/H, E) e cercas (B), testadas com `scripts/registro/etapa6_teste.js`.
 - Expansão (Etapa 7): animais em curral (galinha, vaca, ovelha), testados com `scripts/registro/etapa7_teste.js`.
+- Expansão (Etapa 8): checklist dos 17 itens em `scripts/registro/etapa8_checklist.sh`; save em IndexedDB com migração do localStorage (`etapa8_teste.js`).
 ## Tamanhos
 
 Tamanhos reais de jogador, NPCs e monstros: `docs/registro/TAMANHOS.md` (gerado por `scripts/registro/tamanhos.js`).
