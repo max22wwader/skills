@@ -1,3 +1,4 @@
+// Excecao registrada: o NPC fixo 'alquimista' foi substituido pelo aldeao alquimista (etapa 21), entao sai da comparacao.
 // Teste da Etapa 4: o mundo cresce para 440x270 (15x a area 110x72) sem mudar a area original.
 // Compara a area antiga com a versao anterior do jogo (commit de referencia, padrao 9f17cec).
 // Uso: node scripts/registro/etapa4_teste.js [commit_base]
@@ -34,7 +35,7 @@ async function fingerprint(b, file) {
     return {
       dim: [w.w, w.h],
       tiles: h(tiles), path: h(path_),
-      resto: JSON.stringify({ solids: w.solids, doors: w.doors, npcs: w.npcs.filter(n => !n.vil && !n.school).map(n => [n.id, n.x, n.y]), portal: w.portal, camp: w.camp, lights: w.lights, torches: w.torches, veg: w.veg }),
+      resto: JSON.stringify({ solids: w.solids, doors: w.doors, npcs: w.npcs.filter(n => !n.vil && !n.school && n.id !== 'alquimista').map(n => [n.id, n.x, n.y]), portal: w.portal, camp: w.camp, lights: w.lights, torches: w.torches, veg: w.veg }),
     };
   });
   r.resto = crypto.createHash('md5').update(r.resto).digest('hex');
