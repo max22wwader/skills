@@ -45,14 +45,15 @@ const fs = require('fs');
     out.migracao_idb = await p.evaluate(() => saveDbGet().then(s => s && s.coins));
     // 2) grava progresso novo e fecha o navegador
     await p.evaluate(() => { SAVE.coins = 777; save(); });
-    await p.waitForTimeout(400);
+    await p.waitForFunction(() => saveDbGet().then(s => s && s.coins === 777), null, { timeout: 8000, polling: 100 }).catch(() => {});
     await ctx.close();
     // 3) reabre apagando o localStorage antes do jogo: o progresso tem de vir do IndexedDB
     ctx = await chromium.launchPersistentContext(dir, { args: ['--no-sandbox'], viewport: { width: 960, height: 540 } });
     await ctx.addInitScript(() => { if (!sessionStorage.getItem('rm_ls')) { localStorage.removeItem('aetherion2d_save_v1'); sessionStorage.setItem('rm_ls', '1') } });
     p = ctx.pages()[0] || await ctx.newPage();
     p.on('pageerror', e => erros.push(String(e)));
-    await p.goto(html); await p.waitForTimeout(1500);
+    await p.goto(html);
+    await p.waitForFunction(() => SAVE.coins === 777, null, { timeout: 8000, polling: 100 }).catch(() => {});
     out.reaberto_coins = await p.evaluate(() => SAVE.coins);
     out.reaberto_ls_vazio = await p.evaluate(() => localStorage.getItem(SKEY) === null);
     await ctx.close();
