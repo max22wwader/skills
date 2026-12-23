@@ -114,3 +114,11 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Escopo: lógica de posição, colisão e porta das casas (`w.doors`); interiores existentes preservados; posições das 3 vilas mantidas.
 - Pendente de arte: fachadas das casas e entrada de caverna. Sem arte aprovada, usar `ARTE PENDENTE`.
 - Pendente de decisão do usuário: redesenho de HUD/acampamento a partir das referências `92699592-8795-4a28-815a-3ef366a1763e.webp` e `watermarked_img_875295637236740029.jpg`. Não iniciado: depende de aprovação de arte.
+
+## Etapa 28 — Portas, interiores e colisão (Fase 2)
+
+- Validado sem alteração de código: as 7 portas do mundo aberto entram no interior certo, a saída devolve à posição de origem sem re-entrar em loop, a cadeia `mina -> mina_fundo` volta com profundidade correta, e as paredes do interior bloqueiam.
+- Vilas: 3 vilas e 15 aldeões mantidos (teste).
+- Teste: `scripts/registro/etapa28_portas_interiores_teste.js`.
+- Correção de teste: `etapa8` passava a falhar por esperas fixas (400 ms e 1500 ms) para o IndexedDB; agora espera a condição real, com limite de 8 s.
+- Pendente de arte: fachadas das casas e entrada de caverna (ver `docs/ASSETS.md`).

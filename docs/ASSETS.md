@@ -160,3 +160,10 @@ Mapeamento em `BIOMA_PISO` (`web2d/aetherion_soulknight.html`), usando somente s
 Regra: o piso do bioma só é usado em grama livre. Caminho (`w.path`) e pedra (`hubCobble`) mantêm o piso original. A área original da vila é planície, então não muda.
 
 Pendências de arte (não criar sem aprovação do usuário): piso de planície, floresta, deserto, pântano, encantada, praia, lago e selva.
+
+## Fase 2 — Vilas, casas e interiores (etapa 28)
+
+- Fachadas das casas: sem arte no repositório. Nenhum sprite de casa foi criado. Pendência: fachadas das casas das 3 vilas (sprite ainda não aprovado).
+- Entrada de caverna no mundo aberto: sem arte no repositório. Pendência: sprite da entrada (a mina existe só como interior, acessível pela porta `mina`).
+- Interiores em uso (sem arte nova): `casa`, `santuario`, `taverna`, `arquivo`, `forja`, `loja`, `mina`, e a cadeia `mina -> mina_fundo`.
+- NPCs de vila: 3 vilas e 15 aldeões mantidos, sem alteração de posição.
