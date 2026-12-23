@@ -112,3 +112,14 @@ Arquivos originais, sem alteração, em `assets/sheets/`. Ainda não são usados
 | `construcoes_sheet.webp` | cercas (madeira e pedra), portões, celeiro, estábulo, galinheiro, cochos, poço, moinho, casas, depósitos, pontes, pisos | mistura peças de tamanhos diferentes; precisa de recorte manual |
 
 **Próximo passo:** confirmar a grade de cada folha (tamanho da célula) para fatiar nos nomes da tabela acima. Sem confirmação, o jogo continua com os sistemas desligados ou com texto provisório.
+
+## Recortes das folhas (pela grade visível)
+
+Script: `scripts/fatiar_folhas.py`. Gera 197 PNGs em `assets/sheets/recortes/` (pastas `ferramentas/`, `minerios/`, `cultivos/`, `animais/`, `construcoes/`) e o índice `assets/sheets/recortes/manifesto.csv` (arquivo, folha de origem, largura, altura).
+
+- Recorte com alfa original, **sem redimensionar**. Tamanhos variam de 41×39 a 321×210 px.
+- Os nomes das peças de uso (`uso_L2_*`, `uso_L3_*`) e de construções (`constr_r*`) vêm da leitura visual da folha e precisam de confirmação.
+- Animais: 4 quadros de adulto, 3 de filhote e 1 dormindo, nessa ordem da folha.
+- Cultivos: colunas = terra, semente, broto, jovem, adulta, colheita.
+
+**Atenção:** os tamanhos da tabela acima (18x11, 20x20, 10x10, 16x16) são menores que os recortes. Reduzir para esses tamanhos altera a arte do usuário, então não foi feito. Precisa de aprovação antes de ligar no jogo.
