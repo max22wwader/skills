@@ -267,11 +267,11 @@ const tileAt=(tx,ty)=>(tx<0||ty<0||tx>=WD.w||ty>=WD.h)?1:WD.tiles[ty*WD.w+tx];
 const rectHit=(x,y,r,s)=>x+r>s.x&&x-r<s.x+s.w&&y+r>s.y&&y-r<s.y+s.h;
 function blocked(x,y,r,who){
  const x0=Math.floor((x-r)/T),x1=Math.floor((x+r)/T),y0=Math.floor((y-r)/T),y1=Math.floor((y+r)/T);
- for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){const t=tileAt(tx,ty);if(t===1)return true;if(t===2&&(who!=='p'||(RM&&RM.locked)))return true}
+ for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){const t=tileAt(tx,ty);if(t===1)return true;if(t===2&&(who!=='p'||(RM&&RM.locked)))return true;if(t===4&&who==='e')return true}
  for(const s of WD.solids)if(rectHit(x,y,r,s))return true;
  for(const o of WD.obs)if(!o.dead&&rectHit(x,y,r,{x:o.x-o.w/2,y:o.y-o.h/2,w:o.w,h:o.h}))return true;
  return false}
-function moveE(e,dx,dy,who){if(!blocked(e.x+dx,e.y,e.r,who))e.x+=dx;if(!blocked(e.x,e.y+dy,e.r,who))e.y+=dy}
+function moveE(e,dx,dy,who){if(e.type==='sanguessuga')who='s';if(!blocked(e.x+dx,e.y,e.r,who))e.x+=dx;if(!blocked(e.x,e.y+dy,e.r,who))e.y+=dy}
 
 /* ---------- HUB (vila / safe zone) ---------- */
 const HW=110,HH=72,VW=46*16,VH=30*16;
@@ -1521,8 +1521,10 @@ function vilState(n){SAVE.vil=SAVE.vil||{};return SAVE.vil[n.id]||(SAVE.vil[n.id
 function vilGainExp(v){v.exp+=VIL_EXP_TROCA;if(v.exp>=VIL_EXP_NIVEL&&v.lvl<VIL_NIVEL_MAX){v.lvl++;v.exp=0;sfx('level_up')}}
 function vilMult(v){return 1+.05*(v.lvl-1)}
 function vilSellValue(v){let t=0;for(const k in MATV)if(SAVE.mats&&SAVE.mats[k])t+=SAVE.mats[k]*MATV[k];return Math.round(t*vilMult(v))}
-function vilSell(d,v){const val=vilSellValue(v);if(!val){say(d,'NADA PARA VENDER AINDA. TRAGA CARNE, COURO, CRISTAIS...');return}SAVE.coins+=val;for(const k in MATV)if(SAVE.mats)delete SAVE.mats[k];vilGainExp(v);save();say(d,'NEGOCIO FECHADO! +'+val+' MOEDAS.');sfx('sell')}
-function vilSeeds(d,v){if(SAVE.coins<6){say(d,'SEM MOEDAS SUFICIENTES. VOLTE QUANDO TIVER.');sfx('hurt');return}SAVE.coins-=6;SAVE.sementes=SAVE.sementes||{};SAVE.sementes.trigo=(SAVE.sementes.trigo||0)+3;vilGainExp(v);save();say(d,'SEMENTES NA SUA MAO. BOA SAFRA, KAEL.');sfx('coin')}
+function vilDia(v){const h=new Date().toDateString();if(v.dia!==h){v.dia=h;v.vend=0;v.sem=0}return v}
+const VIL_VENDA_DIA=1,VIL_SEMENTE_DIA=2;
+function vilSell(d,v){vilDia(v);const val=vilSellValue(v);if(!val){say(d,'NADA PARA VENDER AINDA. TRAGA CARNE, COURO, CRISTAIS...');return}if((v.vend|0)>=VIL_VENDA_DIA){say(d,'JA FIZEMOS NEGOCIO HOJE. VOLTE AMANHA.');sfx('hurt');return}v.vend=(v.vend|0)+1;SAVE.coins+=val;for(const k in MATV)if(SAVE.mats)delete SAVE.mats[k];vilGainExp(v);save();say(d,'NEGOCIO FECHADO! +'+val+' MOEDAS.');sfx('sell')}
+function vilSeeds(d,v){vilDia(v);if((v.sem|0)>=VIL_SEMENTE_DIA){say(d,'SEMENTES ESGOTADAS POR HOJE. VOLTE AMANHA.');sfx('hurt');return}if(SAVE.coins<6){say(d,'SEM MOEDAS SUFICIENTES. VOLTE QUANDO TIVER.');sfx('hurt');return}v.sem=(v.sem|0)+1;SAVE.coins-=6;SAVE.sementes=SAVE.sementes||{};SAVE.sementes.trigo=(SAVE.sementes.trigo||0)+3;vilGainExp(v);save();say(d,'SEMENTES NA SUA MAO. BOA SAFRA, KAEL.');sfx('coin')}
 function openVillager(n){
  const pr=VIL_PROF[n.prof],v=vilState(n);
  const d={npc:n,i:0,shown:0,text:pr.hi+' ['+pr.lv[v.lvl-1]+']',choices:[],sel:0};G.dlg=d;sfx('talk');
