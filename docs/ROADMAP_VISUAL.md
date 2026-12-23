@@ -142,3 +142,20 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Áudio da Safe Zone: chiado reduzido (`crackle` 0,7 para 0,2). Oscilação do fogo pendente de escuta.
 - Guildas: sem sistema no jogo; decisão de design pendente.
 - Teste: `scripts/registro/etapa31_sistemas_auditoria_teste.js`.
+
+## Etapa 32 — Validação final (Fase 6)
+
+- Saves antigos: `SAVE.produtos` (ovos/leite) migra para `SAVE.itens`; campos ausentes são normalizados; `skin` fora da faixa volta a 0; save corrompido e ausência de save não quebram o jogo. Teste: `scripts/registro/etapa32_save_antigo_teste.js`.
+- Estabilidade: etapa 8 passou a repetir a coleta de leite/lã (5 tentativas, 200 ms cada) em vez de um único `E` com espera fixa. Validado com 8 execuções paralelas (8/8).
+- Regressão completa: etapas 2 a 32 (33 testes), 33/33.
+
+### Relatório final
+
+1. Implementado e testado: piso por bioma no mundo aberto (etapa 27); portas, interiores e cadeia da mina (etapa 28); veios, picareta e esgotamento, inclusive na mina interior (etapas 29); NPCs, alquimista por vila, poção 30, quarto 10 e limites diários (etapa 30); magias, animais, agricultura, cercas e reforja (etapa 31); migração de saves antigos (etapa 32).
+2. Implementado sem teste visual ou sonoro: chiado da Safe Zone reduzido de 0,7 para 0,2 (etapa 31). Depende de escuta no navegador.
+3. Parcialmente implementado: pisos de bioma só para montanha, tundra e vulcânica; faltam floresta, planície, deserto, pântano, encantada, praia, lago e selva. Oscilação do fogo na Safe Zone não alterada.
+4. Pendente por falta de arte, conteúdo ou decisão:
+   - arte: pisos de 8 biomas, fachadas das casas das 3 vilas, entrada da caverna, sprites dos 15 aldeões (mostram `ARTE PENDENTE`);
+   - decisão de design: guildas (sem sistema no jogo), minerais e árvores por bioma, listas de monstros dos 8 biomas restantes;
+   - escuta: oscilação do fogo na Safe Zone.
+   Detalhes em `docs/ASSETS.md`.
