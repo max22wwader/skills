@@ -1512,10 +1512,13 @@ function generateBiomes(w){
 const VIL_CENTERS=[[128,92],[160,128],[96,140]];
 const VIL_NAMES=['Brann','Oma','Tessa','Hob','Ilse','Corvin','Sela','Dunn','Jora'];
 const VIL_ALQ_NAMES=['Fenna','Mirrin','Cael'];
+const VIL_TAV_NAMES=['Bram','Lota','Ferro'];
+const VIL_QUARTO=10;
 const VIL_PROF={
  FERREIRO:{n:'Ferreiro',lv:['Novato','Aprendiz','Forjador','Especialista','Mestre-Armeiro'],hi:'O FOGO NAO PERDOA PREGUICA. QUER REFORJAR ALGO?',lines:['BOA LAMINA PEDE BOA TEMPERA.','TRAGA FERRO E CARVAO QUE EU FORJO ALGO BOM.']},
  COMERCIANTE:{n:'Comerciante',lv:['Novato','Aprendiz','Mercador','Especialista','Mestre-Mercantil'],hi:'TENHO MOEDAS E PRECOS JUSTOS. O QUE TEM PARA VENDER?',lines:['MATERIAIS VALEM MAIS COM O TEMPO DE AMIZADE.','QUANTO MAIS TROCAMOS, MELHORES SAO AS MINHAS OFERTAS.']},
  ALQUIMISTA:{n:'Alquimista',lv:['Novato','Aprendiz','Boticario','Especialista','Mestre-Alquimista'],hi:'FRASCO VERDE, CHEIO DE LUZ. NAO TOQUE SEM LUVAS.',lines:['MINHA POCAO MAIS FORTE SO SAI COM REAGENTES DA FENDA.','ALQUIMIA NAO E MAGIA, E PACIENCIA.']},
+ TAVERNEIRO:{n:'Taverneiro',lv:['Novato','Aprendiz','Estalajadeiro','Especialista','Mestre-Hospedeiro'],hi:'MESA POSTA, CAMA QUENTE E NOTICIA FRESCA. O QUE VAI QUERER?',lines:['QUEM DESCANSA ANDA MAIS LONGE.','SE QUER SABER ALGO, PERGUNTE. AS PAREDES OUVEM DEMAIS.'],rumores:['QUEM CAVA NAS MINAS DO MUNDO ABERTO ACHA CRISTAIS.','MONSTROS RAROS APARECEM ONDE A LUZ NAO CHEGA. CUIDADO.','AS ESCOLAS DE MAGIA ENSINAM QUEM PAGA AS AULAS: PROCURE O PROFESSOR.']},
  FAZENDEIRO:{n:'Fazendeiro',lv:['Novato','Aprendiz','Lavrador','Especialista','Mestre-Cultivador'],hi:'A TERRA DA BOA COLHEITA PARA QUEM SABE ESPERAR. PRECISA DE SEMENTES?',lines:['REGUE E A TERRA RESPONDE.','O TRIGO CRESCE MELHOR COM SOL E PACIENCIA.']}
 };
 const VIL_EXP_TROCA=15,VIL_EXP_NIVEL=100,VIL_NIVEL_MAX=5;
@@ -1534,8 +1537,10 @@ function openVillager(n){
  if(n.prof==='COMERCIANTE')d.choices.push({l:'VENDER MATERIAIS ('+vilSellValue(v)+')',f:()=>vilSell(d,v)});
  if(n.prof==='FAZENDEIRO')d.choices.push({l:'SEMENTES DE TRIGO x3 - 6',f:()=>vilSeeds(d,v)});
  if(n.prof==='ALQUIMISTA')d.choices.push({l:'POCAO DE VIDA - 30',f:()=>buy('hp',30)});
+ if(n.prof==='TAVERNEIRO'){d.choices.push({l:'QUARTO - '+VIL_QUARTO+' (DESCANSAR)',f:()=>vilQuarto(d,v)});d.choices.push({l:'RUMORES',f:()=>say(d,pick(pr.rumores))})}
  d.choices.push({l:'CONVERSAR',f:()=>say(d,pick(pr.lines))},{l:'SAIR',f:()=>{G.dlg=null}});
 }
+function vilQuarto(d,v){if(SAVE.coins<VIL_QUARTO){say(d,'SEM MOEDAS PARA O QUARTO. VOLTE QUANDO TIVER.');sfx('hurt');return}SAVE.coins-=VIL_QUARTO;P.hp=P.mhp;P.en=P.men;vilGainExp(v);save();say(d,'DESCANSO COMPLETO. VIDA E ENERGIA CHEIAS.');sfx('ui')}
 function vilSpotOK(w,tx,ty){
  if(tx<0||ty<0||tx>=w.w||ty>=w.h)return false;
  if(tx<HW&&ty<HH)return false;               // nunca dentro da area original (hub)
@@ -1548,13 +1553,13 @@ function vilSpotOK(w,tx,ty){
  return true}
 function vilFindSpot(w,cx,cy){for(let r=0;r<=6;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;if(vilSpotOK(w,cx+dx,cy+dy))return[cx+dx,cy+dy]}return null}
 function placeVillages(w){
- w.villages=[];const roles=['FERREIRO','COMERCIANTE','FAZENDEIRO','ALQUIMISTA'],offs=[[-3,0],[3,0],[0,3],[-3,3]];
+ w.villages=[];const roles=['FERREIRO','COMERCIANTE','FAZENDEIRO','ALQUIMISTA','TAVERNEIRO'],offs=[[-3,0],[3,0],[0,3],[-3,3],[3,3]];
  VIL_CENTERS.forEach((c,vi)=>{
   const vid='vila'+(vi+1);
   roles.forEach((prof,k)=>{
    const p=vilFindSpot(w,c[0]+offs[k][0],c[1]+offs[k][1]);if(!p)return;
    const id=vid+'_'+prof.toLowerCase();
-   w.npcs.push({id,n:prof==='ALQUIMISTA'?VIL_ALQ_NAMES[vi]:VIL_NAMES[vi*3+k],x:p[0]*T+8,y:p[1]*T+8,spr:'n_'+id,r:30,vil:true,prof,village:vid});
+   w.npcs.push({id,n:prof==='ALQUIMISTA'?VIL_ALQ_NAMES[vi]:prof==='TAVERNEIRO'?VIL_TAV_NAMES[vi]:VIL_NAMES[vi*3+k],x:p[0]*T+8,y:p[1]*T+8,spr:'n_'+id,r:30,vil:true,prof,village:vid});
   });
   w.villages.push({id:vid,cx:c[0]*T,cy:c[1]*T});
  });

@@ -38,6 +38,6 @@ const { chromium } = require('playwright');
   });
   await p.waitForTimeout(300); // desenha alguns quadros com placeholder
   console.log(JSON.stringify({ ...r, pageErrors: errs.length }));
-  const ok = r.vilas === 3 && r.aldeoes === 12 && r.emChaoLivre && r.alcancaveis && r.moedasVenda === 30 && r.xp === 15 && r.matsZerados && r.reforja && errs.length === 0;
+  const ok = r.vilas === 3 && r.aldeoes === 15 && r.emChaoLivre && r.alcancaveis && r.moedasVenda === 30 && r.xp === 15 && r.matsZerados && r.reforja && errs.length === 0;
   await b.close(); process.exit(ok ? 0 : 1);
 })();
