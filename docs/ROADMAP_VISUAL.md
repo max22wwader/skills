@@ -90,3 +90,6 @@ Grade horizontal de 8 quadros por categoria de arma.
   - Teste: `scripts/registro/etapa23_comida_teste.js`.
   - Decisão em aberto: ovos e leite dos animais continuam em `SAVE.produtos` (sem consumidor). Os ingredientes `ovos` e `leite` da taverna estão em `SAVE.itens`. Falta decidir se devem ser unificados.
   - Pendente: cozinha/receitas (ingredientes ainda não têm uso além de venda), efeito de horário do dia (o jogo não tem ciclo de dia).
+- Unificação de ovos e leite (etapa 24): galinha e vaca agora adicionam `ovos` e `leite` em `SAVE.itens`, o mesmo estoque da taverna e das futuras receitas. Lã continua em `SAVE.produtos`, sem consumidor.
+  - Migração: `prodMigra()` roda ao carregar e após a leitura do IndexedDB. Transfere `produtos.ovo` e `produtos.leite` para `itens`, remove a chave legada e apaga `produtos` se ficar vazio. Idempotente.
+  - Teste: `scripts/registro/etapa24_produtos_unificados_teste.js` (migração, remoção do campo, coleta, venda, salvamento). `etapa8_teste.js` atualizado para ler o leite de `SAVE.itens`.

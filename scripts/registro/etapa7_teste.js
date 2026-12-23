@@ -36,7 +36,7 @@ const path = require('path');
   // coleta sem racao (E)
   await p.evaluate(() => { P.x = SAVE.animais[0].x; P.y = SAVE.animais[0].y + 4; });
   await p.keyboard.press('e'); await p.waitForTimeout(150);
-  out.coletou = await p.evaluate(() => (SAVE.produtos || {}).ovo || 0);
+  out.coletou = await p.evaluate(() => (SAVE.itens || {}).ovos || 0);
   // racao e alimentacao
   await p.evaluate(() => { SAVE.racao = 3; SAVE.animais[0].fome = 10; SAVE.animais[0].pronto = false; });
   await p.keyboard.press('e'); await p.waitForTimeout(150);

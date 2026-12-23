@@ -189,9 +189,13 @@ const SAVE_DB={name:'aeth_save',store:'s',key:'save'};let SAVE_READY=false;
 function saveDbOpen(){return new Promise((res,rej)=>{if(!self.indexedDB)return rej(new Error('noidb'));const r=indexedDB.open(SAVE_DB.name,1);r.onupgradeneeded=()=>r.result.createObjectStore(SAVE_DB.store);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 function saveDbPut(v){return saveDbOpen().then(db=>new Promise((res,rej)=>{const t=db.transaction(SAVE_DB.store,'readwrite');t.objectStore(SAVE_DB.store).put(v,SAVE_DB.key);t.oncomplete=()=>{db.close();res()};t.onerror=()=>rej(t.error)})).catch(()=>{})}
 function saveDbGet(){return saveDbOpen().then(db=>new Promise((res,rej)=>{const q=db.transaction(SAVE_DB.store).objectStore(SAVE_DB.store).get(SAVE_DB.key);q.onsuccess=()=>{db.close();res(q.result||null)};q.onerror=()=>rej(q.error)}))}
+const PROD_ITEM={ovo:'ovos',leite:'leite'};
+/* Migra ovos/leite de SAVE.produtos (animais, legado) para SAVE.itens (estoque unico da taverna/receitas). Idempotente. */
+function prodMigra(){if(!SAVE.produtos)return;SAVE.itens=SAVE.itens||{};for(const p in PROD_ITEM){const q=SAVE.produtos[p]|0;if(q>0)SAVE.itens[PROD_ITEM[p]]=(SAVE.itens[PROD_ITEM[p]]||0)+q;delete SAVE.produtos[p]}if(!Object.keys(SAVE.produtos).length)delete SAVE.produtos}
+prodMigra();
 async function saveMigrate(){try{const idbS=await saveDbGet();
   if(idbS&&(idbS._t||0)>(SAVE._t||0))Object.assign(SAVE,idbS);
-  else if(!idbS||(SAVE._t||0)>(idbS._t||0))await saveDbPut(JSON.parse(JSON.stringify(SAVE)))}catch(e){}SAVE_READY=true}
+  else if(!idbS||(SAVE._t||0)>(idbS._t||0))await saveDbPut(JSON.parse(JSON.stringify(SAVE)))}catch(e){}prodMigra();SAVE_READY=true}
 const save=()=>{try{SAVE._t=Date.now();const j=JSON.stringify(SAVE);localStorage.setItem(SKEY,j);if(SAVE_READY)saveDbPut(JSON.parse(j))}catch(e){}};
 
 /* ---------- dados ---------- */
@@ -1876,7 +1880,7 @@ function animalsUpdate(dt){if(!WD||WD.interior||WD.id!=='open'||!SAVE.animais||!
    if(Math.hypot(a.x-b.x,a.y-b.y)>40)continue;if(penAt(a.x,a.y)<=0)continue;
    L.push({sp:a.sp,x:a.x,y:a.y,fome:100,idade:0,adulto:false,prod:0,pronto:false,cd:0,wt:0,tx:a.x,ty:a.y});a.cd=ANIM_BREED;b.cd=ANIM_BREED;save();return}}}
 function animalAct(){const a=animalNear();if(!a)return;const d=ANIM[a.sp];
- if(a.pronto){SAVE.produtos=SAVE.produtos||{};SAVE.produtos[d.pr]=(SAVE.produtos[d.pr]||0)+1;a.pronto=false;a.prod=0;ftxt(a.x,a.y-16,'+1 '+d.pr.toUpperCase(),'#E09F3E',1);save();return}
+ if(a.pronto){const it=PROD_ITEM[d.pr];if(it){SAVE.itens[it]=(SAVE.itens[it]||0)+1}else{SAVE.produtos=SAVE.produtos||{};SAVE.produtos[d.pr]=(SAVE.produtos[d.pr]||0)+1};a.pronto=false;a.prod=0;ftxt(a.x,a.y-16,'+1 '+d.pr.toUpperCase(),'#E09F3E',1);save();return}
  if(SAVE.racao>0&&a.fome<100){SAVE.racao--;a.fome=100;ftxt(a.x,a.y-16,'ALIMENTADO','#9ad17a',1);save();return}
  if(SAVE.racao<=0&&a.fome<100){G.msg={s:'Sem racao. Compre na forja.',t:1.6};sfx('ui');return}
  G.msg={s:a.sp.toUpperCase()+(a.adulto?'':' (FILHOTE)')+' - FOME '+Math.round(a.fome)+'%',t:1.4};sfx('ui')}

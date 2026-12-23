@@ -29,7 +29,7 @@ const fs = require('fs');
     await p.keyboard.press('e'); await p.waitForTimeout(120);
     await p.evaluate(() => { P.x = SAVE.animais[1].x; P.y = SAVE.animais[1].y + 4; });
     await p.keyboard.press('e'); await p.waitForTimeout(120);
-    out.produtos = await p.evaluate(() => SAVE.produtos);
+    out.produtos = await p.evaluate(() => ({ leite: (SAVE.itens || {}).leite || 0, la: (SAVE.produtos || {}).la || 0 }));
     await b.close();
   }
   // --- 17: fechar e reabrir; save em IndexedDB; migracao do localStorage ---
