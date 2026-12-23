@@ -135,3 +135,11 @@ Script: `scripts/fatiar_folhas.py`. Gera 197 PNGs em `assets/sheets/recortes/` (
 - `w_enxada`, `w_regador`, `w_foice` (18x11): reduzidos de `recortes/ferramentas/ferr_<ferramenta>.png` por vizinho mais próximo, centralizados em 18x11, em `assets/sheets/w_<ferramenta>.png`. Embutidos no HTML e carregados por `loadArtSprites()`.
 - Teste: `scripts/registro/etapa9_ferramentas_arte_teste.js` (exit 0). Regressões etapa2, etapa5 e etapa6 passam.
 - Limitação: o regador em 11 px de altura perde o detalhe do bico e da alça. Se ficar ruim em jogo, a solução é o quadro de uso com a mão ou aprovação para outra escala.
+
+## Folha de vilas e interiores (recebida em 23/12)
+
+- Arquivo: `assets/sheets/vilas_sheet.jpeg` (1344×756, sem alteração). Veio num zip com uma só imagem.
+- Conteúdo: casa de palha, casa de dois andares, taverna com barris e mesas, ferraria, moinho, poço, torre de vigia; interiores com tiles de parede e madeira, mesas, cadeiras, bar, barris, lareira, forno, cama, armário, estante, baú, tapete, caixas, sacos, frutas, lenha, bigorna e mesa de forja.
+- **Não integrado.** A folha não tem grade fixa, e os tamanhos de peça são mistos. Precisa de recorte manual com a grade confirmada, como foi feito com as outras folhas.
+- A legenda escrita na própria imagem ("Modular 16-bit action...") não é texto do jogo.
+- Ainda não existem no repositório: `assets/trade/trade_ui_elements.png`, `assets/dialogue/dialogue_bubble_pack.png`, `assets/npcs/villagers_professions.png`. O sistema de comércio, os balões e os aldeões ainda não foram implementados.
