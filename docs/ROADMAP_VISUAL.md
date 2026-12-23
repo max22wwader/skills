@@ -1,0 +1,116 @@
+# Roadmap visual — Aetherion: As Cinzas da Trama
+
+Status: **planejado, aguardando PNGs do autor**. Nenhuma arte nova foi criada pelo Claude.
+
+## Regra de trabalho
+- O autor cria os PNGs. Quando faltar um PNG detalhado, o Claude pede o arquivo com nome, tamanho e base.
+- Base de referência: sprite do Kael e sprites das armas já existentes (`assets_pack/`).
+- Não usar imagens temporárias como resultado final.
+
+## Animações de ataque (8 quadros por ação)
+Padrão de tempo: F1–2 antecipação · F3–4 canalização · F5–6 impacto/disparo · F7–8 recuperação.
+Grade horizontal de 8 quadros por categoria de arma.
+
+| Categoria | Janela de dano | Duração | Hitbox |
+|---|---|---|---|
+| Espada | F5–6 | 0,48 s | Arco frontal 180° |
+| Lança | F4–5 | 0,38 s | Retângulo linear perfurante |
+| Martelo | F4–5 | 0,78 s | Círculo de impacto + onda |
+| Faca/Adaga | F3–6 | 0,18 s | Arco curto duplo |
+| Arco | F4 | 0,28 s | Projétil linear rápido |
+| Cajado | F4 | 0,35 s | Projétil elemental + área |
+| Livro de magia | F4–6 | 0,55 s | Múltiplos projéteis em leque |
+| Arma de fogo | F4 | 0,25 s | Disparo instantâneo |
+
+## Pendências (em ordem)
+1. [feito: infraestrutura] `sheetLoad(key,src)` e `sheetFrames(key,n=8)` cortam uma sheet horizontal em 8 quadros; sem sheet, retornam null e o desenho atual segue. Aplicado em monstros: `sheetFrames('mon_'+tipo)` usa a sheet `mon_<tipo>` (8 quadros, por `anim*8`) quando carregada; sem ela, segue o sprite atual. Kael (skin 0): sheets `kael_<linha>` (10 linhas x 8 quadros 18x20, do PNG enviado) em `KAEL_SHEETS`. `kaelImg` escolhe andando baixo/cima/lados (espelha p/ esquerda) e dash; parado usa andando baixo. Estados visuais: dash usa a linha `slide`; tecla B = pulo (0,45 s, linha `pulando`); tecla N segurada = agachar (linha `agachando`, quadro 1 fixo, parado). Sem mudança de movimento, colisão ou dano. Pulo com elevação visual (até 14 px, sombra reduz); arma acompanha. Posição e colisão inalteradas. Outras skins usam o sprite atual.
+2. [feito: espada] Animação de ataque do Kael por categoria. Espada: sheet `atk_espada` (8 quadros 18x20, do PNG enviado) aparece durante `swing>0`; espelha para a esquerda; arma separada oculta nesse momento. Mapa de ataque (`ATK_MAP`): espada→atk_espada; fogo e gelo→atk_cajado; livro→atk_livro. Arma nova `livro` (Livro de Magia, tipo `book`, leque de 5 projéteis arcanos, cd 0,55 s, custo 5, preço 140); ícone provisório gerado pelo jogo, aguardando PNG do autor. Orbe de vento volta ao visual padrão. Sheets atk_lanca, atk_martelo, atk_adaga e atk_arco estão embutidas, sem arma no jogo ainda. Os PNGs 2 a 7 foram reduzidos de 288×40 para 144×20 (média 2×2, alfa binário).
+3. [feito: monstros] Monstros: sheets de 8 quadros embutidas para golem, goblin e esqueleto (`MON_SHEETS`). `monState(e)` escolhe o quadro: 0 parado, 1 andando (posicao mudou), 2 preparando (tele/wind/charge), 3 ataque (lunge/cast), 4 dano (fl), 5 atordoado (stun), 6 vida baixa (<30%), 7 derrotado: quadro de morte usado no efeito de desaparecimento (`killEnemy`, com a mesma altura de 24 px dos monstros). Novos: morcego (`morcego`, voa, sheet `mon_morcego`) e gosma arcana (`gosma`, sheet `mon_gosma`), sorteados em SPT das fases 2 e 3. Quadro 7 agora aparece no efeito de morte. Item 3 ficou sem pendências de código; a "tela de morte" citada antes ainda precisa ser definida pelo autor.
+4. [feito: biomas] Biomas: pisos 16x16 do sheet do autor (`TILE_PX`) aplicados: grama (zonas 0, 1, 4), grama alta (pântano, zona 3), terra e cruzamento (caminho), pedra lajota e pedra musgo (montanha, zona 2) e água (`SP.agua`, em `drawWater`). Árvores do sheet (carvalho e pinheiro, `OBJ_PX`) substituem `SP.oak`/`SP.pine` na escala dos tiles; pedra grande do sheet substitui o veio de pedra (`VEIO.pedra`), com a arte centralizada em `drawVein`. Toco e pedras médias/pequenas entram como decoração no mundo aberto (`genVeg`, sem colisão, sem balanço). Objetos animados do sheet: fogueira (4 quadros, `DEC.fogueira`) e tocha (4 quadros, `DEC.tocha_anim`), colocados na Mina. Poço (1, com colisão) e placa (2) no mundo aberto (`PROP_PX`). Barraca (1, com colisão), bigorna com e sem lenha (1 cada, com colisão) e 3 baús decorativos (sem interação, os baús de loot usam a sheet dedicada de 4 estados (18×16 px por quadro, `fx_bau_loot`: fechado, abrindo, abrindo mais e aberto com moedas), animada em `updChests`) no mundo aberto (`PROP2_PX`). Detalhes do bioma do sheet (`BIO_PX`): arbusto substitui `SP.bush`; flores (amarela, azul, branca) substituem `SP.flor`; cogumelos, cercas, barril e caixas entram como decoração sem colisão no mundo aberto. Água: bordas de terra/grama do sheet (`borda_agua_esq`/`borda_agua_dir`) nas margens; no Pântano a água recebe um tom turvo (`waterTinted`). Pendente: arte própria de água para montanha (leito de pedra) e para as demais zonas; e a fogueira do hub usa a fogueira animada do sheet (4 quadros, `ANIM_SP.fogueira`), com o anel de pedra e os troncos ainda procedurais.
+5. [feito: criaturas por bioma] Criaturas próprias por bioma: Lobo da Floresta, Cogumelo Esporo (vila/floresta), Rã Tóxica, Sanguessuga do Lodo (pântano), Aranha de Cristal, Besouro de Minério (montanha) integrados do sheet do autor (8 estados, tamanhos da especificação), com spawn leve por zona. Ataques: lobo recua antes do bote; cogumelo libera anel de esporos; rã alterna saltos e cuspe. Esqueleto do Pântano: variante de paleta musgo do Esqueleto Guerreiro (derivada do sheet, sem arte nova), nasce no pântano. Sanguessuga restrita à água rasa (tile de água com terra ao lado): nasce e se move só nessas bordas.
+6. [feito: efeitos de combate] Efeitos de combate: impacto animado (`impactFx`), recuo (`kx`/`ky`), projéteis, fogo (queimadura), gelo (congelamento), água (molhado), veneno, eletricidade e vento, com reações entre elementos e hitstop em crítico. Verificado: cada elemento aplica seu estado sem erros.
+7. [parcial] Ambiente vivo: ciclo dia/noite (`G.clock`, escurecimento `hubDark`), chuva e neblina no Pântano (`WX_RAIN`, `WX_FOG`), folhas (`WX_LEAF`), nevasca e vento por zona, vento na vegetação e sons de ambiente (pássaros, sapos, grilos). Pendente: animais visuais (precisam de arte do autor; não criei sprite).
+8. [parcial] Padronização de tamanho e otimização de desempenho. Medido em 2026-12-22 (Chromium headless, sem GPU): `drawWorld` ~4 a 7 ms por quadro nas zonas testadas (vila, pântano, montanha), com vegetação já filtrada por viewport (949 no total, 50 a 120 visíveis); chão ~0,35 ms; entidades ~1 a 2 ms; luzes ~0,4 ms. Sem gargalo claro, então nenhuma otimização foi feita. Todos os monstros, inclusive o chefe, com altura única de 24 px (`MON_H`). Medição emulada (Pixel 5 no Playwright, sem GPU, 2026-12-22). Antes da otimização do `sway`, com CPU 4x mais lenta, a vila caía para ~29 fps. Depois de agrupar linhas com o mesmo deslocamento (saída em pixel idêntica, testada em 360 casos), a vila ficou em 60 fps nas duas condições e a masmorra também. Pendente: medir em aparelho real, porque a emulação não reproduz GPU nem navegador do celular.
+9. [feito: efeitos de magia, Lote C] Sheets de 8 quadros para magias, com a lógica de dano intacta e o desenho procedural como reserva: Vórtice Arcano (`fx_vortex`), Prisão de Geada (`fx_geada`), Relâmpago em Cadeia (`fx_relampago`, desenhado em cada alvo atingido) e Pulso de Aurora (`fx_aurora`). Golem de Gelo com sprite do autor (`mon_golem_gelo`, 24 px). Prisão de Geada testada com o disparo completo: dano, congelamento (2,4 s) e animação juntos, sem erros.
+
+## Corte de árvores (já implementado)
+- Machado obrigatório, comprado na Loja (FERRAMENTAS), equipado com T.
+- Ainda falta o quadro de corte do modelo de referência (figura 1 do caderno): usar a sequência de 8 quadros da espada/machado quando o PNG chegar.
+
+## Expansão (em andamento)
+- **Etapa 1 (diagnóstico e artes):** feita. Lista de artes em `ASSETS.md`, seção "Pedidos de arte — Expansão".
+- **Etapa 2 (mão exclusiva):** feita e testada. Com ferramenta na mão, a arma não aparece. Q, teclas 1–9, clique na barra e ataque guardam a ferramenta. Usa só sprites existentes, sem arte nova.
+- **Etapa 3 (instâncias encadeadas):** feita e testada com `scripts/registro/etapa3_teste.js`. Mina → Mina profunda (`mina_fundo`) com pilha de retorno (máx. 3 níveis). Sem arte nova; flag em `INST_FLAGS`.
+- **Etapa 4 (mundo 15x):** feita. O mundo aberto passou de 110x72 para 440x270 tiles (15x a área). A área original fica nas mesmas posições (`scripts/registro/etapa4_teste.js`). Alcance: 116.157 tiles acessíveis a partir do início (`scripts/registro/etapa4_alcance.js`). Chunks de 16 tiles existem como função `chunkOf`, sem streaming. Terreno novo é só grama; regiões novas são placeholders (`TERRAS DO LESTE/SUL (PLACEHOLDER)`) até o roteiro.
+- **Etapa 5 (picareta e frutas):** feita e testada com `scripts/registro/etapa5_teste.js`. Picareta: compra e reparo na forja (70 e 20 moedas, 30 de durabilidade), tecla Y para equipar; mina os 15 nós do mundo aberto (área nova). Frutas: 3 nós, E colhe sem ferramenta, recarga de 60 s. Sem arte: o nó de fruta mostra o texto `FRUTA (ARTE PENDENTE)` e a picareta na mão só aparece quando `SP.w_picareta` existir. A mina continua minerando sem picareta.
+- **Etapa 6 (fazenda e construção):** feita e testada com `scripts/registro/etapa6_teste.js`. Lotes (6 tiles no leste): U enxada (ara), E planta trigo com sementes, O regador (60 s de água), crescimento de 5 estágios (15 s por estágio com água), H foice colhe (+2 colheita e +1 semente). Ferramentas de fazenda: 30 de durabilidade, compradas na forja junto com sementes (3 por 6 moedas). Construção: B coloca cerca na frente (2 madeira), cercas são sólidas e salvas; `penArea` detecta curral fechado (usado na Etapa 7). Sem arte: lotes e cercas mostram texto provisório. Não coberto por teste: a tecla B em si (testada a função `buildFence`).
+- **Etapa 7 (animais):** feita e testada com `scripts/registro/etapa7_teste.js`. Galinha (ovo, 30 s), vaca (leite, 45 s), ovelha (lã, 60 s). Compra na forja (20, 60 e 40 moedas) e ração (5 porções por 5 moedas). Solte com L dentro de curral fechado. Animais ficam presos pelas cercas, comem com E (com ração), colhem produto com E quando prontos, se reproduzem em par adulto e alimentado no mesmo curral (cooldown 90 s), e crescem em 60 s. Limite de 12. Sem arte: texto provisório com nome e fome.
+- **Etapa 8 (fechamento):** feita. `bash scripts/registro/etapa8_checklist.sh` roda os testes dos 17 itens (17/17 OK). Save migrado para IndexedDB (`aeth_save`), com migração automática do `localStorage` na primeira carga. Leite e lã testados (`etapa8_teste.js`). Limitações conhecidas: compra na forja e tecla B não têm teste de interface, só as funções; mundo expandido sem chunks de streaming; sem arte em lotes, cercas, animais e frutas. Dependem de arte (ver `ASSETS.md`) ou do roteiro para os cenários.
+
+## Etapa 10 — Distribuição de biomas (mundo inteiro)
+- Porcentagens informadas somam 105%; normalizadas proporcionalmente (/1.05) para 100%.
+- Alvos (%): floresta 19,05 · planície 14,29 · montanha 11,43 · deserto 9,52 · tundra 9,52 · pântano 7,62 · encantada 7,62 · praia 6,67 · lago 4,76 · selva 4,76 · vulcânica 4,76.
+- `generateBiomes(w)` mede o mundo 440×270 e grava `w.biome`, `w.biomeStats`. A área original do hub não muda de posição; lagos são o único terreno alterado (tile de água já existente), sem perto de vegetação, obstáculos, NPCs, cercas ou minérios.
+- Teste: `scripts/registro/etapa10_bioma_distribuicao_teste.js` (tolerância 1 pp). Regressão etapa2–etapa9 e alcance: OK.
+- Pendente: arte de chão para areia, neve, pântano, lava e selva (pedido ao usuário, conforme a regra de arte). Spawns de criaturas por bioma ainda não verificam se caem em água.
+- Spawn (etapa 10): criaturas selvagens do mundo aberto não nascem mais sobre água (tile 4), exceto a sanguessuga, que só nasce em água rasa. Teste: `scripts/registro/etapa10_spawn_agua_teste.js` (pinta água sobre a zona de spawn; antes: 120 na água, agora: 0).
+
+## Etapa 11 — Vilas e aldeões (área nova)
+- 3 vilas fora do hub (`placeVillages`, centros em `VIL_CENTERS`), cada uma com Ferreiro, Comerciante e Fazendeiro em chão livre, sem água e fora da Vila original.
+- Aldeões sem arte: sprite ausente mostra o texto **ARTE PENDENTE** (placeholder). Arte de aldeões ainda não foi enviada; pendente.
+- Comércio pelo sistema de diálogo existente: Ferreiro abre a reforja; Comerciante vende materiais (preço base × nível); Fazendeiro vende 3 sementes de trigo por 6 moedas. Cada troca dá 15 XP; nível 1–5 (Novato a Mestre) aumenta o preço em 5% por nível.
+- Estado salvo em `SAVE.vil`.
+- Pendente: estoque limitado por aldeão, aldeões mais profissões (alquimista, taverneiro), e ofertas de armas do Ferreiro.
+- Testes: `scripts/registro/etapa11_vilas_npc_teste.js`. A `etapa4_teste` agora ignora NPCs de vila, porque são adições e não alteram a Vila.
+
+## Etapa 12 — Escolas de magia
+- 3 escolas agrupam as 12 magias do grimório: Elemental (lança, maré, geada, relâmpago), Natural (obsidiana, vácuo, raízes, aurora), Arcana (vórtice, sombra, fenda, pacto).
+- Professores na área nova (`placeSchools`), sem arte (texto "ARTE PENDENTE"). Aula: 10 moedas, +5 XP em cada magia da escola.
+- Nível por magia (1 a 5) pelo XP em `SAVE.mag`: 10 / 25 / 50 / 90 XP. Cada lançamento dá +1 XP. Nível reduz o custo de energia em 4% por nível (lança: 10 → 8 no nível 5). Pacto Carmesim custa vida e não muda.
+- Pendente: arte dos professores; progressão de magia fora da masmorra; dano por nível (não implementado); sem missões de escola.
+- Testes: `scripts/registro/etapa12_escolas_teste.js`. A etapa 8 teve 1 falha intermitente em ~25 execuções (leite não coletado); não reproduzida em 20 execuções seguidas.
+- Dano por nível (etapa 13): cada nível de magia acima do 1 soma 5% ao dano das magias de efeito imediato (projétil, geada, raízes, aurora, lança, vácuo, maré e relâmpago). No nível 5, +20%. Aplicado só durante o lançamento (`withMag`), então o corpo a corpo não muda. Pendente: magias com dano aplicado depois do lançamento (vórtice, sombra) ainda não recebem o multiplicador.
+- Teste: `scripts/registro/etapa13_dano_magia_teste.js` (dano da lança no nível 1 vs 5: 24,2 → 29,04, razão 1,2).
+- Sombra (etapa 14): o aliado guarda o multiplicador de nível no momento da invocação (`mult`) e o aplica em cada golpe. Nível 5: golpe 9 → 10,8. Teste: `scripts/registro/etapa14_sombra_dano_teste.js`.
+- Vórtice do Crepúsculo (etapa 15): causa dano no núcleo (26 px) a cada 0,5 s, além de puxar inimigos. O nível da magia é guardado no lançamento (`mult`) e aplicado a cada tique: nível 5 = +20%. Teste: `scripts/registro/etapa15_vortice_dano_teste.js` (5,5 → 6,6).
+- Missões das escolas (etapa 16): cada escola tem missões próprias, entregues pelo professor. Elemental: lançar 10 e 40 magias elementais, e fazer 3 aulas. Natural: lançar 10 e 40 magias naturais. Arcana: lançar 10 e 40 magias arcanas. Os contadores são `mc_elemental`, `mc_natural`, `mc_arcana` e `aulas`, em `SAVE`. Recompensas em moedas. Teste: `scripts/registro/etapa16_missoes_escolas_teste.js`.
+- Missões de nível 5 (etapa 17): cada feitiço tem uma missão "MESTRE DE <feitiço>", com progresso de 0 a 5 no nível atual, recompensa de 80 moedas. Entregue pelo professor da escola do feitiço. Teste: `scripts/registro/etapa17_missoes_nivel5_teste.js`.
+- Custo de magia com desconto (etapa 18): HUD da magia ativa, grimório e reembolso da Fenda (sem espaço) usam `spCost`, o mesmo valor cobrado. Antes mostravam o custo base. Teste: `scripts/registro/etapa18_custo_hud_teste.js` (verificação de código-fonte e do cálculo, não de pixels na tela).
+- Revisão de código (etapa 19): Mare e Rel só contam XP de magia quando o feitiço é lançado (sem recarga e com energia). Antes contavam mesmo bloqueados. Plantações ganham margem de 1 tile contra lagos. Diálogo de NPC sem retrato não quebra mais. Teste: `scripts/registro/etapa19_xp_cooldown_teste.js`.
+- Decisões aprovadas (etapa 20): inimigos não entram mais em água (tile 4); a Sanguessuga continua nadando na borda rasa. Cada aldeão aceita 1 venda de materiais e 2 pacotes de sementes por dia (data do sistema; saves antigos funcionam). Teste: `scripts/registro/etapa20_decisoes_teste.js`.
+- Pendente: alquimista e taverneiro como aldeões. Já existe um NPC "alquimista" no diálogo (vende poção), então é preciso decidir se a nova versão substitui ou convive com ela. Biomas do mundo continuam só como dados, sem efeito visível.
+- Alquimista substituído (etapa 21): o NPC fixo "alquimista" saiu do mundo e do diálogo. Agora há um aldeão alquimista por vila (3 no total, 12 aldeões no mundo), com a poção de vida por 30 moedas. Sem arte própria: aparece com "ARTE PENDENTE". Teste: `scripts/registro/etapa21_alquimista_teste.js`. Taverneiro ainda pendente de desenho.
+- Taverneiro (etapa 22), primeira fatia: um taverneiro por vila (15 aldeões no total). Oferece quarto por 10 moedas (restaura vida e energia cheias, ganha XP) e rumores (textos por vila). Teste: `scripts/registro/etapa22_taverneiro_teste.js`.
+- Taverneiro, pendente (depende de decisão do usuário): (a) alimentos Pão, Sopa, Peixe assado, Ensopado e Refeição reforçada não existem como itens no jogo; precisam ser criados como itens com arte. (b) Avançar o horário até a manhã: o jogo não tem ciclo de dia/noite. (c) Mana: o jogo usa energia (`P.en`). (d) Compra de peixes, frutas e ingredientes do jogador: peixe e fruta não existem como materiais. (e) Refeição com defesa: exige decidir se é buff temporário (`addBuff`) ou armadura (`P.armor`). (f) Rumores sobre locais exatos: hoje são frases gerais.
+- Alimentos e ingredientes (etapa 23): 35 ícones 16×16 integrados (`assets/food/`, recorte de `folha_alimentos_original.webp`, sem alterar o original). Embutidos no HTML como `FOOD_ART`.
+  - Inventário: faixa "COMIDA E INGREDIENTES" no painel de inventário. Clique em alimento para comer (só se precisar de vida, energia ou tiver buff).
+  - Taverneiro: COMPRAR (alimentos, bebidas, ingredientes; paginado, 4 por página) e VENDER INGREDIENTES (metade do preço de compra).
+  - Efeitos: vida e energia instantâneas; buffs reaproveitados (`regen`, `carga`) e novos: `firme` (bloqueia metade dos golpes por 30 s, em `hurtP`) e `vigor` (+10% de dano por 30 s, em `hitEnemy`).
+  - Salvamento: novo campo `SAVE.itens` (padrão vazio, compatível com saves antigos).
+  - Teste: `scripts/registro/etapa23_comida_teste.js`.
+  - Decisão em aberto: ovos e leite dos animais continuam em `SAVE.produtos` (sem consumidor). Os ingredientes `ovos` e `leite` da taverna estão em `SAVE.itens`. Falta decidir se devem ser unificados.
+  - Pendente: cozinha/receitas (ingredientes ainda não têm uso além de venda), efeito de horário do dia (o jogo não tem ciclo de dia).
+- Unificação de ovos e leite (etapa 24): galinha e vaca agora adicionam `ovos` e `leite` em `SAVE.itens`, o mesmo estoque da taverna e das futuras receitas. Lã continua em `SAVE.produtos`, sem consumidor.
+  - Migração: `prodMigra()` roda ao carregar e após a leitura do IndexedDB. Transfere `produtos.ovo` e `produtos.leite` para `itens`, remove a chave legada e apaga `produtos` se ficar vazio. Idempotente.
+  - Teste: `scripts/registro/etapa24_produtos_unificados_teste.js` (migração, remoção do campo, coleta, venda, salvamento). `etapa8_teste.js` atualizado para ler o leite de `SAVE.itens`.
+- Cozinha e receitas (etapa 25): o taverneiro ganhou COZINHAR e o menu COMERCIO (agrupa COMPRAR e VENDER INGREDIENTES, para manter 6 opções no diálogo).
+  - Receitas usam só itens de `SAVE.itens`. Mostram [OK] ou [FALTA] e, sem ingredientes, não consomem nada.
+  - Equilíbrio: custo de compra dos ingredientes é menor que o preço do prato em todas as receitas (checado no teste). Pratos não podem ser vendidos, então não há ciclo de lucro.
+  - Receitas removidas por custarem mais que o prato: suco_frutas, bebida_aventureiro, pao_integral (sem receita). Continuam disponíveis só para compra.
+  - Teste: `scripts/registro/etapa25_cozinha_teste.js`. Etapas 23 e 24 passam a abrir COMERCIO antes de comprar/vender.
+- Monstros por bioma (etapa 26): o mundo aberto sorteia cada criatura selvagem a partir do mapa de biomas (`w.biome`), não de retângulos fixos. Zona 1 = Floresta, zona 2 = Montanha, zona 3 = Pântano. Candidatos são calculados uma vez por bioma e ordenados pela distância ao ponto de origem. Teste: `scripts/registro/etapa26_monstros_bioma_teste.js`.
+  - Pendente: Planície, Deserto, Tundra, Praia, Lago, Selva, Vulcânica e Encantada não têm monstros no mundo aberto. Falta a especificação completa do seu PNG.
+  - Pendente: desenho do piso por bioma (exige arte), casas das vilas, entrada de caverna, árvores e veios por bioma (regras a definir).
+
+## Etapa 27 — Piso por bioma no mundo aberto
+
+- `drawTiles` usa `w.biome` no mundo aberto (`w.id==='open'`). Biomas com sprite existente (montanha, tundra, vulcanica) recebem o piso próprio; os demais mantêm `hubFloor`.
+- Teste: `scripts/registro/etapa27_bioma_render_teste.js` (conta tiles desenhados com o piso de gelo na tundra e zero na planície).
+- Regressão etapas 2 a 27: 28/28.
+- Pendente: arte de piso para planície, floresta, deserto, pântano, encantada, praia, lago e selva (ver `docs/ASSETS.md`).
+
+## Próximo passo: Fase 2 — Vilas, casas e interiores (planejada, não iniciada)
+
+- Escopo: lógica de posição, colisão e porta das casas (`w.doors`); interiores existentes preservados; posições das 3 vilas mantidas.
+- Pendente de arte: fachadas das casas e entrada de caverna. Sem arte aprovada, usar `ARTE PENDENTE`.
+- Pendente de decisão do usuário: redesenho de HUD/acampamento a partir das referências `92699592-8795-4a28-815a-3ef366a1763e.webp` e `watermarked_img_875295637236740029.jpg`. Não iniciado: depende de aprovação de arte.
