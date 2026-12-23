@@ -54,3 +54,11 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Teste: `scripts/registro/etapa10_bioma_distribuicao_teste.js` (tolerância 1 pp). Regressão etapa2–etapa9 e alcance: OK.
 - Pendente: arte de chão para areia, neve, pântano, lava e selva (pedido ao usuário, conforme a regra de arte). Spawns de criaturas por bioma ainda não verificam se caem em água.
 - Spawn (etapa 10): criaturas selvagens do mundo aberto não nascem mais sobre água (tile 4), exceto a sanguessuga, que só nasce em água rasa. Teste: `scripts/registro/etapa10_spawn_agua_teste.js` (pinta água sobre a zona de spawn; antes: 120 na água, agora: 0).
+
+## Etapa 11 — Vilas e aldeões (área nova)
+- 3 vilas fora do hub (`placeVillages`, centros em `VIL_CENTERS`), cada uma com Ferreiro, Comerciante e Fazendeiro em chão livre, sem água e fora da Vila original.
+- Aldeões sem arte: sprite ausente mostra o texto **ARTE PENDENTE** (placeholder). Arte de aldeões ainda não foi enviada; pendente.
+- Comércio pelo sistema de diálogo existente: Ferreiro abre a reforja; Comerciante vende materiais (preço base × nível); Fazendeiro vende 3 sementes de trigo por 6 moedas. Cada troca dá 15 XP; nível 1–5 (Novato a Mestre) aumenta o preço em 5% por nível.
+- Estado salvo em `SAVE.vil`.
+- Pendente: estoque limitado por aldeão, aldeões mais profissões (alquimista, taverneiro), e ofertas de armas do Ferreiro.
+- Testes: `scripts/registro/etapa11_vilas_npc_teste.js`. A `etapa4_teste` agora ignora NPCs de vila, porque são adições e não alteram a Vila.

@@ -288,7 +288,7 @@ function makeHub(){
  w.doors=[{x:112,y:121,to:'casa'},{x:624,y:121,to:'santuario'},{x:88,y:372,to:'taverna'},{x:640,y:372,to:'arquivo'},{x:88,y:240,to:'forja'},{x:588,y:240,to:'loja'},{x:480,y:140,to:'mina'}];
  w.lights=[[368,154,64],[368,318,70],[112,222,50],[44,60,40],[690,60,40],[130,130,36],[606,130,36],[200,300,30],[540,300,30],[368,60,30]];
  w.torches=[[190,128],[546,128],[300,270],[436,270],[40,300],[696,300],[368,44],[170,332],[600,332]];
- w.veg=genVeg(w);expandWorld(w);extendWorld(w);generateBiomes(w);openVeins(w);openFences(w);
+ w.veg=genVeg(w);expandWorld(w);extendWorld(w);generateBiomes(w);placeVillages(w);openVeins(w);openFences(w);
  return w}
 
 /* ---------- DUNGEON (salas estilo Soul Knight) ---------- */
@@ -721,6 +721,7 @@ function openDialog(n){
  if(n.id==='fogueira'){const d={npc:n,i:0,shown:0,text:'ENTRAR NA SAFE ZONE?',choices:[],sel:0};G.dlg=d;sfx('talk');d.choices=[{l:'SIM',f:()=>{G.dlg=null;goSafe()}},{l:'NAO',f:()=>{G.dlg=null}}];return}
  if(n.id==='saida'){const d={npc:n,i:0,shown:0,text:'VOLTAR PARA A VILA DE AETHERION?',choices:[],sel:0};G.dlg=d;sfx('talk');d.choices=[{l:'SIM - SAIR DA SAFE ZONE',f:()=>{G.dlg=null;leaveSafe()}},{l:'NAO - FICAR NA BASE',f:()=>{G.dlg=null}}];return}
  if(n.guide){const d={npc:n,i:0,shown:0,text:n.id==='dorn'?'A FORJA DE VERDADE FICA NA SAFE ZONE. ENTRE PELA FOGUEIRA, KAEL.':'MINHA BANCA COMPLETA ESTA NA SAFE ZONE, JUNTO A FOGUEIRA. APAREÇA!'.replace('Ç','C'),choices:[],sel:0};G.dlg=d;sfx('talk');d.choices=[{l:'CONVERSAR',f:()=>say(d,pick(['A TRAMA ESTA PARTIDA, KAEL. CADA FENDA E UMA COSTURA QUE CEDEU.','O MUNDO LA FORA E GRANDE. LEVE UMA ARMA BOA.','TRAGA MATERIAIS E EU DOU FORMA A ELES, NA SAFE ZONE.']))},{l:'SAIR',f:()=>{G.dlg=null}}];return}
+ if(n.vil)return openVillager(n);
  if(NPCD[n.id])return openGeneric(n);
  const d={npc:n,i:0,shown:0,text:'',choices:[]};G.dlg=d;sfx('talk');
  if(n.id==='dorn'){d.text='FERRO QUENTE NAO ESPERA, KAEL. RELIQUIA PARTIDA SE REFORJA, NAO SE DESCARTA. O QUE PRECISA?';
@@ -862,7 +863,7 @@ function drawHubDeco(){
  for(const[x,y]of[[32,40],[704,40],[30,380],[700,380],[200,450],[540,450]]){ctx.fillStyle='#3d5a2e';ctx.fillRect(x-8,y,16,10);ctx.fillStyle='#4c6e38';ctx.fillRect(x-6,y-4,12,8);ctx.fillStyle='#2d4422';ctx.fillRect(x-8,y+8,16,2)}
  // barris e caixas decorativos
  for(const s of WD.solids){if(s.w===14){ctx.drawImage(SP.barrel,s.x-1,s.y-2)}else if(s.w===12&&s.h===12){ctx.drawImage(SP.crate,s.x-2,s.y-3)}}}
-function drawNpcOne(n){if(n.nod)return;shadow(n.x,n.y,12);const spr=SP[n.spr][((G.t*2)|0)%2];const dw=spr.width,dh=spr.height;ctx.imageSmoothingEnabled=false;ctx.drawImage(spr,Math.round(n.x-dw/2),Math.round(n.y+6-dh),dw,dh)}
+function drawNpcOne(n){if(n.nod)return;shadow(n.x,n.y,12);const frames=SP[n.spr];if(!frames){txt('ARTE PENDENTE',n.x,n.y-22,'#FFE08A',1,'c',1);return}const spr=frames[((G.t*2)|0)%2];const dw=spr.width,dh=spr.height;ctx.imageSmoothingEnabled=false;ctx.drawImage(spr,Math.round(n.x-dw/2),Math.round(n.y+6-dh),dw,dh)}
 function drawLights(){
  const lc=drawLights.c||(drawLights.c=document.createElement('canvas'));lc.width=W;lc.height=H;const g=lc.getContext('2d');g.imageSmoothingEnabled=false;
  g.globalCompositeOperation='source-over';g.fillStyle=WD.kind==='hub'?(WD.interior?'rgba(18,10,16,.2)':'rgba(8,10,40,'+hubDark()+')'):'rgba(8,6,16,.12)';g.fillRect(0,0,W,H);if(WD.kind==='dungeon'&&D){g.globalAlpha=.45;g.fillStyle=bio().tint;g.fillRect(0,0,W,H);g.globalAlpha=1}
@@ -964,7 +965,7 @@ function drawEntsSorted(){
  for(const s of ents.sp)L.push({y:s.y-20,d:()=>{const k=s.t/s.max,r=Math.round(4+(s.type==='boss'?20:8)*(1-k));ctx.strokeStyle=k>.3?'#ff6a1f':'#ffb43a';ctx.lineWidth=1;ctx.beginPath();ctx.arc(Math.round(s.x),Math.round(s.y-2),r,0,6.283);ctx.stroke();ctx.fillStyle='rgba(20,10,30,.5)';ctx.beginPath();ctx.arc(Math.round(s.x),Math.round(s.y-2),Math.round(r*.6),0,6.283);ctx.fill()}});
  for(const c of ents.ch){if(c.portal)L.push({y:c.y,d:()=>drawPortal(c.x,c.y)});else L.push({y:c.y,d:()=>{shadow(c.x,c.y+4,16);ctx.drawImage((()=>{const cf=sheetFrames('fx_bau_loot',4);if(!cf)return SP.chest[c.open?1:0];const ci=c.open?Math.min(3,1+Math.floor((c.ot||0)*6)):0;return cf[ci]})(),Math.round(c.x-9),Math.round(c.y-8));if(!c.open&&((G.t*4)|0)%2){ctx.fillStyle='#fff';ctx.fillRect(Math.round(c.x+4),Math.round(c.y-5),1,1)}}})}
  if(WD.veg)for(const v of WD.veg)if(v.x>camX-30&&v.x<camX+W+30&&v.y>camY-6&&v.y<camY+H+60)L.push({y:v.y,d:()=>drawVeg(v)});
- if(WD.kind==='hub'){for(const n of WD.npcs)L.push({y:n.y,d:()=>{if(!n.nod){shadow(n.x,n.y,12);const spr=SP[n.spr][((G.t*2)|0)%2];const dw=spr.width,dh=spr.height;ctx.imageSmoothingEnabled=false;ctx.drawImage(spr,Math.round(n.x-dw/2),Math.round(n.y+6-dh),dw,dh)}
+ if(WD.kind==='hub'){for(const n of WD.npcs)L.push({y:n.y,d:()=>{drawNpcOne(n);
    if(Math.hypot(P.x-n.x,P.y-n.y)<n.r){const by=Math.round(n.y-34+Math.sin(G.t*6)*1.5);ctx.fillStyle='#1A1613';ctx.fillRect(Math.round(n.x-8),by-1,16,11);ctx.fillStyle='#E09F3E';ctx.fillRect(Math.round(n.x-7),by,14,9);txt(touchMode?'A':'E',n.x,by+2,'#1A1613',1,'c')}}});
   if(!WD.interior)L.push({y:WD.portal.y+4,d:()=>drawPortal(WD.portal.x,WD.portal.y)})}
  if(P&&(P.hp>0||G.dying))L.push({y:P.y,d:drawPlayer});
@@ -1501,6 +1502,52 @@ function generateBiomes(w){
  const med=new Array(nb).fill(0);for(let i=0;i<N;i++)med[bio[i]]++;
  w.biomeStats=Object.fromEntries(BIOMAS.map((b,k)=>[b,+(med[k]/N*100).toFixed(2)]));
  w.biomeTarget=Object.fromEntries(BIOMAS.map(b=>[b,+BIOMA_PCT[b].toFixed(2)]));
+}
+/* ---- vilas na area nova (fora do hub). Aldeoes sem arte: sprite ausente mostra o texto "ARTE PENDENTE". Comercio e diálogo usam o sistema ja existente. ---- */
+const VIL_CENTERS=[[128,92],[160,128],[96,140]];
+const VIL_NAMES=['Brann','Oma','Tessa','Hob','Ilse','Corvin','Sela','Dunn','Jora'];
+const VIL_PROF={
+ FERREIRO:{n:'Ferreiro',lv:['Novato','Aprendiz','Forjador','Especialista','Mestre-Armeiro'],hi:'O FOGO NAO PERDOA PREGUICA. QUER REFORJAR ALGO?',lines:['BOA LAMINA PEDE BOA TEMPERA.','TRAGA FERRO E CARVAO QUE EU FORJO ALGO BOM.']},
+ COMERCIANTE:{n:'Comerciante',lv:['Novato','Aprendiz','Mercador','Especialista','Mestre-Mercantil'],hi:'TENHO MOEDAS E PRECOS JUSTOS. O QUE TEM PARA VENDER?',lines:['MATERIAIS VALEM MAIS COM O TEMPO DE AMIZADE.','QUANTO MAIS TROCAMOS, MELHORES SAO AS MINHAS OFERTAS.']},
+ FAZENDEIRO:{n:'Fazendeiro',lv:['Novato','Aprendiz','Lavrador','Especialista','Mestre-Cultivador'],hi:'A TERRA DA BOA COLHEITA PARA QUEM SABE ESPERAR. PRECISA DE SEMENTES?',lines:['REGUE E A TERRA RESPONDE.','O TRIGO CRESCE MELHOR COM SOL E PACIENCIA.']}
+};
+const VIL_EXP_TROCA=15,VIL_EXP_NIVEL=100,VIL_NIVEL_MAX=5;
+function vilState(n){SAVE.vil=SAVE.vil||{};return SAVE.vil[n.id]||(SAVE.vil[n.id]={lvl:1,exp:0})}
+function vilGainExp(v){v.exp+=VIL_EXP_TROCA;if(v.exp>=VIL_EXP_NIVEL&&v.lvl<VIL_NIVEL_MAX){v.lvl++;v.exp=0;sfx('level_up')}}
+function vilMult(v){return 1+.05*(v.lvl-1)}
+function vilSellValue(v){let t=0;for(const k in MATV)if(SAVE.mats&&SAVE.mats[k])t+=SAVE.mats[k]*MATV[k];return Math.round(t*vilMult(v))}
+function vilSell(d,v){const val=vilSellValue(v);if(!val){say(d,'NADA PARA VENDER AINDA. TRAGA CARNE, COURO, CRISTAIS...');return}SAVE.coins+=val;for(const k in MATV)if(SAVE.mats)delete SAVE.mats[k];vilGainExp(v);save();say(d,'NEGOCIO FECHADO! +'+val+' MOEDAS.');sfx('sell')}
+function vilSeeds(d,v){if(SAVE.coins<6){say(d,'SEM MOEDAS SUFICIENTES. VOLTE QUANDO TIVER.');sfx('hurt');return}SAVE.coins-=6;SAVE.sementes=SAVE.sementes||{};SAVE.sementes.trigo=(SAVE.sementes.trigo||0)+3;vilGainExp(v);save();say(d,'SEMENTES NA SUA MAO. BOA SAFRA, KAEL.');sfx('coin')}
+function openVillager(n){
+ const pr=VIL_PROF[n.prof],v=vilState(n);
+ const d={npc:n,i:0,shown:0,text:pr.hi+' ['+pr.lv[v.lvl-1]+']',choices:[],sel:0};G.dlg=d;sfx('talk');
+ if(n.prof==='FERREIRO')d.choices.push({l:'REFORJAR ARMAS',f:()=>{G.dlg=null;G.modal='inv';G.forge=true;G.sel=P.cur}});
+ if(n.prof==='COMERCIANTE')d.choices.push({l:'VENDER MATERIAIS ('+vilSellValue(v)+')',f:()=>vilSell(d,v)});
+ if(n.prof==='FAZENDEIRO')d.choices.push({l:'SEMENTES DE TRIGO x3 - 6',f:()=>vilSeeds(d,v)});
+ d.choices.push({l:'CONVERSAR',f:()=>say(d,pick(pr.lines))},{l:'SAIR',f:()=>{G.dlg=null}});
+}
+function vilSpotOK(w,tx,ty){
+ if(tx<0||ty<0||tx>=w.w||ty>=w.h)return false;
+ if(tx<HW&&ty<HH)return false;               // nunca dentro da area original (hub)
+ for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=tx+dx,y=ty+dy;if(x<0||y<0||x>=w.w||y>=w.h)return false;const i=y*w.w+x;if(w.tiles[i]!==0||w.path[i])return false}
+ const px=tx*T+8,py=ty*T+8;
+ for(const q of w.solids)if(px>q.x-10&&px<q.x+q.w+10&&py>q.y-10&&py<q.y+q.h+10)return false;
+ for(const o of w.obs)if(Math.hypot(px-o.x,py-o.y)<24)return false;
+ for(const q of w.veg)if(Math.hypot(px-q.x,py-q.y)<16)return false;
+ for(const n of w.npcs)if(Math.hypot(px-n.x,py-n.y)<30)return false;
+ return true}
+function vilFindSpot(w,cx,cy){for(let r=0;r<=6;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;if(vilSpotOK(w,cx+dx,cy+dy))return[cx+dx,cy+dy]}return null}
+function placeVillages(w){
+ w.villages=[];const roles=['FERREIRO','COMERCIANTE','FAZENDEIRO'],offs=[[-3,0],[3,0],[0,3]];
+ VIL_CENTERS.forEach((c,vi)=>{
+  const vid='vila'+(vi+1);
+  roles.forEach((prof,k)=>{
+   const p=vilFindSpot(w,c[0]+offs[k][0],c[1]+offs[k][1]);if(!p)return;
+   const id=vid+'_'+prof.toLowerCase();
+   w.npcs.push({id,n:VIL_NAMES[vi*3+k],x:p[0]*T+8,y:p[1]*T+8,spr:'n_'+id,r:30,vil:true,prof,village:vid});
+  });
+  w.villages.push({id:vid,cx:c[0]*T,cy:c[1]*T});
+ });
 }
 function makeSafe(){
  const SW=44,SH=30,w={kind:'hub',id:'safe',w:SW,h:SH,tiles:new Uint8Array(SW*SH),solids:[],obs:[],lights:[],torches:[],name:'SAFE ZONE',safe:true};
