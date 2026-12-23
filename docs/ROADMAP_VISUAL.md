@@ -159,3 +159,10 @@ Grade horizontal de 8 quadros por categoria de arma.
    - decisão de design: guildas (sem sistema no jogo), minerais e árvores por bioma, listas de monstros dos 8 biomas restantes;
    - escuta: oscilação do fogo na Safe Zone.
    Detalhes em `docs/ASSETS.md`.
+
+## Correção: zona 4 de monstros e visibilidade na dungeon (etapa 26)
+- `SPAWN_BIOME[4] = 'planicie'`: treant, besta, urso e javali (zona 4 de `NEW_W`) passam a nascer na planície, onde estão os pontos do mapa. Guarda `if(bi<0)continue` mantida.
+- `drawWorld()`: monstros vivos e jogador são redesenhados após `drawLights()`, para não serem lavados pelo véu do bioma. O véu da dungeon segue em `globalAlpha=.45`.
+- `etapa26_monstros_bioma_teste.js` lê o mapa `SPAWN_BIOME` do próprio HTML e falha se alguma zona de `NEW_W` não estiver mapeada.
+- Não alterado: `rollWeapon()` e a conversão de armas repetidas em moedas (`gotWeapon()`).
+- Pendente de verificação visual: contraste dos monstros na dungeon (checar no navegador).

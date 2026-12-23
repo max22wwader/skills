@@ -992,6 +992,8 @@ function drawWorld(){
  if(WD.id==='open'&&!WD.interior){treeHint();drawAxe();drawPick();for(const v of WD.veins||[])drawVein(v);drawFarm();drawAnimals()}
  for(const p of ents.pa){ctx.globalAlpha=clamp(p.life/p.max*1.5,0,1);ctx.fillStyle=p.col;ctx.fillRect(Math.round(p.x),Math.round(p.y),p.wsp&&p.sz===1?5:p.sz,p.sz)}ctx.globalAlpha=1;
  drawLights();
+ for(const e of ents.en)if(!e.dead&&!e.air)drawEnemy(e);
+ if(P&&(P.hp>0||G.dying))drawPlayer();
  if(WD.kind==='hub')for(const n of WD.npcs)drawNpcOne(n);
  for(const t of ents.tx){ctx.globalAlpha=clamp(1.6-t.t*1.6,0,1);txtO(t.s,t.x,t.y,t.col,t.sc,'c')}ctx.globalAlpha=1;
  ctx.restore()}
@@ -1453,9 +1455,9 @@ function spawnOpen(){
 // criaturas novas por bioma (spec): Vila/Floresta=zona 1, Pântano=zona 3, Montanha=zona 2
 const NEW_W=[['lobo_floresta',1,60,20],['lobo_floresta',1,66,24],['cogu_esporo',1,56,28],['cogu_esporo',1,70,16],['goblin',1,62,22],['cervo',1,58,18],['aranha_cristal',2,92,18],['aranha_cristal',2,100,24],['besouro_minerio',2,96,30],['garg',2,92,24],['lobo',2,98,18],['ra_toxica',3,20,46],['ra_toxica',3,26,50],['sanguessuga',3,18,52],['esqueleto_pantano',3,22,44],['esqueleto_pantano',3,28,50],['diabrete',3,24,48],['treant',4,90,50],['besta',4,94,56],['urso',4,88,58],['javali',4,96,46]];
 /* monstros por bioma: zona 1 = Floresta, 2 = Montanha, 3 = Pantano (mapa de biomas w.biome, nao retangulos). */
-const SPAWN_BIOME={1:'floresta',2:'montanha',3:'pantano'},candB={};
+const SPAWN_BIOME={1:'floresta',2:'montanha',3:'pantano',4:'planicie'},candB={};
 const bCand=(bi,sand)=>{const k=bi+(sand?'s':'');if(candB[k])return candB[k];const c=[];for(let ty=0;ty<WD.h;ty++)for(let tx=0;tx<WD.w;tx++){if(WD.biome[ty*WD.w+tx]!==bi)continue;const x=tx*T+8,y=ty*T+8;if(sand?!shallowAt(x,y):tileAt(tx,ty)===4)continue;if(blocked(x,y,10,'e'))continue;c.push([tx,ty,x,y])}return candB[k]=c};
-for(const[tp,zn,cx,cy]of NEW_W){const bi=BIOMAS.indexOf(SPAWN_BIOME[zn]),sand=tp==='sanguessuga';const cand=bCand(bi,sand);if(!cand.length)continue;
+for(const[tp,zn,cx,cy]of NEW_W){const bi=BIOMAS.indexOf(SPAWN_BIOME[zn]),sand=tp==='sanguessuga';if(bi<0)continue;const cand=bCand(bi,sand);if(!cand.length)continue;
  const near=cand.map(c=>[Math.hypot(c[0]-cx,c[1]-cy),c]).sort((a,b)=>a[0]-b[0]).slice(0,60).map(q=>q[1]);
  const [tx,ty,x,y]=pick(near);const e=mkEnemy(tp,x,y);e.wild=true;e.act=0;ents.en.push(e)}}
 const _resetEnts=resetEnts;resetEnts=function(){_resetEnts();if(G.world==='hub'&&WD&&WD.id==='open'&&!WD.interior)spawnOpen()};
