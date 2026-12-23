@@ -127,5 +127,5 @@ Grade horizontal de 8 quadros por categoria de arma.
 
 - Veios do mundo aberto (`openVeins`, 15 nós): mineram só com picareta equipada (tecla Y), gastam durabilidade, esgotam, persistem em `SAVE.veins['open:i']`, reaparecem por `refreshVeins` e restauram o estado salvo em `openVeins`.
 - Teste: `scripts/registro/etapa29_minas_veios_teste.js` (inclui mineração pela tecla E).
-- Achado em aberto: na mina interior (`mina`), `mineVein` é chamado sem checar picareta (linha 716). Mineração sem ferramenta dá o mesmo material. Decisão pendente do usuário: exigir picareta também dentro da mina, ou manter.
+- Mina interior: passou a exigir picareta equipada (tecla Y) e gastar durabilidade, igual ao mundo aberto (linha 716 chama `mineOpen`). Decisão do usuário, validada pelo teste.
 - Pendente de arte: sprite da entrada de caverna no mundo aberto (ver `docs/ASSETS.md`).

@@ -53,10 +53,12 @@ const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_
     // 8) mina interior (cadeia ja validada na etapa 28): veios funcionam; achado: nao exige picareta
     WD = makeInterior('mina'); SAVE.pick = null; SAVE.toolSel = null;
     const iv = WD.veins.findIndex(q => q.k === 'pedra' && q.left > 0), vi = WD.veins[iv];
-    P.x = vi.tx * T + 8; P.y = vi.ty * T + 8; const mi0 = mats(); mineVein();
-    out.ok.minaInteriorMina = mats() > mi0;
-    out.achados.push('Mina interior mina sem picareta equipada (linha 716 chama mineVein sem checar picareta). No mundo aberto o mesmo veio exige picareta. Decisao do usuario: exigir ou nao.');
-    out.detalhes.minaInteriorSemPicareta = mats() > mi0;
+    P.x = vi.tx * T + 8; P.y = vi.ty * T + 8; const mi0 = mats(); mineOpen();
+    out.ok.minaSemPicaretaNaoMina = mats() === mi0 && vi.left > 0;
+    SAVE.pick = { dur: 3 }; SAVE.toolSel = 'picareta'; const mi1 = mats(), di1 = SAVE.pick.dur, li1 = vi.left;
+    P.x = vi.tx * T + 8; P.y = vi.ty * T + 8; mineOpen();
+    out.ok.minaComPicareta = mats() > mi1 && SAVE.pick.dur === di1 - 1 && vi.left === li1 - 1;
+    out.detalhes.minaDurabilidade = SAVE.pick.dur;
     WD = hubWorld;
     return out;
   });
@@ -64,6 +66,16 @@ const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_
   await pg.evaluate(() => { WD = hubWorld; SAVE.pick = { dur: 5 }; SAVE.toolSel = 'picareta'; SAVE.mats = {}; const v = WD.veins.find(q => q.k === 'pedra' && q.left > 0); P.x = v.tx * T + 8; P.y = v.ty * T + 8; P.vx = P.vy = 0; window.__v = v; });
   await pg.keyboard.press('e'); await pg.waitForTimeout(300);
   r.ok.teclaE = await pg.evaluate(() => (SAVE.mats.pedra || 0) > 0 && SAVE.pick.dur === 4);
+  // 10) tecla E dentro da mina: sem picareta nao minera; com picareta equipada minera
+  r.ok.teclaEMinaSemPicareta = await pg.evaluate(() => {
+    WD = makeInterior('mina'); SAVE.pick = null; SAVE.toolSel = null; SAVE.mats = {};
+    const v = WD.veins.find(q => q.k === 'pedra' && q.left > 0); P.x = v.tx * T + 8; P.y = v.ty * T + 8; P.vx = P.vy = 0; window.__mv = v; return true;
+  });
+  await pg.keyboard.press('e'); await pg.waitForTimeout(300);
+  r.ok.teclaEMinaSemPicareta = await pg.evaluate(() => !(SAVE.mats.pedra > 0) && window.__mv.left > 0);
+  await pg.evaluate(() => { SAVE.pick = { dur: 5 }; SAVE.toolSel = 'picareta'; });
+  await pg.keyboard.press('e'); await pg.waitForTimeout(300);
+  r.ok.teclaEMinaComPicareta = await pg.evaluate(() => (SAVE.mats.pedra || 0) > 0 && SAVE.pick.dur === 4);
   r.erros = errs.length ? errs : 'nenhum';
   const passou = Object.values(r.ok).every(Boolean) && errs.length === 0;
   console.log(JSON.stringify(r, null, 1));
