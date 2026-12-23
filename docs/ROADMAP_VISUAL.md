@@ -72,4 +72,4 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Dano por nível (etapa 13): cada nível de magia acima do 1 soma 5% ao dano das magias de efeito imediato (projétil, geada, raízes, aurora, lança, vácuo, maré e relâmpago). No nível 5, +20%. Aplicado só durante o lançamento (`withMag`), então o corpo a corpo não muda. Pendente: magias com dano aplicado depois do lançamento (vórtice, sombra) ainda não recebem o multiplicador.
 - Teste: `scripts/registro/etapa13_dano_magia_teste.js` (dano da lança no nível 1 vs 5: 24,2 → 29,04, razão 1,2).
 - Sombra (etapa 14): o aliado guarda o multiplicador de nível no momento da invocação (`mult`) e o aplica em cada golpe. Nível 5: golpe 9 → 10,8. Teste: `scripts/registro/etapa14_sombra_dano_teste.js`.
-- Vórtice do Crepúsculo: não causa dano (só puxa inimigos), então não recebe multiplicador. Dar dano ao Vórtice seria mudança de mecânica, pendente de decisão.
+- Vórtice do Crepúsculo (etapa 15): causa dano no núcleo (26 px) a cada 0,5 s, além de puxar inimigos. O nível da magia é guardado no lançamento (`mult`) e aplicado a cada tique: nível 5 = +20%. Teste: `scripts/registro/etapa15_vortice_dano_teste.js` (5,5 → 6,6).

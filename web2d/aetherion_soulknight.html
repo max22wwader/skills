@@ -1278,7 +1278,7 @@ const SPF={
   inRad(P.x,P.y,72,e=>{const a=Math.atan2(e.y-P.y,e.x-P.x);hitEnemy(e,wdmg('fogo')*1.2,{crit:false,kx:Math.cos(a)*170,ky:Math.sin(a)*170})});
   for(const b of ents.pr)if(b.team==='e'&&Math.hypot(b.x-P.x,b.y-P.y)<72){b.life=0;puff(b.x,b.y,4,['#ffe9a0','#fff'],30,.3,1)}
   if(P.hp<P.mhp){P.hp=Math.min(P.mhp,P.hp+1);ftxt(P.x,P.y-20,'+1 VIDA','#ffe9a0',1)}P.armor=Math.min(P.marmor,P.armor+1);puff(P.x,P.y-8,20,['#ffe9a0','#fff','#ffb43a'],80,.7,2)},
- vortice(){const t=aimPt(70);ents.sv.push({k:'vortex',x:t.x,y:t.y,t:3.2,max:3.2,r:82,tk:0});sfx('zap');shake(2)},
+ vortice(){const t=aimPt(70);ents.sv.push({k:'vortex',x:t.x,y:t.y,t:3.2,max:3.2,r:82,tk:0,mult:SPMULT});sfx('zap');shake(2)},
  sombra(){if(ents.al.length>=2)ents.al.shift();ents.al.push({x:P.x+10,y:P.y,t:10,max:10,atk:0,face:1,anim:0,mult:SPMULT});sfx('crit');puff(P.x+10,P.y-8,16,['#5ff0d0','#2a1a4a','#fff'],50,.6,2);ftxt(P.x,P.y-20,'SOMBRA','#5ff0d0',1)},
  fenda(){const a=P.aim;let d=110,nx=P.x,ny=P.y;for(;d>=20;d-=10){nx=P.x+Math.cos(a)*d;ny=P.y+Math.sin(a)*d;if(!blocked(nx,ny,P.r,'p'))break}if(d<20){G.msg={s:'SEM ESPACO',t:1};P.en+=SPELLS[10].cost;P.scd.fenda=0;return}
   ents.sv.push({k:'fenda',x:P.x,y:P.y,t:.55,max:.55},{k:'fenda',x:nx,y:ny,t:.55,max:.55});puff(P.x,P.y-8,16,['#c084fc','#38BDF8','#fff'],60,.5,2);P.x=nx;P.y=ny;P.inv=Math.max(P.inv,.4);
@@ -1295,7 +1295,7 @@ function updSpells(dt){
   else if(v.k==='raizes'){v.tk-=dt;if(v.tk<=0){v.tk=.6;inRad(v.x,v.y,v.r,e=>hitEnemy(e,wdmg('fogo')*.25,{crit:false}))}}
   else if(v.k==='vortex'){v.tk-=dt;inRad(v.x,v.y,v.r,e=>{const dx=v.x-e.x,dy=v.y-e.y,d=Math.hypot(dx,dy)||1,m=e.boss?.25:1;moveE(e,dx/d*85*m*dt,dy/d*85*m*dt,'e')});
    for(const b of ents.pr)if(b.team==='e'&&Math.hypot(b.x-v.x,b.y-v.y)<26){b.life=0;puff(b.x,b.y,3,['#a855f7','#14081e'],20,.3,1)}
-   if(v.tk<=0){v.tk=.5;inRad(v.x,v.y,26,e=>hitEnemy(e,wdmg('fogo')*.5,{crit:false}))}}}
+   if(v.tk<=0){v.tk=.5;inRad(v.x,v.y,26,e=>hitEnemy(e,wdmg('fogo')*.5*(v.mult||1),{crit:false}))}}}
  ents.sv=ents.sv.filter(v=>v.t>0);
  for(const o of WD.obs)if(o.life!==undefined&&!o.dead){o.life-=dt;if(o.life<=0){o.dead=true;puff(o.x,o.y,10,['#3a2a5a','#6a4a9a','#14081e'],40,.5,2)}}
  for(const a of ents.al){a.t-=dt;a.anim+=dt*8;let tg=null,bd=170;for(const e of ents.en){if(e.dead||e.sp)continue;const d=Math.hypot(e.x-a.x,e.y-a.y);if(d<bd){bd=d;tg=e}}
