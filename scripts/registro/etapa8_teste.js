@@ -40,7 +40,9 @@ const fs = require('fs');
     p.on('pageerror', e => erros.push(String(e)));
     await p.goto(html); await p.waitForTimeout(600);
     await p.evaluate(() => { localStorage.setItem(SKEY, JSON.stringify({ coins: 555, cercas: [], _t: 1 })); });
-    await p.reload(); await p.waitForTimeout(1200);
+    await p.reload();
+    await p.waitForFunction(() => SAVE.coins === 555, null, { timeout: 8000, polling: 100 }).catch(() => {});
+    await p.waitForFunction(() => saveDbGet().then(s => !!s && s.coins === 555), null, { timeout: 8000, polling: 100 }).catch(() => {});
     out.migracao_coins_jogo = await p.evaluate(() => SAVE.coins);
     out.migracao_idb = await p.evaluate(() => saveDbGet().then(s => s && s.coins));
     // 2) grava progresso novo e fecha o navegador
