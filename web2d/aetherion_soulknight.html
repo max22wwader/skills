@@ -1576,7 +1576,8 @@ function profChoices(d,sc){
  const c=[{l:'ESTUDAR ('+MAG_PRECO_AULA+' MOEDAS)',f:()=>{
    if(SAVE.coins<MAG_PRECO_AULA){say(d,'SEM MOEDAS SUFICIENTES. A MAGIA TAMBEM TEM PRECO.');sfx('hurt');return}
    SAVE.coins-=MAG_PRECO_AULA;for(const id of sc.spells)magGain(id,MAG_XP_AULA);bumpStat('aulas');save();say(d,'AULA CONCLUIDA. +'+MAG_XP_AULA+' XP EM CADA MAGIA DA ESCOLA.');sfx('ui');d.choices=profChoices(d,sc)}}];
- const qs=SCHOOL_QUESTS[sc.id]||[];
+ const spNome=id=>(SPELLS.find(x=>x.id===id)||{n:id}).n.toUpperCase();
+ const qs=[...(SCHOOL_QUESTS[sc.id]||[]),...sc.spells.map(id=>({id:'se_lv5_'+id,n:'MESTRE DE '+spNome(id),d:'ALCANCE NIVEL 5 EM '+spNome(id),calc:()=>magLevel(id),g:5,c:80}))];
  for(const q of qs){if(SAVE.qdone[q.id])continue;if(qProg(q)>=q.g)c.push({l:'RESGATAR '+q.n+' +'+q.c,f:()=>{SAVE.qdone[q.id]=1;SAVE.coins+=q.c;save();sfx('quest');say(d,'MISSAO CONCLUIDA: '+q.n+'! +'+q.c+' MOEDAS.');d.choices=profChoices(d,sc)}})}
  const nx=qs.find(q=>!SAVE.qdone[q.id]);
  if(nx)c.push({l:'PROXIMA: '+nx.n,f:()=>say(d,nx.d+' ('+qProg(nx)+'/'+nx.g+') RECOMPENSA '+nx.c+' MOEDAS.')});
@@ -2113,7 +2114,7 @@ const QUESTS=[
  {id:'q4',n:'DESBRAVADOR',d:'LIMPE 3 ANDARES',st:'floorsCl',g:3,c:120},
  {id:'q5',n:'QUEBRA-CHEFES',d:'DERROTE 2 CHEFES',st:'bosses',g:2,c:250},
  {id:'q6',n:'LENDA DA TRAMA',d:'DERROTE 6 CHEFES',st:'bosses',g:6,c:600}];
-const qProg=q=>Math.min(q.g,SAVE[q.st]||0);
+const qProg=q=>q.calc?Math.min(q.g,q.calc()):Math.min(q.g,SAVE[q.st]||0);
 function bumpStat(k,n=1){SAVE[k]=(SAVE[k]||0)+n}
 
 
