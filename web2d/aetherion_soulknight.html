@@ -288,7 +288,7 @@ function makeHub(){
  w.doors=[{x:112,y:121,to:'casa'},{x:624,y:121,to:'santuario'},{x:88,y:372,to:'taverna'},{x:640,y:372,to:'arquivo'},{x:88,y:240,to:'forja'},{x:588,y:240,to:'loja'},{x:480,y:140,to:'mina'}];
  w.lights=[[368,154,64],[368,318,70],[112,222,50],[44,60,40],[690,60,40],[130,130,36],[606,130,36],[200,300,30],[540,300,30],[368,60,30]];
  w.torches=[[190,128],[546,128],[300,270],[436,270],[40,300],[696,300],[368,44],[170,332],[600,332]];
- w.veg=genVeg(w);expandWorld(w);extendWorld(w);generateBiomes(w);placeVillages(w);openVeins(w);openFences(w);
+ w.veg=genVeg(w);expandWorld(w);extendWorld(w);generateBiomes(w);placeVillages(w);placeSchools(w);openVeins(w);openFences(w);
  return w}
 
 /* ---------- DUNGEON (salas estilo Soul Knight) ---------- */
@@ -721,6 +721,7 @@ function openDialog(n){
  if(n.id==='fogueira'){const d={npc:n,i:0,shown:0,text:'ENTRAR NA SAFE ZONE?',choices:[],sel:0};G.dlg=d;sfx('talk');d.choices=[{l:'SIM',f:()=>{G.dlg=null;goSafe()}},{l:'NAO',f:()=>{G.dlg=null}}];return}
  if(n.id==='saida'){const d={npc:n,i:0,shown:0,text:'VOLTAR PARA A VILA DE AETHERION?',choices:[],sel:0};G.dlg=d;sfx('talk');d.choices=[{l:'SIM - SAIR DA SAFE ZONE',f:()=>{G.dlg=null;leaveSafe()}},{l:'NAO - FICAR NA BASE',f:()=>{G.dlg=null}}];return}
  if(n.guide){const d={npc:n,i:0,shown:0,text:n.id==='dorn'?'A FORJA DE VERDADE FICA NA SAFE ZONE. ENTRE PELA FOGUEIRA, KAEL.':'MINHA BANCA COMPLETA ESTA NA SAFE ZONE, JUNTO A FOGUEIRA. APAREÇA!'.replace('Ç','C'),choices:[],sel:0};G.dlg=d;sfx('talk');d.choices=[{l:'CONVERSAR',f:()=>say(d,pick(['A TRAMA ESTA PARTIDA, KAEL. CADA FENDA E UMA COSTURA QUE CEDEU.','O MUNDO LA FORA E GRANDE. LEVE UMA ARMA BOA.','TRAGA MATERIAIS E EU DOU FORMA A ELES, NA SAFE ZONE.']))},{l:'SAIR',f:()=>{G.dlg=null}}];return}
+ if(n.school)return openProfessor(n);
  if(n.vil)return openVillager(n);
  if(NPCD[n.id])return openGeneric(n);
  const d={npc:n,i:0,shown:0,text:'',choices:[]};G.dlg=d;sfx('talk');
@@ -1281,10 +1282,10 @@ const SPF={
   puff(nx,ny-8,18,['#c084fc','#38BDF8','#fff'],70,.5,2);ents.fx.push({k:'ring',x:nx,y:ny,r:44,t:.35,max:.35,col:'#c084fc'});sfx('zap');shake(4);
   inRad(nx,ny,44,e=>{const q=Math.atan2(e.y-ny,e.x-nx);hitEnemy(e,wdmg('fogo')*1.5,{crit:false,kx:Math.cos(q)*140,ky:Math.sin(q)*140})})},
  pacto(){P.hp=Math.max(1,P.hp-1);addBuff('pacto','PACTO',8,'#e0243a');ftxt(P.x,P.y-20,'PACTO CARMESIM','#ff4a5a',1);ents.sv.push({k:'pacto',x:P.x,y:P.y,t:.6,max:.6,r:30});sfx('hurt');shake(4);puff(P.x,P.y-8,22,['#e0243a','#7a0e1e','#fff'],70,.7,2)}};
-function castSpell(){const sp=SPELLS[P.sp||0];sfx(SPSND[sp.id]||'sp_arcane',P.x,P.y);if(sp.id==='mare')return skillWater();if(sp.id==='rel')return skillArcane();
+function castSpell(){const sp=SPELLS[P.sp||0];sfx(SPSND[sp.id]||'sp_arcane',P.x,P.y);if(sp.id==='mare'){magGain('mare',1);return skillWater()}if(sp.id==='rel'){magGain('rel',1);return skillArcane()}
  if((P.scd[sp.id]||0)>0){G.msg={s:'EM RECARGA',t:.8};return}
- if(sp.id==='pacto'){if(P.hp<=1){G.msg={s:'VIDA INSUFICIENTE',t:1};return}}else if(P.en<sp.cost){G.msg={s:'SEM ENERGIA',t:1};return}
- P.en-=sp.cost;P.scd[sp.id]=sp.cd;P.swing=.2;SPF[sp.id]()}
+ if(sp.id==='pacto'){if(P.hp<=1){G.msg={s:'VIDA INSUFICIENTE',t:1};return}}else if(P.en<spCost(sp)){G.msg={s:'SEM ENERGIA',t:1};return}
+ P.en-=spCost(sp);magGain(sp.id,1);P.scd[sp.id]=sp.cd;P.swing=.2;SPF[sp.id]()}
 function updSpells(dt){
  for(const v of ents.sv){v.t-=dt;
   if(v.k==='poison'){v.tk-=dt;if(v.tk<=0){v.tk=.5;inRad(v.x,v.y,v.r,e=>{hitEnemy(e,v.d,{elem:'poison',crit:false})})}}
@@ -1547,6 +1548,35 @@ function placeVillages(w){
    w.npcs.push({id,n:VIL_NAMES[vi*3+k],x:p[0]*T+8,y:p[1]*T+8,spr:'n_'+id,r:30,vil:true,prof,village:vid});
   });
   w.villages.push({id:vid,cx:c[0]*T,cy:c[1]*T});
+ });
+}
+/* ---- escolas de magia: 3 escolas agrupam as 12 magias do grimorio. Nivel por magia (XP ao lancar e nas aulas). Arte dos professores pendente (placeholder). ---- */
+const SCHOOLS=[
+ {id:'elemental',n:'Escola Elemental',prof:'Professora Ilvane',spells:['lanca','mare','geada','rel'],hi:'O ELEMENTO OBEDECE A QUEM O ESCUTA. QUER ESTUDAR?'},
+ {id:'natural',n:'Escola Natural',prof:'Mestre Corran',spells:['obsid','vacuo','raizes','aurora'],hi:'A TERRA E O VENTO ENSINAM PACIENCIA. QUER ESTUDAR?'},
+ {id:'arcana',n:'Escola Arcana',prof:'Mestre Sabel',spells:['vortice','sombra','fenda','pacto'],hi:'O ARCANO COBRA CARO, MAS DA MUITO. QUER ESTUDAR?'}
+];
+const SCHOOL_CENTERS=[[178,96],[170,150],[74,116]];
+const MAG_XP_NIVEL=[0,10,25,50,90],MAG_XP_MAX=90,MAG_XP_AULA=5,MAG_PRECO_AULA=10,MAG_DESC_NIVEL=.04;
+function magXp(id){return(SAVE.mag&&SAVE.mag[id])||0}
+function magLevel(id){const xp=magXp(id);let l=1;for(let i=1;i<MAG_XP_NIVEL.length;i++)if(xp>=MAG_XP_NIVEL[i])l=i+1;return l}
+function magGain(id,q){SAVE.mag=SAVE.mag||{};SAVE.mag[id]=Math.min(MAG_XP_MAX,magXp(id)+q)}
+function spCost(sp){if(!sp.cost)return 0;return Math.max(1,Math.round(sp.cost*(1-MAG_DESC_NIVEL*(magLevel(sp.id)-1))))}
+function openProfessor(n){
+ const sc=SCHOOLS.find(x=>x.id===n.school);
+ const d={npc:n,i:0,shown:0,text:sc.hi,choices:[],sel:0};G.dlg=d;sfx('talk');
+ d.choices.push({l:'ESTUDAR ('+MAG_PRECO_AULA+' MOEDAS)',f:()=>{
+   if(SAVE.coins<MAG_PRECO_AULA){say(d,'SEM MOEDAS SUFICIENTES. A MAGIA TAMBEM TEM PRECO.');sfx('hurt');return}
+   SAVE.coins-=MAG_PRECO_AULA;for(const id of sc.spells)magGain(id,MAG_XP_AULA);save();say(d,'AULA CONCLUIDA. +'+MAG_XP_AULA+' XP EM CADA MAGIA DA ESCOLA.');sfx('ui')}});
+ d.choices.push({l:'MEUS NIVEIS',f:()=>say(d,sc.spells.map(id=>{const sp=SPELLS.find(x=>x.id===id);return sp.n.toUpperCase()+' NV '+magLevel(id)}).join(' | '))});
+ d.choices.push({l:'SAIR',f:()=>{G.dlg=null}});
+}
+function placeSchools(w){
+ w.schools=[];
+ SCHOOLS.forEach((sc,i)=>{
+  const p=vilFindSpot(w,SCHOOL_CENTERS[i][0],SCHOOL_CENTERS[i][1]);if(!p)return;
+  w.npcs.push({id:'escola_'+sc.id,n:sc.prof,x:p[0]*T+8,y:p[1]*T+8,spr:'n_escola_'+sc.id,r:30,school:sc.id});
+  w.schools.push(sc.id);
  });
 }
 function makeSafe(){

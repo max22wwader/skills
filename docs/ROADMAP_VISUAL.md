@@ -62,3 +62,10 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Estado salvo em `SAVE.vil`.
 - Pendente: estoque limitado por aldeão, aldeões mais profissões (alquimista, taverneiro), e ofertas de armas do Ferreiro.
 - Testes: `scripts/registro/etapa11_vilas_npc_teste.js`. A `etapa4_teste` agora ignora NPCs de vila, porque são adições e não alteram a Vila.
+
+## Etapa 12 — Escolas de magia
+- 3 escolas agrupam as 12 magias do grimório: Elemental (lança, maré, geada, relâmpago), Natural (obsidiana, vácuo, raízes, aurora), Arcana (vórtice, sombra, fenda, pacto).
+- Professores na área nova (`placeSchools`), sem arte (texto "ARTE PENDENTE"). Aula: 10 moedas, +5 XP em cada magia da escola.
+- Nível por magia (1 a 5) pelo XP em `SAVE.mag`: 10 / 25 / 50 / 90 XP. Cada lançamento dá +1 XP. Nível reduz o custo de energia em 4% por nível (lança: 10 → 8 no nível 5). Pacto Carmesim custa vida e não muda.
+- Pendente: arte dos professores; progressão de magia fora da masmorra; dano por nível (não implementado); sem missões de escola.
+- Testes: `scripts/registro/etapa12_escolas_teste.js`. A etapa 8 teve 1 falha intermitente em ~25 execuções (leite não coletado); não reproduzida em 20 execuções seguidas.
