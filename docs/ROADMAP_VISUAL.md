@@ -69,3 +69,5 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Nível por magia (1 a 5) pelo XP em `SAVE.mag`: 10 / 25 / 50 / 90 XP. Cada lançamento dá +1 XP. Nível reduz o custo de energia em 4% por nível (lança: 10 → 8 no nível 5). Pacto Carmesim custa vida e não muda.
 - Pendente: arte dos professores; progressão de magia fora da masmorra; dano por nível (não implementado); sem missões de escola.
 - Testes: `scripts/registro/etapa12_escolas_teste.js`. A etapa 8 teve 1 falha intermitente em ~25 execuções (leite não coletado); não reproduzida em 20 execuções seguidas.
+- Dano por nível (etapa 13): cada nível de magia acima do 1 soma 5% ao dano das magias de efeito imediato (projétil, geada, raízes, aurora, lança, vácuo, maré e relâmpago). No nível 5, +20%. Aplicado só durante o lançamento (`withMag`), então o corpo a corpo não muda. Pendente: magias com dano aplicado depois do lançamento (vórtice, sombra) ainda não recebem o multiplicador.
+- Teste: `scripts/registro/etapa13_dano_magia_teste.js` (dano da lança no nível 1 vs 5: 24,2 → 29,04, razão 1,2).

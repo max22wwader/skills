@@ -247,7 +247,10 @@ const level=()=>Math.min(30,1+Math.floor(((SAVE.cx||{})[SAVE.skin]||0)/25));
 const HABS=[{lv:3,n:'PASSO LEVE',d:'+8% VELOCIDADE'},{lv:6,n:'OLHO ATENTO',d:'+5% CHANCE CRITICA'},{lv:10,n:'FLUXO',d:'+15 ENERGIA MAXIMA'},{lv:15,n:'FURIA',d:'+10% DANO'}];
 function gainCx(n){const was=level();SAVE.cx[SAVE.skin]=(SAVE.cx[SAVE.skin]||0)+n;const now=level();if(now>was)for(const h of HABS)if(h.lv>was&&h.lv<=now)banner('HABILIDADE DESBLOQUEADA',h.n+' - '+h.d,3)}
 const nextHab=()=>HABS.find(h=>h.lv>level())||null;
-const wdmg=(id)=>{const w=WD_[id];return w.dmg*(1+.14*(SAVE.weapons[id]||0))*(1+.02*(level()-1))*(level()>=15?1.1:1)};
+let SPMULT=1; // multiplicador de dano do nivel da magia; so vale durante o lancamento (withMag)
+const wdmg=(id)=>{const w=WD_[id];return w.dmg*(1+.14*(SAVE.weapons[id]||0))*(1+.02*(level()-1))*(level()>=15?1.1:1)*SPMULT};
+const MAG_DANO_NIVEL=.05;
+function withMag(id,f){SPMULT=1+MAG_DANO_NIVEL*(magLevel(id)-1);try{return f()}finally{SPMULT=1}}
 function newPlayer(x,y){const k=KSK[SAVE.skin];return{x,y,r:5,vx:0,vy:0,hp:k.hp+Math.floor((level()-1)/5),mhp:k.hp+Math.floor((level()-1)/5),armor:k.armor,marmor:k.armor,en:k.en,men:k.en,aim:0,face:1,cur:0,cd:0,dashT:0,dashCd:0,dvx:0,dvy:0,inv:0,armT:0,swing:0,swDir:1,flash:0,anim:0,moving:false,cd1:0,cd2:0,buff:[],regen:0,t:0,sp:0,scd:{}}}
 const hasW=id=>SAVE.weapons[id]!==undefined||(SAVE.wstash||{})[id]!==undefined;
 const SORTN=['PAD','RAR','CAT','NIV'];
@@ -1282,10 +1285,10 @@ const SPF={
   puff(nx,ny-8,18,['#c084fc','#38BDF8','#fff'],70,.5,2);ents.fx.push({k:'ring',x:nx,y:ny,r:44,t:.35,max:.35,col:'#c084fc'});sfx('zap');shake(4);
   inRad(nx,ny,44,e=>{const q=Math.atan2(e.y-ny,e.x-nx);hitEnemy(e,wdmg('fogo')*1.5,{crit:false,kx:Math.cos(q)*140,ky:Math.sin(q)*140})})},
  pacto(){P.hp=Math.max(1,P.hp-1);addBuff('pacto','PACTO',8,'#e0243a');ftxt(P.x,P.y-20,'PACTO CARMESIM','#ff4a5a',1);ents.sv.push({k:'pacto',x:P.x,y:P.y,t:.6,max:.6,r:30});sfx('hurt');shake(4);puff(P.x,P.y-8,22,['#e0243a','#7a0e1e','#fff'],70,.7,2)}};
-function castSpell(){const sp=SPELLS[P.sp||0];sfx(SPSND[sp.id]||'sp_arcane',P.x,P.y);if(sp.id==='mare'){magGain('mare',1);return skillWater()}if(sp.id==='rel'){magGain('rel',1);return skillArcane()}
+function castSpell(){const sp=SPELLS[P.sp||0];sfx(SPSND[sp.id]||'sp_arcane',P.x,P.y);if(sp.id==='mare'){magGain('mare',1);return withMag('mare',skillWater)}if(sp.id==='rel'){magGain('rel',1);return withMag('rel',skillArcane)}
  if((P.scd[sp.id]||0)>0){G.msg={s:'EM RECARGA',t:.8};return}
  if(sp.id==='pacto'){if(P.hp<=1){G.msg={s:'VIDA INSUFICIENTE',t:1};return}}else if(P.en<spCost(sp)){G.msg={s:'SEM ENERGIA',t:1};return}
- P.en-=spCost(sp);magGain(sp.id,1);P.scd[sp.id]=sp.cd;P.swing=.2;SPF[sp.id]()}
+ P.en-=spCost(sp);magGain(sp.id,1);P.scd[sp.id]=sp.cd;P.swing=.2;withMag(sp.id,SPF[sp.id])}
 function updSpells(dt){
  for(const v of ents.sv){v.t-=dt;
   if(v.k==='poison'){v.tk-=dt;if(v.tk<=0){v.tk=.5;inRad(v.x,v.y,v.r,e=>{hitEnemy(e,v.d,{elem:'poison',crit:false})})}}
