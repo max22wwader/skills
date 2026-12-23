@@ -53,3 +53,4 @@ Grade horizontal de 8 quadros por categoria de arma.
 - `generateBiomes(w)` mede o mundo 440×270 e grava `w.biome`, `w.biomeStats`. A área original do hub não muda de posição; lagos são o único terreno alterado (tile de água já existente), sem perto de vegetação, obstáculos, NPCs, cercas ou minérios.
 - Teste: `scripts/registro/etapa10_bioma_distribuicao_teste.js` (tolerância 1 pp). Regressão etapa2–etapa9 e alcance: OK.
 - Pendente: arte de chão para areia, neve, pântano, lava e selva (pedido ao usuário, conforme a regra de arte). Spawns de criaturas por bioma ainda não verificam se caem em água.
+- Spawn (etapa 10): criaturas selvagens do mundo aberto não nascem mais sobre água (tile 4), exceto a sanguessuga, que só nasce em água rasa. Teste: `scripts/registro/etapa10_spawn_agua_teste.js` (pinta água sobre a zona de spawn; antes: 120 na água, agora: 0).
