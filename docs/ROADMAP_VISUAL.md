@@ -82,3 +82,11 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Alquimista substituído (etapa 21): o NPC fixo "alquimista" saiu do mundo e do diálogo. Agora há um aldeão alquimista por vila (3 no total, 12 aldeões no mundo), com a poção de vida por 30 moedas. Sem arte própria: aparece com "ARTE PENDENTE". Teste: `scripts/registro/etapa21_alquimista_teste.js`. Taverneiro ainda pendente de desenho.
 - Taverneiro (etapa 22), primeira fatia: um taverneiro por vila (15 aldeões no total). Oferece quarto por 10 moedas (restaura vida e energia cheias, ganha XP) e rumores (textos por vila). Teste: `scripts/registro/etapa22_taverneiro_teste.js`.
 - Taverneiro, pendente (depende de decisão do usuário): (a) alimentos Pão, Sopa, Peixe assado, Ensopado e Refeição reforçada não existem como itens no jogo; precisam ser criados como itens com arte. (b) Avançar o horário até a manhã: o jogo não tem ciclo de dia/noite. (c) Mana: o jogo usa energia (`P.en`). (d) Compra de peixes, frutas e ingredientes do jogador: peixe e fruta não existem como materiais. (e) Refeição com defesa: exige decidir se é buff temporário (`addBuff`) ou armadura (`P.armor`). (f) Rumores sobre locais exatos: hoje são frases gerais.
+- Alimentos e ingredientes (etapa 23): 35 ícones 16×16 integrados (`assets/food/`, recorte de `folha_alimentos_original.webp`, sem alterar o original). Embutidos no HTML como `FOOD_ART`.
+  - Inventário: faixa "COMIDA E INGREDIENTES" no painel de inventário. Clique em alimento para comer (só se precisar de vida, energia ou tiver buff).
+  - Taverneiro: COMPRAR (alimentos, bebidas, ingredientes; paginado, 4 por página) e VENDER INGREDIENTES (metade do preço de compra).
+  - Efeitos: vida e energia instantâneas; buffs reaproveitados (`regen`, `carga`) e novos: `firme` (bloqueia metade dos golpes por 30 s, em `hurtP`) e `vigor` (+10% de dano por 30 s, em `hitEnemy`).
+  - Salvamento: novo campo `SAVE.itens` (padrão vazio, compatível com saves antigos).
+  - Teste: `scripts/registro/etapa23_comida_teste.js`.
+  - Decisão em aberto: ovos e leite dos animais continuam em `SAVE.produtos` (sem consumidor). Os ingredientes `ovos` e `leite` da taverna estão em `SAVE.itens`. Falta decidir se devem ser unificados.
+  - Pendente: cozinha/receitas (ingredientes ainda não têm uso além de venda), efeito de horário do dia (o jogo não tem ciclo de dia).
