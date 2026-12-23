@@ -108,3 +108,9 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Teste: `scripts/registro/etapa27_bioma_render_teste.js` (conta tiles desenhados com o piso de gelo na tundra e zero na planície).
 - Regressão etapas 2 a 27: 28/28.
 - Pendente: arte de piso para planície, floresta, deserto, pântano, encantada, praia, lago e selva (ver `docs/ASSETS.md`).
+
+## Próximo passo: Fase 2 — Vilas, casas e interiores (planejada, não iniciada)
+
+- Escopo: lógica de posição, colisão e porta das casas (`w.doors`); interiores existentes preservados; posições das 3 vilas mantidas.
+- Pendente de arte: fachadas das casas e entrada de caverna. Sem arte aprovada, usar `ARTE PENDENTE`.
+- Pendente de decisão do usuário: redesenho de HUD/acampamento a partir das referências `92699592-8795-4a28-815a-3ef366a1763e.webp` e `watermarked_img_875295637236740029.jpg`. Não iniciado: depende de aprovação de arte.
