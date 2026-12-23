@@ -140,11 +140,12 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 
 ## Histórico git (desde o primeiro commit)
 
-- Commits: 166
-- Arquivos: adicionados 225, modificados 1, removidos 0
+- Commits: 167
+- Arquivos: adicionados 226, modificados 1, removidos 0
 
 ### Últimos 30 commits
 
+- `f48116a 2026-12-23 Expansão Etapa 5: picareta (mineração no mundo aberto), frutas e teste`
 - `3a5b0b3 2026-12-23 Expansão Etapa 4: mundo aberto 15x (440x270), área original intacta, testes de regressão e alcance`
 - `9f17cec 2026-12-23 Expansão Etapa 3: instâncias encadeadas (mina profunda) com pilha de retorno e teste`
 - `7b1c7cf 2026-12-23 Expansão Etapa 1-2: mão exclusiva da ferramenta (arma guardada ao trocar ou atacar), lista de artes e docs`
@@ -174,7 +175,6 @@ Total de entradas em `ED`: 36. Dano de todos os monstros em `ED`: `dmg` (1, exce
 - `06289ca 2026-12-22 Rã Tóxica: cooldown do cuspe usa spCd (nao bloqueia dano)`
 - `e32a5d1 2026-12-22 Registro: imagens de monstros (36) e pisos de bioma, tabela de biomas`
 - `a29f139 2026-12-22 Docs: registro gerado por script (monstros, altura, historico git)`
-- `419b941 2026-12-22 Desempenho: sway agrupa linhas com mesmo deslocamento (pixel identico)`
 
 ## Chefe Ashen Weaver (trama)
 
@@ -188,6 +188,7 @@ Fases e ataques do chefe: `docs/registro/CHEFE.md` (gerado por `scripts/registro
 - Expansão (Etapa 3): instâncias encadeadas (mina → mina profunda) com pilha de retorno, testada com `scripts/registro/etapa3_teste.js`.
 - Expansão (Etapa 4): mundo aberto 15x (440x270), área original intacta, testada com `scripts/registro/etapa4_teste.js`.
 - Expansão (Etapa 5): picareta (tecla Y) e frutas no mundo aberto, testadas com `scripts/registro/etapa5_teste.js`.
+- Expansão (Etapa 6): fazenda (U/O/H, E) e cercas (B), testadas com `scripts/registro/etapa6_teste.js`.
 ## Tamanhos
 
 Tamanhos reais de jogador, NPCs e monstros: `docs/registro/TAMANHOS.md` (gerado por `scripts/registro/tamanhos.js`).

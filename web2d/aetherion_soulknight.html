@@ -274,7 +274,7 @@ function makeHub(){
  w.doors=[{x:112,y:121,to:'casa'},{x:624,y:121,to:'santuario'},{x:88,y:372,to:'taverna'},{x:640,y:372,to:'arquivo'},{x:88,y:240,to:'forja'},{x:588,y:240,to:'loja'},{x:480,y:140,to:'mina'}];
  w.lights=[[368,154,64],[368,318,70],[112,222,50],[44,60,40],[690,60,40],[130,130,36],[606,130,36],[200,300,30],[540,300,30],[368,60,30]];
  w.torches=[[190,128],[546,128],[300,270],[436,270],[40,300],[696,300],[368,44],[170,332],[600,332]];
- w.veg=genVeg(w);expandWorld(w);extendWorld(w);openVeins(w);
+ w.veg=genVeg(w);expandWorld(w);extendWorld(w);openVeins(w);openFences(w);
  return w}
 
 /* ---------- DUNGEON (salas estilo Soul Knight) ---------- */
@@ -693,6 +693,8 @@ function updHub(dt){
  else if(!n&&!WD.interior&&Math.hypot(P.x-WD.portal.x,P.y-WD.portal.y)<18&&!G.fade&&!G.dlg){openPortal()}
  else if(WD.interior==='mina'&&(KP.KeyE||KP.touch_atk||KP.Enter)&&nearVein()){mineVein()}
  else if(!WD.interior&&WD.id==='open'&&(KP.KeyE||KP.touch_atk)&&veinNear()){mineOpen()}
+ else if(!WD.interior&&WD.id==='open'&&(KP.KeyE||KP.touch_atk)&&plotNear()){farmAct()}
+ if(!WD.interior&&WD.id==='open'&&KP.KeyB&&!G.fade&&!G.dlg)buildAhead();
  else if(!WD.interior&&WD.id==='open'&&(KP.KeyE||KP.touch_atk)&&treeNear()){chopStart()}
  else if(!G.fade&&WD.interior&&P.y>(WD.h-1)*T+2){exitInterior()}
  else if(!G.fade){for(const d of WD.doors)if(Math.hypot(P.x-d.x,P.y-d.y)<12){enterInterior(d.to,d);break}}
@@ -715,6 +717,7 @@ function toolShop(d){const base=d.choices.slice();const back=()=>{d.choices=base
  {l:'REPARAR - '+AXE_REPAIR,f:()=>{if(!SAVE.axe){say(d,'VOCE NAO TEM MACHADO. COMPRE UM PRIMEIRO.');return}if(SAVE.axe.dur>=AXE_MAX){say(d,'SEU MACHADO ESTA INTACTO.');return}if(SAVE.coins<AXE_REPAIR){say(d,'SEM MOEDAS PARA O REPARO.');sfx('hurt');return}SAVE.coins-=AXE_REPAIR;SAVE.axe.dur=AXE_MAX;SAVE.toolSel='machado';save();sfx('coin');say(d,'MACHADO REPARADO: '+AXE_MAX+'/'+AXE_MAX+'.')}},
  {l:'PICARETA - '+PICK_PRICE,f:()=>{if(SAVE.pick&&SAVE.pick.dur>0){say(d,'VOCE JA TEM UMA PICARETA EM BOM ESTADO.');return}if(SAVE.coins<PICK_PRICE){say(d,'SEM MOEDAS SUFICIENTES. VOLTE QUANDO TIVER.');sfx('hurt');return}SAVE.coins-=PICK_PRICE;SAVE.pick={dur:PICK_MAX};SAVE.toolSel='picareta';save();sfx('coin');say(d,'PICARETA COMPRADA E EQUIPADA. DURABILIDADE '+PICK_MAX+'/'+PICK_MAX+'.')}},
  {l:'REPARAR PICARETA - '+PICK_REPAIR,f:()=>{if(!SAVE.pick){say(d,'VOCE NAO TEM PICARETA. COMPRE UMA PRIMEIRO.');return}if(SAVE.pick.dur>=PICK_MAX){say(d,'SUA PICARETA ESTA INTACTA.');return}if(SAVE.coins<PICK_REPAIR){say(d,'SEM MOEDAS SUFICIENTES.');return}SAVE.coins-=PICK_REPAIR;SAVE.pick.dur=PICK_MAX;save();sfx('coin');say(d,'PICARETA REPARADA.')}},
+ {l:'SEMENTES DE TRIGO x3 - 6',f:()=>{if(SAVE.coins<6){say(d,'SEM MOEDAS SUFICIENTES.');sfx('hurt');return}SAVE.coins-=6;SAVE.sementes=SAVE.sementes||{};SAVE.sementes.trigo=(SAVE.sementes.trigo||0)+3;save();sfx('coin');say(d,'TRES SEMENTES DE TRIGO. PLANTE NOS LOTES.')}},
  {l:'VOLTAR',f:back}];
  say(d,'FERRAMENTAS: SO O MACHADO CORTA ARVORES. SEM ELE, NAO HA MADEIRA.')}
 function buy(k,c){if(SAVE.coins<c){G.dlg.text='SEM MOEDAS SUFICIENTES. DIVIDA PAGA E AMIZADE FEITA.';G.dlg.shown=0;sfx('hurt');return}SAVE.coins-=c;SAVE.potions[k]++;G.dlg.text='NEGOCIO FECHADO!';G.dlg.shown=0;sfx('coin');save()}
@@ -739,7 +742,7 @@ function updPlay(dt){
  if(G.world==='dungeon')G.runT+=dt;
  updWorldFx(dt);updBiomeFx(dt);updWeatherFx(dt);updFxAnims(dt);
  updPlayer(dt);
- if(G.world==='hub'){updHub(dt);treeUpdate(dt);chopUpdate(dt)}
+ if(G.world==='hub'){updHub(dt);treeUpdate(dt);chopUpdate(dt);farmUpdate(dt)}
  updEnemies(dt);updProj(dt);updHazards(dt);updSpells(dt);updDrops(dt);updFx(dt);updChests(dt);updRoom(dt);updCam()}
 function updDlg(dt){const d=G.dlg;d.shown=Math.min(d.text.length,d.shown+dt*48);
  if(KP.ArrowUp||KP.KeyW)d.sel=(d.sel+d.choices.length-1)%d.choices.length;if(KP.ArrowDown||KP.KeyS)d.sel=(d.sel+1)%d.choices.length;
@@ -953,7 +956,7 @@ function drawWorld(){
  else for(const t of WD.torches)drawTorch(t[0],t[1]);
  if(WD.kind==='hub')for(const t of WD.torches)drawTorch(t[0],t[1]);
  drawHazards();drawSpellVfx();drawEntsSorted();drawDrops();drawFx();drawProj();drawFxAnims();
- if(WD.id==='open'&&!WD.interior){treeHint();drawAxe();drawPick();for(const v of WD.veins||[])drawVein(v)}
+ if(WD.id==='open'&&!WD.interior){treeHint();drawAxe();drawPick();for(const v of WD.veins||[])drawVein(v);drawFarm()}
  for(const p of ents.pa){ctx.globalAlpha=clamp(p.life/p.max*1.5,0,1);ctx.fillStyle=p.col;ctx.fillRect(Math.round(p.x),Math.round(p.y),p.wsp&&p.sz===1?5:p.sz,p.sz)}ctx.globalAlpha=1;
  drawLights();
  if(WD.kind==='hub')for(const n of WD.npcs)drawNpcOne(n);
@@ -1590,6 +1593,56 @@ function drawVein(v){refreshVeins();const x=v.tx*T,y=v.ty*T,on=v.left>0;
  else if(on){const p=(.55+.45*Math.sin(G.t*4+v.tx)).toFixed(2);R2(x+4,y+3,8,9,c[0]);R2(x+5,y+1,6,10,c[1]);R2(x+6,y-1,3,3,c[2]);R2(x+7,y+4,2,2,'rgba(255,255,255,'+p+')')}
  else{R2(x+3,y+9,10,4,'#4a4450');R2(x+5,y+8,6,2,'#5e5866')}
  if(on&&P&&Math.hypot(P.x-(x+8),P.y-(y+8))<22)txtO('E: MINERAR',x+8,y-8,'#E09F3E',1,'c')}
+/* ---- fazenda (Etapa 6): lotes no mundo aberto, estagios 0..5, sem arte nova (texto provisorio) ---- */
+const FARM_PLOTS=[[140,110],[141,110],[142,110],[140,111],[141,111],[142,111]];
+const STAGES=['ARADO','SEMENTE','BROTO','JOVEM','ADULTA','COLHEITA'];
+const WATER_MAX=60,STAGE_SEC=15;
+const plotKey=(tx,ty)=>tx+','+ty;
+function plotAt(tx,ty){return FARM_PLOTS.some(([x,y])=>x===tx&&y===ty)}
+function plotSt(tx,ty){SAVE.farm=SAVE.farm||{};return SAVE.farm[plotKey(tx,ty)]||(SAVE.farm[plotKey(tx,ty)]={st:0,crop:null,w:0,agua:0})}
+function plotNear(){if(!P||!WD||WD.interior||WD.id!=='open')return null;return FARM_PLOTS.find(([x,y])=>Math.hypot(P.x-(x*T+8),P.y-(y*T+8))<16)||null}
+function farmUpdate(dt){if(!WD||WD.interior||WD.id!=='open'||!SAVE.farm)return;
+ for(const k in SAVE.farm){const p=SAVE.farm[k];if(p.st<1||p.st>=5)continue;if(p.agua>0){p.agua=Math.max(0,p.agua-dt);p.w+=dt;if(p.w>=STAGE_SEC){p.w=0;p.st++;}}}}
+function farmAct(){const pl=plotNear();if(!pl)return;const [tx,ty]=pl,p=plotSt(tx,ty);
+ if(toolOk('foice')&&SAVE.toolSel==='foice'){if(p.st!==5){G.msg={s:'A PLANTA AINDA NAO ESTA MADURA.',t:1.6};sfx('ui');return}
+  SAVE.colheita=SAVE.colheita||{};SAVE.colheita[p.crop]=(SAVE.colheita[p.crop]||0)+2;SAVE.sementes=SAVE.sementes||{};SAVE.sementes[p.crop]=(SAVE.sementes[p.crop]||0)+1;
+  SAVE.tools.foice.dur--;p.st=0;p.crop=null;p.w=0;p.agua=0;ftxt(tx*T+8,ty*T-4,'+2 COLHEITA','#E09F3E',1);save();return}
+ if(SAVE.toolSel==='enxada'){if(p.st!==0){G.msg={s:'ESTE LOTE JA ESTA PREPARADO.',t:1.4};sfx('ui');return}
+  SAVE.tools.enxada.dur--;p.st=0;p.crop=null;p.w=0;p.agua=0;p.arado=1;ftxt(tx*T+8,ty*T-4,'ARADO','#9ad17a',1);save();return}
+ if(SAVE.toolSel==='regador'){if(p.st<1||p.st>=5){G.msg={s:'NADA PARA REGAR NESTE LOTE.',t:1.4};sfx('ui');return}
+  SAVE.tools.regador.dur--;p.agua=WATER_MAX;ftxt(tx*T+8,ty*T-4,'REGADO','#38BDF8',1);save();return}
+ if(SAVE.toolSel){G.msg={s:'Use a enxada, o regador ou a foice nos lotes.',t:1.6};sfx('ui');return}
+ // sem ferramenta: plantar com sementes
+ if(p.st===0&&p.arado){const crop='trigo';if(!SAVE.sementes||!(SAVE.sementes[crop]>0)){G.msg={s:'Voce nao tem sementes de trigo. Compre na forja.',t:2};sfx('ui');return}
+  SAVE.sementes[crop]--;p.st=1;p.crop=crop;p.w=0;p.agua=0;ftxt(tx*T+8,ty*T-4,'SEMEADO','#E09F3E',1);save();return}
+ G.msg={s:'Prepare o lote com a enxada (U) antes de plantar.',t:1.6};sfx('ui')}
+function drawFarm(){if(!WD||WD.interior||WD.id!=='open'||!SAVE.farm)return;
+ for(const [tx,ty] of FARM_PLOTS){const p=SAVE.farm[plotKey(tx,ty)];const st=p?p.st:0;
+  const near=plotNear()&&plotNear()[0]===tx&&plotNear()[1]===ty;
+  if(near)txtO(STAGES[st]+(p&&p.crop?' - '+p.crop.toUpperCase():''),tx*T+8,ty*T-6,'#E09F3E',1,'c')}}
+/* ---- construcao (Etapa 6): cercas com madeira; sem arte, a cerca aparece como texto provisorio ---- */
+const FENCE_COST=2;
+function fenceOk(tx,ty){if(!WD||WD.interior||WD.id!=='open')return false;const t=WD.tiles[ty*WD.w+tx];if(t===1||t===4||t===undefined)return false;
+ if(plotAt(tx,ty)||(WD.veins||[]).some(v=>v.tx===tx&&v.ty===ty)||(SAVE.cercas||[]).some(([x,y])=>x===tx&&y===ty))return false;
+ return !(WD.solids||[]).some(q=>q.x<=tx*T+8&&tx*T+8<q.x+q.w&&q.y<=ty*T+8&&ty*T+8<q.y+q.h)}
+function buildFence(tx,ty){if(!fenceOk(tx,ty))return 'blocked';
+ if(!SAVE.mats||(SAVE.mats.madeira||0)<FENCE_COST)return 'mats';
+ SAVE.mats.madeira-=FENCE_COST;SAVE.cercas=SAVE.cercas||[];SAVE.cercas.push([tx,ty]);
+ WD.solids.push({x:tx*T,y:ty*T,w:T,h:T});save();return 'ok'}
+function buildAhead(){const tx=Math.floor((P.x+P.face*T)/T),ty=Math.floor(P.y/T);const r=buildFence(tx,ty);
+ if(r==='ok'){G.msg={s:'CERCA CONSTRUIDA (-'+FENCE_COST+' MADEIRA)',t:1.4};sfx('ui');const a=penArea(tx,ty);if(a>0)G.msg={s:'CURRAL FECHADO: '+a+' TILES',t:2}}
+ else if(r==='mats'){G.msg={s:'MADEIRA INSUFICIENTE (CERCA = '+FENCE_COST+')',t:1.6};sfx('ui')}
+ else{G.msg={s:'NAO PODE CONSTRUIR AQUI',t:1.4};sfx('ui')}}
+function openFences(w){(SAVE.cercas||[]).forEach(([tx,ty])=>w.solids.push({x:tx*T,y:ty*T,w:T,h:T}))}
+/* curral: area fechada por cercas (flood fill limitado); usado pelos animais na Etapa 7 */
+function penArea(sx,sy){const W=WD,seen=new Set(),q=[[sx,sy]],lim=24;seen.add(sx+','+sy);let minx=sx,maxx=sx,miny=sy,maxy=sy;
+ const isFence=(x,y)=>(SAVE.cercas||[]).some(([a,b])=>a===x&&b===y);
+ while(q.length){const[x,y]=q.pop();minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y);
+  if(maxx-minx>lim||maxy-miny>lim)return 0;
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=nx+','+ny;
+   if(nx<0||ny<0||nx>=W.w||ny>=W.h)return 0;
+   if(seen.has(k)||isFence(nx,ny)||W.tiles[ny*W.w+nx]===1)continue;seen.add(k);q.push([nx,ny])}}
+ return seen.size}
 /* ---- mundo aberto: corte de arvores com machado ---- */
 const TREES_T={pequena:{hp:3,rew:2,n:'PEQUENA'},comum:{hp:5,rew:4,n:'COMUM'},grande:{hp:8,rew:7,n:'GRANDE'},especial:{hp:12,rew:10,n:'ESPECIAL'}};
 const AXE_MAX=30,AXE_PRICE=60,AXE_REPAIR=20,TREE_RESPAWN=300000,CHOP_RANGE=26;
@@ -1603,7 +1656,10 @@ function treeSolidSync(v,on){if(!WD||!WD.solids)return;const oak=v.k==='oak';con
  if(!on&&i>=0)WD.solids.splice(i,1);if(on&&i<0)WD.solids.push({x:sx,y:sy,w:oak?10:8,h:oak?7:6})}
 const axeReady=()=>!!(SAVE.axe&&SAVE.axe.dur>0&&SAVE.toolSel==='machado');
 /* mão exclusiva: ferramenta na mão substitui a arma; a arma volta ao inventário (guardada) ao trocar ou atacar */
-const toolInHand=()=>!!(P&&WD&&!WD.interior&&WD.id==='open'&&((SAVE.axe&&SAVE.axe.dur>0)||(SAVE.pick&&SAVE.pick.dur>0))&&(axeReady()||pickReady()||P.chop));
+/* ferramentas de fazenda (enxada, regador, foice): durabilidade em SAVE.tools; machado e picareta usam SAVE.axe / SAVE.pick */
+const FARM_TOOLS={enxada:'KeyU',regador:'KeyO',foice:'KeyH'},FARM_DUR=30;
+const toolOk=t=>{const o=t==='machado'?SAVE.axe:t==='picareta'?SAVE.pick:(SAVE.tools&&SAVE.tools[t]);return !!(o&&o.dur>0)};
+const toolInHand=()=>!!(P&&WD&&!WD.interior&&WD.id==='open'&&SAVE.toolSel&&toolOk(SAVE.toolSel)&&(toolOk(SAVE.toolSel)||P.chop));
 const unequipTool=()=>{if(SAVE.toolSel&&!(P&&P.chop)){SAVE.toolSel=null;save();G.msg={s:'MACHADO GUARDADO',t:1.2}}};
 function treeNear(){if(!WD||WD.interior||WD.id!=='open'||!WD.veg||!P)return null;let best=null,bd=CHOP_RANGE;
  for(const v of WD.veg){if(v.k!=='oak'&&v.k!=='pine')continue;if(treeFell(v))continue;const dx=v.x-P.x,dy=v.y-P.y;const d=Math.hypot(dx,dy);if(d<bd&&dx*P.face>=-4){bd=d;best=v}}return best}
@@ -1623,6 +1679,7 @@ function chopStart(){if(!P||P.chop)return;const v=treeNear();if(!v)return;
  if(SAVE.toolSel!=='machado'){G.msg={s:'Equipe o machado (tecla T) para cortar árvores!',t:2};sfx('ui');return}
  P.chop={t:0,v,hit:false}}
 function chopUpdate(dt){
+ for(const t in FARM_TOOLS)if(P&&KP[FARM_TOOLS[t]]&&!P.chop&&toolOk(t)){SAVE.toolSel=SAVE.toolSel===t?null:t;save();G.msg={s:SAVE.toolSel?t.toUpperCase()+' EQUIPADA':t.toUpperCase()+' GUARDADA',t:1.2};sfx('ui')}
  if(P&&KP.KeyY&&!P.chop&&SAVE.pick&&SAVE.pick.dur>0){SAVE.toolSel=SAVE.toolSel==='picareta'?null:'picareta';save();G.msg={s:SAVE.toolSel?'PICARETA EQUIPADA':'PICARETA GUARDADA',t:1.2};sfx('ui')}
  if(P&&KP.KeyT&&!P.chop&&SAVE.axe&&SAVE.axe.dur>0){SAVE.toolSel=SAVE.toolSel==='machado'?null:'machado';save();G.msg={s:SAVE.toolSel?'MACHADO EQUIPADO':'MACHADO GUARDADO',t:1.2};sfx('ui')}
  const c=P&&P.chop;if(!c)return;c.t+=dt;const v=c.v;
@@ -1638,8 +1695,8 @@ function chopUpdate(dt){
  if(c.t>=.55)P.chop=null}
 function treeHint(){const v=treeNear();if(!v)return;const st=SAVE.trees&&SAVE.trees[treeKey(v)],tier=TREES_T[treeTier(v)];const hp=st?st.hp:tier.hp;
  const t=axeReady()?(touchMode?'A':'E')+': CORTAR ARVORE '+tier.n+' ('+hp+'/'+tier.hp+')':'PRECISA DE MACHADO';txtO(t,P.x,P.y-34,'#E09F3E',1,'c')}
-function drawPick(){/* arte da picareta na mao: so quando o PNG existir (w_picareta); sem arte, nada e desenhado */
- if(!P||WD.interior||WD.id!=='open'||!pickReady()||!SP.w_picareta)return;const s=SP.w_picareta;ctx.save();ctx.translate(Math.round(P.x+P.face*5),Math.round(P.y-5));ctx.scale(P.face,1);ctx.drawImage(s,0,-5);ctx.restore()}
+function drawPick(){/* arte da ferramenta na mao (w_<ferramenta>): so quando o PNG existir; sem arte, nada e desenhado */
+ if(!P||WD.interior||WD.id!=='open'||!SAVE.toolSel||!toolOk(SAVE.toolSel)||!SP['w_'+SAVE.toolSel])return;const s=SP['w_'+SAVE.toolSel];ctx.save();ctx.translate(Math.round(P.x+P.face*5),Math.round(P.y-5));ctx.scale(P.face,1);ctx.drawImage(s,0,-5);ctx.restore()}
 function drawAxe(){if(!P||WD.interior||WD.id!=='open'||!SAVE.axe||SAVE.axe.dur<=0)return;if(!axeReady()&&!P.chop)return;
  let ang=.9;if(P.chop){const k=P.chop.t;if(k<.22)ang=-.2-1.4*(k/.22);else if(k<.34)ang=-1.6+2.8*((k-.22)/.12);else ang=Math.max(0,1.2*(1-(k-.34)/.21))}
  ctx.save();ctx.translate(Math.round(P.x+P.face*5),Math.round(P.y-5));ctx.scale(P.face,1);ctx.rotate(ang);
