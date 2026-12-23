@@ -40,4 +40,5 @@ Grade horizontal de 8 quadros por categoria de arma.
 ## Expansão (em andamento)
 - **Etapa 1 (diagnóstico e artes):** feita. Lista de artes em `ASSETS.md`, seção "Pedidos de arte — Expansão".
 - **Etapa 2 (mão exclusiva):** feita e testada. Com ferramenta na mão, a arma não aparece. Q, teclas 1–9, clique na barra e ataque guardam a ferramenta. Usa só sprites existentes, sem arte nova.
-- **Etapas 3 a 8:** pendentes. Dependem de arte (ver `ASSETS.md`) ou do roteiro para os cenários.
+- **Etapa 3 (instâncias encadeadas):** feita e testada com `scripts/registro/etapa3_teste.js`. Mina → Mina profunda (`mina_fundo`) com pilha de retorno (máx. 3 níveis). Sem arte nova; flag em `INST_FLAGS`.
+- **Etapas 4 a 8:** pendentes. Dependem de arte (ver `ASSETS.md`) ou do roteiro para os cenários.

@@ -693,7 +693,7 @@ function updHub(dt){
  else if(!n&&!WD.interior&&Math.hypot(P.x-WD.portal.x,P.y-WD.portal.y)<18&&!G.fade&&!G.dlg){openPortal()}
  else if(WD.interior==='mina'&&(KP.KeyE||KP.touch_atk||KP.Enter)&&nearVein()){mineVein()}
  else if(!WD.interior&&WD.id==='open'&&(KP.KeyE||KP.touch_atk)&&treeNear()){chopStart()}
- else if(WD.interior){if(P.y>(WD.h-1)*T+2&&!G.fade)exitInterior()}
+ else if(!G.fade&&WD.interior&&P.y>(WD.h-1)*T+2){exitInterior()}
  else if(!G.fade){for(const d of WD.doors)if(Math.hypot(P.x-d.x,P.y-d.y)<12){enterInterior(d.to,d);break}}
  if(KP.Tab||KP.KeyI){G.modal='inv';G.forge=false;G.sel=P.cur;sfx('bag')}}
 function startRun(r){if(r!==undefined)G.realm=r;sfx('portal');setTimeout(()=>sfx('cave'),900);fadeTo(()=>{G.world='dungeon';G.floor=1;G.runT=0;D=makeDungeon(1);resetEnts();P=newPlayer(RW*T/2,RH*T/2);enterRoom(0);G.over=null;banner('ANDAR 1 - '+bio().n,bio().sub,2.6);const k=KSK[SAVE.skin];P.cur=0})}
@@ -1661,12 +1661,12 @@ const INT={
  mina:{n:'MINA DE CRISTAL',w:24,h:14,wall:'#3a3640',wall2:'#2a262e',floor:'stone',tint:'rgba(90,60,140,.18)',
   deco:[['candle',2,4],['candle',15,4],['candle',21,4],['crate',4,8],['barrel',13,8],['crate',14,8],['plant',1,9],['barrel',20,8],['fogueira',9,10],['tocha_anim',18,4]],
   veins:[[5,3,'pedra'],[8,3,'pedra'],[12,3,'pedra'],[18,3,'pedra'],[7,6,'pedra'],[14,11,'pedra'],[3,6,'carvao'],[11,5,'carvao'],[17,8,'carvao'],[9,11,'carvao'],[19,6,'carvao'],[6,9,'cobre'],[10,7,'cobre'],[16,10,'cobre'],[22,8,'cobre'],[9,4,'malaquita'],[18,6,'malaquita'],[3,3,'malaquita'],[13,4,'ouro'],[22,5,'ouro'],[6,5,'cristal'],[20,11,'cristal']],
-  npcs:[['mineiro',168,80]]},
+  npcs:[['mineiro',168,80]],doors:[[2,12,'mina_fundo']]},
  santuario:{n:'SANTUARIO DO VALE',w:18,h:12,wall:'#c8c0a8',wall2:'#9a9078',floor:'stone',tint:'rgba(60,90,160,.2)',
   deco:[['banner',2,1,{c:'#38BDF8'}],['window',5,0],['banner',8,1,{c:'#E09F3E'}],['window',11,0],['banner',15,1,{c:'#38BDF8'}],['fountain',3,5],['bench',10,8],['bench',10,5],['candle',1,3],['candle',16,3],['candle',8,3],['plant',16,9]],
   npcs:[['lire',150,100]]}};
 function makeInterior(id){const d=INT[id],w=d.w,h=d.h;
- const o={kind:'hub',interior:id,w,h,tiles:new Uint8Array(w*h),solids:[],obs:[],lights:[],torches:[],name:d.n,safe:true,npcs:[],portal:{x:-999,y:-999},camp:{x:-999,y:-999},doors:[]};
+ const o={kind:'hub',interior:id,w,h,tiles:new Uint8Array(w*h),solids:[],obs:[],lights:[],torches:[],name:d.n,safe:true,npcs:[],portal:{x:-999,y:-999},camp:{x:-999,y:-999},doors:(d.doors||[]).filter(q=>INST_FLAGS[q[2]]===true).map(q=>({x:q[0]*T+8,y:q[1]*T+8,to:q[2]}))};
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const door=y===h-1&&(x===w/2-1||x===w/2);o.tiles[y*w+x]=(y<=2||x===0||x===w-1||(y===h-1&&!door))?1:(door?3:0)}
  for(const[t,tx,ty,pr]of d.deco){const dc=DEC[t],pw=(pr&&pr.p)||dc.w,ph=dc.h;if(dc.solid&&ty+ph>3)o.solids.push({x:tx*T+1,y:Math.max(ty,3)*T,w:pw*T-2,h:(ty+ph-Math.max(ty,3))*T-(t==='counter'||t==='table'||t==='desk'?2:0)});
   if(dc.light)o.lights.push([tx*T+pw*8,ty*T+ph*8,dc.light]);if(t==='window')o.lights.push([tx*T+16,ty*T+30,46])}
@@ -1687,8 +1687,14 @@ function drawInterior(){const d=INT[WD.interior],w=WD.w,h=WD.h;
  for(const[t,tx,ty,pr]of d.deco){DEC[t].draw(tx*T,ty*T,0,pr||{})}
  if(WD.veins)for(const v of WD.veins)drawVein(v);
  txtO(d.n,w*T/2,(h-1)*T-8,'#E09F3E',1,'c')}
-function enterInterior(id,door){sfx('door');fadeTo(()=>{G.ret={x:door.x,y:door.y+14};WD=makeInterior(id);resetEnts();P.x=WD.w*T/2;P.y=(WD.h-2)*T+4;P.vx=P.vy=0;G.dlg=null;banner(WD.name,'SAFE ZONE',1.8);updCam()},.18)}
-function exitInterior(){sfx('door');fadeTo(()=>{WD=hubWorld;resetEnts();P.x=G.ret.x;P.y=G.ret.y;updCam()},.18)}
+function enterInterior(id,door){if(!G.retStack)G.retStack=[];if(G.retStack.length>=INST_MAX_DEPTH)return;sfx('door');const from={w:WD,x:door.x,y:door.y+(WD.interior?-14:14)};fadeTo(()=>{G.retStack.push(from);G.ret=from;WD=makeInterior(id);resetEnts();P.x=WD.w*T/2;P.y=(WD.h-2)*T+4;P.vx=P.vy=0;G.dlg=null;banner(WD.name,'SAFE ZONE',1.8);updCam()},.18)}
+function exitInterior(){sfx('door');fadeTo(()=>{const st=G.retStack||[];const r=st.length?st.pop():{w:hubWorld,x:G.ret.x,y:G.ret.y};G.ret=st.length?st[st.length-1]:null;WD=r.w||hubWorld;resetEnts();P.x=r.x;P.y=r.y;P.vx=P.vy=0;updCam()},.18)}
+/* instancias encadeadas: ativadas por flag; sem arte nova (usam os sprites e decoracoes atuais) */
+const INST_FLAGS={mina_fundo:true};const INST_MAX_DEPTH=3;
+INT.mina_fundo={n:'MINA PROFUNDA',w:16,h:12,wall:'#2e2a36',wall2:'#22202a',floor:'stone',tint:'rgba(40,20,70,.25)',
+  deco:[['candle',2,4],['candle',13,4],['crate',3,8],['barrel',11,8],['tocha_anim',8,4]],
+  veins:[[5,5,'carvao'],[9,6,'cobre'],[11,9,'pedra'],[4,9,'pedra'],[7,8,'malaquita']],
+  npcs:[],doors:[]};
 const WATER_CACHE={};function waterTinted(key,base,tint){if(WATER_CACHE[key])return WATER_CACHE[key];
   const c=document.createElement('canvas');c.width=base.width;c.height=base.height;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(base,0,0);g.globalCompositeOperation='source-atop';g.fillStyle=tint;g.fillRect(0,0,c.width,c.height);WATER_CACHE[key]=c;return c}
 function drawWater(px,py,tx,ty){const w=WD;if(SP.agua){
