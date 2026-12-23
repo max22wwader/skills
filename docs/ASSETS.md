@@ -98,3 +98,17 @@ Nenhum PNG novo foi criado pelo Claude. Os sistemas abaixo ficam **desligados** 
 | fundo_interior_<ambiente>.png | 480x270 | 1 | fundo de cada instância |
 
 Pendente do roteiro: NPCs, diálogos e nomes dos locais de cada Ato. Os campos ficam com o texto `[PLACEHOLDER]` até o roteiro chegar.
+
+## Folhas recebidas (Etapa 1 → entrega)
+
+Arquivos originais, sem alteração, em `assets/sheets/`. Ainda não são usados pelo jogo.
+
+| Arquivo | Conteúdo | Observação |
+|---|---|---|
+| `ferramentas_sheet.webp` | espada, machado, picareta, enxada, regador, foice, arco, martelo, vara; sequências de uso | fundo branco na visualização; checar transparência antes de fatiar |
+| `minerios_sheet.webp` | 9 linhas de depósitos (pedra, carvão, cobre, ferro, prata, ouro, esmeralda, cristal, minério mágico), intacto/danificado/fragmentos | grade 6 colunas; fragmentos têm tamanho menor |
+| `cultivos_sheet.png` | 9 culturas × 6 estágios (terra, semente, broto, jovem, adulta, colheita) | 1344×756 RGBA; grade 6 colunas × 9 linhas |
+| `animais_sheet.webp` | vaca, ovelha, galinha, porco, cabra, cavalo, pato, coelho; 8 quadros cada, adultos e filhotes | pedidos de 7 estados; sheet tem 8 colunas |
+| `construcoes_sheet.webp` | cercas (madeira e pedra), portões, celeiro, estábulo, galinheiro, cochos, poço, moinho, casas, depósitos, pontes, pisos | mistura peças de tamanhos diferentes; precisa de recorte manual |
+
+**Próximo passo:** confirmar a grade de cada folha (tamanho da célula) para fatiar nos nomes da tabela acima. Sem confirmação, o jogo continua com os sistemas desligados ou com texto provisório.
