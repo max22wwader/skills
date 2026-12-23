@@ -1099,7 +1099,7 @@ function drawInv(){
 const PORT={},VBG={},VT={},VIS={};
 function drawDlg(){
  const d=G.dlg;ctx.fillStyle='rgba(8,6,14,.4)';ctx.fillRect(0,0,W,H);frame(16,150,448,112);frame(22,156,52,52,true);
- ctx.fillStyle='#2a2430';ctx.fillRect(24,158,48,48);if(PORT[d.npc.id])ctx.drawImage(PORT[d.npc.id],26,158,44,49);else if(d.npc.spr)ctx.drawImage(SP[d.npc.spr][0],26,158,44,49);else if(d.npc.fire){const f=Math.floor(G.t*9)%3,x=48,y=198;ctx.fillStyle='#4a3a2a';ctx.fillRect(x-14,y,28,6);ctx.fillStyle='#ff3a1f';ctx.fillRect(x-9,y-12,18,12);ctx.fillStyle='#ff6a1f';ctx.fillRect(x-7,y-24-f,14,18);ctx.fillStyle='#ffb43a';ctx.fillRect(x-4,y-18-f,8,12);ctx.fillStyle='#ffe9a0';ctx.fillRect(x-1,y-10,3,6)}
+ ctx.fillStyle='#2a2430';ctx.fillRect(24,158,48,48);if(PORT[d.npc.id])ctx.drawImage(PORT[d.npc.id],26,158,44,49);else if(d.npc.spr&&SP[d.npc.spr])ctx.drawImage(SP[d.npc.spr][0],26,158,44,49);else if(d.npc.fire){const f=Math.floor(G.t*9)%3,x=48,y=198;ctx.fillStyle='#4a3a2a';ctx.fillRect(x-14,y,28,6);ctx.fillStyle='#ff3a1f';ctx.fillRect(x-9,y-12,18,12);ctx.fillStyle='#ff6a1f';ctx.fillRect(x-7,y-24-f,14,18);ctx.fillStyle='#ffb43a';ctx.fillRect(x-4,y-18-f,8,12);ctx.fillStyle='#ffe9a0';ctx.fillRect(x-1,y-10,3,6)}
  else if(d.npc.gate){ctx.fillStyle='#4F545E';ctx.fillRect(30,170,36,34);ctx.fillStyle='#14101a';ctx.fillRect(36,178,24,26);ctx.fillStyle='#8fe0a0';ctx.fillRect(44,186,8,10);ctx.fillRect(40,190,16,2)}
  else{ctx.drawImage(SP.sp_lanca||SP.coin,34,166,28,28)}
  txtO(d.npc.n.toUpperCase(),84,158,'#E09F3E',1);
@@ -1285,7 +1285,7 @@ const SPF={
   puff(nx,ny-8,18,['#c084fc','#38BDF8','#fff'],70,.5,2);ents.fx.push({k:'ring',x:nx,y:ny,r:44,t:.35,max:.35,col:'#c084fc'});sfx('zap');shake(4);
   inRad(nx,ny,44,e=>{const q=Math.atan2(e.y-ny,e.x-nx);hitEnemy(e,wdmg('fogo')*1.5,{crit:false,kx:Math.cos(q)*140,ky:Math.sin(q)*140})})},
  pacto(){P.hp=Math.max(1,P.hp-1);addBuff('pacto','PACTO',8,'#e0243a');ftxt(P.x,P.y-20,'PACTO CARMESIM','#ff4a5a',1);ents.sv.push({k:'pacto',x:P.x,y:P.y,t:.6,max:.6,r:30});sfx('hurt');shake(4);puff(P.x,P.y-8,22,['#e0243a','#7a0e1e','#fff'],70,.7,2)}};
-function castSpell(){const sp=SPELLS[P.sp||0];sfx(SPSND[sp.id]||'sp_arcane',P.x,P.y);if(sp.id==='mare'){magCast('mare');return withMag('mare',skillWater)}if(sp.id==='rel'){magCast('rel');return withMag('rel',skillArcane)}
+function castSpell(){const sp=SPELLS[P.sp||0];sfx(SPSND[sp.id]||'sp_arcane',P.x,P.y);if(sp.id==='mare'){if(P.cd1<=0&&P.en>=12)magCast('mare');return withMag('mare',skillWater)}if(sp.id==='rel'){if(P.cd2<=0&&P.en>=18)magCast('rel');return withMag('rel',skillArcane)}
  if((P.scd[sp.id]||0)>0){G.msg={s:'EM RECARGA',t:.8};return}
  if(sp.id==='pacto'){if(P.hp<=1){G.msg={s:'VIDA INSUFICIENTE',t:1};return}}else if(P.en<spCost(sp)){G.msg={s:'SEM ENERGIA',t:1};return}
  P.en-=spCost(sp);magCast(sp.id);P.scd[sp.id]=sp.cd;P.swing=.2;withMag(sp.id,SPF[sp.id])}
@@ -1473,6 +1473,7 @@ function generateBiomes(w){
  for(const n of (w.npcs||[]))mark(Math.floor(n.x/T),Math.floor(n.y/T),4);
  for(const c of SECRET_CH)mark(Math.floor(c.x/T),Math.floor(c.y/T),4);
  for(const[k,tx,ty]of OPEN_NODES)mark(tx,ty,4);
+ for(const[tx,ty]of FARM_PLOTS)mark(tx,ty,1);
  for(const[tx,ty]of(SAVE.cercas||[]))mark(tx,ty,2);
  const LAK=BIOMAS.indexOf('lago'),PL=BIOMAS.indexOf('planicie');
  const bio=new Uint8Array(N);
