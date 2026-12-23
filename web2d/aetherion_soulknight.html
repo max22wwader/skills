@@ -713,7 +713,7 @@ function updHub(dt){
  const n=nearNpc();
  if(n&&(KP.KeyE||KP.touch_atk||KP.Enter)){openDialog(n)}
  else if(!n&&!WD.interior&&Math.hypot(P.x-WD.portal.x,P.y-WD.portal.y)<18&&!G.fade&&!G.dlg){openPortal()}
- else if(WD.interior==='mina'&&(KP.KeyE||KP.touch_atk||KP.Enter)&&nearVein()){mineVein()}
+ else if(WD.interior==='mina'&&(KP.KeyE||KP.touch_atk||KP.Enter)&&nearVein()){mineOpen()}
  else if(!WD.interior&&WD.id==='open'&&(KP.KeyE||KP.touch_atk)&&veinNear()){mineOpen()}
  else if(!WD.interior&&WD.id==='open'&&(KP.KeyE||KP.touch_atk)&&plotNear()){farmAct()}
  else if(!WD.interior&&WD.id==='open'&&(KP.KeyE||KP.touch_atk)&&animalNear()){animalAct()}

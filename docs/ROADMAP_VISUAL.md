@@ -122,3 +122,10 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Teste: `scripts/registro/etapa28_portas_interiores_teste.js`.
 - Correção de teste: `etapa8` passava a falhar por esperas fixas (400 ms e 1500 ms) para o IndexedDB; agora espera a condição real, com limite de 8 s.
 - Pendente de arte: fachadas das casas e entrada de caverna (ver `docs/ASSETS.md`).
+
+## Etapa 29 — Minas e veios (Fase 3)
+
+- Veios do mundo aberto (`openVeins`, 15 nós): mineram só com picareta equipada (tecla Y), gastam durabilidade, esgotam, persistem em `SAVE.veins['open:i']`, reaparecem por `refreshVeins` e restauram o estado salvo em `openVeins`.
+- Teste: `scripts/registro/etapa29_minas_veios_teste.js` (inclui mineração pela tecla E).
+- Mina interior: passou a exigir picareta equipada (tecla Y) e gastar durabilidade, igual ao mundo aberto (linha 716 chama `mineOpen`). Decisão do usuário, validada pelo teste.
+- Pendente de arte: sprite da entrada de caverna no mundo aberto (ver `docs/ASSETS.md`).
