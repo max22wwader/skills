@@ -2553,7 +2553,7 @@ function ambInit(){
 function ambCtx(){const c={};
  if(G.scene==='menu'){c.wind=.12;c.fire=.35;c.crick=.2;return c}
  const dayness=1-clamp(hubDark()*1.7,0,1);
- if(G.world==='hub'&&WD&&WD.id==='safe'){c.wind=.08;c.fire=.5;c.crackle=.7;c.crick=.12*(1-dayness);return c}
+ if(G.world==='hub'&&WD&&WD.id==='safe'){c.wind=.08;c.fire=.5;c.crackle=.2;c.crick=.12*(1-dayness);return c}
  if(G.world==='hub'&&WD){
   if(WD.interior){c.fire=WD.interior==='santuario'?0:.55;c.wind=.04;if(WD.interior==='santuario')c.water=.3;return c}
   const z=curZone();c.wind=.2;

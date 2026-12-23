@@ -135,3 +135,10 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Validado sem alterar o jogo: 15 aldeões, um alquimista e um taverneiro por vila; poção de vida 30 moedas; quarto 10 moedas com recuperação; rumores; venda de materiais 1 por dia; sementes 2 por dia.
 - Teste: `scripts/registro/etapa30_npcs_comercio_teste.js`.
 - Pendência de arte: os 15 aldeões mostram `ARTE PENDENTE` (ver `docs/ASSETS.md`, Fase 4).
+
+## Etapa 31 — Sistemas restantes (Fase 5)
+
+- Auditoria: magias (12), animais (3), agricultura, cercas e reforja já existem e foram validados sem alterações.
+- Áudio da Safe Zone: chiado reduzido (`crackle` 0,7 para 0,2). Oscilação do fogo pendente de escuta.
+- Guildas: sem sistema no jogo; decisão de design pendente.
+- Teste: `scripts/registro/etapa31_sistemas_auditoria_teste.js`.
