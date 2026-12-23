@@ -129,3 +129,9 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Teste: `scripts/registro/etapa29_minas_veios_teste.js` (inclui mineração pela tecla E).
 - Mina interior: passou a exigir picareta equipada (tecla Y) e gastar durabilidade, igual ao mundo aberto (linha 716 chama `mineOpen`). Decisão do usuário, validada pelo teste.
 - Pendente de arte: sprite da entrada de caverna no mundo aberto (ver `docs/ASSETS.md`).
+
+## Etapa 30 — NPCs e comércio (Fase 4)
+
+- Validado sem alterar o jogo: 15 aldeões, um alquimista e um taverneiro por vila; poção de vida 30 moedas; quarto 10 moedas com recuperação; rumores; venda de materiais 1 por dia; sementes 2 por dia.
+- Teste: `scripts/registro/etapa30_npcs_comercio_teste.js`.
+- Pendência de arte: os 15 aldeões mostram `ARTE PENDENTE` (ver `docs/ASSETS.md`, Fase 4).

@@ -167,3 +167,9 @@ Pendências de arte (não criar sem aprovação do usuário): piso de planície,
 - Entrada de caverna no mundo aberto: sem arte no repositório. Pendência: sprite da entrada (a mina existe só como interior, acessível pela porta `mina`).
 - Interiores em uso (sem arte nova): `casa`, `santuario`, `taverna`, `arquivo`, `forja`, `loja`, `mina`, e a cadeia `mina -> mina_fundo`.
 - NPCs de vila: 3 vilas e 15 aldeões mantidos, sem alteração de posição.
+
+## Fase 4 — NPCs e comércio de vila (etapa 30)
+
+- Sprites de aldeões: os 15 NPCs das vilas (`vilaN_<profissão>`) não têm sprite no jogo. Mostram `ARTE PENDENTE` (`drawNpcOne`). Funcionam normalmente: diálogo, comércio e limites diários. Nenhum sprite foi criado.
+- Pendência: sprites dos 15 aldeões (ferreiro, comerciante, fazendeiro, alquimista, taverneiro × 3 vilas), pelo mesmo fluxo de arte aprovada.
+- Regras validadas (sem arte): um alquimista e um taverneiro por vila; poção de vida `30` moedas; quarto do taverneiro `10` moedas (recupera vida e energia); rumores do taverneiro; comerciante aceita 1 venda por dia por vila; fazendeiro vende 2 pacotes de sementes por dia.
