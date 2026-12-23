@@ -173,3 +173,9 @@ Pendências de arte (não criar sem aprovação do usuário): piso de planície,
 - Sprites de aldeões: os 15 NPCs das vilas (`vilaN_<profissão>`) não têm sprite no jogo. Mostram `ARTE PENDENTE` (`drawNpcOne`). Funcionam normalmente: diálogo, comércio e limites diários. Nenhum sprite foi criado.
 - Pendência: sprites dos 15 aldeões (ferreiro, comerciante, fazendeiro, alquimista, taverneiro × 3 vilas), pelo mesmo fluxo de arte aprovada.
 - Regras validadas (sem arte): um alquimista e um taverneiro por vila; poção de vida `30` moedas; quarto do taverneiro `10` moedas (recupera vida e energia); rumores do taverneiro; comerciante aceita 1 venda por dia por vila; fazendeiro vende 2 pacotes de sementes por dia.
+
+## Fase 5 — Sistemas restantes (etapa 31)
+
+- Auditado sem reconstruir: 12 magias com id e nome; 3 animais (galinha, vaca, ovelha); agricultura (`farmAct`, `plotNear`); cercas (`buildFence`, `openFences`); reforja com o Ferreiro (5 níveis).
+- Guildas: não existem como sistema no jogo. Os nomes aparecem só em `docs/NPC_PROMPTS.md` e `docs/NPCS_MUNDO_PROMPTS.md`. Pendente: decisão de design antes de implementar.
+- Áudio da Safe Zone: o chiado (camada `crackle`) caiu de 0,7 para 0,2, reduzindo de cerca de 1,75 para 0,5 eventos por segundo. Pendente: ouvir a oscilação da camada de fogo (LFO 0,9 Hz), não alterada, porque ela também é usada por fogueiras fora da Safe Zone.
