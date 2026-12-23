@@ -166,3 +166,11 @@ Grade horizontal de 8 quadros por categoria de arma.
 - `etapa26_monstros_bioma_teste.js` lê o mapa `SPAWN_BIOME` do próprio HTML e falha se alguma zona de `NEW_W` não estiver mapeada.
 - Não alterado: `rollWeapon()` e a conversão de armas repetidas em moedas (`gotWeapon()`).
 - Pendente de verificação visual: contraste dos monstros na dungeon (checar no navegador).
+
+## Auditoria do mundo aberto: frestas entre tiles e placeholders (pós PR #20)
+- Causa das frestas pretas: sprites `VT.floor_masmorra` têm colunas com alpha 0 (variante 0 nas colunas 0–1; variante 3 nas colunas 14–15). Nessas colunas aparecia o fundo escuro. Correção no código: base `#6f706a` (média dos pixels opacos do piso) antes de desenhar cada piso em `drawTiles`. Os PNGs não foram alterados.
+- Medição (pixels do canvas, montanha): luminância da coluna 0 passou de ~12 para ~61, igual ao restante da célula.
+- Mistura de pisos: não é vazamento. `openBiomeFloor` só usa sprite para montanha, tundra e vulcânica; caminho e pedra mantêm `hubFloor`; os demais biomas usam grama. Não alterado.
+- `ARTE PENDENTE` de NPC: substituído por contorno 12×16 + rótulo `[NPC]`. Sem sobreposição de texto longo.
+- Casas das vilas do mundo aberto: não são desenhadas. `drawHouse` só aparece no menu e na decoração do hub. Pendente de decisão de placeholder (footprint) e arte aprovada.
+- Não auditado nesta rodada: vegetação (`genVeg`), entrada de caverna/mina no mundo aberto e animais.
