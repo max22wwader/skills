@@ -69,6 +69,7 @@ out += ['', f'Total de entradas em `ED`: {len(rows)}. Dano de todos os monstros 
         '- Expansão (Etapa 4): mundo aberto 15x (440x270), área original intacta, testada com `scripts/registro/etapa4_teste.js`.',
         '- Expansão (Etapa 5): picareta (tecla Y) e frutas no mundo aberto, testadas com `scripts/registro/etapa5_teste.js`.',
         '- Expansão (Etapa 6): fazenda (U/O/H, E) e cercas (B), testadas com `scripts/registro/etapa6_teste.js`.',
+        '- Expansão (Etapa 7): animais em curral (galinha, vaca, ovelha), testados com `scripts/registro/etapa7_teste.js`.',
         '## Tamanhos', '', 'Tamanhos reais de jogador, NPCs e monstros: `docs/registro/TAMANHOS.md` (gerado por `scripts/registro/tamanhos.js`).', '']
 (root / 'docs' / 'REGISTRO.md').write_text('\n'.join(out), encoding='utf-8')
 print('ok', len(rows))

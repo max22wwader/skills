@@ -694,6 +694,8 @@ function updHub(dt){
  else if(WD.interior==='mina'&&(KP.KeyE||KP.touch_atk||KP.Enter)&&nearVein()){mineVein()}
  else if(!WD.interior&&WD.id==='open'&&(KP.KeyE||KP.touch_atk)&&veinNear()){mineOpen()}
  else if(!WD.interior&&WD.id==='open'&&(KP.KeyE||KP.touch_atk)&&plotNear()){farmAct()}
+ else if(!WD.interior&&WD.id==='open'&&(KP.KeyE||KP.touch_atk)&&animalNear()){animalAct()}
+ if(!WD.interior&&WD.id==='open'&&KP.KeyL&&!G.fade&&!G.dlg)releaseAnimal();
  if(!WD.interior&&WD.id==='open'&&KP.KeyB&&!G.fade&&!G.dlg)buildAhead();
  else if(!WD.interior&&WD.id==='open'&&(KP.KeyE||KP.touch_atk)&&treeNear()){chopStart()}
  else if(!G.fade&&WD.interior&&P.y>(WD.h-1)*T+2){exitInterior()}
@@ -718,6 +720,10 @@ function toolShop(d){const base=d.choices.slice();const back=()=>{d.choices=base
  {l:'PICARETA - '+PICK_PRICE,f:()=>{if(SAVE.pick&&SAVE.pick.dur>0){say(d,'VOCE JA TEM UMA PICARETA EM BOM ESTADO.');return}if(SAVE.coins<PICK_PRICE){say(d,'SEM MOEDAS SUFICIENTES. VOLTE QUANDO TIVER.');sfx('hurt');return}SAVE.coins-=PICK_PRICE;SAVE.pick={dur:PICK_MAX};SAVE.toolSel='picareta';save();sfx('coin');say(d,'PICARETA COMPRADA E EQUIPADA. DURABILIDADE '+PICK_MAX+'/'+PICK_MAX+'.')}},
  {l:'REPARAR PICARETA - '+PICK_REPAIR,f:()=>{if(!SAVE.pick){say(d,'VOCE NAO TEM PICARETA. COMPRE UMA PRIMEIRO.');return}if(SAVE.pick.dur>=PICK_MAX){say(d,'SUA PICARETA ESTA INTACTA.');return}if(SAVE.coins<PICK_REPAIR){say(d,'SEM MOEDAS SUFICIENTES.');return}SAVE.coins-=PICK_REPAIR;SAVE.pick.dur=PICK_MAX;save();sfx('coin');say(d,'PICARETA REPARADA.')}},
  {l:'SEMENTES DE TRIGO x3 - 6',f:()=>{if(SAVE.coins<6){say(d,'SEM MOEDAS SUFICIENTES.');sfx('hurt');return}SAVE.coins-=6;SAVE.sementes=SAVE.sementes||{};SAVE.sementes.trigo=(SAVE.sementes.trigo||0)+3;save();sfx('coin');say(d,'TRES SEMENTES DE TRIGO. PLANTE NOS LOTES.')}},
+ {l:'GALINHA - 20',f:()=>{if(SAVE.coins<ANIM.galinha.c){say(d,'SEM MOEDAS SUFICIENTES.');sfx('hurt');return}SAVE.coins-=ANIM.galinha.c;SAVE.animLivres=SAVE.animLivres||{};SAVE.animLivres.galinha=(SAVE.animLivres.galinha||0)+1;save();sfx('coin');say(d,'GALINHA COMPRADA. SOLTE (L) DENTRO DE UM CURRAL FECHADO.')}},
+ {l:'VACA - 60',f:()=>{if(SAVE.coins<ANIM.vaca.c){say(d,'SEM MOEDAS SUFICIENTES.');sfx('hurt');return}SAVE.coins-=ANIM.vaca.c;SAVE.animLivres=SAVE.animLivres||{};SAVE.animLivres.vaca=(SAVE.animLivres.vaca||0)+1;save();sfx('coin');say(d,'VACA COMPRADA. SOLTE (L) DENTRO DE UM CURRAL FECHADO.')}},
+ {l:'OVELHA - 40',f:()=>{if(SAVE.coins<ANIM.ovelha.c){say(d,'SEM MOEDAS SUFICIENTES.');sfx('hurt');return}SAVE.coins-=ANIM.ovelha.c;SAVE.animLivres=SAVE.animLivres||{};SAVE.animLivres.ovelha=(SAVE.animLivres.ovelha||0)+1;save();sfx('coin');say(d,'OVELHA COMPRADA. SOLTE (L) DENTRO DE UM CURRAL FECHADO.')}},
+ {l:'RACAO x5 - '+RACAO_PRECO,f:()=>{if(SAVE.coins<RACAO_PRECO){say(d,'SEM MOEDAS SUFICIENTES.');sfx('hurt');return}SAVE.coins-=RACAO_PRECO;SAVE.racao=(SAVE.racao||0)+5;save();sfx('coin');say(d,'CINCO PORCOES DE RACAO.')}},
  {l:'VOLTAR',f:back}];
  say(d,'FERRAMENTAS: SO O MACHADO CORTA ARVORES. SEM ELE, NAO HA MADEIRA.')}
 function buy(k,c){if(SAVE.coins<c){G.dlg.text='SEM MOEDAS SUFICIENTES. DIVIDA PAGA E AMIZADE FEITA.';G.dlg.shown=0;sfx('hurt');return}SAVE.coins-=c;SAVE.potions[k]++;G.dlg.text='NEGOCIO FECHADO!';G.dlg.shown=0;sfx('coin');save()}
@@ -742,7 +748,7 @@ function updPlay(dt){
  if(G.world==='dungeon')G.runT+=dt;
  updWorldFx(dt);updBiomeFx(dt);updWeatherFx(dt);updFxAnims(dt);
  updPlayer(dt);
- if(G.world==='hub'){updHub(dt);treeUpdate(dt);chopUpdate(dt);farmUpdate(dt)}
+ if(G.world==='hub'){updHub(dt);treeUpdate(dt);chopUpdate(dt);farmUpdate(dt);animalsUpdate(dt)}
  updEnemies(dt);updProj(dt);updHazards(dt);updSpells(dt);updDrops(dt);updFx(dt);updChests(dt);updRoom(dt);updCam()}
 function updDlg(dt){const d=G.dlg;d.shown=Math.min(d.text.length,d.shown+dt*48);
  if(KP.ArrowUp||KP.KeyW)d.sel=(d.sel+d.choices.length-1)%d.choices.length;if(KP.ArrowDown||KP.KeyS)d.sel=(d.sel+1)%d.choices.length;
@@ -956,7 +962,7 @@ function drawWorld(){
  else for(const t of WD.torches)drawTorch(t[0],t[1]);
  if(WD.kind==='hub')for(const t of WD.torches)drawTorch(t[0],t[1]);
  drawHazards();drawSpellVfx();drawEntsSorted();drawDrops();drawFx();drawProj();drawFxAnims();
- if(WD.id==='open'&&!WD.interior){treeHint();drawAxe();drawPick();for(const v of WD.veins||[])drawVein(v);drawFarm()}
+ if(WD.id==='open'&&!WD.interior){treeHint();drawAxe();drawPick();for(const v of WD.veins||[])drawVein(v);drawFarm();drawAnimals()}
  for(const p of ents.pa){ctx.globalAlpha=clamp(p.life/p.max*1.5,0,1);ctx.fillStyle=p.col;ctx.fillRect(Math.round(p.x),Math.round(p.y),p.wsp&&p.sz===1?5:p.sz,p.sz)}ctx.globalAlpha=1;
  drawLights();
  if(WD.kind==='hub')for(const n of WD.npcs)drawNpcOne(n);
@@ -1643,6 +1649,40 @@ function penArea(sx,sy){const W=WD,seen=new Set(),q=[[sx,sy]],lim=24;seen.add(sx
    if(nx<0||ny<0||nx>=W.w||ny>=W.h)return 0;
    if(seen.has(k)||isFence(nx,ny)||W.tiles[ny*W.w+nx]===1)continue;seen.add(k);q.push([nx,ny])}}
  return seen.size}
+/* ---- animais (Etapa 7): galinha (ovo), vaca (leite), ovelha (la). Sem arte: texto provisorio. Ficam dentro de curral fechado ---- */
+const ANIM={galinha:{pr:'ovo',t:30,c:20},vaca:{pr:'leite',t:45,c:60},ovelha:{pr:'la',t:60,c:40}};
+const ANIM_MAX=12,ANIM_GROW=60,ANIM_BREED=90,FOME_T=20,RACAO_PRECO=5;
+let animClock=0;
+function animalsList(){SAVE.animais=SAVE.animais||[];return SAVE.animais}
+function animalNear(){if(!P||!WD||WD.interior||WD.id!=='open')return null;let best=null,bd=18;for(const a of animalsList()){const d=Math.hypot(P.x-a.x,P.y-a.y);if(d<bd){bd=d;best=a}}return best}
+function penAt(x,y){return penArea(Math.floor(x/T),Math.floor(y/T))}
+function animalsUpdate(dt){if(!WD||WD.interior||WD.id!=='open'||!SAVE.animais||!SAVE.animais.length)return;
+ animClock+=dt;const L=animalsList();
+ for(const a of L){const d=ANIM[a.sp];a.idade+=dt;if(!a.adulto&&a.idade>=ANIM_GROW)a.adulto=true;
+  a.fome=Math.max(0,a.fome-dt/FOME_T);if(a.cd>0)a.cd-=dt;
+  if(a.fome>0&&a.adulto&&!a.pronto){a.prod+=dt;if(a.prod>=d.t){a.prod=d.t;a.pronto=true}}
+  a.wt-=dt;if(a.wt<=0){a.wt=2+Math.random()*3;a.tx=a.x+rr(-24,24);a.ty=a.y+rr(-24,24)}
+  const sp=10*dt,dx=a.tx-a.x,dy=a.ty-a.y,dist=Math.hypot(dx,dy);
+  if(dist>1){const nx=a.x+dx/dist*Math.min(sp,dist),ny=a.y+dy/dist*Math.min(sp,dist);
+   if(!blocked(nx,a.y,3,'a'))a.x=nx;if(!blocked(a.x,ny,3,'a'))a.y=ny;else a.wt=0}}
+ if(animClock>=2){animClock=0;
+  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];
+   if(a.sp!==b.sp||!a.adulto||!b.adulto||a.cd>0||b.cd>0||a.fome<50||b.fome<50||L.length>=ANIM_MAX)continue;
+   if(Math.hypot(a.x-b.x,a.y-b.y)>40)continue;if(penAt(a.x,a.y)<=0)continue;
+   L.push({sp:a.sp,x:a.x,y:a.y,fome:100,idade:0,adulto:false,prod:0,pronto:false,cd:0,wt:0,tx:a.x,ty:a.y});a.cd=ANIM_BREED;b.cd=ANIM_BREED;save();return}}}
+function animalAct(){const a=animalNear();if(!a)return;const d=ANIM[a.sp];
+ if(a.pronto){SAVE.produtos=SAVE.produtos||{};SAVE.produtos[d.pr]=(SAVE.produtos[d.pr]||0)+1;a.pronto=false;a.prod=0;ftxt(a.x,a.y-16,'+1 '+d.pr.toUpperCase(),'#E09F3E',1);save();return}
+ if(SAVE.racao>0&&a.fome<100){SAVE.racao--;a.fome=100;ftxt(a.x,a.y-16,'ALIMENTADO','#9ad17a',1);save();return}
+ if(SAVE.racao<=0&&a.fome<100){G.msg={s:'Sem racao. Compre na forja.',t:1.6};sfx('ui');return}
+ G.msg={s:a.sp.toUpperCase()+(a.adulto?'':' (FILHOTE)')+' - FOME '+Math.round(a.fome)+'%',t:1.4};sfx('ui')}
+function releaseAnimal(){const sp=Object.keys(ANIM).find(k=>(SAVE.animLivres||{})[k]>0);
+ if(!sp){G.msg={s:'Voce nao tem animais para soltar. Compre na forja.',t:1.8};sfx('ui');return}
+ if(penAt(P.x,P.y)<=0){G.msg={s:'Solte o animal dentro de um curral fechado.',t:2};sfx('ui');return}
+ if(animalsList().length>=ANIM_MAX){G.msg={s:'Limite de animais atingido ('+ANIM_MAX+').',t:1.8};sfx('ui');return}
+ SAVE.animLivres[sp]--;animalsList().push({sp,x:P.x,y:P.y,fome:100,idade:ANIM_GROW,adulto:true,prod:0,pronto:false,cd:0,wt:0,tx:P.x,ty:P.y});
+ G.msg={s:sp.toUpperCase()+' SOLTO NO CURRAL',t:1.4};sfx('ui');save()}
+function drawAnimals(){if(!WD||WD.interior||WD.id!=='open'||!SAVE.animais)return;
+ for(const a of SAVE.animais){txtO(a.sp.toUpperCase()+(a.adulto?'':' (F)')+(a.pronto?' !':''),a.x,a.y-12,a.fome<30?'#E0603E':'#E8E0D0',1,'c')}}
 /* ---- mundo aberto: corte de arvores com machado ---- */
 const TREES_T={pequena:{hp:3,rew:2,n:'PEQUENA'},comum:{hp:5,rew:4,n:'COMUM'},grande:{hp:8,rew:7,n:'GRANDE'},especial:{hp:12,rew:10,n:'ESPECIAL'}};
 const AXE_MAX=30,AXE_PRICE=60,AXE_REPAIR=20,TREE_RESPAWN=300000,CHOP_RANGE=26;
