@@ -129,3 +129,9 @@ Script: `scripts/fatiar_folhas.py`. Gera 197 PNGs em `assets/sheets/recortes/` (
 - `w_picareta` (18x11): gerado de `assets/sheets/recortes/ferramentas/ferr_picareta.png` (115x125) por vizinho mais próximo, sem suavização, centralizado em 18x11. Arquivo: `assets/sheets/w_picareta.png`. Embutido no HTML como `ART_W_PICARETA` e carregado no boot por `loadArtSprites()`. Ao equipar com Y, `drawPick()` desenha na mão do Kael.
 - Teste: `scripts/registro/etapa9_picareta_arte_teste.js` (exit 0). Regressões etapa2 e etapa5 também passam.
 - Pendente: `w_enxada`, `w_regador`, `w_foice`, com a mesma redução. O quadro de uso com a mão não foi usado porque a proporção (84x100) daria 9 px de largura.
+
+### Enxada, regador e foice (mesmo critério)
+
+- `w_enxada`, `w_regador`, `w_foice` (18x11): reduzidos de `recortes/ferramentas/ferr_<ferramenta>.png` por vizinho mais próximo, centralizados em 18x11, em `assets/sheets/w_<ferramenta>.png`. Embutidos no HTML e carregados por `loadArtSprites()`.
+- Teste: `scripts/registro/etapa9_ferramentas_arte_teste.js` (exit 0). Regressões etapa2, etapa5 e etapa6 passam.
+- Limitação: o regador em 11 px de altura perde o detalhe do bico e da alça. Se ficar ruim em jogo, a solução é o quadro de uso com a mão ou aprovação para outra escala.
