@@ -370,7 +370,7 @@ function spawnWave(){
  if(RM.type!=='boss'&&(bio().mons||[]).includes('cervo')&&rnd()<.1){let p,g=0;do{p={x:ri(3,RW-4)*T+8,y:ri(3,RH-4)*T+8};g++}while((blocked(p.x,p.y,8,'e')||dist(p,P)<80)&&g<60);out.push(['cervo',p.x,p.y])}
  for(const[t,x,y]of out)ents.sp.push({type:t,x,y,t:t==='boss'?1.3:.8,max:t==='boss'?1.3:.8})}
 function clearRoom(){RM.locked=false;RM.cleared=true;sfx('open');banner('SALA LIMPA!','',1.4);puff(P.x,P.y,10,['#E09F3E','#ffd76a'],60,.6);
- if(RM.type==='boss'){RM.portalOn=true;RM.chestPos={x:RW*T/2-30,y:RH*T/2+10,rare:true};ents.ch.push({x:RW*T/2,y:RH*T/2-8,portal:true},{x:RW*T/2-30,y:RH*T/2+10,open:false,rare:true});
+ if(RM.type==='boss'){RM.portalOn=true;RM.chestPos={x:RW*T/2-30,y:RH*T/2+10,rare:true};ents.ch.push({x:RW*T/2,y:RH*T/2-8,portal:true},{x:RW*T/2-30,y:RH*T/2+10,open:false,rare:true,andar:true});
   if(D.floor>(SAVE.best||0)){SAVE.best=D.floor;save()}}
  else if(rnd()<.6){RM.chestPos={x:RW*T/2,y:RH*T/2,rare:false};ents.ch.push({x:RW*T/2,y:RH*T/2,open:false,rare:false})}}
 
@@ -687,7 +687,7 @@ function updChests(dt){
   if(!c.open&&Math.hypot(P.x-c.x,P.y-c.y)<16){c.open=true;sfx('open');if(RM)RM.chestTaken=ents.ch.filter(x=>!x.portal&&!x.open).length===0;if(c.sid){SAVE.found[c.sid]=1;banner('TESOURO ENCONTRADO','VOCE DESCOBRIU UM BAU ESCONDIDO',2.6);save()}
    puff(c.x,c.y-6,14,['#ffd76a','#E09F3E','#fff'],70,.6,2);const n=ri(6,12)*(c.rare?2:1);for(let i=0;i<n;i++)drop(c.x,c.y,'coin');for(let i=0;i<ri(1,3);i++)drop(c.x,c.y,'orb');
    if(rnd()<.35||c.rare)drop(c.x,c.y,rnd()<.5?'pHP':'pEN');
-   if(c.rare||rnd()<.25){drop(c.x,c.y,'wpn',rollWeapon())}}}}
+   if(c.andar?rnd()<.75:(c.rare||rnd()<.25)){drop(c.x,c.y,'wpn',rollWeapon())}}}}
 function nextFloor(){const f=D.floor;
  bumpStat('floorsCl');gainCx(8);if(f>=realm().floors){SAVE.cleared[realm().id]=1;G.over={kind:'win',t:0};save();return}
  fadeTo(()=>{D=makeDungeon(f+1);resetEnts();P.x=RW*T/2;P.y=RH*T/2;enterRoom(0);G.floor=f+1;ents.fl.length=0;P.hp=Math.min(P.mhp,P.hp+2);const b=bio();banner('ANDAR '+(f+1)+' - '+b.n,b.sub,2.8)})}

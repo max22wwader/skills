@@ -180,3 +180,9 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Animais (galinha, vaca, ovelha): sem sprite; agora contorno 12×16 + rótulo `[NOME]` (`F` para filhote, `!` para pronto), cor pela fome.
 - Vegetação auditada: 949 objetos, todos os tipos com sprite.
 - Pendente: arte da entrada de caverna e dos animais.
+
+## Drop de armas: baú de recompensa do andar (etapa 35)
+- Sala de chefe: o baú de recompensa do andar agora tem 75% de chance de arma (`andar:true`). Antes era garantido (`rare`).
+- Baús comuns mantêm 25%; baús de tesouro e secretos mantêm a garantia.
+- Monstros comuns mantêm 3% (decisão do usuário; o documento pedia 2,5%).
+- Pendente: raridades com seis tiers (Lendária e Mítica). `RARN` tem 4 nomes e `RARW` tem seis pesos, com o último em 0.
