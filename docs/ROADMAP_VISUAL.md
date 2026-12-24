@@ -174,3 +174,9 @@ Grade horizontal de 8 quadros por categoria de arma.
 - `ARTE PENDENTE` de NPC: substituído por contorno 12×16 + rótulo `[NPC]`. Sem sobreposição de texto longo.
 - Casas das vilas do mundo aberto: não são desenhadas. `drawHouse` só aparece no menu e na decoração do hub. Pendente de decisão de placeholder (footprint) e arte aprovada.
 - Não auditado nesta rodada: vegetação (`genVeg`), entrada de caverna/mina no mundo aberto e animais.
+
+## Placeholders do mundo aberto: caverna e animais (etapa 34)
+- Entrada da mina em (480,140): sem sprite; agora contorno 16×16 + rótulo `[CAVERNA]`.
+- Animais (galinha, vaca, ovelha): sem sprite; agora contorno 12×16 + rótulo `[NOME]` (`F` para filhote, `!` para pronto), cor pela fome.
+- Vegetação auditada: 949 objetos, todos os tipos com sprite.
+- Pendente: arte da entrada de caverna e dos animais.
