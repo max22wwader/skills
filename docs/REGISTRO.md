@@ -32,7 +32,7 @@ Gerado por `scripts/gerar-registro.py`. Não editar à mão.
 | DESERTO DE MALAKOR | esqueleto,cultista,orc,garg,golem_fogo,tartaruga_fogo,besouro_fogo |
 | MASMORRA ABISSAL | golem,esqueleto,cultista,diabrete,morcego,aranha_cristal,besouro_minerio,garg,gosma |
 
-Zonas do mundo aberto (`NEW_W`, conferidas por `hubZone`): zona 1 = Vila/Floresta (lobo_floresta, cogu_esporo, goblin, cervo); zona 2 = Montanha (aranha_cristal, besouro_minerio, garg, lobo); zona 3 = Pântano (ra_toxica, sanguessuga só em água rasa, esqueleto_pantano, diabrete); zona 4 = Longe da vila (treant, besta, urso, javali).
+Mundo aberto: cada monstro nasce só no próprio bioma (`MB_BIO`), nos pontos de cada chunk (`genChunks`); o cervo fica na floresta. Ver `docs/ROADMAP_VISUAL.md`, etapa 43.
 
 | besouro_fogo | Besouro de Brasa | 30 | 52 | 7 | 1 | 70 px na tela |
 | slime_fogo | Slime de Magma | 24 | 40 | 6 | 1 | 70 px na tela |

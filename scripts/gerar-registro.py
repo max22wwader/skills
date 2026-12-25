@@ -30,7 +30,7 @@ realms = [(m.group(1), m.group(2).replace("'", '')) for m in re.finditer(r"mkBio
 out += ['', '## Reinos (biomas jogáveis, `REALMS`)', '', '| Bioma do reino | Monstros específicos (`mons`) |', '|---|---|']
 for n, mons_ in realms:
     out.append(f'| {n} | {mons_} |')
-out += ['', 'Zonas do mundo aberto (`NEW_W`, conferidas por `hubZone`): zona 1 = Vila/Floresta (lobo_floresta, cogu_esporo, goblin, cervo); zona 2 = Montanha (aranha_cristal, besouro_minerio, garg, lobo); zona 3 = Pântano (ra_toxica, sanguessuga só em água rasa, esqueleto_pantano, diabrete); zona 4 = Longe da vila (treant, besta, urso, javali).', '']
+out += ['', 'Mundo aberto: cada monstro nasce só no próprio bioma (`MB_BIO`), nos pontos de cada chunk (`genChunks`); o cervo fica na floresta. Ver `docs/ROADMAP_VISUAL.md`, etapa 43.', '']
 for k, n, hp, spd, r, dmg in rows:
     out.append(f'| {k} | {n} | {hp} | {spd} | {r} | {dmg} | 24 px |')
 spells_src = re.search(r'const SPELLS=\[(.*?)\];\n', html, re.S).group(1)

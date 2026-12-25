@@ -12,6 +12,7 @@ canvas{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%
 <body>
 <canvas id="c" width="1344" height="756"></canvas>
 <script src="monstros_biomas.js"></script>
+<script src="cenario_biomas.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -279,9 +280,10 @@ function blocked(x,y,r,who){
  const x0=Math.floor((x-r)/T),x1=Math.floor((x+r)/T),y0=Math.floor((y-r)/T),y1=Math.floor((y+r)/T);
  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){const t=tileAt(tx,ty);if(t===1)return true;if(t===2&&(who!=='p'||(RM&&RM.locked)))return true;if(t===4&&who==='e')return true}
  for(const s of WD.solids)if(rectHit(x,y,r,s))return true;
+ if(WD.chunks&&cenaBate(x,y,r))return true;
  for(const o of WD.obs)if(!o.dead&&rectHit(x,y,r,{x:o.x-o.w/2,y:o.y-o.h/2,w:o.w,h:o.h}))return true;
  return false}
-function moveE(e,dx,dy,who){const ag=(ED[e.type]||{}).agua;if(ag===2&&WD.id==='open'){if(tileAt(Math.floor((e.x+dx)/T),Math.floor(e.y/T))!==4)dx=0;if(tileAt(Math.floor((e.x+dx)/T),Math.floor((e.y+dy)/T))!==4)dy=0}if(ag||e.type==='sanguessuga')who='s';if(!blocked(e.x+dx,e.y,e.r,who))e.x+=dx;if(!blocked(e.x,e.y+dy,e.r,who))e.y+=dy}
+function moveE(e,dx,dy,who){const ag=(ED[e.type]||{}).agua;if(ag===2&&WD.id==='open'){if(tileAt(Math.floor((e.x+dx)/T),Math.floor(e.y/T))!==4)dx=0;if(tileAt(Math.floor((e.x+dx)/T),Math.floor((e.y+dy)/T))!==4)dy=0}if(ag||e.type==='sanguessuga')who='s';if(e.nasc){if(foraDoLar(e,e.x+dx,e.y))dx=0;if(foraDoLar(e,e.x+dx,e.y+dy))dy=0}if(!blocked(e.x+dx,e.y,e.r,who))e.x+=dx;if(!blocked(e.x,e.y+dy,e.r,who))e.y+=dy}
 
 /* ---------- HUB (vila / safe zone) ---------- */
 const HW=110,HH=72,VW=46*16,VH=30*16;
@@ -301,7 +303,7 @@ function makeHub(){
  w.doors=[{x:112,y:121,to:'casa'},{x:624,y:121,to:'santuario'},{x:88,y:372,to:'taverna'},{x:640,y:372,to:'arquivo'},{x:88,y:240,to:'forja'},{x:588,y:240,to:'loja'},{x:480,y:140,to:'mina'}];
  w.lights=[[368,154,64],[368,318,70],[112,222,50],[44,60,40],[690,60,40],[130,130,36],[606,130,36],[200,300,30],[540,300,30],[368,60,30]];
  w.torches=[[190,128],[546,128],[300,270],[436,270],[40,300],[696,300],[368,44],[170,332],[600,332]];
- w.veg=genVeg(w);expandWorld(w);extendWorld(w);generateBiomes(w);placeVillages(w);placeSchools(w);openVeins(w);openFences(w);
+ w.veg=genVeg(w);expandWorld(w);extendWorld(w);generateBiomes(w);placeVillages(w);placeSchools(w);openVeins(w);openFences(w);genChunks(w);
  return w}
 
 /* ---------- DUNGEON (salas estilo Soul Knight) ---------- */
@@ -780,7 +782,7 @@ function updPlay(dt){
  if(G.world==='dungeon')G.runT+=dt;
  updWorldFx(dt);updBiomeFx(dt);updWeatherFx(dt);updFxAnims(dt);
  updPlayer(dt);
- if(G.world==='hub'){updHub(dt);treeUpdate(dt);chopUpdate(dt);farmUpdate(dt);animalsUpdate(dt)}
+ if(G.world==='hub'){mundoAtualiza(dt);updHub(dt);treeUpdate(dt);chopUpdate(dt);farmUpdate(dt);animalsUpdate(dt)}
  updEnemies(dt);updProj(dt);updHazards(dt);updSpells(dt);updDrops(dt);updFx(dt);updChests(dt);updRoom(dt);updCam()}
 function updDlg(dt){const d=G.dlg;d.shown=Math.min(d.text.length,d.shown+dt*48);
  if(KP.ArrowUp||KP.KeyW)d.sel=(d.sel+d.choices.length-1)%d.choices.length;if(KP.ArrowDown||KP.KeyS)d.sel=(d.sel+1)%d.choices.length;
@@ -816,7 +818,9 @@ function shadow(x,y,w){ctx.fillStyle='rgba(0,0,0,.32)';const h=Math.max(2,Math.r
 function glowBlob(g,x,y,r,col,a){for(let i=3;i>=1;i--){g.fillStyle=col;g.globalAlpha=a/(i*1.3);const rr_=Math.round(r*i/3);g.beginPath();g.arc(Math.round(x),Math.round(y),rr_,0,6.283);g.fill()}g.globalAlpha=1}
 function drawTiles(){
  const BT=WD.kind==='dungeon'?biomeTiles(bio()):{floor:SP.floor,face:SP.wallFace,top:SP.wallTop},w=WD,x0=Math.max(0,Math.floor(camX/T)),x1=Math.min(w.w-1,Math.floor((camX+CVW)/T)),y0=Math.max(0,Math.floor(camY/T)),y1=Math.min(w.h-1,Math.floor((camY+CVH)/T));
+ const ext=!!w.chunks;
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=w.tiles[y*w.w+x],px=x*T,py=y*T;
+  if(ext&&(t===0||t===4)&&naExt(x,y)){const l=chaoDe(w,x,y);if(l){if(l.length>1){ctx.fillStyle='#6f706a';ctx.fillRect(px,py,T,T)}for(const q of l)ctx.drawImage(q,px,py,T,T);continue}}
   if(t===4){ctx.drawImage(SP.grass[0],px,py);drawWater(px,py,x,y)}
   else if(t===0||t===2){ctx.fillStyle='#6f706a';ctx.fillRect(px,py,T,T);if(w.kind==='hub'){const bi=w.id==='open'&&w.biome?w.biome[y*w.w+x]:-1;ctx.drawImage(bi>=0?openBiomeFloor(bi,w,x,y):hubFloor(w,x,y),px,py)}else ctx.drawImage(BT.floor[w.vars?w.vars[y*w.w+x]:0],px,py);
    if(t===2){ctx.fillStyle='rgba(8,6,12,.45)';ctx.fillRect(px,py,T,T);if(RM&&RM.locked){const a=.55+.3*Math.sin(G.t*8);ctx.fillStyle='rgba(255,106,31,'+a+')';const vert=(x===0||x===w.w-1);
@@ -989,6 +993,7 @@ function drawEntsSorted(){
  for(const s of ents.sp)L.push({y:s.y-20,d:()=>{const k=s.t/s.max,r=Math.round(4+(s.type==='boss'?20:8)*(1-k));ctx.strokeStyle=k>.3?'#ff6a1f':'#ffb43a';ctx.lineWidth=1;ctx.beginPath();ctx.arc(Math.round(s.x),Math.round(s.y-2),r,0,6.283);ctx.stroke();ctx.fillStyle='rgba(20,10,30,.5)';ctx.beginPath();ctx.arc(Math.round(s.x),Math.round(s.y-2),Math.round(r*.6),0,6.283);ctx.fill()}});
  for(const c of ents.ch){if(c.portal)L.push({y:c.y,d:()=>drawPortal(c.x,c.y)});else L.push({y:c.y,d:()=>{shadow(c.x,c.y+4,16);ctx.drawImage((()=>{const cf=sheetFrames('fx_bau_loot',4);if(!cf)return SP.chest[c.open?1:0];const ci=c.open?Math.min(3,1+Math.floor((c.ot||0)*6)):0;return cf[ci]})(),Math.round(c.x-9),Math.round(c.y-8));if(!c.open&&((G.t*4)|0)%2){ctx.fillStyle='#fff';ctx.fillRect(Math.round(c.x+4),Math.round(c.y-5),1,1)}}})}
  if(WD.veg)for(const v of WD.veg)if(v.x>camX-30&&v.x<camX+CVW+30&&v.y>camY-6&&v.y<camY+CVH+60)L.push({y:v.y,d:()=>drawVeg(v)});
+ if(WD.chunks)cenaVisivel(L);
  if(WD.kind==='hub'){for(const n of WD.npcs)L.push({y:n.y,d:()=>{drawNpcOne(n);
    if(Math.hypot(P.x-n.x,P.y-n.y)<n.r){const by=Math.round(n.y-34+Math.sin(G.t*6)*1.5);ctx.fillStyle='#1A1613';ctx.fillRect(Math.round(n.x-8),by-1,16,11);ctx.fillStyle='#E09F3E';ctx.fillRect(Math.round(n.x-7),by,14,9);txt(touchMode?'A':'E',n.x,by+2,'#1A1613',1,'c')}}});
   if(!WD.interior)L.push({y:WD.portal.y+4,d:()=>drawPortal(WD.portal.x,WD.portal.y)})}
@@ -1031,6 +1036,7 @@ function drawWorldBase(){
  if(P&&(P.hp>0||G.dying))drawPlayer();
  if(WD.kind==='hub')for(const n of WD.npcs)drawNpcOne(n);
  for(const t of ents.tx){ctx.globalAlpha=clamp(1.6-t.t*1.6,0,1);txtO(t.s,t.x,t.y,t.col,t.sc,'c')}ctx.globalAlpha=1;
+ drawDepuraMundo();
  ctx.restore()}
 
 /* ---------- HUD ---------- */
@@ -1530,16 +1536,8 @@ function expandWorld(w){
 function shallowAt(x,y){const w=WD;if(!w||!w.tiles)return false;const tx=Math.floor(x/T),ty=Math.floor(y/T);if(tx<0||ty<0||tx>=w.w||ty>=w.h)return false;if(w.tiles[ty*w.w+tx]!==4)return false;const n=(a,b)=>a<0||b<0||a>=w.w||b>=w.h?1:w.tiles[b*w.w+a];return n(tx-1,ty)!==4||n(tx+1,ty)!==4||n(tx,ty-1)!==4||n(tx,ty+1)!==4}
 function spawnOpen(){
  for(const c of SECRET_CH)if(!SAVE.found['ch_'+c.id])ents.ch.push({x:c.x,y:c.y,open:false,rare:true,sid:'ch_'+c.id});
- // criaturas selvagens do mundo aberto: todas com zona conferida por hubZone (ver NEW_W)
-// criaturas novas por bioma (spec): Vila/Floresta=zona 1, Pântano=zona 3, Montanha=zona 2
-const NEW_W=[['lobo_cinzento',1,60,20],['lobo_cinzento',1,66,24],['aranha_musgo',1,56,28],['aranha_musgo',1,70,16],['javali_bravo',1,62,22],['cervo',1,58,18],['lobo_branco',2,92,18],['lobo_branco',2,100,24],['golem_pedra',2,96,30],['morcego_gigante',2,92,24],['troll',2,98,18],['sapo_venenoso',3,20,46],['sapo_venenoso',3,26,50],['lesma_acida',3,18,52],['aranha_pantano',3,22,44],['aranha_pantano',3,28,50],['druida_pantano',3,24,48],['golem_terra',4,90,50],['hiena',4,94,56],['bufalo',4,88,58],['serpente_dourada',4,96,46]];
-/* monstros por bioma: zona 1 = Floresta, 2 = Montanha, 3 = Pantano (mapa de biomas w.biome, nao retangulos). */
-const SPAWN_BIOME={1:'floresta',2:'montanha',3:'pantano',4:'planicie'},candB={};
-const bCand=bi=>{const k=bi;if(candB[k])return candB[k];const c=[];for(let ty=0;ty<WD.h;ty++)for(let tx=0;tx<WD.w;tx++){if(WD.biome[ty*WD.w+tx]!==bi)continue;const x=tx*T+8,y=ty*T+8;if(tileAt(tx,ty)===4)continue;if(blocked(x,y,10,'e'))continue;c.push([tx,ty,x,y])}return candB[k]=c};
-for(const[tp,zn,cx,cy]of NEW_W){const bi=BIOMAS.indexOf(SPAWN_BIOME[zn]);if(bi<0)continue;const cand=bCand(bi);if(!cand.length)continue;
- const near=cand.map(c=>[Math.hypot(c[0]-cx,c[1]-cy),c]).sort((a,b)=>a[0]-b[0]).slice(0,60).map(q=>q[1]);
- const [tx,ty,x,y]=pick(near);const e=mkEnemy(tp,x,y);e.wild=true;e.act=0;ents.en.push(e)}
- spawnBiomas()}
+ // monstros e animais: pontos de nascimento de cada chunk (genChunks), carregados perto do jogador
+ mundoZera();mundoAtualiza(0)}
 const _resetEnts=resetEnts;resetEnts=function(){_resetEnts();if(G.world==='hub'&&WD&&WD.id==='open'&&!WD.interior)spawnOpen()};
 /* Expansao 15x: a area original (HW x HH) fica igual, na mesma posicao; o mundo cresce para leste e sul.
    Nada da geracao original e recalculado (o RNG continua o mesmo). Terreno novo e tile de grama, sem conteudo novo. */
@@ -1556,61 +1554,42 @@ function extendWorld(w){
  w.tiles=nt;w.path=np;w.w=HWX;w.h=HHX;w.ext={ow,oh};
 }
 /* ---- distribuicao de biomas no mundo inteiro (440x270). A area original (hub) nao muda de posicao.
-   Porcentagens informadas somam 105%; normalizadas proporcionalmente (/1.05) para 100%. Lagos sao o unico terreno alterado (tile de agua ja existente). ---- */
+   Onze territorios continuos de area igual (1/11 cada). Agua (tile ja existente) so no interior do lago e no mar da praia. ---- */
 const BIOMAS=['floresta','planicie','montanha','deserto','tundra','pantano','encantada','praia','lago','selva','vulcanica'];
-const BIOMA_PCT_RAW={floresta:20,planicie:15,montanha:12,deserto:10,tundra:10,pantano:8,encantada:8,praia:7,lago:5,selva:5,vulcanica:5};
-const BIOMA_PCT={};for(const k in BIOMA_PCT_RAW)BIOMA_PCT[k]=BIOMA_PCT_RAW[k]/1.05;
+const BIOMA_PCT={};for(const k of BIOMAS)BIOMA_PCT[k]=100/BIOMAS.length;
+const SEMENTE=982451; // semente fixa do mundo: mesmos territorios, chunks e pontos de nascimento em toda partida
+const rz=(x,y,s)=>{let h=Math.imul(x+1,374761393)^Math.imul(y+1,668265263)^Math.imul(s+SEMENTE,982451653);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return(h>>>0)/4294967296};
+const vnz=(x,y,s,sc)=>{const fx=x/sc,fy=y/sc,x0=Math.floor(fx),y0=Math.floor(fy),tx=fx-x0,ty=fy-y0,u=tx*tx*(3-2*tx),v=ty*ty*(3-2*ty),a=rz(x0,y0,s),b=rz(x0+1,y0,s),c=rz(x0,y0+1,s),d=rz(x0+1,y0+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
+/* centro de cada territorio. A planicie envolve a area original (que fica inteira nela). Frio ao norte, calor a leste, agua ao sul */
+const TERR={montanha:[172,44],tundra:[272,40],vulcanica:[388,48],floresta:[118,128],selva:[206,150],encantada:[292,128],deserto:[392,150],lago:[52,222],pantano:[166,232],praia:[312,238]};
 function generateBiomes(w){
- const N=HWX*HHX,ow=HW,oh=HH,nb=BIOMAS.length;
- const bh=(x,y,s)=>{let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(s,982451653);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296};
- const vn=(x,y,s,sc)=>{const fx=x/sc,fy=y/sc,x0=Math.floor(fx),y0=Math.floor(fy),tx=fx-x0,ty=fy-y0,u=tx*tx*(3-2*tx),v=ty*ty*(3-2*ty),a=bh(x0,y0,s),b=bh(x0+1,y0,s),c=bh(x0,y0+1,s),d=bh(x0+1,y0+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
- const fld=(x,y,s)=>.65*vn(x,y,s,60)+.35*vn(x,y,s+100,22);
- const CT=new Float32Array(N),CU=new Float32Array(N),CE=new Float32Array(N),CW=new Float32Array(N);
- for(let y=0;y<HHX;y++)for(let x=0;x<HWX;x++){const i=y*HWX+x;CT[i]=fld(x,y,11);CU[i]=fld(x,y,23);CE[i]=fld(x,y,37);CW[i]=fld(x,y,51)}
- // centros (temperatura, umidade, elevacao) de cada bioma terrestre
- const AN={floresta:[.45,.72,.4],planicie:[.5,.4,.25],montanha:[.4,.4,.92],deserto:[.88,.14,.35],tundra:[.1,.5,.6],pantano:[.5,.92,.12],encantada:[.55,.76,.5],praia:[.6,.62,.02],selva:[.9,.9,.3],vulcanica:[.97,.2,.8]};
- // bloqueio para lagos: perto de vegetacao, obstaculos, npcs, cercas, minerios, bau secreto
- const blk=new Uint8Array(N);
- const mark=(tx,ty,r)=>{for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=tx+dx,y=ty+dy;if(x>=0&&y>=0&&x<HWX&&y<HHX)blk[y*HWX+x]=1}};
- for(const q of w.veg)mark(Math.floor(q.x/T),Math.floor(q.y/T),3);
- for(const q of w.solids)for(let y=Math.floor(q.y/T)-2;y<=Math.floor((q.y+q.h)/T)+2;y++)for(let x=Math.floor(q.x/T)-2;x<=Math.floor((q.x+q.w)/T)+2;x++)mark(x,y,0);
- for(const o of w.obs)mark(Math.floor(o.x/T),Math.floor(o.y/T),4);
- for(const n of (w.npcs||[]))mark(Math.floor(n.x/T),Math.floor(n.y/T),4);
- for(const c of SECRET_CH)mark(Math.floor(c.x/T),Math.floor(c.y/T),4);
- for(const[k,tx,ty]of OPEN_NODES)mark(tx,ty,4);
- for(const[tx,ty]of FARM_PLOTS)mark(tx,ty,1);
- for(const[tx,ty]of(SAVE.cercas||[]))mark(tx,ty,2);
- const LAK=BIOMAS.indexOf('lago'),PL=BIOMAS.indexOf('planicie');
- const bio=new Uint8Array(N);
- // area original: agua = lago, resto = planicie (nao altera o terreno)
- let hubCnt=new Array(nb).fill(0);
- for(let y=0;y<oh;y++)for(let x=0;x<ow;x++){const i=y*HWX+x;const b=w.tiles[i]===4?LAK:PL;bio[i]=b;hubCnt[b]++}
- const isHub=i=>(i%HWX)<ow&&Math.floor(i/HWX)<oh;
- // quotas exatas (soma = N)
- const quota=BIOMAS.map(b=>Math.round(BIOMA_PCT[b]/100*N));
- quota[PL]+=N-quota.reduce((a,b)=>a+b,0);
- const rem=quota.map((q,b)=>q-hubCnt[b]);
- // lagos: pontos mais "umidos" do campo de agua, so em chao livre (tile 0, sem caminho, sem bloqueio)
- const free=[];for(let i=0;i<N;i++){if(isHub(i))continue;if(w.tiles[i]!==0||w.path[i]||blk[i])continue;free.push(i)}
- free.sort((a,b)=>CW[b]-CW[a]);
- const lakeNeed=Math.max(0,rem[LAK]);
- const lakeSet=new Uint8Array(N);
- for(let k=0;k<lakeNeed&&k<free.length;k++)lakeSet[free[k]]=1;
- rem[LAK]=0;
- // resto: cada tile livre vai para o bioma terrestre mais proximo do seu centro, respeitando as quotas
- const pool=[];for(let i=0;i<N;i++){if(isHub(i)||lakeSet[i])continue;pool.push(i)}
- const LAND=BIOMAS.map((b,k)=>k).filter(k=>k!==LAK);
- const pairs=[];
- for(const i of pool)for(const b of LAND){const a=AN[BIOMAS[b]];const d=(CT[i]-a[0])**2+(CU[i]-a[1])**2+(CE[i]-a[2])**2;pairs.push([d,i,b])}
- pairs.sort((p,q)=>p[0]-q[0]);
- const done=new Uint8Array(N);let left=pool.length;
- for(const[,i,b]of pairs){if(left===0)break;if(done[i]||rem[b]<=0)continue;done[i]=1;bio[i]=b;rem[b]--;left--}
- // sobra (so por arredondamento) vai para a planicie
- for(const i of pool)if(!done[i]){bio[i]=PL;done[i]=1}
- for(let i=0;i<N;i++)if(lakeSet[i]){bio[i]=LAK;w.tiles[i]=4}
- w.biome=bio;
- const med=new Array(nb).fill(0);for(let i=0;i<N;i++)med[bio[i]]++;
- w.biomeStats=Object.fromEntries(BIOMAS.map((b,k)=>[b,+(med[k]/N*100).toFixed(2)]));
+ const N=HWX*HHX,nb=BIOMAS.length,PL=BIOMAS.indexOf('planicie'),LAK=BIOMAS.indexOf('lago'),PRA=BIOMAS.indexOf('praia'),bio=new Uint8Array(N),hub=i=>i%HWX<HW&&i<HH*HWX;
+ // distancia (com bordas onduladas) de cada tile ao centro de cada territorio; os pesos sao ajustados ate as areas ficarem iguais
+ const D=new Float32Array(N*nb),peso=new Float64Array(nb),alvo=N/nb;
+ for(let y=0,i=0;y<HHX;y++)for(let x=0;x<HWX;x++,i++){const X=x+(vnz(x,y,1,34)-.5)*30+(vnz(x,y,3,11)-.5)*8,Y=y+(vnz(x,y,2,34)-.5)*30+(vnz(x,y,4,11)-.5)*8;
+  for(let b=0;b<nb;b++){const c=TERR[BIOMAS[b]];D[i*nb+b]=c?(X-c[0])**2+(Y-c[1])**2:Math.max(0,X-HW)**2+Math.max(0,Y-HH)**2}}
+ const cnt=()=>{const n=new Array(nb).fill(0);for(let i=0;i<N;i++)n[bio[i]]++;return n};
+ const reparte=()=>{for(let i=0;i<N;i++){if(hub(i)){bio[i]=PL;continue}let m=1e12,k=0;for(let b=0;b<nb;b++){const d=D[i*nb+b]-peso[b];if(d<m){m=d;k=b}}bio[i]=k}};
+ // cada territorio e um unico pedaco: ilhas soltas passam para o vizinho; dentes de 1 tile sao aparados
+ const limpa=()=>{for(let p=0;p<3;p++)for(let i=0;i<N;i++){if(hub(i))continue;const x=i%HWX,q=[];if(x>0)q.push(bio[i-1]);if(x<HWX-1)q.push(bio[i+1]);if(i>=HWX)q.push(bio[i-HWX]);if(i<N-HWX)q.push(bio[i+HWX]);const o=q.filter(b=>b!==bio[i]);if(o.length>=3||o.length===q.length)bio[i]=o[0]}
+  const v=new Int32Array(N).fill(-1),pc=[];for(let i=0;i<N;i++){if(v[i]>=0)continue;const id=pc.length,l=[i];v[i]=id;for(let k=0;k<l.length;k++){const j=l[k],x=j%HWX;for(const t of[x>0?j-1:-1,x<HWX-1?j+1:-1,j-HWX,j+HWX])if(t>=0&&t<N&&v[t]<0&&bio[t]===bio[i]){v[t]=id;l.push(t)}}pc.push(l)}
+  const maior={};for(const l of pc){const b=bio[l[0]];if(!maior[b]||l.length>maior[b].length)maior[b]=l}
+  for(const l of pc){const b=bio[l[0]];if(maior[b]===l)continue;const viz={};for(const j of l)for(const t of[j-1,j+1,j-HWX,j+HWX])if(t>=0&&t<N&&bio[t]!==b)viz[bio[t]]=(viz[bio[t]]||0)+1;const n=+Object.keys(viz).sort((p,q)=>viz[q]-viz[p])[0];for(const j of l)bio[j]=n}};
+ for(let k=0;k<70;k++){reparte();if(k>55)limpa();const n=cnt();let e=0;for(let b=0;b<nb;b++){const d=alvo-n[b];e=Math.max(e,Math.abs(d));if(e>0)peso[b]+=d*(b===PL?.08:.3)}if(k>55&&e<alvo*.004)break}
+ limpa();limpa();
+ // agua: miolo do lago e faixa de mar no sul da praia, com margem de terra ate a fronteira. Nunca sobre construcao, veio, lavoura ou cerca
+ const blk=new Uint8Array(N),mark=(tx,ty,r)=>{for(let y=ty-r;y<=ty+r;y++)for(let x=tx-r;x<=tx+r;x++)if(x>=0&&y>=0&&x<HWX&&y<HHX)blk[y*HWX+x]=1};
+ for(const[,tx,ty]of OPEN_NODES)mark(tx,ty,4);for(const[tx,ty]of FARM_PLOTS)mark(tx,ty,2);for(const[tx,ty]of(SAVE.cercas||[]))mark(tx,ty,2);for(const[tx,ty]of VIL_CENTERS.concat(SCHOOL_CENTERS))mark(tx,ty,9);
+ const dist=new Int16Array(N).fill(99),fila=[];for(let i=0;i<N;i++){const x=i%HWX;if([x>0?i-1:i,x<HWX-1?i+1:i,i>=HWX?i-HWX:i,i<N-HWX?i+HWX:i].some(j=>bio[j]!==bio[i])){dist[i]=0;fila.push(i)}}
+ for(let k=0;k<fila.length;k++){const j=fila[k],x=j%HWX;for(const t of[x>0?j-1:-1,x<HWX-1?j+1:-1,j-HWX,j+HWX])if(t>=0&&t<N&&bio[t]===bio[j]&&dist[t]>dist[j]+1){dist[t]=dist[j]+1;fila.push(t)}}
+ const ag=new Uint8Array(N);for(let i=0;i<N;i++){if(hub(i)||blk[i]||w.tiles[i]!==0||w.path[i])continue;const x=i%HWX,y=Math.floor(i/HWX);
+  if(bio[i]===LAK)ag[i]=dist[i]>=6+Math.floor(vnz(x,y,5,9)*7)?1:0;else if(bio[i]===PRA)ag[i]=y>=HHX-12-Math.floor(vnz(x,y,6,14)*8)&&dist[i]>=3?1:0}
+ // margens largas o bastante para as pecas de borda: sem istmo nem canal de 1 tile
+ for(let p=0;p<4;p++)for(let i=HWX;i<N-HWX;i++){const h=ag[i-1]+ag[i+1],v=ag[i-HWX]+ag[i+HWX];if(!ag[i]&&(h===2||v===2)&&!blk[i]&&w.tiles[i]===0)ag[i]=1;else if(ag[i]&&(h===0&&i%HWX>1||v===0))ag[i]=0}
+ w.prof=new Uint8Array(N);const f2=[];for(let i=0;i<N;i++)if(ag[i]){w.tiles[i]=4;w.prof[i]=250;if(!ag[i-1]&&i%HWX>1||!ag[i+1]&&i%HWX<HWX-2||!ag[i-HWX]||!ag[i+HWX]&&i<N-2*HWX){w.prof[i]=1;f2.push(i)}}
+ for(let k=0;k<f2.length;k++)for(const t of[f2[k]-1,f2[k]+1,f2[k]-HWX,f2[k]+HWX])if(ag[t]&&w.prof[t]>w.prof[f2[k]]+1){w.prof[t]=w.prof[f2[k]]+1;f2.push(t)}
+ w.biome=bio;const n=cnt();
+ w.biomeStats=Object.fromEntries(BIOMAS.map((b,k)=>[b,+(n[k]/N*100).toFixed(2)]));
  w.biomeTarget=Object.fromEntries(BIOMAS.map(b=>[b,+BIOMA_PCT[b].toFixed(2)]));
 }
 /* ---- vilas na area nova (fora do hub). Aldeoes sem arte: sprite ausente mostra o texto "ARTE PENDENTE". Comercio e diálogo usam o sistema ja existente. ---- */
@@ -2003,7 +1982,7 @@ const treeKey=v=>'T'+Math.round(v.x)+','+Math.round(v.y);
 function treeTier(v){const h=(Math.round(v.x)*73+Math.round(v.y)*131)%10;if(v.k==='pine')return h<7?'pequena':'comum';return h<5?'comum':h<8?'grande':'especial'}
 function treeFell(v){const s=SAVE.trees&&SAVE.trees[treeKey(v)];return !!(s&&s.fell)}
 function treeSt(v){SAVE.trees=SAVE.trees||{};const k=treeKey(v);return SAVE.trees[k]||(SAVE.trees[k]={hp:TREES_T[treeTier(v)].hp,fell:0,rt:0})}
-function treeSolidSync(v,on){if(!WD||!WD.solids)return;const oak=v.k==='oak';const sx=oak?v.x-5:v.x-4,sy=oak?v.y-6:v.y-5;const i=WD.solids.findIndex(q=>q.x===sx&&q.y===sy);
+function treeSolidSync(v,on){if(!WD||!WD.solids)return;if(v.arv){v.off=!on;return}const oak=v.k==='oak';const sx=oak?v.x-5:v.x-4,sy=oak?v.y-6:v.y-5;const i=WD.solids.findIndex(q=>q.x===sx&&q.y===sy);
  if(!on&&i>=0)WD.solids.splice(i,1);if(on&&i<0)WD.solids.push({x:sx,y:sy,w:oak?10:8,h:oak?7:6})}
 const axeReady=()=>!!(SAVE.axe&&SAVE.axe.dur>0&&SAVE.toolSel==='machado');
 /* mão exclusiva: ferramenta na mão substitui a arma; a arma volta ao inventário (guardada) ao trocar ou atacar */
@@ -2012,10 +1991,13 @@ const FARM_TOOLS={enxada:'KeyU',regador:'KeyO',foice:'KeyH'},FARM_DUR=30;
 const toolOk=t=>{const o=t==='machado'?SAVE.axe:t==='picareta'?SAVE.pick:(SAVE.tools&&SAVE.tools[t]);return !!(o&&o.dur>0)};
 const toolInHand=()=>!!(P&&WD&&!WD.interior&&WD.id==='open'&&SAVE.toolSel&&toolOk(SAVE.toolSel)&&(toolOk(SAVE.toolSel)||P.chop));
 const unequipTool=()=>{if(SAVE.toolSel&&!(P&&P.chop)){SAVE.toolSel=null;save();G.msg={s:'MACHADO GUARDADO',t:1.2}}};
+// arvores que o machado alcanca: as da area original e as dos chunks em volta do jogador
+const ehArvore=v=>v.k==='oak'||v.k==='pine'||v.arv;
+function arvoresPerto(){let l=WD.veg;for(const c of chunksEm(P.x,P.y,1))if(c.arv.length)l=l.concat(c.arv);return l}
 function treeNear(){if(!WD||WD.interior||WD.id!=='open'||!WD.veg||!P)return null;let best=null,bd=CHOP_RANGE;
- for(const v of WD.veg){if(v.k!=='oak'&&v.k!=='pine')continue;if(treeFell(v))continue;const dx=v.x-P.x,dy=v.y-P.y;const d=Math.hypot(dx,dy);if(d<bd&&dx*P.face>=-4){bd=d;best=v}}return best}
+ for(const v of arvoresPerto()){if(!ehArvore(v)||treeFell(v))continue;const dx=v.x-P.x,dy=v.y-P.y;const d=Math.hypot(dx,dy);if(d<bd&&dx*P.face>=-4){bd=d;best=v}}return best}
 function treeUpdate(dt){if(!WD||WD.interior||WD.id!=='open'||!WD.veg)return;const now=Date.now();
- for(const v of WD.veg){if(v.k!=='oak'&&v.k!=='pine')continue;
+ for(const v of arvoresPerto()){if(!ehArvore(v))continue;
   if(v.synced===undefined){v.synced=true;treeSolidSync(v,!treeFell(v))}
   if(treeFell(v)){const s=SAVE.trees[treeKey(v)];
    if(now-s.rt>TREE_RESPAWN){const busy=Math.hypot(P.x-v.x,P.y-v.y)<44||WD.obs.some(o=>!o.dead&&Math.hypot(o.x-v.x,o.y-v.y)<18)||(WD.npcs||[]).some(n=>Math.hypot(n.x-v.x,n.y-v.y)<26);
@@ -2742,6 +2724,7 @@ function loop(now){
  let dt=clamp((now-last)/1000,0,.05);last=now;if(G.slow>0){G.slow-=dt;dt*=.35}fpsAcc+=dt;fpsN++;if(fpsAcc>.5){G.fps=Math.round(fpsN/fpsAcc);fpsAcc=0;fpsN=0}
  G.t+=dt;audUpdate(dt);
  if(KP.F3)G.showFps=!G.showFps;
+ if(KP.F4)G.dbgMundo=!G.dbgMundo;
  if(KP.KeyM&&G.scene==='play'){SAVE.mute=!SAVE.mute;save()}
  try{
   if(G.scene==='menu'){updMenu(dt);if(G.fade){G.fade.t+=dt/G.fade.sp;if(G.fade.t>=1&&!G.fade.done){G.fade.done=true;G.fade.cb()}if(G.fade&&G.fade.done){G.fade.t+=dt/G.fade.sp;if(G.fade.t>=2)G.fade=null}}}
@@ -2854,15 +2837,139 @@ BIOMES[0].mons=mbSem(MB_BIO.vulcanica,'dragao');BIOMES[1].mons=[...MB_BIO.planic
 BIOMES[3].mons=MB_BIO.pantano;BIOMES[4].mons=MB_BIO.tundra;BIOMES[5].mons=MB_BIO.encantada;
 ICE.mons=mbSem([...MB_BIO.tundra,'lobo_branco','golem_cristal'],'elemental_cristal');JUN.mons=[...mbSem(MB_BIO.selva,'treant_selva'),...MB_BIO.floresta,'cervo'];
 DES.mons=mbSem(MB_BIO.deserto,'elemental_areia');MAS.mons=['golem_pedra','golem_cristal','morcego_gigante','troll','golem_runico','aranha_gelo','esqueleto_pirata','demonio_alado'];
-// mundo aberto: MB_QTD de cada criatura no proprio bioma, longe de moradores; as do lago nascem na agua
-const MB_QTD=4,mbTiles={};
-function spawnBiomas(){
- if(!mbTiles.ok){for(const b of BIOMAS)mbTiles[b]=[];for(let i=0;i<WD.biome.length;i++){const t=WD.tiles[i];if(t===0||t===4)mbTiles[BIOMAS[WD.biome[i]]].push(i)}mbTiles.ok=true}
- for(const b in MB_BIO){const l=mbTiles[b],ag=b==='lago';if(!l||!l.length)continue;
-  for(const k of MB_BIO[b])for(let n=0;n<MB_QTD;n++)for(let g=0;g<40;g++){
-   const i=l[Math.floor(rnd()*l.length)],x=(i%WD.w)*T+8,y=Math.floor(i/WD.w)*T+8;
-   if((WD.tiles[i]===4)!==ag||blocked(x,y,10,ag?'s':'e')||WD.npcs.some(q=>Math.hypot(q.x-x,q.y-y)<200)||P&&Math.hypot(P.x-x,P.y-y)<200)continue;
-   const e=mkEnemy(k,x,y);e.wild=true;e.act=0;ents.en.push(e);break}}}
+/* ---------- MUNDO ABERTO EM TERRITORIOS E CHUNKS ----------
+   Tudo aqui sai de SEMENTE e das coordenadas: o mesmo mundo em toda partida e ao voltar para uma regiao.
+   Arte: web2d/cenario_biomas.js (recortes sem redesenho das folhas "Pisos e detalhes"). Sem o arquivo, vale o piso antigo. */
+const CEN=window.CEN_BIOMA||{},CEN_PX=ZOOM_BASE,cenArt={};   // CEN_PX: px da folha por unidade do mundo (bloco de 72 px = 16 unidades)
+for(const b in CEN){const im=new Image(),a=cenArt[b]={im,ok:false,c:{}};im.onload=()=>{a.ok=true};im.src=CEN[b].src}
+function cen(b,n){const a=cenArt[b],r=a&&CEN[b].r[n];if(!r||!a.ok)return null;if(a.c[n])return a.c[n];const c=document.createElement('canvas'),g=c.getContext('2d');
+ if(n==='mar'){c.width=r[2]*2;c.height=r[3]*2;for(let i=0;i<4;i++)g.drawImage(a.im,r[0],r[1],r[2],r[3],(i%2)*r[2],(i>>1)*r[3],r[2],r[3])}
+ else{c.width=r[2];c.height=r[3];g.drawImage(a.im,r[0],r[1],r[2],r[3],0,0,r[2],r[3])}
+ return a.c[n]=c}
+/* piso: [bloco, peso]; v2 = manchas (ruido alto); quem tem prioridade maior desenha a borda recortada por cima do vizinho */
+const PISO={floresta:{v:'bC bC bC b3 b1',v2:'b2 b2 b3',pr:9},planicie:{v:'bC bC bC bC b3',v2:'b1 b2 b2',pr:6},montanha:{v:'a3 a3 bC b1',v2:'b2 b3 d2',pr:7},deserto:{v:'bC bC a1 a2',v2:'d1 e1',pr:2},
+ tundra:{v:'a1 a1 bC b1',v2:'b2 a3',pr:10},pantano:{v:'bC bC bC bC bC b3',v2:'b2 b1 d1',pr:4},encantada:{v:'bC bC bC bC b2',v2:'b3 b3 b1',pr:8},praia:{v:'bC a2 a3 b1',v2:'b2 b3',pr:0},
+ lago:{v:'bC bC b3',v2:'b1 b2',pr:1},selva:{v:'bC b3 b3 b1',v2:'b2',pr:5},vulcanica:{v:'a1 a1 b1',v2:'b2 b2 d2',pr:3}};
+for(const b in PISO){PISO[b].v=PISO[b].v.split(' ');PISO[b].v2=PISO[b].v2.split(' ')}
+/* cenario por celula de 64 unidades (g: arvore, pedra, tronco, coisa) e de 32 unidades (mato). a agua: so dentro d'agua, perto da margem */
+const CENA={
+ floresta:{p:.55,g:[7,1.6,1.2,.2],t:'t0 t1 t2 t3',c:'c0 c1 c2',m:'m0 m1 m2 m3 m4 m5 m6 m7 m8 m9 m10 m11 m12 m13',q:.3},
+ planicie:{p:.24,g:[4,2,1,.8],t:'t4 t5',c:'c0 c1 c2 c3 c4',m:'t0 t1 t2 t3 t1 t3 m0 m1 m2 m3 m4 m5 m7 m8 m9 m10 m11 m12 m13',q:.34},
+ montanha:{p:.42,g:[2,6,.7,.25],t:'t0 t1 t2 t3',c:'c0 c1 c2 c3 c4',m:'m0 m1 m2 m3 m4 m5 m6 m7 m8 m9 m10 m11 m12 m13',q:.2},
+ deserto:{p:.3,g:[3,4,1.2,.4],t:'m4 m5 m10 m11',c:'c0 c1 c2 c3',m:'m0 m1 m2 m3 m6 m7 m8 m9 t0 t1 t2 t3 t4 t5',q:.18},
+ tundra:{p:.36,g:[5,3,1,.35],t:'t0 t1 t2 t3',c:'c0 c1 c2 c3 c4',m:'m0 m1 m2 m3 m4 m5 m6 m7 m8 m9 m10 m13',q:.2},
+ pantano:{p:.45,g:[6,1.6,1.4,.35],t:'m10 m11 m12',c:'c0 c1 c2 c3 c4',m:'m0 m1 m2 m3 m4 m5 m6 m7 m8 m9 t1 t2 t3 t4',q:.32},
+ encantada:{p:.46,g:[6,2.6,1,.4],t:'t0 t1 t2 t3',c:'c0 c1 c2 c3 c4',m:'m0 m1 m2 m3 m4 m5 m6 m7 m8 m9 m10 m11 m12 m13',q:.3},
+ praia:{p:.22,g:[4,2,1,.8],t:'m3 m4 m5',c:'c0 c1 c2 c3 c4',m:'m0 m1 m2 m6 m7 m8 m9 m12 t0 t2 t3 t5',q:.17},
+ lago:{p:.4,g:[4,2,.6,.3],arv:'a1',t:'m6',c:'c2 c3 c4',m:'m0 m1 m2 m10 m11 m12 m13',q:.34,ag:{g:'a0 a2 t2 t3 c0 c1',p:.3,m:'m3 m4 m5 m7 m8 m9 t0 t1',q:.35}},
+ selva:{p:.62,g:[8,1.6,1.2,.2],t:'t0 t1 t2 t3',c:'c0 c1 c2 p7',pd:'p0 p1 p2 p3 p4 p5 p6',m:'m0 m1 m2 m3 m4 m7 m8 m9 m10 m11 m12 m13',q:.42},
+ vulcanica:{p:.36,g:[3,4,1,.3],t:'t0 t1 t2 t3',c:'c0 c1 c4',m:'m0 m1 m2 m3 m4 m5 m6 m7 m8 m9 m10 m13',q:.17}};
+const CEN_G={a:'arv',p:'pedra',t:'tronco',c:'coisa',m:'mato'},cenLista=s=>s.split(' ').map(q=>CEN_G[q[0]]+q.slice(1));
+/* animais de ambiente (sem combate). h: onde anda (terra, agua, ambos); m: jeito (anda, pula, voa, nada); v: velocidade; d: para onde o recorte olha */
+const BICHO={coiote:{h:'terra',m:'anda',v:24},abutre:{h:'terra',m:'pula',v:14},cervo_encantado:{h:'terra',m:'anda',v:22},sapo:{h:'ambos',m:'pula',v:18},libelula:{h:'ambos',m:'voa',v:30},tartaruga_lago:{h:'ambos',m:'anda',v:7},
+ salamandra:{h:'agua',m:'nada',v:14},cabra_montes:{h:'terra',m:'anda',v:20,d:1},aguia_montes:{h:'terra',m:'voa',v:34},coelho:{h:'terra',m:'pula',v:28},carneiro:{h:'terra',m:'anda',v:12},corvo:{h:'terra',m:'pula',v:18},
+ gaivota:{h:'terra',m:'pula',v:18},ermitao:{h:'terra',m:'anda',v:8},lagarto:{h:'terra',m:'anda',v:14},mosquito:{h:'terra',m:'voa',v:24},sapo_pantano:{h:'terra',m:'pula',v:18},onca:{h:'terra',m:'anda',v:20},coruja:{h:'terra',m:'pula',v:12},carneiro_neve:{h:'terra',m:'anda',v:12}};
+// 'cervo' e o animal que ja existia (foge e da carne): continua no sistema dele, agora distribuido na floresta
+const BICHO_BIO={deserto:['coiote','abutre'],encantada:['cervo_encantado'],floresta:['cervo'],lago:['sapo','libelula','tartaruga_lago','salamandra'],montanha:['cabra_montes','aguia_montes'],planicie:['coelho','carneiro','corvo'],
+ praia:['gaivota','ermitao','lagarto'],pantano:['mosquito','sapo_pantano'],selva:['onca'],tundra:['coruja','carneiro_neve'],vulcanica:[]};
+const MUNDO={monDens:1.1,monMax:2,monDist:70,bicDens:1.2,bicMax:3,bicDist:48,npcDist:200,carga:2,descarga:3};
+// Vila de Aetherion e arredores: nenhum monstro nasce nem entra
+const naVila=(tx,ty)=>tx<50&&ty<36;
+const naExt=(x,y)=>x>=HW||y>=HH;
+function vizBiomas(w,tx,ty,r,b){for(let y=ty-r;y<=ty+r;y++)for(let x=tx-r;x<=tx+r;x++){if(x<1||y<1||x>=w.w-1||y>=w.h-1)continue;if(w.biome[y*w.w+x]!==b)return false}return true}
+function genChunks(w){
+ const nx=Math.ceil(w.w/CHUNK),ny=Math.ceil(w.h/CHUNK),L=[];w.cnx=nx;w.cny=ny;
+ for(let cy=0;cy<ny;cy++)for(let cx=0;cx<nx;cx++){
+  const n=new Array(BIOMAS.length).fill(0),ter={chao:0,agua:0,parede:0};let tot=0;
+  for(let y=cy*CHUNK;y<Math.min(w.h,(cy+1)*CHUNK);y++)for(let x=cx*CHUNK;x<Math.min(w.w,(cx+1)*CHUNK);x++){n[w.biome[y*w.w+x]]++;tot++;const t=w.tiles[y*w.w+x];ter[t===4?'agua':t===1?'parede':'chao']++}
+  const b=n.indexOf(Math.max(...n)),nome=BIOMAS[b];
+  L.push({id:cx+','+cy,cx,cy,bioma:nome,ocupacao:Object.fromEntries(n.map((q,i)=>[BIOMAS[i],+(q/tot*100).toFixed(1)]).filter(q=>q[1]>0)),terreno:ter,recursos:{madeira:0,veios:[]},animais:BICHO_BIO[nome],monstros:MB_BIO[nome],nasc:[],deco:[],arv:[],sol:[],chao:[],estado:'descarregado'})}
+ w.chunks=L;
+ const ck=(x,y)=>L[Math.floor(y/(CHUNK*T))*nx+Math.floor(x/(CHUNK*T))];
+ for(const v of w.veins||[])ck(v.tx*T,v.ty*T).recursos.veios.push(v.k);
+ for(const v of w.veg)if(v.k==='oak'||v.k==='pine')ck(v.x,v.y).recursos.madeira++;
+ // cenario: grade com folga, para nunca fechar passagem; fora da area original, das vilas, dos veios e da lavoura
+ const evita=[];for(const n of w.npcs)evita.push([n.x,n.y,64]);for(const v of w.villages||[])evita.push([v.cx,v.cy,110]);for(const v of w.veins||[])evita.push([v.tx*T+8,v.ty*T+8,44]);for(const[a,b]of FARM_PLOTS)evita.push([a*T+8,b*T+8,52]);
+ const cerca=(SAVE.cercas||[]).map(([a,b])=>[a*T+8,b*T+8,40]).concat((SAVE.animais||[]).map(a=>[a.x,a.y,40]));
+ const longe=(x,y,l,m)=>l.every(q=>Math.hypot(x-q[0],y-q[1])>q[2]*m);
+ const listas={};for(const b in CENA){const c=CENA[b],q=k=>cenLista(k);listas[b]={g:[q(c.arv||'a0 a1 a2'),q(c.pd||'p0 p1 p2 p3 p4 p5 p6 p7'),q(c.t),q(c.c)],m:q(c.m),ag:c.ag&&{g:q(c.ag.g),m:q(c.ag.m)}}}
+ const esc=(l,r)=>l[Math.floor(r*l.length)];
+ const poe=(ch,b,n,x,y,grande)=>{const r=CEN[b]&&CEN[b].r[n];if(!r)return;const lw=r[2]/CEN_PX,lh=r[3]/CEN_PX,o={k:'arv',b,n,x,y,w:lw,h:lh};ch.deco.push(o);if(!grande)return;
+  const arv=n.startsWith('arv'),sw=arv?10:Math.round(lw*.72),sh=arv?6:Math.round(Math.min(14,lh*.38));o.s={x:x-sw/2,y:y-sh,w:sw,h:sh,o};if(arv){o.arv=true;ch.arv.push(o);ch.recursos.madeira++}
+  for(const c of new Set([ck(o.s.x,o.s.y),ck(o.s.x+sw,o.s.y),ck(o.s.x,o.s.y+sh),ck(o.s.x+sw,o.s.y+sh)]))if(c)c.sol.push(o.s)};
+ for(let gy=0;gy<w.h*T/64;gy++)for(let gx=0;gx<w.w*T/64;gx++){
+  const x=Math.round(gx*64+16+rz(gx,gy,201)*32),y=Math.round(gy*64+22+rz(gx,gy,202)*32),tx=Math.floor(x/T),ty=Math.floor(y/T);if(!naExt(tx,ty)||tx<1||ty<1||tx>=w.w-2||ty>=w.h-2)continue;
+  const i=ty*w.w+tx,b=w.biome[i],nome=BIOMAS[b],c=CENA[nome],l=listas[nome],r=rz(gx,gy,203),ag=w.tiles[i]===4;
+  if(!vizBiomas(w,tx,ty,1,b)||!naExt(tx-2,ty-2)||!longe(x,y,evita,1)||!longe(x,y,cerca,1))continue;
+  if(ag){if(!l.ag||r>c.ag.p||w.prof[i]>3)continue;poe(ck(x,y),nome,esc(l.ag.g,rz(gx,gy,205)),x,y,true);continue}
+  if(w.tiles[i]!==0||r>c.p||w.prof&&w.tiles[i+w.w]===4)continue;let s=rz(gx,gy,204)*c.g.reduce((a,q)=>a+q,0),k=0;while(k<3&&(s-=c.g[k])>0)k++;
+  poe(ck(x,y),nome,esc(l.g[k],rz(gx,gy,205)),x,y,true)}
+ for(let gy=0;gy<w.h*T/32;gy++)for(let gx=0;gx<w.w*T/32;gx++){
+  const x=Math.round(gx*32+6+rz(gx,gy,301)*20),y=Math.round(gy*32+8+rz(gx,gy,302)*20),tx=Math.floor(x/T),ty=Math.floor(y/T);if(!naExt(tx,ty)||tx<1||ty<1||tx>=w.w-1||ty>=w.h-1)continue;
+  const i=ty*w.w+tx,b=w.biome[i],nome=BIOMAS[b],l=listas[nome],ag=w.tiles[i]===4,c=ag?CENA[nome].ag:CENA[nome];if(!c||rz(gx,gy,303)>c.q||ag&&w.prof[i]>4||!vizBiomas(w,tx,ty,1,b)||!longe(x,y,evita,.45)||!longe(x,y,cerca,.6))continue;
+  const ch=ck(x,y);if(ch.deco.some(o=>o.s&&Math.abs(o.x-x)<16&&Math.abs(o.y-y)<14))continue;poe(ch,nome,esc((ag?l.ag:l).m,rz(gx,gy,304)),x,y,false)}
+ // pontos de nascimento: cada chunk com seu limite, longe de moradores, da Vila, de obstaculos e da fronteira do bioma
+ const livre=(x,y,r,seco)=>{const x0=Math.floor((x-r)/T),x1=Math.floor((x+r)/T),y0=Math.floor((y-r)/T),y1=Math.floor((y+r)/T);for(let a=y0;a<=y1;a++)for(let c=x0;c<=x1;c++)if(a<1||c<1||a>=w.h-1||c>=w.w-1||w.tiles[a*w.w+c]===1||seco&&w.tiles[a*w.w+c]===4)return false;
+  for(const s of w.solids)if(rectHit(x,y,r,s))return false;for(const o of w.obs)if(rectHit(x,y,r,{x:o.x-o.w/2,y:o.y-o.h/2,w:o.w,h:o.h}))return false;for(const s of ck(x,y).sol)if(rectHit(x,y,r,s))return false;return true};
+ const perto=(ch,x,y,d,t)=>{for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){const q=ch.cx+c<0||ch.cx+c>=nx?null:L[(ch.cy+a)*nx+ch.cx+c];if(q)for(const s of q.nasc)if((!t||s.t===t)&&Math.hypot(s.x-x,s.y-y)<d)return true}return false};
+ const alcance=alcancavel(w,L,nx),vez={};
+ const semeia=(ch,ci,t,lista,dens,max,dist)=>{if(!lista||!lista.length)return;const n=Math.min(max,Math.floor(dens+rz(ci,t==='m'?7:8,400)));
+  for(let k=0;k<n;k++){const bi=BIOMAS.indexOf(ch.bioma),chave=t+ch.bioma;const tipo=lista[(vez[chave]||0)%lista.length],B=BICHO[tipo],agua=t==='m'?ch.bioma==='lago':B&&B.h==='agua';
+   for(let g=0;g<24;g++){const s=410+k*50+g*2+(t==='m'?0:1000),x=Math.round((ch.cx+rz(ci,s,1))*CHUNK*T),y=Math.round((ch.cy+rz(ci,s,2))*CHUNK*T),tx=Math.floor(x/T),ty=Math.floor(y/T);if(tx<2||ty<2||tx>=w.w-2||ty>=w.h-2)continue;
+    const i=ty*w.w+tx,ag=w.tiles[i]===4;if(w.biome[i]!==bi||naVila(tx,ty)||!vizBiomas(w,tx,ty,2,bi))continue;
+    if(agua?!ag:ag&&!(B&&B.h==='ambos'))continue;if(agua&&w.prof[i]<2)continue;if(!alcance[i]||!livre(x,y,t==='m'?12:7,!agua&&!(B&&B.h==='ambos')))continue;
+    if(w.npcs.some(q=>Math.hypot(q.x-x,q.y-y)<(t==='m'?MUNDO.npcDist:40)))continue;if(perto(ch,x,y,dist,t)||perto(ch,x,y,24))continue;
+    ch.nasc.push({t,k:tipo,x,y,bi});vez[chave]=(vez[chave]||0)+1;break}}};
+ L.forEach((ch,ci)=>{semeia(ch,ci,'m',ch.monstros,MUNDO.monDens,MUNDO.monMax,MUNDO.monDist);semeia(ch,ci,'a',ch.animais,MUNDO.bicDens,MUNDO.bicMax,MUNDO.bicDist)});
+}
+// tiles a que se chega andando a partir da Vila (agua e atravessavel pelo jogador)
+function alcancavel(w,L,nx){const N=w.w*w.h,v=new Uint8Array(N),q=[15*w.w+23];v[q[0]]=1;const fecha=new Uint8Array(N);
+ const m=s=>{for(let y=Math.ceil(s.y/T);y<=Math.floor((s.y+s.h)/T)-1;y++)for(let x=Math.ceil(s.x/T);x<=Math.floor((s.x+s.w)/T)-1;x++)if(x>=0&&y>=0)fecha[y*w.w+x]=1};for(const s of w.solids)m(s);for(const c of L)for(const s of c.sol)m(s);
+ while(q.length){const i=q.pop();for(const d of[1,-1,w.w,-w.w]){const j=i+d;if(j<0||j>=N||v[j]||fecha[j]||w.tiles[j]===1)continue;v[j]=1;q.push(j)}}return v}
+const chunkEm=(x,y)=>{const w=WD;if(!w||!w.chunks)return null;const cx=Math.floor(x/(CHUNK*T)),cy=Math.floor(y/(CHUNK*T));return cx<0||cy<0||cx>=w.cnx||cy>=w.cny?null:w.chunks[cy*w.cnx+cx]};
+function chunksEm(x,y,r){const w=WD,o=[];if(!w||!w.chunks)return o;const cx=Math.floor(x/(CHUNK*T)),cy=Math.floor(y/(CHUNK*T));for(let b=Math.max(0,cy-r);b<=Math.min(w.cny-1,cy+r);b++)for(let a=Math.max(0,cx-r);a<=Math.min(w.cnx-1,cx+r);a++)o.push(w.chunks[b*w.cnx+a]);return o}
+function cenaBate(x,y,r){const c0=chunkEm(x-r,y-r),c1=chunkEm(x+r,y+r);for(const c of c0===c1?[c0]:[c0,c1,chunkEm(x+r,y-r),chunkEm(x-r,y+r)])if(c)for(const s of c.sol)if(!s.o.off&&rectHit(x,y,r,s))return true;return false}
+/* carga por proximidade: so os chunks perto do jogador tem criaturas; o resto fica guardado como ponto de nascimento */
+function mundoZera(){const w=WD;if(!w||!w.chunks)return;for(const c of w.chunks){c.estado='descarregado';c.bichos=null;for(const s of c.nasc){s.e=null;s.morto=false}}w.cAtual=null}
+function mundoAtualiza(dt){const w=WD;if(!w||w.id!=='open'||w.interior||!w.chunks||!P)return;const cx=Math.floor(P.x/(CHUNK*T)),cy=Math.floor(P.y/(CHUNK*T)),id=cx+','+cy;
+ if(w.cAtual!==id){w.cAtual=id;const longe=c=>Math.max(Math.abs(c.cx-cx),Math.abs(c.cy-cy));
+  for(const c of w.chunks)if(c.estado==='carregado'&&longe(c)>MUNDO.descarga){c.estado='descarregado';c.bichos=null;c.chao=[]}
+  for(let i=ents.en.length-1;i>=0;i--){const e=ents.en[i];if(!e.nasc)continue;const c=chunkEm(e.x,e.y);if(!e.dead&&c&&longe(c)>MUNDO.descarga){e.nasc.e=null;ents.en.splice(i,1)}}
+  for(const c of chunksEm(P.x,P.y,MUNDO.carga)){if(c.estado==='carregado'&&c.bichos)continue;c.estado='carregado';c.bichos=[];
+   for(const s of c.nasc){if(s.t==='a'&&BICHO[s.k]){c.bichos.push({k:s.k,x:s.x,y:s.y,cx:s.x,cy:s.y,tx:s.x,ty:s.y,bi:s.bi,b:BIOMAS[s.bi],esp:rnd()*3,face:rnd()<.5?1:-1,f:rnd()*6,and:0});continue}
+    if(s.e&&s.e.dead){s.morto=true;s.e=null}if(s.morto||s.e)continue;const e=mkEnemy(s.k,s.x,s.y);e.wild=true;e.act=0;e.nasc=s;s.e=e;ents.en.push(e)}}}
+ if(dt)for(const c of chunksEm(P.x,P.y,1))for(const a of c.bichos||[])bichoAnda(a,dt)}
+// criatura do mundo aberto nao sai do proprio bioma nem entra na Vila
+function foraDoLar(e,x,y){const w=WD;if(!e.nasc||!w.biome||w.id!=='open')return false;const tx=Math.floor(x/T),ty=Math.floor(y/T),ok=(a,b)=>w.biome[b*w.w+a]===e.nasc.bi&&!naVila(a,b);return!ok(tx,ty)&&ok(Math.floor(e.x/T),Math.floor(e.y/T))}
+function bichoPode(a,x,y){const w=WD,tx=Math.floor(x/T),ty=Math.floor(y/T),B=BICHO[a.k],t=tileAt(tx,ty);if(w.biome[ty*w.w+tx]!==a.bi||naVila(tx,ty)||t===1)return false;if(B.h==='agua'&&t!==4||B.h==='terra'&&t===4)return false;if(P&&Math.hypot(P.x-x,P.y-y)<12&&Math.hypot(P.x-x,P.y-y)<Math.hypot(P.x-a.x,P.y-a.y))return false;return!blocked(x,y,4,B.h==='terra'?'e':'s')}
+function bichoAnda(a,dt){const B=BICHO[a.k],d=Math.hypot(P.x-a.x,P.y-a.y);a.f+=dt;
+ if(d<16){a.esp=0;const q=Math.atan2(a.y-P.y,a.x-P.x)+rr(-.6,.6);a.tx=a.x+Math.cos(q)*30;a.ty=a.y+Math.sin(q)*30;a.and=1}
+ if(!a.and){a.esp-=dt;if(a.esp<=0){const q=rnd()*6.283,r=rr(16,56);a.tx=a.cx+Math.cos(q)*r;a.ty=a.cy+Math.sin(q)*r;a.and=1}return}
+ const dx=a.tx-a.x,dy=a.ty-a.y,l=Math.hypot(dx,dy),p=B.v*(d<30?1.8:1)*dt;if(l<2){a.and=0;a.esp=rr(1.5,5);return}
+ if(Math.abs(dx)>1)a.face=dx<0?-1:1;const nx=a.x+dx/l*Math.min(p,l),ny=a.y+dy/l*Math.min(p,l);let ok=false;if(bichoPode(a,nx,a.y)){a.x=nx;ok=true}if(bichoPode(a,a.x,ny)){a.y=ny;ok=true}
+ if(!ok){a.and=0;a.esp=rr(.4,1.5)}}
+function drawBicho(a){const img=cen(a.b,'an_'+a.k);if(!img)return;const B=BICHO[a.k],w=img.width/CEN_PX,h=img.height/CEN_PX,s=Math.abs(Math.sin(a.f*9));let z=B.m==='voa'?12+Math.sin(a.f*3)*2:a.and?(B.m==='pula'?s*4:B.m==='nada'?0:s*1.2):0;
+ if(tileAt(Math.floor(a.x/T),Math.floor(a.y/T))!==4)shadow(a.x,a.y,Math.round(w*.7));ctx.save();ctx.translate(Math.round(a.x),Math.round(a.y+2-z));if(a.face*(B.d||-1)<0)ctx.scale(-1,1);ctx.drawImage(img,-w/2,-h,w,h);ctx.restore()}
+function drawCena(o){const img=cen(o.b,o.n);if(!img)return;const f=o.arv&&treeFell(o);
+ if(f){if(o.fallT===undefined||o.fallT>=.6)return;const k=o.fallT/.6;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(k*1.3*(treeKey(o).length%2?1:-1));ctx.globalAlpha=1-k*.4;ctx.drawImage(img,-o.w/2,3-o.h,o.w,o.h);ctx.restore();return}
+ const g=o.grow!==undefined&&o.grow<1?.4+.6*o.grow:1,sh=o.shake>0?Math.round(Math.sin(o.shake*90)*1.5):0;ctx.drawImage(img,o.x+sh-o.w*g/2,o.y+3-o.h*g,o.w*g,o.h*g);
+ const st=o.arv&&SAVE.trees&&SAVE.trees[treeKey(o)],tier=st&&TREES_T[treeTier(o)];if(st&&st.hp<tier.hp){const bx=Math.round(o.x-8),by=Math.round(o.y-o.h-1);ctx.fillStyle='#14101a';ctx.fillRect(bx-1,by-1,18,4);ctx.fillStyle='#3a1414';ctx.fillRect(bx,by,16,2);ctx.fillStyle='#E09F3E';ctx.fillRect(bx,by,Math.round(16*st.hp/tier.hp),2)}}
+function cenaVisivel(L){for(const c of chunksEm(camX+CVW/2,camY+CVH/2,2)){
+  if((c.cx+1)*CHUNK*T<camX-30||c.cx*CHUNK*T>camX+CVW+30||(c.cy+1)*CHUNK*T<camY-20||c.cy*CHUNK*T>camY+CVH+60)continue;
+  for(const o of c.deco)if(o.x+o.w/2>camX&&o.x-o.w/2<camX+CVW&&o.y+4>camY&&o.y-o.h<camY+CVH)L.push({y:o.y,d:()=>drawCena(o)});
+  for(const a of c.bichos||[])if(a.x>camX-20&&a.x<camX+CVW+20&&a.y>camY-20&&a.y<camY+CVH+36)L.push({y:a.y,d:()=>drawBicho(a)})}}
+/* piso do territorio: camadas do bloco (vizinho de prioridade menor por baixo, borda recortada por cima). null = arte ainda carregando */
+function chaoDe(w,x,y){const ch=w.chunks[Math.floor(y/CHUNK)*w.cnx+Math.floor(x/CHUNK)],k=(y%CHUNK)*CHUNK+x%CHUNK;if(ch.chao[k])return ch.chao[k];
+ const at=(a,b)=>a<0||b<0||a>=w.w||b>=w.h?null:b*w.w+a,i=at(x,y),b=BIOMAS[w.biome[i]],p=PISO[b],base=(n,a,c)=>{const q=PISO[n],m=vnz(a,c,77,7)>.72,l=m?q.v2:q.v;return cen(n,l[Math.floor(rz(a,c,78)*l.length)])};
+ let o;if(w.tiles[i]===4)o=[b==='praia'?cen(b,'mar'):cen(b,w.prof[i]>1&&rz(x,y,79)<.05?'e1':'d1')];
+ else{let v='',h='',baixo=null,agua=false;const ve=(a,c,s)=>{const j=at(a,c);if(j===null)return'';if(w.tiles[j]===4&&naExt(a,c)){agua=true;return s}if(!naExt(a,c)){baixo=baixo||hubFloor(w,a,c);return s}const n=BIOMAS[w.biome[j]];if(n!==b&&PISO[n].pr<p.pr){baixo=baixo||base(n,x,y);return s}return''};
+  v=ve(x,y-1,'N')||ve(x,y+1,'S');h=ve(x-1,y,'O')||ve(x+1,y,'E');
+  if(v+h){let n=v+h;if((n==='N'||n==='S')&&rz(x,y,80)<.5)n+='2';const q=cen(b,'b'+n);o=agua?[q]:baixo?[baixo,q]:[null]}else o=[base(b,x,y)]}
+ if(o.some(q=>!q))return null;return ch.chao[k]=o}
+/* depuracao (F4 liga e desliga; comeca desligada): limites dos chunks, bioma, ocupacao, estado e pontos de nascimento */
+function drawDepuraMundo(){if(!G.dbgMundo||!WD.chunks||WD.interior)return;const c0=CHUNK*T;for(const c of chunksEm(camX+CVW/2,camY+CVH/2,2)){const x=c.cx*c0,y=c.cy*c0;if(x>camX+CVW||y>camY+CVH||x+c0<camX||y+c0<camY)continue;
+  ctx.fillStyle='#ffe08a';ctx.fillRect(x,y,c0,1);ctx.fillRect(x,y,1,c0);txtO('CHUNK '+c.id+' '+c.bioma+' '+Math.max(...Object.values(c.ocupacao))+'%',Math.max(x,camX)+6,Math.max(y+6,camY+60),'#ffe08a',1);txtO(c.estado,Math.max(x,camX)+6,Math.max(y+6,camY+60)+9,'#ffe08a',1);
+  for(const s of c.nasc){ctx.fillStyle=s.t==='m'?'#ff4a3a':'#6be07a';ctx.fillRect(s.x-3,s.y-3,6,6);txtO(s.k,s.x,s.y-10,ctx.fillStyle,1,'c')}}}
 buildSprites();buildSprites2();buildSpellIcons();buildVeg();buildNpcSprites();buildWeaponSprites();buildFxAnims();makeExtraSprites();hubWorld=makeHub();safeWorld=makeSafe();saveMigrate();loadArtSprites();
 window.__aeth={updBoss,enterRoom,fadeTo,hitEnemy,clearRoom,G,get P(){return P},get D(){return D},get RM(){return RM},ents,SAVE,startGame,startRun,backToHub,nextFloor};
 requestAnimationFrame(loop);
