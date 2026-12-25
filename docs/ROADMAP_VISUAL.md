@@ -219,8 +219,8 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Teste: `scripts/registro/etapa39_camera_teste.js`.
 
 ## Fase 2, etapa 4: altura dos monstros
-- `MON_H` de 24 para 16: com a camera de 4,5 px por unidade, todo monstro comum aparece com 72 px, um bloco.
-- `BOSS_H=32`: o chefe tem altura propria, 144 px (dois blocos). Substitui a regra de altura unica, por decisao do autor.
+- `MON_H=70/VS`: todo monstro comum aparece com 70 px na tela (antes 108 px).
+- `BOSS_H=80/VS`: chefes aparecem com 80 px. Substitui a regra de altura unica, por decisao do autor.
 - Muda so o desenho. Area de acerto (`e.r`), dano, vida e velocidade seguem iguais.
 - Barra de vida e icones de estado agora ficam junto do topo desenhado; antes usavam a altura do sprite original. Sombras reduzidas na mesma proporcao.
 - Teste: `scripts/registro/etapa40_monstros_teste.js`.
