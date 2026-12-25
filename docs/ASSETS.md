@@ -193,4 +193,4 @@ Pendências de arte (não criar sem aprovação do usuário): piso de planície,
 ## Casas das vilas (`web2d/casas_vilas.js`)
 
 - Gerado por `python3 -I scripts/fatiar_casas.py "<pasta de PNGs>/Npcs" web2d/casas_vilas.js`. Não editar à mão.
-- Origem: folhas `Casas` de Ferreiros, Comerciantes, Fazendeiros, Alquimistas e Taverneiros. Pixels originais, WebP sem perda.
+- Origem: folhas `Casas` de Ferreiros, Comerciantes, Fazendeiros, Alquimistas, Taverneiros, Viajantes, Magos e aprendizes, Líderes de vilas e Professores de magia. Pixels originais, WebP sem perda.

@@ -880,18 +880,18 @@ function drawCamp(){const x=WD.camp.x,y=WD.camp.y;
  if(ANIM_SP&&ANIM_SP.fogueira){const s=ANIM_SP.fogueira[Math.floor(G.t*8)%4];ctx.drawImage(s,Math.round(x-s.width/2),Math.round(y+8-s.height))}else{const f=Math.floor(G.t*9)%3;ctx.fillStyle='#ff3a1f';ctx.fillRect(x-7,y-6,14,9);ctx.fillStyle='#ff6a1f';ctx.fillRect(x-5,y-12-f,10,13);ctx.fillStyle='#ffb43a';ctx.fillRect(x-3,y-8-f,6,9);ctx.fillStyle='#ffe9a0';ctx.fillRect(x-1,y-4,2,4)}
  ctx.fillStyle='#7a5232';ctx.fillRect(x-30,y+14,22,5);ctx.fillRect(x+8,y+14,22,5);ctx.fillStyle='#5A3A24';ctx.fillRect(x-28,y+19,3,3);ctx.fillRect(x+26,y+19,3,3)}
 function drawDummy(){ctx.fillStyle='#5A3A24';ctx.fillRect(332,310,4,18);ctx.fillStyle='#c9b08a';ctx.fillRect(326,296,16,16);ctx.fillStyle='#8F7440';ctx.fillRect(326,296,16,2);ctx.fillRect(326,310,16,2);ctx.fillStyle='#322016';ctx.fillRect(331,300,2,2);ctx.fillRect(337,300,2,2);ctx.fillStyle='#5A3A24';ctx.fillRect(322,302,24,3)}
-function drawEntradas(){for(const[x,y,l]of[[88,240,'FORJA'],[588,240,'LOJA']]){R2(x-8,y-6,16,14,'#14101a');R2(x-7,y-5,14,12,'#6a4428');R2(x-6,y-4,12,2,'#8a6038');R2(x-1,y+2,2,2,'#E09F3E');txtO(l,x,y-12,'#E09F3E',1,'c')}
+function drawEntradas(){for(const[x,y,l]of[[88,240,'FORJA'],[588,240,'LOJA']]){if(casaDe(l.toLowerCase()))continue;R2(x-8,y-6,16,14,'#14101a');R2(x-7,y-5,14,12,'#6a4428');R2(x-6,y-4,12,2,'#8a6038');R2(x-1,y+2,2,2,'#E09F3E');txtO(l,x,y-12,'#E09F3E',1,'c')}
  const x=480,y=140;R2(x-13,y-10,7,22,'#4F545E');R2(x+6,y-10,7,22,'#4F545E');R2(x-13,y-13,26,5,'#3b404a');R2(x-7,y-6,14,16,'#14101a');R2(x-5,y-4,10,14,'#2a262e');txtO('MINA',x,y-19,'#E09F3E',1,'c')}
 function drawHubDeco(){
  if(WD.id==='safe'){drawSafeDeco();return}
- drawHouse(48,50,128,64,['#7a2e22','#9a3d2a','#a8452f']);drawHouse(560,50,128,64,['#bdb59a','#d8d0b4','#ece4cc'],'#e0d8c0');drawHouse(30,300,116,64,['#2a4a6a','#3a5e84','#4a729a'],'#b8a888');drawHouse(590,300,100,64,['#4a3a6a','#5e4a84','#725ea0'],'#c8b898');drawForge();drawStall();drawEntradas();drawCamp();drawDummy();
+ if(!casaDe('casa'))drawHouse(48,50,128,64,['#7a2e22','#9a3d2a','#a8452f']);if(!casaDe('santuario'))drawHouse(560,50,128,64,['#bdb59a','#d8d0b4','#ece4cc'],'#e0d8c0');if(!casaDe('taverna'))drawHouse(30,300,116,64,['#2a4a6a','#3a5e84','#4a729a'],'#b8a888');if(!casaDe('arquivo'))drawHouse(590,300,100,64,['#4a3a6a','#5e4a84','#725ea0'],'#c8b898');if(!casaDe('forja'))drawForge();if(!casaDe('loja'))drawStall();drawEntradas();drawCamp();drawDummy();
  // plataforma do portal
  ctx.fillStyle='#2C3038';ctx.fillRect(336,150,64,26);ctx.fillStyle='#4F545E';ctx.fillRect(338,148,60,26);ctx.fillStyle='#6b7280';ctx.fillRect(340,148,56,2);
  for(const[x,y]of[[340,128],[388,128]]){ctx.fillStyle='#2C3038';ctx.fillRect(x,y,8,30);ctx.fillStyle='#4F545E';ctx.fillRect(x+1,y,6,28);ctx.fillStyle='#E09F3E';ctx.fillRect(x+3,y+8,2,3)}
  ctx.fillStyle='#4F545E';ctx.fillRect(336,122,64,8);ctx.fillStyle='#6b7280';ctx.fillRect(336,122,64,2);
  txtO('PORTAL DO ATO 1',368,106,'#E09F3E',1,'c');
- txtO('CASA',112,42,'#E09F3E',1,'c');txtO('SANTUARIO',624,42,'#E09F3E',1,'c');txtO('TAVERNA',88,292,'#E09F3E',1,'c');txtO('ARQUIVO',640,292,'#E09F3E',1,'c');
- txtO('FORJA',112,160,'#E09F3E',1,'c');txtO('MERCADOR',614,170,'#E09F3E',1,'c');txtO('FOGUEIRA - ENTRADA DA SAFE ZONE',368,284,'#8fe0a0',1,'c');
+ for(const[k,s,x,y]of[['casa','CASA',112,42],['santuario','SANTUARIO',624,42],['taverna','TAVERNA',88,292],['arquivo','ARQUIVO',640,292],['forja','FORJA',112,160],['loja','MERCADOR',614,170]])if(!casaDe(k))txtO(s,x,y,'#E09F3E',1,'c');
+ txtO('FOGUEIRA - ENTRADA DA SAFE ZONE',368,284,'#8fe0a0',1,'c');
  // cercas
  for(let x=60;x<=320;x+=16){ctx.fillStyle='#5A3A24';ctx.fillRect(x,420,3,14);ctx.fillRect(x+12,420,3,14)}for(let x=420;x<=690;x+=16){ctx.fillStyle='#5A3A24';ctx.fillRect(x,420,3,14);ctx.fillRect(x+12,420,3,14)}
  ctx.fillStyle='#7a5232';ctx.fillRect(60,424,262,2);ctx.fillRect(60,430,262,2);ctx.fillRect(420,424,272,2);ctx.fillRect(420,430,272,2);
@@ -3145,20 +3145,26 @@ function drawCena(o){const img=cen(o.b,o.n);if(!img)return;const f=o.arv&&treeFe
  if(f){if(o.fallT===undefined||o.fallT>=.6)return;const k=o.fallT/.6;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(k*1.3*(treeKey(o).length%2?1:-1));ctx.globalAlpha=1-k*.4;ctx.drawImage(img,-o.w/2,3-o.h,o.w,o.h);ctx.restore();return}
  const g=o.grow!==undefined&&o.grow<1?.4+.6*o.grow:1,sh=o.shake>0?Math.round(Math.sin(o.shake*90)*1.5):0;ctx.drawImage(img,o.x+sh-o.w*g/2,o.y+3-o.h*g,o.w*g,o.h*g);
  const st=o.arv&&SAVE.trees&&SAVE.trees[treeKey(o)],tier=st&&TREES_T[treeTier(o)];if(st&&st.hp<tier.hp){const bx=Math.round(o.x-8),by=Math.round(o.y-o.h-1);ctx.fillStyle='#14101a';ctx.fillRect(bx-1,by-1,18,4);ctx.fillStyle='#3a1414';ctx.fillRect(bx,by,16,2);ctx.fillStyle='#E09F3E';ctx.fillRect(bx,by,Math.round(16*st.hp/tier.hp),2)}}
-/* ---- casas das tres vilas: arte do autor (web2d/casas_vilas.js), 1 px da folha = 1 px da tela. Entram depois do mapa pronto: moradores,
+/* ---- casas das tres vilas, da Vila de Aetherion e das escolas: arte do autor (web2d/casas_vilas.js), 1 px da folha = 1 px da tela. Entram depois do mapa pronto: moradores,
    vegetacao, veios e monstros nao mudam; so sai o enfeite que ficaria debaixo da casa. Sem o arquivo, volta o contorno provisorio. ---- */
 const CASA=window.CASAS_VILA||{},CASA_POS={ferreiro:[-134,-20],fazendeiro:[0,-32],comerciante:[134,-20],alquimista:[-134,94],taverneiro:[134,94]};
+// Vila de Aetherion: [destino da porta, letreiro, base solida antiga (x, y)]; a soleira do desenho fica na porta de sempre
+const CASA_VILA=[['casa','CASA',48,84],['santuario','SANTUARIO',560,84],['taverna','TAVERNA',34,326],['arquivo','ARQUIVO',594,326],['forja','FORJA',64,196],['loja','LOJA',572,196]];
+const casaDe=k=>!!CASA['v_'+k];
 for(const k in CASA){const c=CASA[k];c.im=new Image();c.im.onload=()=>{c.ok=true};c.im.src=c.src}
 function poeCasas(w){w.casas=[];const K=CHUNK*T;
  for(const v of w.villages)for(const prof in CASA_POS){const id=v.id+'_'+prof,c=CASA[id];if(!c)continue;
   const cw=c.w/VS,b=c.b/VS,x=v.cx+CASA_POS[prof][0],y=v.cy+CASA_POS[prof][1],o={id,x,y,w:cw,h:c.h/VS,topo:y-b};
   o.s=[{x:x-cw*.42,y:y-b*.46,w:cw*.84,h:b*.3,o},{x:x-cw*.27,y:y-b*.16,w:cw*.54,h:b*.13,o}];w.casas.push(o)}
+ for(const q of w.npcs)if(q.school&&CASA[q.id]){const c=CASA[q.id],cw=c.w/VS,b=c.b/VS,x=q.x-(q.school==='natural'?30:0),y=q.y-30,o={id:q.id,x,y,w:cw,h:c.h/VS,topo:y-b};o.s=[{x:x-cw*.42,y:y-b*.42,w:cw*.84,h:b*.28,o},{x:x-cw*.27,y:y-b*.14,w:cw*.54,h:b*.11,o}];w.casas.push(o)}
+ for(const[k,n,sx,sy]of CASA_VILA){const c=CASA['v_'+k];if(!c)continue;const d=w.doors.find(q=>q.to===k),cw=c.w/VS,y=d.y-3,x=d.x-c.ax/VS+cw/2,o={id:'v_'+k,x,y,w:cw,h:c.h/VS,topo:y-c.b/VS,n,lx:d.x};
+  o.s=[{x:x-cw*.45,y:sy,w:cw*.9,h:d.y-7-sy,o}];w.casas.push(o);w.solids.splice(w.solids.findIndex(q=>q.x===sx&&q.y===sy),1);if(k==='forja')w.solids.splice(w.solids.findIndex(q=>q.x===148&&q.y===222),1)}
  const sob=(x,y,m)=>w.casas.some(o=>x>o.x-o.w/2-m&&x<o.x+o.w/2+m&&y>o.y-o.h*.6-m&&y<o.y+m+4);
  for(const ch of w.chunks){const sai=new Set(ch.deco.filter(o=>sob(o.x,o.y,o.s?14:4)));if(!sai.size)continue;
   ch.deco=ch.deco.filter(o=>!sai.has(o));ch.recursos.madeira-=ch.arv.filter(o=>sai.has(o)).length;ch.arv=ch.arv.filter(o=>!sai.has(o));for(const c of w.chunks)c.sol=c.sol.filter(s=>!sai.has(s.o))}
  for(const o of w.casas)for(const s of o.s)for(let cy=Math.floor(s.y/K);cy<=Math.floor((s.y+s.h)/K);cy++)for(let cx=Math.floor(s.x/K);cx<=Math.floor((s.x+s.w)/K);cx++)w.chunks[cy*w.cnx+cx].sol.push(s)}
 // quem passa por tras da casa continua visivel: a casa fica translucida
-function drawCasa(o){const c=CASA[o.id];if(!c.ok)return;const tras=P&&P.y<o.y-o.h*.3&&P.y>o.topo+6&&Math.abs(P.x-o.x)<o.w/2;if(tras)ctx.globalAlpha=.5;ctx.drawImage(c.im,o.x-o.w/2,o.topo,o.w,o.h);ctx.globalAlpha=1}
+function drawCasa(o){const c=CASA[o.id];if(!c.ok)return;const tras=P&&P.y<o.y-o.h*.3&&P.y>o.topo+6&&Math.abs(P.x-o.x)<o.w/2;if(tras)ctx.globalAlpha=.5;ctx.drawImage(c.im,o.x-o.w/2,o.topo,o.w,o.h);ctx.globalAlpha=1;if(o.n)txtO(o.n,o.lx,Math.max(18,Math.round(o.topo)-2),'#E09F3E',1,'c')}
 function cenaVisivel(L){for(const o of WD.casas||[])if(o.x+o.w/2>camX&&o.x-o.w/2<camX+CVW&&o.y+8>camY&&o.topo<camY+CVH)L.push({y:o.y-o.h*.15,d:()=>drawCasa(o)});
  for(const c of chunksEm(camX+CVW/2,camY+CVH/2,2)){
   if((c.cx+1)*CHUNK*T<camX-30||c.cx*CHUNK*T>camX+CVW+30||(c.cy+1)*CHUNK*T<camY-20||c.cy*CHUNK*T>camY+CVH+60)continue;
