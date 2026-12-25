@@ -4,7 +4,7 @@ Gerado por `scripts/gerar-registro.py`. Não editar à mão.
 
 ## Padrão de altura
 
-- Monstros: **70 px na tela** (`MON_H`); chefe: **80 px na tela** (`BOSS_H`, `web2d/aetherion_soulknight.html`).
+- Monstros: **70 px na escala base (49 px com o zoom 0,70)** (`MON_H`); chefe: **80 px na escala base (56 px com o zoom 0,70)** (`BOSS_H`, `web2d/aetherion_soulknight.html`).
 
 ## Imagens
 
@@ -196,3 +196,4 @@ Fases e ataques do chefe: `docs/registro/CHEFE.md` (gerado por `scripts/registro
 Tamanhos reais de jogador, NPCs e monstros: `docs/registro/TAMANHOS.md` (gerado por `scripts/registro/tamanhos.js`).
 
 - Monstros por bioma: 60 criaturas da arte do autor, chefes com a mesma arte e painel do menu 10% menor, testados com `scripts/registro/etapa41_monstros_biomas_teste.js`.
+- Zoom do mundo em 0,70 (`ZOOM`), HUD intacto, testado com `scripts/registro/etapa42_zoom_teste.js`.

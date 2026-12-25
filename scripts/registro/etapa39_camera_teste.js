@@ -1,4 +1,4 @@
-// Etapa 39: camera do mundo com blocos de 72 px; mira do mouse, limites da camera e gameplay (T, salas) preservados.
+// Etapa 39: camera do mundo com blocos de 72 px na escala base x zoom 0,70 (50,4 px); mira do mouse, limites da camera e gameplay (T, salas) preservados.
 const { chromium } = require('playwright');
 const path = require('path');
 const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_soulknight.html');
@@ -8,7 +8,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_
   await pg.goto(URL); await pg.waitForTimeout(900); await pg.evaluate(() => startGame()); await pg.waitForTimeout(500);
   const out = await pg.evaluate(async () => {
     const r = {}, espera = ms => new Promise(f => setTimeout(f, ms));
-    r.bloco72 = T * VS === 72 && T === 16 && RW === 26 && RH === 14;
+    r.bloco = Math.abs(T * VS - 50.4) < 1e-9 && T === 16 && RW === 26 && RH === 14;
     // posicao do jogador na tela, em px fisicos
     const naTela = () => { const x = (P.x - camX) * VS, y = (P.y - camY) * VS; return x > 0 && x < CW && y > 0 && y < CH; };
     r.centro = true; r.limiteMundo = true;

@@ -19,7 +19,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_
     r.sessenta = nomes.length === 60 && Object.values(MB_BIO).flat().length === 60;
     r.onzeBiomas = BIOMAS.every(k => MB_BIO[k] && MB_BIO[k].length >= 5);
     r.dezQuadros = nomes.every(k => { const f = sheetFrames('mb_' + k, 10); return f && f.length === 10 && SHEETS['mb_' + k].naturalWidth % 10 === 0 && MB_ART[k].dir.length === 10 });
-    // o quadro de repouso tem mesmo a altura h0 (corpo com 70 px na tela)
+    // o quadro de repouso tem mesmo a altura h0 (corpo com 70 px na escala base)
     r.alturaReal = nomes.every(k => { const a = MB_ART[k], c = sheetFrames('mb_' + k, 10)[a.rep[0]], d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let t = -1, z = 0;
       for (let y = 0; y < c.height; y++) { let n = 0; for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 60) n++; if (n > 1) { if (t < 0) t = y; z = y } } const ok = Math.abs(z + 1 - t - a.h0) <= a.h0 * .06; if (!ok) r.ruimAltura = k + ' ' + (z + 1 - t) + '/' + a.h0; return ok });
     r.materiais = nomes.every(k => (ED[k].mats || []).every(m => MATV[m[0]]));
