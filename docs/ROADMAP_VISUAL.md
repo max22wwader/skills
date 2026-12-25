@@ -294,3 +294,16 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Invulnerável: transparência suave no lugar de sumir. `whiten()`/`tint()` usam cache.
 - Vida baixa (até 34%): vinheta, contorno na barra e um aviso sonoro. Só visual e som (`G.perigo`).
 - Teste: `scripts/registro/etapa47_dano_camera_teste.js`.
+
+## Poderes de classe (36)
+
+- `PODERES`: seis por personagem, a sexta é a suprema. Entram no fim de `SPELLS`, então as 21 magias anteriores, seus índices, atalhos (F, R, V, C) e saves não mudam. `cls` prende o poder ao personagem em `podeMagia()`; o lançamento passa por `lancaMagia()`, que confere classe, recarga e energia.
+- Uso: clique no espaço da barra, teclado numérico 1–6, ou a tecla à esquerda do 1 (`'` no ABNT2, `Backquote`) para os números 1–6 lançarem poderes em vez de trocar de arma. Também dá para equipar no grimório e lançar com V. Funciona na masmorra e no mundo aberto.
+- Barra (`drawPoderes`): seis espaços acima das armas, só em combate. Recarga cobre o ícone e conta os segundos; vermelho = falta energia.
+- Conversões da especificação: "mana" é a energia do jogo (a regeneração já era +2/s na masmorra); distâncias em pixels de tela (÷ `VS`); dano igual ao da especificação no nível 1, crescendo como as outras magias; 30 pontos de vida = 1 coração (cura 60 → 2, 180 → 6, escudo 110 → 4, 15/s → 1 a cada 2 s); "25% de defesa" = 25% de chance de bloquear dentro do círculo.
+- Recarga em tempo de jogo, não em `Date.now()`: com relógio real ela correria com o jogo pausado.
+- Estados novos em `marca()`: `lento`/`lenT`, `preso`, `cego`. Chefes sofrem dano e lentidão, mas não prisão, congelamento nem cegueira, como já era.
+- Aviso no solo (`avisa()`): círculo ou cone transparente com borda pontilhada; o dano sai quando o aviso termina.
+- Não existem no jogo e não foram criados: atributos Inteligência/Vontade e aliados jogáveis.
+- Arte: nenhuma nova. Ícones e efeitos reaproveitam os do jogo (`ic`, `FOLHA`, `boom_*`). O catálogo de ícones e as seis folhas de armas citados na especificação não foram recebidos.
+- Teste: `scripts/registro/etapa48_poderes_teste.js`.

@@ -201,3 +201,4 @@ Tamanhos reais de jogador, NPCs e monstros: `docs/registro/TAMANHOS.md` (gerado 
 - Arte das profissões nos 15 moradores das três vilas e nos 3 professores; arma de monstro comum cai com 10% de chance (era 25%). Testes: etapas 44 e 45.
 - Casas das três vilas (uma por morador), construções da Vila de Aetherion e prédios das escolas, testados com `scripts/registro/etapa46_casas_vilas_teste.js`.
 - Dano, câmera, recuo e vida baixa, testados em `scripts/registro/etapa47_dano_camera_teste.js`.
+- 36 poderes de classe, barra de poderes e avisos no solo, testados com `scripts/registro/etapa48_poderes_teste.js`.

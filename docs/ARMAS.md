@@ -37,12 +37,12 @@ Nível máximo sorteado pelo nível do personagem: 1–2 → 1; 3–5 → 2; 6�
 
 | Classe | Arma inicial | Escolas | Magias | F / R |
 |---|---|---|---|---|
-| TECEDOR DE ELEMENTOS | Cajado Elemental | fire, water, earth, air | Lanca Solar, Mare Cortante, Relampago em Cadeia, Muralha de Obsidiana, Corte de Vacuo, Raizes Prisioneiras, Explosao Ignea, Combustao | Mare Cortante / Relampago em Cadeia |
-| PORTADOR DA BRASA | Cajado de Fogo | fire | Lanca Solar, Explosao Ignea, Combustao | Explosao Ignea / Combustao |
-| VIGIA DA GEADA | Cajado de Gelo | ice, water | Mare Cortante, Prisao de Geada, Rajada Gelida | Mare Cortante / Prisao de Geada |
-| KAEL VARNEN | Espada Obscura | darkness | Vortice do Crepusculo, Convocar Sombra, Pacto Carmesim, Seta Sombria | Seta Sombria / Vortice do Crepusculo |
-| GUARDIAO DA AURORA | Cetro da Aurora | healing, protection, light, support | Pulso de Aurora, Cura da Aurora, Egide de Luz, Bencao Solar | Cura da Aurora / Egide de Luz |
-| CAMINHANTE DO VAZIO | Adaga do Vazio | void, teleportation, stealth, mobility | Fenda Dimensional, Manto Oculto, Passo Vazio | Manto Oculto / Passo Vazio |
+| TECEDOR DE ELEMENTOS | Cajado Elemental | fire, water, earth, air | Lanca Solar, Mare Cortante, Relampago em Cadeia, Muralha de Obsidiana, Corte de Vacuo, Raizes Prisioneiras, Explosao Ignea, Combustao, Projetil Elemental, Explosao Ignea, Lanca de Gelo, Prisao de Pedra, Laminas de Vento, Tempestade Elemental | Mare Cortante / Relampago em Cadeia |
+| PORTADOR DA BRASA | Cajado de Fogo | fire | Lanca Solar, Explosao Ignea, Combustao, Faisca Flamejante, Explosao de Brasas, Coluna de Chamas, Chuva de Meteoros, Dragao de Fogo, Coracao da Fornalha | Explosao Ignea / Combustao |
+| VIGIA DA GEADA | Cajado de Gelo | ice, water | Mare Cortante, Prisao de Geada, Rajada Gelida, Estilhaco Glacial, Onda Congelante, Prisao Cristalina, Lanca Glacial, Tempestade de Neve, Coracao do Inverno | Mare Cortante / Prisao de Geada |
+| KAEL VARNEN | Espada Obscura | darkness | Vortice do Crepusculo, Convocar Sombra, Pacto Carmesim, Seta Sombria, Corte Sombrio, Lamina Espectral, Passo das Sombras, Ruptura Obscura, Ecos da Escuridao, Eclipse das Trevas | Seta Sombria / Vortice do Crepusculo |
+| GUARDIAO DA AURORA | Cetro da Aurora | healing, protection, light, support | Pulso de Aurora, Cura da Aurora, Egide de Luz, Bencao Solar, Luz Restauradora, Escudo da Aurora, Bencao Sagrada, Pulso de Luz, Circulo de Protecao, Aurora Divina | Cura da Aurora / Egide de Luz |
+| CAMINHANTE DO VAZIO | Adaga do Vazio | void, teleportation, stealth, mobility | Fenda Dimensional, Manto Oculto, Passo Vazio, Corte Dimensional, Passagem do Vazio, Veu da Ocultacao, Fenda Dimensional, Eco do Vazio, Colapso Dimensional | Manto Oculto / Passo Vazio |
 
 ## TECEDOR DE ELEMENTOS — CAJADO ELEMENTAL
 
