@@ -200,3 +200,4 @@ Tamanhos reais de jogador, NPCs e monstros: `docs/registro/TAMANHOS.md` (gerado 
 - Arte nova dos 6 jogáveis e dos NPCs da Vila e da Safe Zone, testada com `scripts/registro/etapa45_personagens_teste.js`.
 - Arte das profissões nos 15 moradores das três vilas e nos 3 professores; arma de monstro comum cai com 10% de chance (era 25%). Testes: etapas 44 e 45.
 - Casas das três vilas (uma por morador), construções da Vila de Aetherion e prédios das escolas, testados com `scripts/registro/etapa46_casas_vilas_teste.js`.
+- Dano, câmera, recuo e vida baixa, testados em `scripts/registro/etapa47_dano_camera_teste.js`.
