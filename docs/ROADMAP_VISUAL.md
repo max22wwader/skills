@@ -267,7 +267,7 @@ Grade horizontal de 8 quadros por categoria de arma.
 
 ## Personagens: jogáveis, Vila e Safe Zone
 - Arte do autor em `web2d/personagens.js`, gerado por `scripts/fatiar_personagens.py` (recorte sem redesenho): 6 jogáveis, 20 NPCs da Vila de Aetherion e 7 da Safe Zone, 10 poses cada. Sem o arquivo, valem os sprites antigos.
-- Só a imagem mudou. Posições, colisão, alcance, serviços e saves são os mesmos; o corpo continua com cerca de 63 px na tela (`PERS_H=20`).
+- Só a imagem mudou. Posições, colisão, alcance, serviços e saves são os mesmos; o corpo tem cerca de 70 px na tela (`PERS_H=70/VS`; eram 63). Moradores das três vilas e professores, sem folha nova, seguem com 63.
 - NPCs: `npcArte()` escolhe a folha da Safe Zone (`s_`) dentro dela e a da Vila (`v_`) no resto, inclusive interiores. `npcPose()` alterna repouso e tarefas. Os retratos do diálogo saem do mesmo quadro.
 - Jogáveis: `PERS_AN` define andar, golpe, magia e impulso por classe. A arte já traz a arma da classe na mão, então a arma equipada aparece nas costas e some quando há ferramenta na mão. As folhas só têm vista de frente/direita: a esquerda é espelhada e não há pose de costas nem de agachar.
 - Sedna, Guardião das Almas, Escriba, Baú e Vesper atendem também na Vila, com os mesmos serviços da Safe Zone, onde continuam. O Alquimista do Capuz Verde voltou ao lugar e ao diálogo originais (poção de vida por 30), sem tirar os alquimistas das três vilas. Posições em `VILA_SERV`, criadas depois da geração do mapa: vegetação, recursos e saves não mudam.
