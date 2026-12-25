@@ -14,6 +14,7 @@ canvas{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%
 <script src="monstros_biomas.js"></script>
 <script src="cenario_biomas.js"></script>
 <script src="personagens.js"></script>
+<script src="casas_vilas.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -311,6 +312,7 @@ function makeHub(){
  w.veg=genVeg(w);expandWorld(w);extendWorld(w);generateBiomes(w);placeVillages(w);placeSchools(w);openVeins(w);openFences(w);genChunks(w);
  // entram por ultimo: a vegetacao, os recursos e as chaves do save sao gerados antes e nao mudam
  for(const[id,x,y]of VILA_SERV)w.npcs.push({id,n:NPCN[id],x,y,spr:'n_'+id,r:30});
+ poeCasas(w);
  return w}
 
 /* ---------- DUNGEON (salas estilo Soul Knight) ---------- */
@@ -1945,6 +1947,7 @@ function drawFarm(){if(!WD||WD.interior||WD.id!=='open'||!SAVE.farm)return;
 /* ---- construcao (Etapa 6): cercas com madeira; sem arte, a cerca aparece como texto provisorio ---- */
 const FENCE_COST=2;
 function fenceOk(tx,ty){if(!WD||WD.interior||WD.id!=='open')return false;const t=WD.tiles[ty*WD.w+tx];if(t===1||t===4||t===undefined)return false;
+ if((WD.casas||[]).some(c=>c.s.some(q=>rectHit(tx*T+8,ty*T+8,8,q))))return false;
  if(plotAt(tx,ty)||(WD.veins||[]).some(v=>v.tx===tx&&v.ty===ty)||(SAVE.cercas||[]).some(([x,y])=>x===tx&&y===ty))return false;
  return !(WD.solids||[]).some(q=>q.x<=tx*T+8&&tx*T+8<q.x+q.w&&q.y<=ty*T+8&&ty*T+8<q.y+q.h)}
 function buildFence(tx,ty){if(!fenceOk(tx,ty))return 'blocked';
@@ -2002,7 +2005,7 @@ function drawAnimals(){if(!WD||WD.interior||WD.id!=='open'||!SAVE.animais)return
 /* entrada da mina no mundo aberto: sem sprite, placeholder estruturado (contorno 16x16 + rotulo) */
 function drawMinaPlaceholder(){const d=WD.doors&&WD.doors.find(q=>q.to==='mina');if(!d)return;ctx.save();ctx.strokeStyle='#FFE08A';ctx.strokeRect(Math.round(d.x-8)+.5,Math.round(d.y-8)+.5,16,16);ctx.restore();txtO('[CAVERNA]',d.x,d.y-14,'#FFE08A',1,'c')}
 /* vilas no mundo aberto: sem fachadas de casa, placeholder estruturado por vila (contorno 40x24 no centro + rotulo) */
-function drawVilaPlaceholder(){if(!WD||!WD.villages)return;ctx.save();ctx.strokeStyle='#E8E0D0';for(const v of WD.villages){ctx.strokeRect(Math.round(v.cx-20)+.5,Math.round(v.cy-12)+.5,40,24);}ctx.restore();for(const v of WD.villages)txtO('[VILA '+v.id.replace('vila','')+']',v.cx,v.cy-16,'#E8E0D0',1,'c')}
+function drawVilaPlaceholder(){if(!WD||!WD.villages)return;ctx.save();ctx.strokeStyle='#E8E0D0';for(const v of WD.villages){if(WD.casas&&WD.casas.length)break;ctx.strokeRect(Math.round(v.cx-20)+.5,Math.round(v.cy-12)+.5,40,24);}ctx.restore();for(const v of WD.villages)txtO('[VILA '+v.id.replace('vila','')+']',v.cx,v.cy-16,'#E8E0D0',1,'c')}
 /* ---- mundo aberto: corte de arvores com machado ---- */
 const TREES_T={pequena:{hp:3,rew:2,n:'PEQUENA'},comum:{hp:5,rew:4,n:'COMUM'},grande:{hp:8,rew:7,n:'GRANDE'},especial:{hp:12,rew:10,n:'ESPECIAL'}};
 const AXE_MAX=30,AXE_PRICE=60,AXE_REPAIR=20,TREE_RESPAWN=300000,CHOP_RANGE=26;
@@ -3142,7 +3145,22 @@ function drawCena(o){const img=cen(o.b,o.n);if(!img)return;const f=o.arv&&treeFe
  if(f){if(o.fallT===undefined||o.fallT>=.6)return;const k=o.fallT/.6;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(k*1.3*(treeKey(o).length%2?1:-1));ctx.globalAlpha=1-k*.4;ctx.drawImage(img,-o.w/2,3-o.h,o.w,o.h);ctx.restore();return}
  const g=o.grow!==undefined&&o.grow<1?.4+.6*o.grow:1,sh=o.shake>0?Math.round(Math.sin(o.shake*90)*1.5):0;ctx.drawImage(img,o.x+sh-o.w*g/2,o.y+3-o.h*g,o.w*g,o.h*g);
  const st=o.arv&&SAVE.trees&&SAVE.trees[treeKey(o)],tier=st&&TREES_T[treeTier(o)];if(st&&st.hp<tier.hp){const bx=Math.round(o.x-8),by=Math.round(o.y-o.h-1);ctx.fillStyle='#14101a';ctx.fillRect(bx-1,by-1,18,4);ctx.fillStyle='#3a1414';ctx.fillRect(bx,by,16,2);ctx.fillStyle='#E09F3E';ctx.fillRect(bx,by,Math.round(16*st.hp/tier.hp),2)}}
-function cenaVisivel(L){for(const c of chunksEm(camX+CVW/2,camY+CVH/2,2)){
+/* ---- casas das tres vilas: arte do autor (web2d/casas_vilas.js), 1 px da folha = 1 px da tela. Entram depois do mapa pronto: moradores,
+   vegetacao, veios e monstros nao mudam; so sai o enfeite que ficaria debaixo da casa. Sem o arquivo, volta o contorno provisorio. ---- */
+const CASA=window.CASAS_VILA||{},CASA_POS={ferreiro:[-134,-20],fazendeiro:[0,-32],comerciante:[134,-20],alquimista:[-134,94],taverneiro:[134,94]};
+for(const k in CASA){const c=CASA[k];c.im=new Image();c.im.onload=()=>{c.ok=true};c.im.src=c.src}
+function poeCasas(w){w.casas=[];const K=CHUNK*T;
+ for(const v of w.villages)for(const prof in CASA_POS){const id=v.id+'_'+prof,c=CASA[id];if(!c)continue;
+  const cw=c.w/VS,b=c.b/VS,x=v.cx+CASA_POS[prof][0],y=v.cy+CASA_POS[prof][1],o={id,x,y,w:cw,h:c.h/VS,topo:y-b};
+  o.s=[{x:x-cw*.42,y:y-b*.46,w:cw*.84,h:b*.3,o},{x:x-cw*.27,y:y-b*.16,w:cw*.54,h:b*.13,o}];w.casas.push(o)}
+ const sob=(x,y,m)=>w.casas.some(o=>x>o.x-o.w/2-m&&x<o.x+o.w/2+m&&y>o.y-o.h*.6-m&&y<o.y+m+4);
+ for(const ch of w.chunks){const sai=new Set(ch.deco.filter(o=>sob(o.x,o.y,o.s?14:4)));if(!sai.size)continue;
+  ch.deco=ch.deco.filter(o=>!sai.has(o));ch.recursos.madeira-=ch.arv.filter(o=>sai.has(o)).length;ch.arv=ch.arv.filter(o=>!sai.has(o));for(const c of w.chunks)c.sol=c.sol.filter(s=>!sai.has(s.o))}
+ for(const o of w.casas)for(const s of o.s)for(let cy=Math.floor(s.y/K);cy<=Math.floor((s.y+s.h)/K);cy++)for(let cx=Math.floor(s.x/K);cx<=Math.floor((s.x+s.w)/K);cx++)w.chunks[cy*w.cnx+cx].sol.push(s)}
+// quem passa por tras da casa continua visivel: a casa fica translucida
+function drawCasa(o){const c=CASA[o.id];if(!c.ok)return;const tras=P&&P.y<o.y-o.h*.3&&P.y>o.topo+6&&Math.abs(P.x-o.x)<o.w/2;if(tras)ctx.globalAlpha=.5;ctx.drawImage(c.im,o.x-o.w/2,o.topo,o.w,o.h);ctx.globalAlpha=1}
+function cenaVisivel(L){for(const o of WD.casas||[])if(o.x+o.w/2>camX&&o.x-o.w/2<camX+CVW&&o.y+8>camY&&o.topo<camY+CVH)L.push({y:o.y-o.h*.15,d:()=>drawCasa(o)});
+ for(const c of chunksEm(camX+CVW/2,camY+CVH/2,2)){
   if((c.cx+1)*CHUNK*T<camX-30||c.cx*CHUNK*T>camX+CVW+30||(c.cy+1)*CHUNK*T<camY-20||c.cy*CHUNK*T>camY+CVH+60)continue;
   for(const o of c.deco)if(o.x+o.w/2>camX&&o.x-o.w/2<camX+CVW&&o.y+4>camY&&o.y-o.h<camY+CVH)L.push({y:o.y,d:()=>drawCena(o)});
   for(const a of c.bichos||[])if(a.x>camX-20&&a.x<camX+CVW+20&&a.y>camY-20&&a.y<camY+CVH+36)L.push({y:a.y,d:()=>drawBicho(a)})}}
