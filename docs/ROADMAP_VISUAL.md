@@ -307,3 +307,12 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Não existem no jogo e não foram criados: atributos Inteligência/Vontade e aliados jogáveis.
 - Arte: nenhuma nova. Ícones e efeitos reaproveitam os do jogo (`ic`, `FOLHA`, `boom_*`). O catálogo de ícones e as seis folhas de armas citados na especificação não foram recebidos.
 - Teste: `scripts/registro/etapa48_poderes_teste.js`.
+
+### Arte dos poderes
+
+- Fonte: folha do autor com os 36 ícones e efeitos, folha do Tecedor, folhas das seis armas e grimórios. Nenhuma imagem nova foi gerada por IA: os quadros intermediários são os mesmos desenhos movidos, girados, ampliados ou desfeitos em blocos (`scripts/fatiar_poderes.py`).
+- Arquivos: `assets/skills/<personagem>/{icons,projectiles,effects,animations}/<ID>.png`, `assets/skills/catalogo_poderes.png` e `web2d/poderes_arte.js` (o que o jogo carrega).
+- Fases por poder: `surge`, `ciclo`, `impacto`, `fim`; conjuração com a arma do personagem.
+- No solo: linha (projéteis), cone, fogo, gelo, terra, cura, proteção, vazio; a suprema tem anel duplo.
+- Barra: ícone próprio, recarga, faixa de energia, moldura do escolhido, losango na suprema e dica ao passar o cursor.
+- Fichas técnicas e inventário das magias antigas: `docs/PODERES.md` (`node scripts/gerar-poderes.js`).
