@@ -7,6 +7,7 @@ const { chromium } = require('playwright');
   await p.goto('file:///home/user/skills/web2d/aetherion_soulknight.html'); await p.waitForTimeout(900);
   await p.evaluate(() => startGame()); await p.waitForTimeout(500);
   const r = await p.evaluate(() => {
+    SAVE.skin = 3; // trevas: so Kael
     const vort = SPELLS.findIndex(s => s.id === 'vortice');
     const tick = (xp) => {
       SAVE.mag = { vortice: xp }; P.en = 100; P.sp = vort; P.scd = {}; ents.sv = [];

@@ -12,7 +12,7 @@ const HTML = 'file://' + require('path').resolve(__dirname, '..', '..', 'web2d',
     const out = {};
     // garante mundo aberto (hub) e machado com durabilidade
     G.world = 'hub'; WD.id = 'open'; WD.interior = false;
-    SAVE.axe = { dur: 30 }; SAVE.weapons = Object.assign({ espada: 0, tocha: 0 }, SAVE.weapons || {});
+    SAVE.axe = { dur: 30 }; SAVE.weapons = Object.assign({ espada: 0, tocha: 0 }, SAVE.weapons || {}); SAVE.herd = { espada: 1, tocha: 1 }; SAVE.hcls = { [SAVE.skin]: 1 };
     // seleciona a espada
     const o = owned(); P.cur = Math.max(0, o.indexOf('espada'));
     const imgs = [];
