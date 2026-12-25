@@ -250,3 +250,17 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Arvores dos territorios usam o mesmo sistema de corte e as mesmas chaves do save (`treeKey`).
 - F4 liga e desliga a depuracao (limites dos chunks, bioma, estado, pontos de nascimento). Comeca desligada.
 - Pendente de arte: animal de ambiente para a vulcanica; galinha, vaca e ovelha da criacao; minerios e itens soltos das folhas nao foram usados para nao parecerem coletaveis.
+
+## Altura dos monstros: 85 e 100 px
+- `MON_H=85/VS` e `BOSS_H=100/VS`: tamanho real na tela, já com o zoom 0,70 (antes 49 e 56 px). Substitui as medidas das seções anteriores.
+- Muda só o desenho e a sombra dos monstros comuns. Área de acerto, dano, vida e velocidade seguem iguais.
+
+## Loot, raridades e classes
+- Lista completa de armas, chances, pesos e magias por classe: `docs/ARMAS.md`, gerado por `node scripts/gerar-armas.js`.
+- Substitui as chances anteriores (monstro 3%, baú comum 25%) e a tabela antiga do `rollWeapon()`. A conversão de arma repetida em moedas continua em `gotWeapon()`, como última proteção.
+- `CLS`: escolas, arma inicial e atalhos F/R de cada classe. `podeMagia()` é conferida em `lancaMagia()`, `skillWater()`, `skillArcane()`, `magGain()`, no grimório e nos professores; `usavel()` em `owned()`, `fire()` e `equipaArma()`; `podeReceber()` na coleta e na loja.
+- `SAVE.weapons` continua um mapa único id → reforja. Cada arma nova pertence a uma classe (`cls`), então o inventário de um personagem não aparece no de outro.
+- Saves antigos (`lootMigra()`, uma vez): nada é apagado. `SAVE.herd` marca as armas que já existiam e `SAVE.hcls` os personagens que já jogavam. Arma antiga de escola proibida fica na bolsa, bloqueada, e pode ser vendida ou guardada.
+- Arte: nenhuma nova. As armas usam os sprites que já existiam e as nove magias novas usam ícones e efeitos existentes.
+- Decisão: baú da sala do chefe segue em 75%; 100% vale para baú secreto e sala do tesouro.
+- Teste: `scripts/registro/etapa44_loot_classes_teste.js`.

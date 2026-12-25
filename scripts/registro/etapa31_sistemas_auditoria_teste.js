@@ -10,7 +10,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_
   const r = await pg.evaluate(() => {
     const out = { ok: {}, detalhes: {}, achados: [] };
     out.ok.magiasComIdENome = SPELLS.every(sp => sp.id && sp.n);
-    out.ok.magias12 = SPELLS.length === 12;
+    out.ok.magias21 = SPELLS.length === 21 && SPELLS[10].id === 'fenda';
     out.ok.animais3 = Object.keys(ANIM).length === 3;
     out.ok.cercaExiste = typeof buildFence === 'function' && typeof fenceOk === 'function' && typeof openFences === 'function';
     out.ok.agriculturaExiste = typeof farmAct === 'function' && typeof plotNear === 'function' && typeof drawFarm === 'function';

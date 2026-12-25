@@ -16,12 +16,12 @@ const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_
     r.pausa = at(590, 133) && G.paused; G.paused = false;
     click = { x: 240, y: 135 }; drawHUD(); r.cliqueLivre = !!click && click.x === 240 && click.y === 135; click = null;
     // 7 armas: slots por pagina e setas alcancam todas
-    const sv = SAVE.weapons, w0 = G.world; SAVE.weapons = {}; WORDER.slice(0, 7).forEach(id => SAVE.weapons[id] = 1);
+    const minhas = WORDER.filter(k => WD_[k].cls === 0); const sv = SAVE.weapons, w0 = G.world; SAVE.weapons = {}; minhas.slice(0, 7).forEach(id => SAVE.weapons[id] = 1);
     P.cur = 0; r.slot2 = at(226 + 19 + 26 + 11, 358) && P.cur === 1;
     const vistos = []; P.cur = 0; for (let i = 0; i < 3; i++) { at(226 + 103, 358); vistos.push(P.cur); }
     r.paginas = vistos.join() === '3,6,0';
-    r.todas = true; for (let i = 0; i < WORDER.length; i++) { SAVE.weapons[WORDER[i]] = 1; P.cur = i; drawHUD(); }
-    G.world = 'dungeon'; P.sp = 0; r.magia = at(226 + 112 + 45, 358) && P.sp === 1;
+    r.todas = true; for (let i = 0; i < WORDER.length; i++) { SAVE.weapons = { [WORDER[i]]: 1 }; SAVE.skin = WD_[WORDER[i]].cls || 0; P.cur = 0; drawHUD(); } SAVE.skin = 0; SAVE.weapons = { cajado_elemental: 0 };
+    G.world = 'dungeon'; P.sp = 0; r.magia = at(226 + 112 + 45, 358) && P.sp === 1; // mare: proxima magia do Tecedor
     for (let i = 0; i < SPELLS.length; i++) { P.sp = i; drawHUD(); }
     r.magiaCabe = SPELLS.every(s => { const l = spellLines(s.n); return l.length <= 2 && l.every(t => tw(t) <= 47); });
     P.sp = 0; P.cur = 0; G.world = w0; SAVE.weapons = sv;

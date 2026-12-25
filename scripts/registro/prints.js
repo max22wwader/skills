@@ -17,7 +17,7 @@ const OUT = path.join(ROOT, 'docs', 'registro', 'prints');
   await p.evaluate(() => startRun(0)); await p.waitForTimeout(1500);
   const ids = await p.evaluate(() => SPELLS.map(s => s.id));
   for (let i = 0; i < ids.length; i++) {
-    await p.evaluate((i) => { P.en = 999; P.inv = 999; P.sp = i; P.cd1 = P.cd2 = P.cd3 = 0;
+    await p.evaluate((i) => { SAVE.skin = CLS.findIndex((_, s) => podeMagia(SPELLS[i].id, s)); P.en = 999; P.inv = 999; P.sp = i; P.cd1 = P.cd2 = P.cd3 = 0;
       ents.en.length = 0; ents.fx.length = 0; ents.sv.length = 0; ents.pr.length = 0;
       ents.en.push(mkEnemy('golem', P.x + 46, P.y)); updCam(); castSpell(); }, i);
     await p.waitForTimeout(420);

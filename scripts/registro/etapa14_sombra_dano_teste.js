@@ -7,6 +7,7 @@ const { chromium } = require('playwright');
   await p.goto('file:///home/user/skills/web2d/aetherion_soulknight.html'); await p.waitForTimeout(900);
   await p.evaluate(() => startGame()); await p.waitForTimeout(500);
   const r = await p.evaluate(() => {
+    SAVE.skin = 3; // trevas: so Kael
     const sombra = SPELLS.findIndex(s => s.id === 'sombra');
     // dano de um golpe do aliado, com e sem nivel 5 (mesmo inimigo, mesmo instante)
     const golpe = (xp) => {

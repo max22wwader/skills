@@ -17,6 +17,7 @@ const OUT = path.join(ROOT, 'docs', 'registro', 'prints', 'armas');
   await p.evaluate(() => { for (const id of WORDER) SAVE.weapons[id] = SAVE.weapons[id] || 1; });
   for (const id of ids) {
     await p.evaluate((id) => {
+      SAVE.skin = WD_[id].cls ?? 0; if (WD_[id].cls === undefined) { SAVE.herd = { [id]: 1 }; SAVE.hcls = { 0: 1 }; WD_[id].cls = 0; }
       P.en = 999; P.inv = 999; P.cd = 0; ents.en.length = 0; ents.fx.length = 0; ents.pa.length = 0;
       P.cur = owned().indexOf(id); P.aim = 0;
       ents.en.push(mkEnemy('golem', P.x + 40, P.y)); updCam(); fire();
