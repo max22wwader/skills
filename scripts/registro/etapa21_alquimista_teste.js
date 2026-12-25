@@ -8,7 +8,8 @@ const { chromium } = require('playwright');
   await p.evaluate(() => startGame()); await p.waitForTimeout(500);
   const r = await p.evaluate(() => {
     const out = {};
-    out.npcAntigoSumiu = !hubWorld.npcs.some(n => n.id === 'alquimista');
+    // voltou a Vila a pedido do autor (etapa 45), com o dialogo original
+    out.npcDaVila = hubWorld.npcs.filter(n => n.id === 'alquimista').length === 1;
     out.alquimistasAldeoes = hubWorld.npcs.filter(n => n.vil && n.prof === 'ALQUIMISTA').length;
     out.umPorVila = ['vila1', 'vila2', 'vila3'].every(v => hubWorld.npcs.filter(n => n.village === v && n.prof === 'ALQUIMISTA').length === 1);
     // compra pela aldeao: 30 moedas por 1 pocao de vida
@@ -23,6 +24,6 @@ const { chromium } = require('playwright');
     return out;
   });
   console.log(JSON.stringify({ ...r, pageErrors: errs.length }));
-  const ok = r.npcAntigoSumiu && r.alquimistasAldeoes === 3 && r.umPorVila && r.opcaoExiste && r.comprou && errs.length === 0;
+  const ok = r.npcDaVila && r.alquimistasAldeoes === 3 && r.umPorVila && r.opcaoExiste && r.comprou && errs.length === 0;
   await b.close(); process.exit(ok ? 0 : 1);
 })();

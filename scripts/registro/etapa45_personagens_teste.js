@@ -13,16 +13,23 @@ const HTML = process.argv[2] || path.resolve(__dirname, '..', '..', 'web2d', 'ae
     r.folhas33 = Object.keys(PERS).length === 33 && Object.keys(PERS).every(k => { const f = persFr(k); return f.length === 10 && f.every(c => !vazio(c)); });
     // Vila: todo NPC com nome proprio usa a folha da Vila; moradores das 3 vilas e professores continuam com o sprite antigo
     const vila = WD.npcs.filter(n => !n.nod && !n.vil && !n.school);
-    r.vila = vila.length === 10 && vila.every(n => npcArte(n) === 'v_' + n.id && imgs(() => drawNpcOne(n)).some(i => i._u));
+    r.vila = vila.length === 16 && vila.every(n => npcArte(n) === 'v_' + n.id && imgs(() => drawNpcOne(n)).some(i => i._u));
     r.moradores = WD.npcs.filter(n => n.vil).length === 15 && WD.npcs.filter(n => n.vil || n.school).every(n => npcArte(n) === null);
     const pos = Object.fromEntries(vila.map(n => [n.id, [n.x, n.y, n.r]]));
     r.posicoes = JSON.stringify([pos.dorn, pos.mira, pos.irra, pos.dren, pos.elara]) === '[[112,246,30],[614,246,30],[204,306,30],[318,176,30],[1000,452,30]]';
+    // os seis novos: chao livre, fora do alcance dos vizinhos, servico igual ao da Safe Zone; vegetacao e chunks iguais aos de antes
+    const seis = VILA_SERV.map(([id]) => vila.find(n => n.id === id)); r.seisLugar = seis.length === 6 && seis.every(n => n && WD.tiles[Math.floor(n.y / T) * WD.w + Math.floor(n.x / T)] === 0
+      && !WD.solids.some(q => n.x > q.x - 8 && n.x < q.x + q.w + 8 && n.y > q.y - 8 && n.y < q.y + q.h + 8) && !WD.doors.some(q => Math.hypot(n.x - q.x, n.y - q.y) < 40)
+      && !WD.npcs.some(m => m !== n && Math.hypot(n.x - m.x, n.y - m.y) < 44));
+    const px = P.x, py = P.y; r.seisFalam = seis.every(n => { P.x = n.x; P.y = n.y + 12; const perto = nearNpc() === n; openGeneric(n); const f = G.dlg.choices.length >= 3; G.dlg = null; return perto && f; }); P.x = px; P.y = py;
+    const guarda = VILA_SERV.splice(0), sem = makeHub(); VILA_SERV.push(...guarda); const com = makeHub(), mapa = w => JSON.stringify([w.veg.map(v => [v.k, v.x, v.y]), w.veins, w.doors, w.solids, w.npcs.filter(n => !VILA_SERV.some(q => q[0] === n.id)).map(n => [n.id, n.x, n.y])]); r.mapaIgual = mapa(sem) === mapa(com);
     // interiores
     r.interiores = Object.keys(INT).every(id => makeInterior(id).npcs.every(n => npcArte(n) === 'v_' + n.id));
     // Safe Zone: folha propria, sete NPCs, e o bau sempre com o bau a mostra
     const hub = WD, safe = makeSafe(); WD = safe; const sz = safe.npcs.filter(n => !n.nod);
     r.safe = sz.length === 7 && sz.every(n => npcArte(n) === 's_' + n.id);
     const bau = sz.find(n => n.id === 'bau'), t0 = G.t; const vistos = new Set(); for (let i = 0; i < 20; i++) { G.t = t0 + i; vistos.add(npcPose(bau)); } r.bau = [...vistos].every(f => [1, 4, 5].includes(f));
+    WD = hub; const bv = vila.find(n => n.id === 'bau'); for (let i = 0; i < 20; i++) { G.t = t0 + i; if (![1, 5].includes(npcPose(bv))) r.bau = false; } WD = safe;
     const poses = new Set(); for (let i = 0; i < 200; i++) { G.t = i * .25; poses.add(npcPose(sz[0])); } r.dezPoses = poses.size === 10 && Math.max(...poses) === 9; G.t = t0; WD = hub;
     // jogaveis: as 6 classes, corpo com o tamanho de antes (63 px), poses por acao, arma equipada visivel e exclusiva com a ferramenta
     r.classes = true; r.tamanho = true; r.poses = true; r.arma = true;

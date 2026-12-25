@@ -290,6 +290,8 @@ function moveE(e,dx,dy,who){const ag=(ED[e.type]||{}).agua;if(ag===2&&WD.id==='o
 
 /* ---------- HUB (vila / safe zone) ---------- */
 const HW=110,HH=72,VW=46*16,VH=30*16;
+// servicos da Safe Zone que tambem atendem na Vila, e o Alquimista no lugar original dele
+const VILA_SERV=[['almas',410,196],['escriba',240,222],['sedna',530,218],['vesper',520,278],['bau',220,262],['alquimista',430,262]];
 function makeHub(){
  const w={kind:'hub',w:HW,h:HH,tiles:new Uint8Array(HW*HH),solids:[],obs:[],lights:[],name:'VILA DE AETHERION',safe:true,id:'open'};
  for(let y=0;y<HH;y++)for(let x=0;x<HW;x++)if(x===0||y===0||x===HW-1||y===HH-1)w.tiles[y*HW+x]=1;
@@ -307,6 +309,8 @@ function makeHub(){
  w.lights=[[368,154,64],[368,318,70],[112,222,50],[44,60,40],[690,60,40],[130,130,36],[606,130,36],[200,300,30],[540,300,30],[368,60,30]];
  w.torches=[[190,128],[546,128],[300,270],[436,270],[40,300],[696,300],[368,44],[170,332],[600,332]];
  w.veg=genVeg(w);expandWorld(w);extendWorld(w);generateBiomes(w);placeVillages(w);placeSchools(w);openVeins(w);openFences(w);genChunks(w);
+ // entram por ultimo: a vegetacao, os recursos e as chaves do save sao gerados antes e nao mudam
+ for(const[id,x,y]of VILA_SERV)w.npcs.push({id,n:NPCN[id],x,y,spr:'n_'+id,r:30});
  return w}
 
 /* ---------- DUNGEON (salas estilo Soul Knight) ---------- */
@@ -1817,6 +1821,7 @@ const NPCD={
  vesper:{hi:'PSIU. TENHO PECAS SEM ORIGEM... E SEM PERGUNTAS.',lines:['SE ALGUEM PERGUNTAR, NUNCA ME VIU.','ROTA DE FUGA? TENHO UMA. CUSTA CARO.'],ch:d=>[{l:'ARMA MISTERIOSA - 150',f:()=>{if(SAVE.coins<150){say(d,'SEM MOEDAS. NEM NA FENDA EU FAZIA FIADO.');sfx('hurt');return}const miss=sorteiaArma(armasElegiveis({max:nvLiberado()+1}));if(!miss){say(d,'JA TEM TUDO QUE EU TINHA.');return}SAVE.coins-=150;const k=miss;SAVE.weapons[k]=0;mostraLoot(k);save();say(d,'PECA SEM ORIGEM: '+WD_[k].n.toUpperCase()+'. NAO CONTE A NINGUEM!');sfx('crit')}}]},
  borin:{hi:'ENTRA, ENTRA! CANECA CHEIA, CORACAO QUENTE!',lines:['NAO PERGUNTO QUEM PROCURA QUEM. SO SIRVO.','TEM UM HOSPEDE NO QUARTO DE CIMA FUGINDO DA GUARDA. SHHH.'],ch:d=>[{l:'DESCANSAR - 10',f:()=>{if(SAVE.coins<10){say(d,'SEM MOEDAS, AMIGO. FIADO SO AMANHA.');sfx('hurt');return}SAVE.coins-=10;fullHeal();G.clock=480;save();say(d,'DORMIU COMO UMA PEDRA! DIA NOVO, ENERGIA CHEIA.');sfx('open')}}]},
  ysolde:{hi:'AH, KAEL. A TRAMA SUSSURRA O SEU NOME NESTES LIVROS.',lines:['FENDAS SAO COSTURAS QUE CEDERAM. ALGUEM AS PUXA.','HA UM ARQUIVO SELADO. VOCE ESTA NELE, E NAO SEI POR QUE.','ESTUDE O GRIMORIO. DOZE MAGIAS, DOZE FORMAS DE TECER.'],ch:d=>[{l:'ABRIR GRIMORIO',f:()=>{G.dlg=null;G.modal='grim';G.sel=P.sp||0}}]},
+alquimista:{hi:'FRASCO VERDE, CHEIO DE LUZ. NAO TOQUE SEM LUVAS.',lines:['MINHA POCAO MAIS FORTE SO SAI COM REAGENTES DA FENDA.','ALQUIMIA NAO E MAGIA, E PACIENCIA.'],ch:d=>[{l:'POCAO DE VIDA - 30',f:()=>buy('hp',30)}]},
 almas:{hi:'CADA ALMA CARREGA UM CAMINHO. ESCOLHA O SEU, KAEL.',lines:['CADA PERSONAGEM EVOLUI SOZINHO. NAO HERDAM NIVEL.','ALMAS NOVAS CUSTAM MOEDAS, MAS FICAM PARA SEMPRE.'],ch:d=>[{l:'ESCOLHER PERSONAGEM',f:()=>{G.dlg=null;G.modal='chars';G.csel=SAVE.skin}}]},
 
 escriba:{hi:'MISSOES DISPONIVEIS, KAEL. A TRAMA RECOMPENSA QUEM A CUMPRE.',lines:['OS REINOS SE ABREM PELO PORTAL CENTRAL.','CADA REINO GUARDA MATERIAIS QUE SO ELE OFERECE.'],ch:d=>{const out=[];for(const q of QUESTS){if(SAVE.qdone[q.id])continue;if(qProg(q)>=q.g)out.push({l:'RESGATAR '+q.n+' +'+q.c,f:()=>{SAVE.qdone[q.id]=1;SAVE.coins+=q.c;save();say(d,'MISSAO CONCLUIDA: '+q.n+'! +'+q.c+' MOEDAS.');sfx('quest');d.choices=[];const nd=NPCD.escriba.ch(d);nd.forEach(c=>d.choices.push(c));d.choices.push({l:'SAIR',f:()=>{G.dlg=null}})}})}
@@ -2915,8 +2920,8 @@ function persBusto(k,x,y,w,h,lado){const fr=persFr(k);if(!fr)return false;const 
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(c,c.width/2-l/2,sy,l,a,x,y,w,h);ctx.restore();return true}
 // NPCs: a Safe Zone usa a folha propria; Vila e interiores usam a da Vila
 function npcArte(n){if(!n||n.vil||n.school||VIS['npc_'+n.id])return null;const s='s_'+n.id,v='v_'+n.id;return WD&&WD.id==='safe'&&PERS[s]?s:PERS[v]?v:null}
-const NPC_POSE={bau:[1,4,1,5]};                    // o Bau da Vila mostra sempre o bau
-function npcPose(n){const f=NPC_POSE[n.id];if(f&&WD.id==='safe')return f[Math.floor(G.t/2)%f.length];
+const NPC_POSE={s_bau:[1,4,1,5],v_bau:[1,5]};                    // o Bau da Vila mostra sempre o bau
+function npcPose(n){const f=NPC_POSE[npcArte(n)];if(f)return f[Math.floor(G.t/2)%f.length];
  let q=0;for(const c of n.id)q+=c.charCodeAt(0);const t=G.t+q%9,b=Math.floor(t/9),r=t-b*9;return r<5?(Math.floor(r/2.5)?9:0):(b%2?5:1)+Math.min(3,Math.floor(r-5))}
 function drawNpcArte(n){const k=npcArte(n),im=k&&persImg(k,npcPose(n));if(!im)return false;const u=im._u;ctx.imageSmoothingEnabled=false;ctx.drawImage(im,Math.round(n.x)+u[0],Math.round(n.y+6)+u[1],u[2],u[3]);return true}
 /* ---------- MONSTROS POR BIOMA: arte do autor (web2d/monstros_biomas.js, recortes sem redesenho) ----------
