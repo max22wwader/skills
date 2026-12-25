@@ -38,7 +38,7 @@ const abre = async (b, save) => {
     // posicao de cada bioma no mundo
     const pos = {}, w = hubWorld; for (let i = 0; i < w.biome.length; i++) { const n = BIOMAS[w.biome[i]]; if (n && !pos[n]) pos[n] = [i % w.w * T + 8, Math.floor(i / w.w) * T + 8]; }
     zera(0); [P.x, P.y] = pos.floresta;
-    // 1. monstro comum 25% (mundo aberto e masmorra); animal pacifico nunca
+    // 1. monstro comum 10% (mundo aberto e masmorra); animal pacifico nunca
     let n = 0; for (let i = 0; i < N; i++) n += mata('goblin').length > 0; r.monstro = n / N;
     n = 0; for (let i = 0; i < 500; i++) n += mata('cervo').length; r.cervo = n;
     // 2 e 4. bau comum 75%, bau secreto e sala do tesouro 100%
@@ -64,7 +64,7 @@ const abre = async (b, save) => {
     r.biomas = {}; let ini = 0;
     for (const bio in pos) { zera(0); limpa(); let ok = biomaLoot(...pos[bio]) === bio, vi = new Set(); for (let i = 0; i < 600; i++) { const id = rollWeapon({ x: pos[bio][0], y: pos[bio][1] }); if (!id || !WD_[id].bio.includes(bio) || WD_[id].nv > ARMA_BIO[bio].max) ok = false; else vi.add(id); } r.biomas[bio] = ok && vi.size >= 3; SAVE.cx[0] = 0; for (let i = 0; i < 200; i++) { const id = rollWeapon({ x: pos[bio][0], y: pos[bio][1] }); if (id && WD_[id].nv > 1) ini++; } }
     r.qtdBiomas = Object.keys(pos).length; r.iniciante = ini;
-    r.ok = perto(r.monstro, .25) && r.cervo === 0 && perto(r.bauComum, .75) && r.bauSecreto === 1 && r.bauSala === 1 && perto(r.bauChefe, .75) && Object.values(r.chefe).every(v => v === 1) && r.chefeProprias && !rep && !outra && !vazio && !dup && col > 30 && r.pesos
+    r.ok = perto(r.monstro, .1) && r.cervo === 0 && perto(r.bauComum, .75) && r.bauSecreto === 1 && r.bauSala === 1 && perto(r.bauChefe, .75) && Object.values(r.chefe).every(v => v === 1) && r.chefeProprias && !rep && !outra && !vazio && !dup && col > 30 && r.pesos
       && [50, 25, 15, 8, 2].every((v, i) => Math.abs(r.raridade[i] - v) < 1.5) && Object.values(r.biomas).every(Boolean) && r.qtdBiomas === 11 && ini === 0;
     limpa(); return r;
   });

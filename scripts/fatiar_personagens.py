@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recorta COPIAS das folhas de personagens (jogaveis, Vila de Aetherion e Safe Zone) e grava web2d/personagens.js.
+"""Recorta COPIAS das folhas de personagens (jogaveis, Vila de Aetherion, Safe Zone, moradores das tres vilas e professores) e grava web2d/personagens.js.
 
 Uso: python3 -I scripts/fatiar_personagens.py "<pasta 'Pngs aetherion mundo aberto/Npcs'>" web2d/personagens.js
 Os originais sao abertos so para leitura. Os pixels nao sao redesenhados nem redimensionados (WebP sem perda).
@@ -20,6 +20,18 @@ FOLHAS = {
  (V, 'a280d77f-f309-46f4-b956-efb1b612bf38.webp'): ('v_', CX_NPC, ['dorn', 'mira', 'irra', 'dren', 'mineiro']),
  (Z, '285577c3-2c8e-4337-89cc-78f1e8031fba.webp'): ('s_', CX_NPC, ['bau', 'vesper']),
  (Z, '2bba62f4-a6d6-4970-9b7f-cbf1ee4a784d.webp'): ('s_', CX_NPC, ['dorn', 'mira', 'almas', 'sedna', 'escriba']),
+}
+
+# profissoes: folha -> (altura de referencia do corpo em px, {id do NPC: (topo da linha, base, x do corpo dentro da celula em cada quadro)}).
+# Cada folha tem 10 celulas iguais; as linhas de caminhada, retratos e itens soltos ficaram de fora.
+P = lambda ini, meio: [ini] + [meio] * 8 + [ini]
+PROF = {
+ 'Ferreiros/Npc/Gemini_Generated_Image_2a3d8f357f1fc9da.png': (134, {'vila1_ferreiro': (282, 422, P(135, 135)), 'vila3_ferreiro': (652, 783, P(92, 92)), 'vila2_ferreiro': (830, 969, P(110, 110))}),
+ 'Comerciantes/Npc/Gemini_Generated_Image_677dfe43a35342cd.png': (235, {'vila3_comerciante': (39, 269, P(115, 115)), 'vila1_comerciante': (611, 847, P(115, 115)), 'vila2_comerciante': (1182, 1428, P(115, 115))}),
+ 'Fazendeiros/Npc/Gemini_Generated_Image_066bec44f5dd5c13.png': (124, {'vila1_fazendeiro': (295, 424, P(135, 110)), 'vila3_fazendeiro': (652, 785, P(135, 113)), 'vila2_fazendeiro': (832, 962, P(135, 113))}),
+ 'Alquimistas/Npc/ce27b844-8485-4cf0-b91b-c02a5aee5e27.webp': (150, {'vila3_alquimista': (39, 193, P(57, 57)), 'vila1_alquimista': (478, 623, P(57, 57)), 'vila2_alquimista': (687, 838, P(57, 57))}),
+ 'Taverneiros/Npc/a34b3542-582e-44f8-b589-75a330897ae4.webp': (142, {'vila1_taverneiro': (24, 164, P(57, 57)), 'vila2_taverneiro': (194, 340, P(57, 57)), 'vila3_taverneiro': (708, 856, P(57, 57))}),
+ 'Professores de magia/Npc/48f7e6b3-1692-48ec-977c-434f7689ffc1.webp': (122, {'escola_elemental': (214, 335, P(57, 57)), 'escola_natural': (543, 684, P(57, 57)), 'escola_arcana': (729, 854, P(57, 57))}),
 }
 
 
@@ -51,15 +63,39 @@ def fatia(arq, cx, nomes):
                          'src': 'data:image/webp;base64,' + base64.b64encode(buf.getvalue()).decode()}
 
 
+def fatia_prof(arq, ref, linhas):
+    a = np.array(Image.open(arq).convert('RGBA')); H, W = a.shape[:2]; cel = W / 10
+    for k, (y0, y1, corpo) in linhas.items():
+        t, u = max(0, y0 - 6), min(H, y1 + 6); faixa = a[t:u]; col = faixa[..., 3].astype(int).sum(0); corte = [0]
+        for i in range(1, 10):
+            m = round(cel * i); corte.append(min(range(m - 8, m + 9), key=lambda x: (col[x], abs(x - m))))
+        corte.append(W); cx = [round(cel * i + corpo[i]) for i in range(10)]; meia = 0
+        for i in range(10):
+            xs = np.where((faixa[:, corte[i]:corte[i + 1], 3] > 8).any(0))[0] + corte[i]
+            meia = max(meia, cx[i] - xs[0], xs[-1] + 1 - cx[i])
+        meia = int(meia); fw = 2 * meia; fh = u - t; tira = np.zeros((fh, fw * 10, 4), np.uint8)
+        for i in range(10):
+            for x in range(corte[i], corte[i + 1]):
+                q = x - cx[i] + meia
+                if 0 <= q < fw: tira[:, i * fw + q] = faixa[:, x]
+        ys = np.where((tira[:, :fw, 3] > 60).sum(1) > 2)[0]; c = max(6, ref // 8)
+        topo = np.where((tira[:, meia - c:meia + c, 3] > 60).sum(1) > 2)[0][0]
+        buf = io.BytesIO(); Image.fromarray(tira).save(buf, 'WEBP', lossless=True, quality=90, method=5)
+        yield 'p_' + k, {'h0': int(ys[-1] + 1 - topo), 'pe': int(fh - ys[-1] - 1), 'ref': ref,
+                         'src': 'data:image/webp;base64,' + base64.b64encode(buf.getvalue()).decode()}
+
+
 def main(pasta, saida):
     out = {}
     for (d, f), (pre, cx, nomes) in FOLHAS.items():
         for k, v in fatia(os.path.join(pasta, d, f), cx, nomes):
             out[pre + k] = v
-    assert len(out) == 33, len(out)
+    for f, (ref, linhas) in PROF.items():
+        out.update(fatia_prof(os.path.join(pasta, f), ref, linhas))
+    assert len(out) == 51, len(out)
     with open(saida, 'w') as g:
         g.write('// GERADO por scripts/fatiar_personagens.py. Copias recortadas (sem redesenho) das folhas do autor.\n')
-        g.write('// j0..j5 = jogaveis; v_ = Vila de Aetherion; s_ = Safe Zone. h0 = altura do corpo; pe = linhas abaixo do pe; 10 quadros iguais.\n')
+        g.write('// j0..j5 = jogaveis; v_ = Vila de Aetherion; s_ = Safe Zone; p_ = moradores e professores. h0 = altura do corpo; pe = linhas abaixo do pe; 10 quadros iguais.\n')
         g.write('window.PERSONAGENS={\n' + ',\n'.join(json.dumps(k) + ':' + json.dumps(v, separators=(',', ':')) for k, v in out.items()) + '\n};\n')
     print({k: (v['h0'], v['pe']) for k, v in out.items()}, os.path.getsize(saida), 'bytes')
 

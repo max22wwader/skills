@@ -2442,7 +2442,7 @@ const RARM=[1,1.15,1.35,1.65,2,2];          // multiplicador dos atributos-base 
 const NVW=[40,27,18,10,5];                  // peso por nivel de equipamento
 const nvBase=n=>1+.1*(n-1);                 // o atributo-base cresce 10% por nivel
 const RARW=[50,25,15,8,2,0];                // peso relativo por raridade (a mitica nunca e sorteada)
-const LOOT={monstro:.25,bau:.75,chefe:1,secreta:1};
+const LOOT={monstro:.1,bau:.75,chefe:1,secreta:1};
 W2('cajado_elemental',{n:'Cajado Elemental',cost:3,cd:.32,dmg:10,type:'elem',els:['fire','water','earth','wind'],elem:'fire',cat:'cajado',sprOf:'arcano',cls:0,nv:1,price:60,desc:'ALTERNA FOGO, AGUA, TERRA E AR'});
 W2('espada_obscura',{n:'Espada Obscura',cd:.42,dmg:13,type:'melee',range:34,arc:2.6,elem:'dark',cat:'espada',sprOf:'espada',cls:3,nv:1,price:60,desc:'CORTE SOMBRIO QUE ABSORVE ENERGIA',trail:'#8a4ad8'});
 W2('cetro_aurora',{n:'Cetro da Aurora',cost:2,cd:.34,dmg:10,type:'luz',elem:'light',cat:'cetro',sprOf:'raio',cls:4,nv:1,price:60,desc:'RAIO DE LUZ PERFURANTE'});
@@ -2891,7 +2891,7 @@ function loop(now){
  for(const k in KP)delete KP[k];click=null;
  requestAnimationFrame(loop)}
 /* ---------- PERSONAGENS: arte do autor (web2d/personagens.js, recortes sem redesenho) ----------
-   j0..j5 = jogaveis; v_<id> = Vila de Aetherion e interiores; s_<id> = Safe Zone. 10 quadros por tira, todos de frente/direita.
+   j0..j5 = jogaveis; v_<id> = Vila de Aetherion e interiores; s_<id> = Safe Zone; p_<id> = moradores das tres vilas e professores. 10 quadros por tira, todos de frente/direita.
    So a imagem muda: posicao, colisao e alcance continuam os mesmos. Sem o arquivo, valem os sprites antigos. */
 const PERS=window.PERSONAGENS||{};for(const k in PERS)sheetLoad('ps_'+k,PERS[k].src);
 const PERS_H=70/VS,PERS_REF={j:92,n:100};         // corpo de 70 px na tela (63 + 7); so desenho, colisao e alcance nao mudam
@@ -2901,7 +2901,7 @@ const PERS_AN=[ // por classe: andar, golpe, magia, impulso (rolar/pular)
 function persFr(k){return PERS[k]?sheetFrames('ps_'+k,10):null}
 // copia no tamanho exato da tela (1 px da copia = 1 px fisico), para o zoom nao serrilhar o rosto; _u = retangulo em unidades a partir do pe
 function persImg(k,i){const fr=persFr(k);if(!fr)return null;const c=fr[i];if(c._q)return c._q;
- const e=PERS_H/PERS_REF[k[0]==='j'?'j':'n'],o=document.createElement('canvas');o.width=Math.max(1,Math.round(c.width*e*VS));o.height=Math.max(1,Math.round(c.height*e*VS));
+ const e=PERS_H/(PERS[k].ref||PERS_REF[k[0]==='j'?'j':'n']),o=document.createElement('canvas');o.width=Math.max(1,Math.round(c.width*e*VS));o.height=Math.max(1,Math.round(c.height*e*VS));
  const g=o.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(c,0,0,o.width,o.height);
  const w=o.width/VS,h=o.height/VS;o._u=[-w/2,-h+PERS[k].pe*e,w,h];return c._q=o}
 const skArte=sk=>VIS['skin_'+sk]?null:persFr('j'+sk);
@@ -2916,12 +2916,13 @@ function pjDraw(im,ref){const u=pjU(ref||im);ctx.drawImage(im,u[0],u[1],u[2],u[3
 // corpo inteiro na interface: mul = pixels fisicos por pixel da arte. Devolve false sem arte
 function persCorpo(sk,i,cx,pe,mul){const fr=skArte(sk);if(!fr)return false;const e=mul/(ctx.getTransform().a||1),c=fr[i],w=c.width*e,h=c.height*e;ctx.drawImage(c,cx-w/2,pe-h+PERS['j'+sk].pe*e,w,h);return true}
 // busto num quadrado: recorte da cabeca do quadro de repouso
-function persBusto(k,x,y,w,h,lado){const fr=persFr(k);if(!fr)return false;const c=fr[0],D=PERS[k],l=lado||56,a=l*h/w,sy=Math.max(0,c.height-D.pe-D.h0-4);
+function persBusto(k,x,y,w,h,lado){const fr=persFr(k);if(!fr)return false;const c=fr[0],D=PERS[k],l=(lado||56)*(D.ref||100)/100,a=l*h/w,sy=Math.max(0,c.height-D.pe-D.h0-l*.07);
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(c,c.width/2-l/2,sy,l,a,x,y,w,h);ctx.restore();return true}
 // NPCs: a Safe Zone usa a folha propria; Vila e interiores usam a da Vila
-function npcArte(n){if(!n||n.vil||n.school||VIS['npc_'+n.id])return null;const s='s_'+n.id,v='v_'+n.id;return WD&&WD.id==='safe'&&PERS[s]?s:PERS[v]?v:null}
+function npcArte(n){if(!n||VIS['npc_'+n.id])return null;if(n.vil||n.school)return PERS['p_'+n.id]?'p_'+n.id:null;const s='s_'+n.id,v='v_'+n.id;return WD&&WD.id==='safe'&&PERS[s]?s:PERS[v]?v:null}
+const NPC_RIT={p_vila1_ferreiro:.35,p_vila2_ferreiro:.7,p_vila3_ferreiro:1,p_vila1_fazendeiro:.8,p_vila2_fazendeiro:.6,p_vila3_fazendeiro:1}; // trabalho continuo: segundos por quadro
 const NPC_POSE={s_bau:[1,4,1,5],v_bau:[1,5]};                    // o Bau da Vila mostra sempre o bau
-function npcPose(n){const f=NPC_POSE[npcArte(n)];if(f)return f[Math.floor(G.t/2)%f.length];
+function npcPose(n){const ak=npcArte(n),rit=NPC_RIT[ak],f=NPC_POSE[ak];if(rit)return Math.floor(G.t/rit)%10;if(f)return f[Math.floor(G.t/2)%f.length];
  let q=0;for(const c of n.id)q+=c.charCodeAt(0);const t=G.t+q%9,b=Math.floor(t/9),r=t-b*9;return r<5?(Math.floor(r/2.5)?9:0):(b%2?5:1)+Math.min(3,Math.floor(r-5))}
 function drawNpcArte(n){const k=npcArte(n),im=k&&persImg(k,npcPose(n));if(!im)return false;const u=im._u;ctx.imageSmoothingEnabled=false;ctx.drawImage(im,Math.round(n.x)+u[0],Math.round(n.y+6)+u[1],u[2],u[3]);return true}
 /* ---------- MONSTROS POR BIOMA: arte do autor (web2d/monstros_biomas.js, recortes sem redesenho) ----------

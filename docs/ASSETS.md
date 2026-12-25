@@ -188,4 +188,4 @@ Pendências de arte (não criar sem aprovação do usuário): piso de planície,
 ## Personagens (`web2d/personagens.js`)
 
 - Gerado por `python3 -I scripts/fatiar_personagens.py "<pasta de PNGs>/Npcs" web2d/personagens.js`. Não editar à mão.
-- Origem: `Personagens jogaveis`, `Npcs da villa Aetherion` e `Npcs da safe zone`. Pixels originais, WebP sem perda.
+- Origem: `Personagens jogaveis`, `Npcs da villa Aetherion`, `Npcs da safe zone` e as folhas `Npc` de Ferreiros, Comerciantes, Fazendeiros, Alquimistas, Taverneiros e Professores de magia. Pixels originais, WebP sem perda.
