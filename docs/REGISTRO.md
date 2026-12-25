@@ -4,7 +4,7 @@ Gerado por `scripts/gerar-registro.py`. Não editar à mão.
 
 ## Padrão de altura
 
-- Todos os monstros e o chefe: **16 px, 72 px na tela** (`MON_H`, `web2d/aetherion_soulknight.html`).
+- Monstros: **16 px, 72 px na tela** (`MON_H`); chefe: **32 px, 144 px na tela** (`BOSS_H`, `web2d/aetherion_soulknight.html`).
 
 ## Imagens
 
@@ -69,7 +69,7 @@ Zonas do mundo aberto (`NEW_W`, conferidas por `hubZone`): zona 1 = Vila/Florest
 | aranha_cristal | Aranha de Cristal | 30 | 52 | 6 | 1 | 16 px |
 | besouro_minerio | Besouro de Minério | 34 | 30 | 7 | 1 | 16 px |
 | esqueleto_pantano | Esqueleto do Pântano | 24 | 28 | 6 | 1 | 16 px |
-| boss | Ashen Weaver | 700 | 16 | 15 | 1 | 16 px |
+| boss | Ashen Weaver | 700 | 16 | 15 | 1 | 32 px |
 
 ## Magias (`SPELLS`)
 
@@ -120,7 +120,7 @@ Armas listadas no código: 21 (origem `W2` ou `base`, esta última de `WD_`). Ca
 
 ## Chefes por reino (`BOSSN`, `BELEM`)
 
-Sprites (frame 0, sheet original 48×52; no jogo o chefe tem altura de 16 px): `docs/registro/prints/chefes/`.
+Sprites (frame 0, sheet original 48×52; no jogo o chefe tem altura de 32 px): `docs/registro/prints/chefes/`.
 
 | Reino | Chefe | Elemento | Sprite |
 |---|---|---|---|

@@ -1,4 +1,4 @@
-// Etapa 40: monstros com altura de um bloco (72 px na tela); barra de vida junto do sprite; area de acerto inalterada.
+// Etapa 40: monstros com altura de um bloco (72 px na tela) e chefe com dois (144 px); barra de vida junto do sprite; area de acerto inalterada.
 const { chromium } = require('playwright');
 const path = require('path');
 const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_soulknight.html');
@@ -10,7 +10,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_
     const r = {}, espera = ms => new Promise(f => setTimeout(f, ms));
     startRun(0); for (let i = 0; i < 60 && G.world !== 'dungeon'; i++) await espera(100); await espera(900);
     r.umBloco = MON_H * VS === 72;
-    r.altura = true; r.barra = true; r.acerto = true; r.tipos = 0;
+    r.altura = true; r.barra = true; r.acerto = true; r.tipos = 0; r.chefe = false;
     const di = ctx.drawImage, fr = ctx.fillRect;
     for (const k of Object.keys(ED)) {
       let e; try { e = mkEnemy(k, 200, 120); } catch (x) { continue; }
@@ -21,7 +21,8 @@ const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_
       ctx.fillRect = function (x, y, w, h) { if (ctx.fillStyle === '#14101a' && h === 4) topoBarra = y; return fr.call(this, x, y, w, h); };
       ctx.save(); ctx.setTransform(VS, 0, 0, VS, 0, 0); drawEnemy(e); ctx.restore();
       ctx.drawImage = di; ctx.fillRect = fr; r.tipos++;
-      if (Math.abs(alt - 72) > .5) { r.altura = false; r.ruim = k + ':' + alt; }
+      if (e.boss) r.chefe = Math.abs(alt - 144) < .5;
+      if (Math.abs(alt - (e.boss ? 144 : 72)) > .5) { r.altura = false; r.ruim = k + ':' + alt; }
       const topo = e.y + e._by - e._fly - MON_H;
       if (!e.boss && k !== 'boss' && (topoBarra === null || topo - topoBarra < 3 || topo - topoBarra > 8)) { r.barra = false; r.ruim = k + ' barra ' + topoBarra; }
     }
