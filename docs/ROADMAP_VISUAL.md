@@ -233,3 +233,9 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Os tipos antigos seguem definidos em `ED`, sem aparecer, porque emprestam a IA e são usados nos testes.
 - Menu: painel da direita (vida, escudo, energia, JOGAR) 10% menor (`MP=.9`).
 - Teste: `scripts/registro/etapa41_monstros_biomas_teste.js`.
+
+## Fase 2, zoom do mundo em 0,70
+- Escala nova = escala atual x 0,70: `VS=ZOOM_BASE*ZOOM` = 4,5 x 0,70 = 3,15 px por unidade. Bloco de 16: 72 -> 50,4 px. Área visível: 298,7 x 168 -> 426,7 x 240 unidades.
+- `MON_H=70/ZOOM_BASE` e `BOSS_H=80/ZOOM_BASE`: monstros e chefes reduzem junto com o mundo (49 e 56 px na tela).
+- Escala fracionária sem borrão: `drawWorld` instala `SNF` no contexto só enquanto desenha o mundo; blocos e retângulos arredondam as duas bordas (sem frestas), sprites mantêm base e centro. Suavização desligada em tudo, inclusive nos monstros.
+- HUD, menus, coordenadas, colisões e distâncias não usam `VS`. A folga das salas e interiores (`updCam`) passou a ser em px físicos, para o HUD continuar cobrindo só parede.

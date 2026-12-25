@@ -22,8 +22,9 @@ canvas{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%
 const W=480,H=270,T=16;
 // Etapa 1 (fase 2): resolucao fisica 1344x756; o desenho continua em coordenadas logicas 480x270 via SC.
 const CW=1344,CH=756,SC=CW/W;
-// camera do mundo (etapa 3 da fase 2): 4,5 px fisicos por unidade, bloco de 72 px; CVW x CVH = area visivel. HUD e menus seguem em W x H
-const VS=4.5,VZ=VS/SC,CVW=CW/VS,CVH=CH/VS;
+// camera do mundo: ZOOM_BASE (4,5 px fisicos por unidade, bloco de 72 px) x ZOOM (0,70) = 3,15 px, bloco de 50,4 px.
+// CVW x CVH = area visivel. So muda o desenho: coordenadas, colisoes e distancias continuam em unidades; HUD e menus seguem em W x H
+const ZOOM_BASE=4.5,ZOOM=.7,VS=ZOOM_BASE*ZOOM,VZ=VS/SC,CVW=CW/VS,CVH=CH/VS;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 ctx.imageSmoothingEnabled=false;
 function fit(){let s=Math.min(innerWidth/CW,innerHeight/CH);if(s>=1)s=Math.floor(s);cv.style.width=Math.floor(CW*s)+'px';cv.style.height=Math.floor(CH*s)+'px';}
@@ -708,8 +709,8 @@ function fadeTo(cb,sp=.22){G.fade={t:0,sp,cb,done:false}}
 /* ---------- câmera ---------- */
 let camX=0,camY=0;
 function updCam(){
- // salas e interiores ganham folga em cima e embaixo para o HUD cobrir so parede
- const sala=WD.kind==='dungeon',ww=(sala?RW:WD.w)*T,wh=(sala?RH:WD.h)*T,pt=sala||WD.interior?24:0,pb=sala||WD.interior?10:0;
+ // salas e interiores ganham folga em cima e embaixo (em px fisicos, como o HUD) para o HUD cobrir so parede
+ const sala=WD.kind==='dungeon',ww=(sala?RW:WD.w)*T,wh=(sala?RH:WD.h)*T,pt=sala||WD.interior?108/VS:0,pb=sala||WD.interior?45/VS:0;
  camX=ww<CVW?(ww-CVW)/2:clamp(P.x-CVW/2,0,ww-CVW);camY=wh+pt+pb<CVH?(wh-CVH)/2:clamp(P.y-CVH/2,-pt,wh+pb-CVH);
  const s=G.shake;camX+=s>0?rr(-s,s):0;camY+=s>0?rr(-s,s):0;camX=Math.round(camX);camY=Math.round(camY)}
 
@@ -911,8 +912,8 @@ Object.assign(AIT,{
  morcego:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:2.6,zf:8,z:.8,range:95,dur:.3,cd:[1.3,2.0]}),
  gosma:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:2.1,zf:3,z:.3,range:75,dur:.28,cd:[1.5,2.2]})
 });
-// alturas de desenho (a área de acerto é e.r): monstros com 70 px na tela e chefes com 80 px
-const MON_H=70/VS,BOSS_H=80/VS,monH=e=>e.boss?BOSS_H:MON_H;
+// alturas de desenho em unidades (a área de acerto é e.r): 70 e 80 px na escala base; o zoom reduz junto com o mundo (49 e 56 px)
+const MON_H=70/ZOOM_BASE,BOSS_H=80/ZOOM_BASE,monH=e=>e.boss?BOSS_H:MON_H;
 function drawEnemy(e){
  if(e.wild&&(e.x<camX-40||e.x>camX+CVW+40||e.y<camY-20||e.y>camY+CVH+50))return; // selvagens fora da tela
  if(e.air){shadow(e.x,e.y,34);ctx.globalAlpha=.4;ctx.fillStyle='#ff6a1f';ctx.fillRect(Math.round(e.x-2),Math.round(e.y-70+Math.sin(G.t*30)*2),4,8);ctx.globalAlpha=1;return}
@@ -925,7 +926,7 @@ function drawEnemy(e){
  let by=(ed.by!==undefined?ed.by:e.type==='cultista'?3:e.type==='rata'?2:e.type==='golem'?3:4);e._by=by;
  if(e.st==='tele'&&((G.t*14)|0)%2){ctx.globalAlpha=.5}
  const pe=mb?mb.pe*monH(e)/mb.h0:0;ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y+by-e._fly)+pe);
- if(e.face*(mb?mb.dir:1)<0)ctx.scale(-1,1);if(mb){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'}
+ if(e.face*(mb?mb.dir:1)<0)ctx.scale(-1,1);
  const msc=monH(e)/(mb?mb.h0:h);if(msc!==1)ctx.scale(msc,msc);
  if(e.st==='wind')ctx.translate(0,-2*Math.sin(G.t*40));
  ctx.drawImage(img,-Math.floor(w/2),-h);
@@ -984,7 +985,7 @@ function drawEntsSorted(){
  const L=[];
  for(const o of WD.obs)if(!o.dead)L.push({y:o.y+6,d:()=>{shadow(o.x,o.y+6,12);const img=SP[o.kind];ctx.drawImage(img,Math.round(o.x-img.width/2),Math.round(o.y+8-img.height));if(o.flash>0)ctx.drawImage(whiten(img),Math.round(o.x-img.width/2),Math.round(o.y+8-img.height))}});
  for(const e of ents.en)L.push({y:e.y,d:()=>drawEnemy(e)});
- for(const q of ents.dy)L.push({y:q.y,d:()=>{const k=q.t/q.max,img=q.img,w=img.width,h=img.height;shadow(q.x,q.y,Math.round(w*.7*(q.liso?q.sc:1)*(1-k*.5)));ctx.save();if(q.liso){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'}ctx.globalAlpha=clamp(1.4-k*1.3,0,1);ctx.translate(Math.round(q.x),Math.round(q.y+q.by-q.fly*(1-k)));if(q.face<0)ctx.scale(-1,1);if(q.sc&&q.sc!==1)ctx.scale(q.sc,q.sc);const sy=1-k*.7;ctx.scale(1+k*.25,sy);ctx.drawImage(k<.22?whiten(img):tint(img,'#3a3440'),-Math.floor(w/2),-h);ctx.restore();ctx.globalAlpha=1}});
+ for(const q of ents.dy)L.push({y:q.y,d:()=>{const k=q.t/q.max,img=q.img,w=img.width,h=img.height;shadow(q.x,q.y,Math.round(w*.7*(q.liso?q.sc:1)*(1-k*.5)));ctx.save();ctx.globalAlpha=clamp(1.4-k*1.3,0,1);ctx.translate(Math.round(q.x),Math.round(q.y+q.by-q.fly*(1-k)));if(q.face<0)ctx.scale(-1,1);if(q.sc&&q.sc!==1)ctx.scale(q.sc,q.sc);const sy=1-k*.7;ctx.scale(1+k*.25,sy);ctx.drawImage(k<.22?whiten(img):tint(img,'#3a3440'),-Math.floor(w/2),-h);ctx.restore();ctx.globalAlpha=1}});
  for(const s of ents.sp)L.push({y:s.y-20,d:()=>{const k=s.t/s.max,r=Math.round(4+(s.type==='boss'?20:8)*(1-k));ctx.strokeStyle=k>.3?'#ff6a1f':'#ffb43a';ctx.lineWidth=1;ctx.beginPath();ctx.arc(Math.round(s.x),Math.round(s.y-2),r,0,6.283);ctx.stroke();ctx.fillStyle='rgba(20,10,30,.5)';ctx.beginPath();ctx.arc(Math.round(s.x),Math.round(s.y-2),Math.round(r*.6),0,6.283);ctx.fill()}});
  for(const c of ents.ch){if(c.portal)L.push({y:c.y,d:()=>drawPortal(c.x,c.y)});else L.push({y:c.y,d:()=>{shadow(c.x,c.y+4,16);ctx.drawImage((()=>{const cf=sheetFrames('fx_bau_loot',4);if(!cf)return SP.chest[c.open?1:0];const ci=c.open?Math.min(3,1+Math.floor((c.ot||0)*6)):0;return cf[ci]})(),Math.round(c.x-9),Math.round(c.y-8));if(!c.open&&((G.t*4)|0)%2){ctx.fillStyle='#fff';ctx.fillRect(Math.round(c.x+4),Math.round(c.y-5),1,1)}}})}
  if(WD.veg)for(const v of WD.veg)if(v.x>camX-30&&v.x<camX+CVW+30&&v.y>camY-6&&v.y<camY+CVH+60)L.push({y:v.y,d:()=>drawVeg(v)});
@@ -993,7 +994,30 @@ function drawEntsSorted(){
   if(!WD.interior)L.push({y:WD.portal.y+4,d:()=>drawPortal(WD.portal.x,WD.portal.y)})}
  if(P&&(P.hp>0||G.dying))L.push({y:P.y,d:drawPlayer});
  L.sort((a,b)=>a.y-b.y);for(const l of L)l.d()}
-function drawWorld(){
+/* Encaixe no pixel fisico, ativo so durante drawWorld: com escala fracionaria (3,15) as bordas cairiam entre pixels e o canvas as borraria
+   (frestas entre blocos). Blocos, faixas e retangulos arredondam as duas bordas; sprites inteiros mantem tamanho fixo, base e centro. */
+const SNAP={st:[],a:1,d:1,e:0,f:0,r:0};
+const SNF={
+ save(){SNAP.st.push([SNAP.a,SNAP.d,SNAP.e,SNAP.f,SNAP.r]);CP.save.call(ctx)},
+ restore(){const q=SNAP.st.pop();if(q)[SNAP.a,SNAP.d,SNAP.e,SNAP.f,SNAP.r]=q;CP.restore.call(ctx)},
+ setTransform(a,b,c,d,e,f){SNAP.a=a;SNAP.d=d;SNAP.e=e;SNAP.f=f;SNAP.r=b||c?1:0;CP.setTransform.call(ctx,a,b,c,d,e,f)},
+ translate(x,y){SNAP.e+=SNAP.a*x;SNAP.f+=SNAP.d*y;CP.translate.call(ctx,x,y)},
+ scale(x,y){SNAP.a*=x;SNAP.d*=y;CP.scale.call(ctx,x,y)},
+ rotate(q){if(q)SNAP.r=1;CP.rotate.call(ctx,q)},
+ transform(a,b,c,d,e,f){SNAP.r=1;CP.transform.call(ctx,a,b,c,d,e,f)},
+ fillRect(x,y,w,h){const{a,d,e,f}=SNAP;if(SNAP.r||!(a&&d>0&&w>0&&h>0))return CP.fillRect.call(ctx,x,y,w,h);
+  const p=a*x+e,q=a*(x+w)+e,x0=Math.round(Math.min(p,q)),x1=Math.max(x0+1,Math.round(Math.max(p,q))),y0=Math.round(d*y+f),y1=Math.max(y0+1,Math.round(d*(y+h)+f));
+  CP.fillRect.call(ctx,((a>0?x0:x1)-e)/a,(y0-f)/d,(x1-x0)/Math.abs(a),(y1-y0)/d)},
+ drawImage(im,...v){const n=v.length,o=n>4?4:0,x=v[o],y=v[o+1],w=n>2?v[o+2]:im.width,h=n>2?v[o+3]:im.height,{a,d,e,f}=SNAP;
+  if(SNAP.r||!(a&&d>0&&w>0&&h>0))return CP.drawImage.call(ctx,im,...v);
+  const p=a*x+e,q=a*(x+w)+e,borda=o||w===T&&h===T&&x%T===0&&y%T===0;let x0,x1,y0,y1;
+  if(borda){x0=Math.round(Math.min(p,q));x1=Math.max(x0+1,Math.round(Math.max(p,q)));y0=Math.round(d*y+f);y1=Math.max(y0+1,Math.round(d*(y+h)+f))}
+  else{const W_=Math.max(1,Math.round(Math.abs(a*w)));x0=Math.round((p+q-W_)/2);x1=x0+W_;y1=Math.round(d*(y+h)+f);y0=y1-Math.max(1,Math.round(d*h))}
+  const X=((a>0?x0:x1)-e)/a,Y=(y0-f)/d,WW=(x1-x0)/Math.abs(a),HH_=(y1-y0)/d;
+  if(o)CP.drawImage.call(ctx,im,v[0],v[1],v[2],v[3],X,Y,WW,HH_);else CP.drawImage.call(ctx,im,X,Y,WW,HH_)}};
+const CP=CanvasRenderingContext2D.prototype;
+function drawWorld(){SNAP.st.length=0;Object.assign(ctx,SNF);try{drawWorldBase()}finally{for(const k in SNF)delete ctx[k]}}
+function drawWorldBase(){
  ctx.save();ctx.setTransform(VS,0,0,VS,-Math.round(camX*VS),-Math.round(camY*VS));
  if(WD.interior){ctx.fillStyle='#17101f';ctx.fillRect(camX-8,camY-8,CVW+16,CVH+16);drawInterior()}else drawTiles();
  if(WD.interior){}else if(WD.kind==='hub')drawHubDeco();
