@@ -11,6 +11,7 @@ canvas{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%
 </head>
 <body>
 <canvas id="c" width="1344" height="756"></canvas>
+<script src="monstros_biomas.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -279,7 +280,7 @@ function blocked(x,y,r,who){
  for(const s of WD.solids)if(rectHit(x,y,r,s))return true;
  for(const o of WD.obs)if(!o.dead&&rectHit(x,y,r,{x:o.x-o.w/2,y:o.y-o.h/2,w:o.w,h:o.h}))return true;
  return false}
-function moveE(e,dx,dy,who){if(e.type==='sanguessuga')who='s';if(!blocked(e.x+dx,e.y,e.r,who))e.x+=dx;if(!blocked(e.x,e.y+dy,e.r,who))e.y+=dy}
+function moveE(e,dx,dy,who){const ag=(ED[e.type]||{}).agua;if(ag===2&&WD.id==='open'){if(tileAt(Math.floor((e.x+dx)/T),Math.floor(e.y/T))!==4)dx=0;if(tileAt(Math.floor((e.x+dx)/T),Math.floor((e.y+dy)/T))!==4)dy=0}if(ag||e.type==='sanguessuga')who='s';if(!blocked(e.x+dx,e.y,e.r,who))e.x+=dx;if(!blocked(e.x,e.y+dy,e.r,who))e.y+=dy}
 
 /* ---------- HUB (vila / safe zone) ---------- */
 const HW=110,HH=72,VW=46*16,VH=30*16;
@@ -411,7 +412,7 @@ mvoice(e.boss?'boss':e.type,'die',e.x,e.y);if(e.boss){sfx('win');}
  impactFx(e.x,e.y-4,e.boss?(BELEM[e.rk]||e.lastEl||'phys'):(e.lastEl||'phys'),e.boss||e.r>=9);if(e.boss){animFx('boom_'+(BELEM[e.rk]||'fire'),e.x,e.y-8,.7,2.6)}
  if(rnd()<(e.boss?0:.03+(e.sh?.015:0)+(e.type==='garg'||e.type==='golem'?.02:0)))drop(e.x,e.y,'wpn',rollWeapon());
  if(e.boss){drop(e.x,e.y,'wpn',(!hasW(BOSSW[realm().id])?BOSSW[realm().id]:rollWeapon()));if(rnd()<.35)drop(e.x,e.y,'wpn',rollWeapon())}
- {const sfD=e.type!=='cultista'&&sheetFrames('mon_'+e.type);const gimg=(sfD&&sfD[7])||e.img;if(gimg)ents.dy.push({img:gimg,x:e.x,y:e.y,by:e._by||3,face:e.face,t:0,max:e.boss?1.4:.55,fly:e._fly||0,boss:e.boss,sc:monH(e)/gimg.height})}
+ {const sfD=e.type!=='cultista'&&sheetFrames('mon_'+e.type);const mbD=monBio(e),gimg=mbD?mbD.img:(sfD&&sfD[7])||e.img;if(gimg)ents.dy.push({img:gimg,x:e.x,y:e.y,by:(e._by||3)+(mbD?mbD.pe*monH(e)/mbD.h0:0),face:e.face*(mbD?mbD.dir:1),liso:!!mbD,t:0,max:e.boss?1.4:.55,fly:e._fly||0,boss:e.boss,sc:monH(e)/(mbD?mbD.h0:gimg.height)})}
  if(rnd()<(e.boss?1:.35)){const n=e.boss?4:1;for(let i=0;i<n;i++)drop(e.x,e.y,'orb')}
  if(rnd()<(e.boss?.5:.07))drop(e.x,e.y,rnd()<.5?'pHP':'pEN');
  if(e.boss){ents.pr.length=0;ents.hz.length=0;G.slow=1;G.flash=.9;G.hitstop=.25;shake(12);for(let i=0;i<3;i++)ents.fx.push({k:'ring',x:e.x,y:e.y,r:60+i*40,t:.5+i*.15,max:.5+i*.15,col:i%2?'#ffb43a':'#ff6a1f'});puff(e.x,e.y-12,60,['#ff6a1f','#ffb43a','#fff','#7a2428'],140,1.2,3);banner((e.nm||'ASHEN WEAVER')+' DERROTADO','A SEQUENCIA FOI CONCLUIDA',3)}}
@@ -500,19 +501,20 @@ function updEnemies(dt){
   moveE(e,e.kx*dt,e.ky*dt,'e');e.kx*=Math.pow(.02,dt);e.ky*=Math.pow(.02,dt);
   if(e.boss&&e.freeze>0)e.freeze=0;if(e.freeze>0)continue;
   const sl=e.chill>0?.55:1,dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;e.face=dx>=0?1:-1;
-  if(e.type==='rata'){let s=e.spd*sl;if(e.st==='lunge'){s*=2.6;e.stT-=dt;if(e.stT<=0)e.st=''}else{e.atk-=dt;if(e.atk<=0&&d<90){e.st='lunge';e.stT=.35;e.atk=rr(1.4,2.4)}}moveE(e,ux*s*dt,uy*s*dt,'e')}
-  else if(e.type==='cultista'||e.type==='esqueleto'||e.type==='esqueleto_pantano'||e.type==='esqueleto_gelo'){if(e.rooted>0){e.rooted-=dt;continue}let s=0;if(d<64)s=-1;else if(d>110)s=1;const sx=-uy*e.sdir*.6,sy=ux*e.sdir*.6;moveE(e,(ux*s+sx)*e.spd*sl*dt,(uy*s+sy)*e.spd*sl*dt,'e');if(rnd()<dt*.4)e.sdir*=-1;
-   e.atk-=dt;if(e.atk<=0&&d<190){e.atk=rr(1.5,2.2)/(1+.1*(D?D.floor-1:0));const a=Math.atan2(dy,dx),n=(D&&D.floor>=2)?3:1;for(let i=0;i<n;i++){const o=(i-(n-1)/2)*.28;ents.pr.push({x:e.x,y:e.y-6,vx:Math.cos(a+o)*88,vy:Math.sin(a+o)*88,r:3,life:3,dmg:1,team:'e',kind:'orb',col:e.type.startsWith('esqueleto')?'#e8e0d0':'#c04aff',hit:new Set()})}puff(e.x,e.y-8,4,[e.type.startsWith('esqueleto')?'#e8e0d0':'#c04aff','#fff'],25,.25,1);sfx('shoot')}}
-  else if(e.type==='golem'||e.type==='urso'||e.type==='golem_fogo'||e.type==='golem_gelo'){if(e.rooted>0){e.rooted-=dt;continue}
+  const ia=ED[e.type].ai||e.type;
+  if(ia==='rata'){let s=e.spd*sl;if(e.st==='lunge'){s*=2.6;e.stT-=dt;if(e.stT<=0)e.st=''}else{e.atk-=dt;if(e.atk<=0&&d<90){e.st='lunge';e.stT=.35;e.atk=rr(1.4,2.4)}}moveE(e,ux*s*dt,uy*s*dt,'e')}
+  else if(ia==='cultista'||ia==='esqueleto'||ia==='esqueleto_pantano'||ia==='esqueleto_gelo'){if(e.rooted>0){e.rooted-=dt;continue}let s=0;if(d<64)s=-1;else if(d>110)s=1;const sx=-uy*e.sdir*.6,sy=ux*e.sdir*.6;moveE(e,(ux*s+sx)*e.spd*sl*dt,(uy*s+sy)*e.spd*sl*dt,'e');if(rnd()<dt*.4)e.sdir*=-1;
+   e.atk-=dt;if(e.atk<=0&&d<190){e.atk=rr(1.5,2.2)/(1+.1*(D?D.floor-1:0));const a=Math.atan2(dy,dx),n=(D&&D.floor>=2)?3:1;for(let i=0;i<n;i++){const o=(i-(n-1)/2)*.28;ents.pr.push({x:e.x,y:e.y-6,vx:Math.cos(a+o)*88,vy:Math.sin(a+o)*88,r:3,life:3,dmg:1,team:'e',kind:'orb',col:ED[e.type].cor||(ia.startsWith('esqueleto')?'#e8e0d0':'#c04aff'),hit:new Set()})}puff(e.x,e.y-8,4,[ED[e.type].cor||(ia.startsWith('esqueleto')?'#e8e0d0':'#c04aff'),'#fff'],25,.25,1);sfx('shoot')}}
+  else if(ia==='golem'||ia==='urso'||ia==='golem_fogo'||ia==='golem_gelo'){if(e.rooted>0){e.rooted-=dt;continue}
    if(e.st==='wind'){e.stT-=dt;if(e.stT<=0){e.st='';e.atk=rr(1.8,2.6);ents.fx.push({k:'ring',x:e.x,y:e.y,r:40,t:.3,max:.3,col:'#ff6a1f'});shake(5);sfx('boom');puff(e.x,e.y,16,['#ff6a1f','#ffb43a','#4a3d3a'],70,.5,2);if(Math.hypot(P.x-e.x,P.y-e.y)<40+5)hurtP(2)}}
    else{moveE(e,ux*e.spd*sl*dt,uy*e.spd*sl*dt,'e');e.atk-=dt;if(e.atk<=0&&d<54){e.st='wind';e.stT=.7;ents.fx.push({k:'tele',x:e.x,y:e.y,r:40,t:.7,max:.7})}}}
-  else if(AIT[e.type]){if(e.rooted>0){e.rooted-=dt}else AIT[e.type](e,dt,ux,uy,d,sl)}
-  else if(e.type==='boss')updBoss(e,dt,ux,uy,d,sl);
+  else if(AIT[ia]){if(e.rooted>0){e.rooted-=dt}else AIT[ia](e,dt,ux,uy,d,sl)}
+  else if(ia==='boss')updBoss(e,dt,ux,uy,d,sl);
   // contato
   if(e.dm&&!e.air&&!(e.boss&&e.intro>0)&&d<e.r+5&&e.st!=='wind'&&e.st!=='stun'&&e.st!=='tele')hurtP(e.dm);
  }
  // separação simples
- for(let i=0;i<ents.en.length;i++){const a=ents.en[i];if(a.dead)continue;for(let j=i+1;j<ents.en.length;j++){const b=ents.en[j];if(b.dead)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=a.r+b.r-2;if(d>0&&d<m){const f=(m-d)*.4;if(!a.boss)moveE(a,-dx/d*f,-dy/d*f,'e');if(!b.boss)moveE(b,dx/d*f,dy/d*f,'e')}}}
+ for(let i=0;i<ents.en.length;i++){const a=ents.en[i];if(a.dead||a.wild&&!a.act)continue;for(let j=i+1;j<ents.en.length;j++){const b=ents.en[j];if(b.dead)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=a.r+b.r-2;if(d>0&&d<m){const f=(m-d)*.4;if(!a.boss)moveE(a,-dx/d*f,-dy/d*f,'e');if(!b.boss)moveE(b,dx/d*f,dy/d*f,'e')}}}
  ents.en=ents.en.filter(e=>!e.dead)}
 
 
@@ -533,7 +535,7 @@ function impAI(e,dt,ux,uy,d,sl){e.atk-=dt;
  if(e.atk<=0){e.atk=rr(2.2,3.2);puff(e.x,e.y-6,10,['#a855f7','#fff'],40,.4,1);for(let g=0;g<20;g++){const a=rnd()*6.283,r=rr(70,110),nx=P.x+Math.cos(a)*r,ny=P.y+Math.sin(a)*r;if(!blocked(nx,ny,e.r,'e')){e.x=nx;e.y=ny;break}}
   puff(e.x,e.y-6,10,['#a855f7','#fff'],40,.4,1);e.st='cast';e.stT=.45;ents.fx.push({k:'ring',x:e.x,y:e.y,r:14,t:.3,max:.3,col:'#a855f7'})}}
 function treantAI(e,dt,ux,uy,d,sl){if(d>56)moveE(e,ux*e.spd*sl*dt,uy*e.spd*sl*dt,'e');
- e.atk-=dt;if(e.atk<=0){e.atk=rr(2.4,3.2);const n=D&&D.floor>=3?3:2;for(let i=0;i<n;i++){const rx=i?clamp(P.x+rr(-50,50),24,RW*T-24):P.x,ry=i?clamp(P.y+rr(-36,36),24,RH*T-24):P.y;ents.hz.push({k:'root',x:rx,y:ry,r:20,t:0,pre:.9+i*.15,life:3,done:false})}sfx('lock')}}
+ e.atk-=dt;if(e.atk<=0){e.atk=rr(2.4,3.2);const n=D&&D.floor>=3?3:2;for(let i=0;i<n;i++){const rx=i?clamp(P.x+rr(-50,50),24,WD.w*T-24):P.x,ry=i?clamp(P.y+rr(-36,36),24,WD.h*T-24):P.y;ents.hz.push({k:'root',x:rx,y:ry,r:20,t:0,pre:.9+i*.15,life:3,done:false})}sfx('lock')}}
 function fleeAI(e,dt,ux,uy,d,sl){const f=d<130?1.25:0,z=Math.sin(e.t*3)*.5;const ox=e.x,oy=e.y;moveE(e,(-ux+uy*z)*e.spd*sl*dt*f,(-uy-ux*z)*e.spd*sl*dt*f,'e');if(f&&Math.hypot(e.x-ox,e.y-oy)<.2){moveE(e,uy*e.spd*dt,-ux*e.spd*dt,'e')}}
 /* ---------- ataques especiais das criaturas da vila/pântano/montanha ---------- */
 function recuoAI(e,dt,ux,uy,d,sl,o){ // lobo da floresta: recua e depois dá o bote
@@ -549,7 +551,7 @@ function esporoAI(e,dt,ux,uy,d,sl){ // cogumelo esporo: nuvem de esporos em anel
  moveE(e,ux*e.spd*sl*dt,uy*e.spd*sl*dt,'e');e.atk-=dt;
  if(e.atk<=0&&d<72){e.st='esporo';e.stT=.8}}
 function cuspeAI(e,dt,ux,uy,d,sl){ // rã tóxica: alterna saltos e cuspe venenoso
- if(e.st==='cuspe'){e.stT-=dt;if(e.stT<=0){e.st='';e.spCd=rr(2.2,3);const a=Math.atan2(P.y-e.y+4,P.x-e.x);ents.pr.push({x:e.x,y:e.y-4,vx:Math.cos(a)*110,vy:Math.sin(a)*110,r:3,life:2,dmg:1,team:'e',kind:'orb',col:'#a6ff3a',hit:new Set()});sfx('shoot')}return}
+ if(e.st==='cuspe'){e.stT-=dt;if(e.stT<=0){e.st='';e.spCd=rr(2.2,3);const a=Math.atan2(P.y-e.y+4,P.x-e.x);ents.pr.push({x:e.x,y:e.y-4,vx:Math.cos(a)*110,vy:Math.sin(a)*110,r:3,life:2,dmg:1,team:'e',kind:'orb',col:ED[e.type].cor||'#a6ff3a',hit:new Set()});sfx('shoot')}return}
  if(e.st===''){e.spCd=(e.spCd??rr(2,3))-dt;if(e.spCd<=0&&d<130){e.st='cuspe';e.stT=.45;return}}
  lungeAI(e,dt,ux,uy,d,sl,{m:2.2,zf:4,z:.5,range:110,dur:.3,cd:[2,3]})}
 const AIT={goblin:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:2.4,zf:7,z:.7,range:70,dur:.3,cd:[1.2,2]}),
@@ -912,17 +914,19 @@ Object.assign(AIT,{
 // alturas de desenho (a área de acerto é e.r): monstros com 70 px na tela e chefes com 80 px
 const MON_H=70/VS,BOSS_H=80/VS,monH=e=>e.boss?BOSS_H:MON_H;
 function drawEnemy(e){
+ if(e.wild&&(e.x<camX-40||e.x>camX+CVW+40||e.y<camY-20||e.y>camY+CVH+50))return; // selvagens fora da tela
  if(e.air){shadow(e.x,e.y,34);ctx.globalAlpha=.4;ctx.fillStyle='#ff6a1f';ctx.fillRect(Math.round(e.x-2),Math.round(e.y-70+Math.sin(G.t*30)*2),4,8);ctx.globalAlpha=1;return}
  if(e.boss){if(rnd()<.6)ents.pa.push({x:e.x+rr(-14,14),y:e.y-rr(10,40)*BOSS_H/24,vx:rr(-6,6),vy:-rr(16,36),life:.5,max:.5,col:pick(e.ph===2?['#ff3a2a','#ffb43a']:['#ff6a1f','#ffb43a']),sz:2,grav:0})}
  const spr=SP[e.spr],fr=Math.floor(e.anim)%2,s=e.type==='cultista'?SP.cult[(e.anim|0)%2+ (e.st?0:2)*0]:Array.isArray(spr)?spr[fr]:spr;
  let img=e.type==='cultista'?SP.cult[Math.floor(e.anim*.5)%2]:s;
  {const sf=e.type!=='cultista'&&sheetFrames('mon_'+e.type);if(sf)img=sf[monState(e)];}
- const w=img.width,h=img.height,ed=ED[e.type];e.img=img;e._fly=ed.fly?Math.round(ed.fly+Math.sin(G.t*6+e.x)*1.5):0;shadow(e.x,e.y,e.boss?14:Math.round((ed.sh||(e.type==='golem'?20:12))*MON_H/24));
+ const mb=monBio(e);if(mb)img=mb.img;
+ const w=img.width,h=img.height,ed=ED[e.type];e.img=img;e._fly=ed.fly?Math.round(ed.fly+Math.sin(G.t*6+e.x)*1.5):0;if(!(ed.agua&&tileAt(Math.floor(e.x/T),Math.floor(e.y/T))===4))shadow(e.x,e.y,e.boss?14:Math.round((ed.sh||(e.type==='golem'?20:12))*MON_H/24));
  let by=(ed.by!==undefined?ed.by:e.type==='cultista'?3:e.type==='rata'?2:e.type==='golem'?3:4);e._by=by;
  if(e.st==='tele'&&((G.t*14)|0)%2){ctx.globalAlpha=.5}
- ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y+by-e._fly));
- if(e.face<0)ctx.scale(-1,1);
- const msc=monH(e)/h;if(msc!==1)ctx.scale(msc,msc);
+ const pe=mb?mb.pe*monH(e)/mb.h0:0;ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y+by-e._fly)+pe);
+ if(e.face*(mb?mb.dir:1)<0)ctx.scale(-1,1);if(mb){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'}
+ const msc=monH(e)/(mb?mb.h0:h);if(msc!==1)ctx.scale(msc,msc);
  if(e.st==='wind')ctx.translate(0,-2*Math.sin(G.t*40));
  ctx.drawImage(img,-Math.floor(w/2),-h);
  if(e.fl>0)ctx.drawImage(whiten(img),-Math.floor(w/2),-h);
@@ -980,7 +984,7 @@ function drawEntsSorted(){
  const L=[];
  for(const o of WD.obs)if(!o.dead)L.push({y:o.y+6,d:()=>{shadow(o.x,o.y+6,12);const img=SP[o.kind];ctx.drawImage(img,Math.round(o.x-img.width/2),Math.round(o.y+8-img.height));if(o.flash>0)ctx.drawImage(whiten(img),Math.round(o.x-img.width/2),Math.round(o.y+8-img.height))}});
  for(const e of ents.en)L.push({y:e.y,d:()=>drawEnemy(e)});
- for(const q of ents.dy)L.push({y:q.y,d:()=>{const k=q.t/q.max,img=q.img,w=img.width,h=img.height;shadow(q.x,q.y,Math.round(w*.7*(1-k*.5)));ctx.save();ctx.globalAlpha=clamp(1.4-k*1.3,0,1);ctx.translate(Math.round(q.x),Math.round(q.y+q.by-q.fly*(1-k)));if(q.face<0)ctx.scale(-1,1);if(q.sc&&q.sc!==1)ctx.scale(q.sc,q.sc);const sy=1-k*.7;ctx.scale(1+k*.25,sy);ctx.drawImage(k<.22?whiten(img):tint(img,'#3a3440'),-Math.floor(w/2),-h);ctx.restore();ctx.globalAlpha=1}});
+ for(const q of ents.dy)L.push({y:q.y,d:()=>{const k=q.t/q.max,img=q.img,w=img.width,h=img.height;shadow(q.x,q.y,Math.round(w*.7*(q.liso?q.sc:1)*(1-k*.5)));ctx.save();if(q.liso){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'}ctx.globalAlpha=clamp(1.4-k*1.3,0,1);ctx.translate(Math.round(q.x),Math.round(q.y+q.by-q.fly*(1-k)));if(q.face<0)ctx.scale(-1,1);if(q.sc&&q.sc!==1)ctx.scale(q.sc,q.sc);const sy=1-k*.7;ctx.scale(1+k*.25,sy);ctx.drawImage(k<.22?whiten(img):tint(img,'#3a3440'),-Math.floor(w/2),-h);ctx.restore();ctx.globalAlpha=1}});
  for(const s of ents.sp)L.push({y:s.y-20,d:()=>{const k=s.t/s.max,r=Math.round(4+(s.type==='boss'?20:8)*(1-k));ctx.strokeStyle=k>.3?'#ff6a1f':'#ffb43a';ctx.lineWidth=1;ctx.beginPath();ctx.arc(Math.round(s.x),Math.round(s.y-2),r,0,6.283);ctx.stroke();ctx.fillStyle='rgba(20,10,30,.5)';ctx.beginPath();ctx.arc(Math.round(s.x),Math.round(s.y-2),Math.round(r*.6),0,6.283);ctx.fill()}});
  for(const c of ents.ch){if(c.portal)L.push({y:c.y,d:()=>drawPortal(c.x,c.y)});else L.push({y:c.y,d:()=>{shadow(c.x,c.y+4,16);ctx.drawImage((()=>{const cf=sheetFrames('fx_bau_loot',4);if(!cf)return SP.chest[c.open?1:0];const ci=c.open?Math.min(3,1+Math.floor((c.ot||0)*6)):0;return cf[ci]})(),Math.round(c.x-9),Math.round(c.y-8));if(!c.open&&((G.t*4)|0)%2){ctx.fillStyle='#fff';ctx.fillRect(Math.round(c.x+4),Math.round(c.y-5),1,1)}}})}
  if(WD.veg)for(const v of WD.veg)if(v.x>camX-30&&v.x<camX+CVW+30&&v.y>camY-6&&v.y<camY+CVH+60)L.push({y:v.y,d:()=>drawVeg(v)});
@@ -1245,6 +1249,9 @@ function drawMenu(){
 
  txt('AS CINZAS DA TRAMA',241,ty0+42,'#3a1408',3,'c');txt('AS CINZAS DA TRAMA',240,ty0+40,'#ffb43a',3,'c');
  // cartão lateral
+ // painel da direita (cartao, JOGAR e dicas) 10% menor, preso a borda direita
+ const MP=.9,mpx=470,mpy=168,mc=click,mm=[mouse.x,mouse.y],mpInv=p=>({x:(p.x-mpx)/MP+mpx,y:(p.y-mpy)/MP+mpy});
+ ctx.save();ctx.translate(mpx,mpy);ctx.scale(MP,MP);ctx.translate(-mpx,-mpy);click=mc?mpInv(mc):null;{const q=mpInv(mouse);mouse.x=q.x;mouse.y=q.y}
  const cx=300,cy=100,cw=170,ch=94;frame(cx,cy,cw,ch);
  txt('KAEL - O TECEDOR',cx+cw/2,cy+8,'#fff',1,'c');txt('DE ELEMENTOS',cx+cw/2,cy+17,'#E09F3E',1,'c');
  const bars=[['VIDA',sk.hp,7,'#C23A32',SP.heart],['ESCUDO',sk.armor,6,'#CBD5E1',SP.shield],['ENERGIA',sk.en,120,'#38BDF8',SP.drop]];
@@ -1252,7 +1259,8 @@ function drawMenu(){
  txt(sk.desc,cx+cw/2,cy+ch-8,'#8F7440',1,'c');
  btn(cx,cy+ch+8,cw,32,'JOGAR',()=>startGame(),3);
  txt('ENTER: JOGAR   SETAS: TROCAR   M: SOM',cx+cw/2,cy+ch+46,'#cbd5e1',1,'c',P_.outline);
- if(SAVE.best)txt('MELHOR: PISO '+SAVE.best+'   MOEDAS: '+SAVE.coins,cx+cw/2,cy+ch+56,'#E09F3E',1,'c','#14101a')}
+ if(SAVE.best)txt('MELHOR: PISO '+SAVE.best+'   MOEDAS: '+SAVE.coins,cx+cw/2,cy+ch+56,'#E09F3E',1,'c','#14101a')
+ ctx.restore();if(click)click=mc;mouse.x=mm[0];mouse.y=mm[1]}
 
 
 const disc=(g,cx,cy,r,c)=>{g.fillStyle=c;for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(x*x+y*y<=r*r+r*.5)g.fillRect(cx+x,cy+y,1,1)};
@@ -1500,13 +1508,14 @@ function spawnOpen(){
  for(const c of SECRET_CH)if(!SAVE.found['ch_'+c.id])ents.ch.push({x:c.x,y:c.y,open:false,rare:true,sid:'ch_'+c.id});
  // criaturas selvagens do mundo aberto: todas com zona conferida por hubZone (ver NEW_W)
 // criaturas novas por bioma (spec): Vila/Floresta=zona 1, Pântano=zona 3, Montanha=zona 2
-const NEW_W=[['lobo_floresta',1,60,20],['lobo_floresta',1,66,24],['cogu_esporo',1,56,28],['cogu_esporo',1,70,16],['goblin',1,62,22],['cervo',1,58,18],['aranha_cristal',2,92,18],['aranha_cristal',2,100,24],['besouro_minerio',2,96,30],['garg',2,92,24],['lobo',2,98,18],['ra_toxica',3,20,46],['ra_toxica',3,26,50],['sanguessuga',3,18,52],['esqueleto_pantano',3,22,44],['esqueleto_pantano',3,28,50],['diabrete',3,24,48],['treant',4,90,50],['besta',4,94,56],['urso',4,88,58],['javali',4,96,46]];
+const NEW_W=[['lobo_cinzento',1,60,20],['lobo_cinzento',1,66,24],['aranha_musgo',1,56,28],['aranha_musgo',1,70,16],['javali_bravo',1,62,22],['cervo',1,58,18],['lobo_branco',2,92,18],['lobo_branco',2,100,24],['golem_pedra',2,96,30],['morcego_gigante',2,92,24],['troll',2,98,18],['sapo_venenoso',3,20,46],['sapo_venenoso',3,26,50],['lesma_acida',3,18,52],['aranha_pantano',3,22,44],['aranha_pantano',3,28,50],['druida_pantano',3,24,48],['golem_terra',4,90,50],['hiena',4,94,56],['bufalo',4,88,58],['serpente_dourada',4,96,46]];
 /* monstros por bioma: zona 1 = Floresta, 2 = Montanha, 3 = Pantano (mapa de biomas w.biome, nao retangulos). */
 const SPAWN_BIOME={1:'floresta',2:'montanha',3:'pantano',4:'planicie'},candB={};
-const bCand=(bi,sand)=>{const k=bi+(sand?'s':'');if(candB[k])return candB[k];const c=[];for(let ty=0;ty<WD.h;ty++)for(let tx=0;tx<WD.w;tx++){if(WD.biome[ty*WD.w+tx]!==bi)continue;const x=tx*T+8,y=ty*T+8;if(sand?!shallowAt(x,y):tileAt(tx,ty)===4)continue;if(blocked(x,y,10,'e'))continue;c.push([tx,ty,x,y])}return candB[k]=c};
-for(const[tp,zn,cx,cy]of NEW_W){const bi=BIOMAS.indexOf(SPAWN_BIOME[zn]),sand=tp==='sanguessuga';if(bi<0)continue;const cand=bCand(bi,sand);if(!cand.length)continue;
+const bCand=bi=>{const k=bi;if(candB[k])return candB[k];const c=[];for(let ty=0;ty<WD.h;ty++)for(let tx=0;tx<WD.w;tx++){if(WD.biome[ty*WD.w+tx]!==bi)continue;const x=tx*T+8,y=ty*T+8;if(tileAt(tx,ty)===4)continue;if(blocked(x,y,10,'e'))continue;c.push([tx,ty,x,y])}return candB[k]=c};
+for(const[tp,zn,cx,cy]of NEW_W){const bi=BIOMAS.indexOf(SPAWN_BIOME[zn]);if(bi<0)continue;const cand=bCand(bi);if(!cand.length)continue;
  const near=cand.map(c=>[Math.hypot(c[0]-cx,c[1]-cy),c]).sort((a,b)=>a[0]-b[0]).slice(0,60).map(q=>q[1]);
- const [tx,ty,x,y]=pick(near);const e=mkEnemy(tp,x,y);e.wild=true;e.act=0;ents.en.push(e)}}
+ const [tx,ty,x,y]=pick(near);const e=mkEnemy(tp,x,y);e.wild=true;e.act=0;ents.en.push(e)}
+ spawnBiomas()}
 const _resetEnts=resetEnts;resetEnts=function(){_resetEnts();if(G.world==='hub'&&WD&&WD.id==='open'&&!WD.interior)spawnOpen()};
 /* Expansao 15x: a area original (HW x HH) fica igual, na mesma posicao; o mundo cresce para leste e sul.
    Nada da geracao original e recalculado (o RNG continua o mesmo). Terreno novo e tile de grama, sem conteudo novo. */
@@ -2506,7 +2515,7 @@ SFX.chop=[300,120,.1,'square',.07];SFX.fall=[150,45,.32,'sawtooth',.09];
 const SFXALIAS={hit:'im_phys',shoot:null,boom:'boomx'};
 /* vozes de criaturas */
 const MV={rata:[1100,'square',2,.08],goblin:[520,'sawtooth',1.4,.14],diabrete:[840,'triangle',1.6,.16],cervo:[430,'triangle',1,.2],lobo:[270,'sawtooth',.8,.3],cultista:[190,'sawtooth',1,.22],javali:[150,'sawtooth',.9,.18],orc:[108,'sawtooth',.9,.26],garg:[640,'sawtooth',1.8,.3],treant:[70,'sawtooth',.4,.5],urso:[82,'sawtooth',.5,.4],besta:[96,'sawtooth',.9,.35],golem:[56,'square',.5,.4],boss:[48,'sawtooth',.5,.9],esqueleto:[0,'',0,.2]};
-function mvoice(type,kind,x,y){const m=MV[type]||MV.goblin;if(!AB||AB.act>26)return;const t=AC.currentTime+.005,{dst,att}=routeFx('voice',x,y);if(att<.04)return;
+function mvoice(type,kind,x,y){const m=MV[type]||MV[(ED[type]||{}).ai]||MV.goblin;if(!AB||AB.act>26)return;const t=AC.currentTime+.005,{dst,att}=routeFx('voice',x,y);if(att<.04)return;
  const k=att,dur=m[3]*(kind==='die'?1.6:kind==='atk'?1:kind==='dmg'?.55:.7),vol=(kind==='move'?.05:.12)*k;
  if(type==='esqueleto'){for(let i=0;i<(kind==='die'?7:3);i++)aNz(t+i*.045,.03,vol*1.4,dst,{f:1800+Math.random()*1200,q:3});return}
  const f=m[0],up=kind==='atk'?1.3:kind==='dmg'?1.15:.8,f1=f*(kind==='die'?1:up),f2=f*(kind==='die'?.45:kind==='atk'?.8:.7);
@@ -2721,6 +2730,115 @@ function loop(now){
  }catch(err){window.__err=(window.__err||[]);window.__err.push(String(err&&err.stack||err));if(window.__err.length<4)console.error(err)}
  for(const k in KP)delete KP[k];click=null;
  requestAnimationFrame(loop)}
+/* ---------- MONSTROS POR BIOMA: arte do autor (web2d/monstros_biomas.js, recortes sem redesenho) ----------
+   Cada criatura: [nome, comportamento (ai) ja existente, ajustes, dir, repouso, andar, preparo, ataque]
+   dir = para onde cada um dos 10 quadros olha (L esquerda, R direita); o jogo espelha conforme e.face. */
+const MB_DEF={
+ deserto:{
+  escorpiao:['Escorpiao do Deserto','aranha_cristal',{hp:28,mats:[['garra',.4],['essencia',.15]]},'LLLLRRRRLL','08','0129','3','56'],
+  verme_areia:['Verme da Areia','orc',{hp:72,mats:[['presa',.5],['couro',.3]]},'LLRRRRRLLL','17','17','23','456'],
+  besouro_dourado:['Besouro Dourado','besouro_minerio',{mats:[['cristal',.3],['couro',.3]]},'LRRRRRLLLL','09','135','2','45'],
+  cascavel:['Cascavel Chifruda','ra_toxica',{hp:22,cor:'#c9f27a',mats:[['couro',.5],['presa',.3]]},'LLRRRRLLLL','01','0189','23','45'],
+  elemental_areia:['Elemental de Areia','cultista',{hp:34,fly:3,cor:'#e8c070',mats:[['essencia',.35]]},'LRRRRRRLLL','09','1278','34','56']},
+ encantada:{
+  fada_sombria:['Fada Sombria','diabrete',{fly:5,mats:[['essencia',.35]]},'RRRRRRRLRR','09','18','234','56'],
+  fada_flor:['Fada das Flores','cogu_esporo',{hp:22,spd:30,fly:5,cor:'#ffd0f0',mats:[['essencia',.35]]},'RRRRRRRRRR','09','18','23','45'],
+  golem_runico:['Golem Runico','golem',{hp:84,cor:'#38BDF8',mats:[['cristal',.4]]},'RRRRRRRRRR','09','089','34','567'],
+  raposa_mistica:['Raposa Mistica','lobo_floresta',{hp:26,mats:[['pelagem',.6],['essencia',.2]]},'RRRRRRRRRR','09','1236','7','45'],
+  cristal_arcano:['Cristal Arcano','cultista',{hp:36,fly:3,cor:'#c084fc',mats:[['cristal',.45]]},'RRRRRRRRRR','09','0189','234','56'],
+  treant_encantado:['Treant Encantado','treant',{mats:[['essencia',.35],['madeira',.6]]},'RRRRRRRLRR','09','0189','23','56']},
+ floresta:{
+  lobo_cinzento:['Lobo Cinzento','lobo_floresta',{},'LLLLLRRRRL','09','1234','56','78'],
+  javali_bravo:['Javali Bravo','javali',{},'LLRRRRRRRL','09','678','23','45'],
+  treant_floresta:['Guardiao da Mata','treant',{mats:[['essencia',.35],['madeira',.6]]},'RRRRLLLLLL','01','0123','6','45'],
+  aranha_musgo:['Aranha de Musgo','aranha_cristal',{mats:[['garra',.3],['essencia',.2]]},'RRRRRRLLLR','09','1267','3','45'],
+  druida_sombrio:['Druida Sombrio','cultista',{hp:28,cor:'#5af07a',mats:[['essencia',.3],['osso',.3]]},'RRRRRRRRRR','09','0189','234','567']},
+ lago:{
+  lucio:['Lucio Feroz','lobo',{agua:2,mats:[['carne',.7],['presa',.4]]},'LLLLLRLRRR','09','1278','3','45'],
+  sapo_chifrudo:['Sapo Chifrudo','ra_toxica',{hp:34,agua:1,cor:'#ff8aa0',mats:[['couro',.4],['carne',.4]]},'LLRRRRLLLL','09','038','12','45'],
+  serpente_lago:['Serpente do Lago','ra_toxica',{hp:44,r:7,agua:2,cor:'#8fe3ff',mats:[['couro',.5],['cristal',.2]]},'LLRRRRLLLL','01','0189','23','45'],
+  ninfa_agua:['Ninfa das Aguas','cultista',{agua:1,cor:'#38BDF8',mats:[['essencia',.35]]},'RRRRRRRLRR','09','0189','234','56'],
+  elemental_agua:['Elemental de Agua','golem',{hp:66,spd:24,agua:1,cor:'#38BDF8',mats:[['essencia',.4]]},'LLLRRRLRLL','09','0189','23','456'],
+  guardiao_lago:['Guardiao Submerso','orc',{hp:80,agua:1,mats:[['cristal',.3],['couro',.3]]},'RRRRRRRLRR','09','0189','2','34']},
+ montanha:{
+  golem_pedra:['Golem de Pedra','golem',{hp:88,cor:'#9aa0aa',mats:[['cristal',.35]]},'RRRRLLLRRR','09','0789','23','456'],
+  troll:['Troll da Montanha','orc',{hp:86,mats:[['presa',.5],['couro',.4]]},'LLRRRRRLLL','01','0189','23','456'],
+  lobo_branco:['Lobo Branco','lobo',{},'LLLRRRRRRR','09','1278','3','456'],
+  morcego_gigante:['Morcego Gigante','morcego',{mats:[['couro',.3],['essencia',.2]]},'LLRRRRRLRR','01','0189','34','56'],
+  golem_cristal:['Golem de Cristal','cultista',{hp:70,spd:22,r:9,cor:'#8fe3ff',mats:[['cristal',.5]]},'RRRRRRRRRR','09','0189','23','4567']},
+ planicie:{
+  hiena:['Hiena','lobo',{hp:24,mats:[['pelagem',.5],['presa',.3]]},'LLLLLRRRRL','09','1234','56','78'],
+  bufalo:['Bufalo Furioso','javali',{hp:62,r:9,mats:[['carne',.7],['chifre',.4],['couro',.5]]},'LLRRRRRRRL','09','568','23','47'],
+  serpente_dourada:['Serpente Dourada','ra_toxica',{hp:24,mats:[['couro',.5],['presa',.3]]},'LLRRRRLLLL','01','0189','23','45'],
+  aguia:['Aguia de Rapina','morcego',{hp:22,fly:8,mats:[['garra',.5],['pelagem',.3]]},'LLRRRRLLRL','01','0127','3','45'],
+  golem_terra:['Golem de Terra','golem',{cor:'#ffb43a',mats:[['cristal',.3],['madeira',.4]]},'RRRRLLLRRR','09','0789','2','345']},
+ praia:{
+  caranguejo:['Caranguejo Gigante','caranguejo_gelo',{agua:1,mats:[['carne',.5],['garra',.4]]},'RLLLLRRRRR','09','0678','12','34'],
+  tartaruga:['Tartaruga Marinha','tartaruga_fogo',{agua:1,mats:[['couro',.5],['carne',.3]]},'LLRRRRRLRL','09','0179','2','45'],
+  polvo:['Polvo','cultista',{hp:32,agua:1,cor:'#5a4a7a',mats:[['carne',.6]]},'RRRRRRRLRR','09','0189','234','56'],
+  serpente_mar:['Serpente Marinha','ra_toxica',{hp:46,r:7,agua:1,cor:'#8fe3ff',mats:[['couro',.5],['cristal',.2]]},'LLRRRRLLLL','01','0189','23','45'],
+  esqueleto_pirata:['Esqueleto Pirata','goblin',{hp:28,spd:46,r:6,mats:[['osso',.7]]},'LLRRRRRRLL','09','0189','23','45']},
+ pantano:{
+  sapo_venenoso:['Sapo Venenoso','ra_toxica',{},'LLLRRRRRRR','01','0139','2','45'],
+  crocodilo:['Crocodilo','orc',{hp:74,agua:1,mats:[['couro',.6],['presa',.4]]},'LRRRRRRRRR','89','1789','34','56'],
+  aranha_pantano:['Aranha do Pantano','aranha_cristal',{mats:[['garra',.3],['essencia',.2]]},'RRRRRRLLLR','09','1267','3','45'],
+  treant_pantano:['Treant do Pantano','treant',{mats:[['essencia',.35],['madeira',.6]]},'RRRRLLLLLL','01','0123','6','45'],
+  lesma_acida:['Lesma Acida','ra_toxica',{spd:22,cor:'#c9f27a',mats:[['essencia',.3]]},'LLRRRRRLRR','89','0989','2','34'],
+  druida_pantano:['Druida do Pantano','cultista',{hp:28,cor:'#5af07a',mats:[['essencia',.3],['osso',.3]]},'RRRRRRRRRR','09','0189','234','567']},
+ selva:{
+  pantera:['Pantera Negra','besta',{mats:[['pelagem',.6],['garra',.3]]},'LLLLLRRRRL','09','0167','2','35'],
+  gorila:['Gorila da Selva','golem',{hp:92,spd:26,cor:'#8a6a4a',mats:[['pelagem',.6],['couro',.4]]},'RRRRRLLRRR','09','0189','234','56'],
+  louva_deus:['Louva-a-Deus','goblin',{hp:26,spd:58,r:6,mats:[['garra',.5]]},'LLRRRRRRRL','09','0178','23','456'],
+  naja:['Naja da Selva','ra_toxica',{hp:26,mats:[['couro',.5],['presa',.3]]},'LLLRRRRLRL','19','189','23','56'],
+  aranha_selva:['Aranha da Selva','aranha_cristal',{hp:30,mats:[['garra',.3],['essencia',.2]]},'RRRRRRLLLR','09','1267','3','45'],
+  treant_selva:['Treant da Selva','treant',{mats:[['essencia',.35],['madeira',.6]]},'RRRRRLRRRR','09','0189','23','56']},
+ tundra:{
+  urso_polar:['Urso Polar','urso',{cor:'#8fe3ff',mats:[['garra',.6],['pelagem',.5],['carne',.4]]},'LLLLRRRRRL','09','0789','12','456'],
+  lobo_artico:['Lobo Artico','lobo_gelo',{},'LLLRRRRRRL','09','1278','6','345'],
+  elemental_cristal:['Elemental de Gelo','cultista',{hp:34,fly:3,cor:'#8fe3ff',mats:[['essencia',.35],['cristal',.2]]},'RRRRRRRRRR','09','0789','23','45'],
+  gigante_gelo:['Gigante de Gelo','yeti_gelo',{hp:96,mats:[['pelagem',.4],['cristal',.3]]},'LRRRRRRRRR','89','789','123','456'],
+  aranha_gelo:['Aranha de Gelo','aranha_cristal',{mats:[['garra',.3],['cristal',.2]]},'LLLLLLLRRR','09','1789','234','56']},
+ vulcanica:{
+  elemental_fogo:['Elemental de Fogo','cultista',{hp:34,fly:3,cor:'#ff6a1f',mats:[['essencia',.35]]},'RRRRRRRRRR','09','0189','34','56'],
+  golem_magma:['Golem de Magma','golem_fogo',{},'RRRRRRRRRR','09','0189','23','456'],
+  lagarto_fogo:['Lagarto de Fogo','ra_toxica',{hp:34,cor:'#ff6a1f',mats:[['couro',.5],['essencia',.2]]},'RRRRRRRRRR','09','0189','234','57'],
+  escorpiao_brasa:['Escorpiao de Brasa','aranha_cristal',{hp:32,mats:[['garra',.4],['essencia',.2]]},'LLLLRRRRRL','09','0129','3','567'],
+  demonio_alado:['Demonio Alado','garg',{fly:4,mats:[['essencia',.35],['chifre',.2]]},'RRRRRRRRRR','09','0189','234','56'],
+  dragao:['Dragao de Cinzas','orc',{hp:110,r:10,mats:[['couro',.6],['presa',.5],['cristal',.3]]},'LLRRRRRRLL','01','0189','23','4567']}};
+const MB_ART={},MB_BIO={},MB_SRC=window.MON_BIOMA||{};
+for(const bi in MB_DEF){MB_BIO[bi]=Object.keys(MB_DEF[bi]);for(const k of MB_BIO[bi]){const[n,ai,aj,dir,...an]=MB_DEF[bi][k],q=an.map(a=>[...a].map(Number)),src=MB_SRC[k];
+  ED[k]=Object.assign({},ED[ai],{by:3,sh:18},aj,{n,ai:ED[ai].ai||ai});
+  if(src){MB_ART[k]={h0:src.h0,pe:src.pe,dir:[...dir].map(c=>c==='L'?-1:1),rep:q[0],anda:q[1],prep:q[2],atq:q[3]};sheetLoad('mb_'+k,src.src)}}}
+// chefes usam a criatura correspondente da pasta, com 80 px; nomes, fases e golpes continuam os mesmos
+const BOSS_ART={trama:'dragao',gelo:'elemental_cristal',selva:'treant_selva',deserto:'elemental_areia',masmorra:'cristal_arcano'};
+const MB_PREP=new Set(['tele','wind','recuo','esporo','cuspe','cast']);
+function monBio(e){const k=e.boss?BOSS_ART[e.rk||'trama']:e.type,a=MB_ART[k],fr=a&&sheetFrames('mb_'+k,10);if(!fr)return null;
+ const st=e.st||'';
+ if(st!==e._bs){if(MB_PREP.has(e._bs)&&!st)e._bat=G.t+.35;e._bs=st;e._bt=G.t}         // golpe sai quando o preparo termina
+ if(!st&&e.atk>(e._ba??e.atk)+.4)e._bat=G.t+.35;e._ba=e.atk;                            // disparo sem preparo
+ if(e._bx!==undefined&&Math.hypot(e.x-e._bx,e.y-e._by2)>.05)e._bm=G.t+.15;e._bx=e.x;e._by2=e.y;
+ const dt=G.t-(e._bt||0);let q,i;
+ if(st==='stun'||e.freeze>0){q=a.rep;i=0}
+ else if(MB_PREP.has(st)){q=a.prep;i=Math.min(q.length-1,Math.floor(dt*6))}
+ else if(st||e._bat>G.t){q=a.atq;i=st?Math.floor(dt*8)%q.length:Math.min(q.length-1,Math.floor((1-(e._bat-G.t)/.35)*q.length))}
+ else if(e._bm>G.t){q=a.anda;i=Math.floor(G.t*7+(e.sdir||0))%q.length}
+ else{q=a.rep;i=Math.floor(G.t*1.6)%q.length}
+ const f=q[i];return{img:fr[f],f,dir:a.dir[f],h0:a.h0,pe:a.pe}}
+// masmorras: cada andar usa as criaturas do bioma parecido; a do chefe nao aparece como comum no mesmo reino
+const mbSem=(l,...x)=>l.filter(k=>!x.includes(k));
+BIOMES[0].mons=mbSem(MB_BIO.vulcanica,'dragao');BIOMES[1].mons=[...MB_BIO.planicie,'cervo'];BIOMES[2].mons=MB_BIO.montanha;
+BIOMES[3].mons=MB_BIO.pantano;BIOMES[4].mons=MB_BIO.tundra;BIOMES[5].mons=MB_BIO.encantada;
+ICE.mons=mbSem([...MB_BIO.tundra,'lobo_branco','golem_cristal'],'elemental_cristal');JUN.mons=[...mbSem(MB_BIO.selva,'treant_selva'),...MB_BIO.floresta,'cervo'];
+DES.mons=mbSem(MB_BIO.deserto,'elemental_areia');MAS.mons=['golem_pedra','golem_cristal','morcego_gigante','troll','golem_runico','aranha_gelo','esqueleto_pirata','demonio_alado'];
+// mundo aberto: MB_QTD de cada criatura no proprio bioma, longe de moradores; as do lago nascem na agua
+const MB_QTD=4,mbTiles={};
+function spawnBiomas(){
+ if(!mbTiles.ok){for(const b of BIOMAS)mbTiles[b]=[];for(let i=0;i<WD.biome.length;i++){const t=WD.tiles[i];if(t===0||t===4)mbTiles[BIOMAS[WD.biome[i]]].push(i)}mbTiles.ok=true}
+ for(const b in MB_BIO){const l=mbTiles[b],ag=b==='lago';if(!l||!l.length)continue;
+  for(const k of MB_BIO[b])for(let n=0;n<MB_QTD;n++)for(let g=0;g<40;g++){
+   const i=l[Math.floor(rnd()*l.length)],x=(i%WD.w)*T+8,y=Math.floor(i/WD.w)*T+8;
+   if((WD.tiles[i]===4)!==ag||blocked(x,y,10,ag?'s':'e')||WD.npcs.some(q=>Math.hypot(q.x-x,q.y-y)<200)||P&&Math.hypot(P.x-x,P.y-y)<200)continue;
+   const e=mkEnemy(k,x,y);e.wild=true;e.act=0;ents.en.push(e);break}}}
 buildSprites();buildSprites2();buildSpellIcons();buildVeg();buildNpcSprites();buildWeaponSprites();buildFxAnims();makeExtraSprites();hubWorld=makeHub();safeWorld=makeSafe();saveMigrate();loadArtSprites();
 window.__aeth={updBoss,enterRoom,fadeTo,hitEnemy,clearRoom,G,get P(){return P},get D(){return D},get RM(){return RM},ents,SAVE,startGame,startRun,backToHub,nextFloor};
 requestAnimationFrame(loop);

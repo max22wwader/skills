@@ -179,3 +179,8 @@ Pendências de arte (não criar sem aprovação do usuário): piso de planície,
 - Auditado sem reconstruir: 12 magias com id e nome; 3 animais (galinha, vaca, ovelha); agricultura (`farmAct`, `plotNear`); cercas (`buildFence`, `openFences`); reforja com o Ferreiro (5 níveis).
 - Guildas: não existem como sistema no jogo. Os nomes aparecem só em `docs/NPC_PROMPTS.md` e `docs/NPCS_MUNDO_PROMPTS.md`. Pendente: decisão de design antes de implementar.
 - Áudio da Safe Zone: o chiado (camada `crackle`) caiu de 0,7 para 0,2, reduzindo de cerca de 1,75 para 0,5 eventos por segundo. Pendente: ouvir a oscilação da camada de fogo (LFO 0,9 Hz), não alterada, porque ela também é usada por fogueiras fora da Safe Zone.
+
+## Monstros por bioma (`web2d/monstros_biomas.js`)
+- Cópias recortadas das 11 folhas do autor (`Biomas/<bioma>/Monstros/*.webp`), sem redesenho nem redimensionamento, em WebP sem perda. Os originais não foram alterados.
+- Gerado por `scripts/fatiar_monstros_biomas.py "<pasta de PNGs>" web2d/monstros_biomas.js`. Não editar à mão.
+- O HTML do jogo carrega esse arquivo da mesma pasta. Para testar com um arquivo só: `node scripts/empacotar_jogo.js <saida.html>`.

@@ -1,4 +1,4 @@
-// Etapa 26: monstros do mundo aberto nascem so no bioma da sua zona (w.biome), fora da agua (sanguessuga so em agua rasa).
+// Etapa 26: monstros do mundo aberto nascem so no bioma da sua zona (w.biome), fora da agua (os do lago nascem na agua).
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
@@ -18,16 +18,16 @@ const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_
     spawnOpen();
     const wild = ents.en.filter(e => e.wild);
     const zonaDe = tp => (NEW_W.find(q => q[0] === tp) || [])[1];
+    const biomaDe = tp => Object.keys(MB_BIO).find(b => MB_BIO[b].includes(tp)) || SPAWN_BIOME[zonaDe(tp)];
     const bad = [], porBioma = {};
     for (const e of wild) {
       const tx = Math.floor(e.x / T), ty = Math.floor(e.y / T);
       const bnome = BIOMAS[WD.biome[ty * WD.w + tx]];
-      const z = zonaDe(e.k || e.type || e.sp);
-      const esperado = SPAWN_BIOME[z];
+      const esperado = biomaDe(e.type);
       const agua = tileAt(tx, ty) === 4;
-      const ok = bnome === esperado && (e.k === 'sanguessuga' ? shallowAt(e.x, e.y) : !agua);
+      const ok = bnome === esperado && (esperado === 'lago' ? agua : !agua);
       porBioma[bnome] = (porBioma[bnome] || 0) + 1;
-      if (!ok) bad.push({ k: e.k, bnome, esperado, agua });
+      if (!ok) bad.push({ k: e.type, bnome, esperado, agua });
     }
     return { total: wild.length, porBioma, ruins: bad.length, exemplos: bad.slice(0, 5), zonasSemMapa };
   }, [NEW_W_SRC, SPAWN_BIOME_SRC]);
