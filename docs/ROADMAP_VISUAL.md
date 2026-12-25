@@ -196,3 +196,9 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Não há fachadas de casa para as vilas (nenhum sprite de casa é desenhado no mundo aberto).
 - Cada vila ganha um contorno 40x24 no centro e o rótulo `[VILA N]`, no mesmo padrão da caverna e dos animais. Sem arte nova.
 - Pendente: fachadas reais das casas, quando houver arte aprovada.
+
+## Fase 2, etapa 1: resolucao fisica 1344x756
+- Canvas fisico 1344x756 (16:9, igual ao 480x270 logico). Desenho continua em coordenadas logicas 480x270 via `SC=CW/W` (2.8).
+- Duas redefinicoes de transformacao (loop e `drawLights`) passaram a usar `SC`. `lp()` (mouse) segue em coordenadas logicas.
+- `fit()` escala pelo tamanho fisico; sem mudanca de layout nem de gameplay.
+- Proximas etapas: HUD e distancias em escala, T=72, MON_H=64, pisos dos recortes.
