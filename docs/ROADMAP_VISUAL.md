@@ -210,3 +210,10 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Tres slots de arma por pagina; setas, Q e teclas 1-9 alcancam as demais.
 - Mantidos: armadura (nao ha MP no jogo), DASH no SHIFT, F/R como recargas proprias, magia no V. Sem arte nova: retrato e icones existentes.
 - Teste: `scripts/registro/etapa38_hud_padroes_teste.js`.
+
+## Fase 2, etapa 3: camera do mundo (blocos de 72 px)
+- `VS=4.5` px fisicos por unidade do mundo (antes 2,8): bloco de 16 aparece com 72 px. `CVW x CVH` (298,7 x 168) e a area visivel.
+- `T`, velocidades, colisoes, posicoes e saves nao mudaram. HUD, menus e toque seguem em 480x270.
+- `updCam()` segue o jogador tambem nas salas da masmorra; folga em cima e embaixo faz a barra do HUD cobrir so parede.
+- Mira do mouse convertida por `VZ`; luzes, clima e recorte de vegetacao usam a area visivel nova.
+- Teste: `scripts/registro/etapa39_camera_teste.js`.
