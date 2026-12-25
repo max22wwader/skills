@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path');
 const dir = path.resolve(__dirname, '..', 'web2d');
 let html = fs.readFileSync(path.join(dir, 'aetherion_soulknight.html'), 'utf8');
-for (const arq of ['monstros_biomas.js', 'cenario_biomas.js', 'personagens.js', 'casas_vilas.js']) {
+for (const arq of ['monstros_biomas.js', 'cenario_biomas.js', 'personagens.js', 'casas_vilas.js', 'poderes_arte.js']) {
   const tag = `<script src="${arq}"></script>`;
   if (html.split(tag).length !== 2) throw new Error('tag nao encontrada: ' + arq);
   const js = fs.readFileSync(path.join(dir, arq), 'utf8');

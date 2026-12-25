@@ -21,7 +21,7 @@ const abre = async (b, save) => {
     r.umaArmaInicial = Object.keys(SAVE.weapons).join() === ini[0] && owned().join() === ini[0];
     for (let s = 0; s < 6; s++) { SAVE.weapons = {}; SAVE.wstash = {}; SAVE.ini = {}; equipChar(s); r['inicial_' + CLS[s].id] = Object.keys(SAVE.weapons).join() === ini[s] && curW() === ini[s] && SAVE.ini[s] === 1; }
     const esc = [['fire', 'water', 'earth', 'air'], ['fire'], ['ice', 'water'], ['darkness'], ['healing', 'protection', 'light', 'support'], ['void', 'teleportation', 'stealth', 'mobility']];
-    r.escolas = SPELLS.every(m => m.esc && m.tipo && KSK.every((_, s) => podeMagia(m.id, s) === esc[s].includes(m.esc)));
+    r.escolas = SPELLS.every(m => m.esc && m.tipo && KSK.every((_, s) => podeMagia(m.id, s) === (m.poder ? m.cls === s : esc[s].includes(m.esc))));
     // catalogo: ids unicos, uma classe por arma, 25 combinacoes de nivel x raridade
     const cat = WORDER.filter(k => WD_[k].cls !== undefined);
     r.catalogo = new Set(WORDER).size === WORDER.length && cat.length === 6 * 42 && cat.every(k => SP['i_' + k] && SP['w_' + k] && WD_[k].nv >= 1 && WD_[k].nv <= 5 && WD_[k].rar <= 4 && WD_[k].dmg > 0);

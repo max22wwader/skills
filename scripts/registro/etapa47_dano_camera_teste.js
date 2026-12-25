@@ -28,7 +28,7 @@ const { chromium } = require('playwright'), path = require('path');
       r.golpeVida = perdeu === 1; r.golpeTermina = !(P.dor > 0) && P.inv <= 0 && G.shake === 0; }
     // B: golpes seguidos: um por janela de invulnerabilidade, sem acumulo, e o jogador obedece
     limpa(...livre); { P.hp = P.mhp = 50; let n = 0; const L = roda(300, i => { const h = P.hp; hurtP(1, { x: P.x + (i % 2 ? 9 : -9), y: P.y }); if (P.hp < h - .5) n++; });
-      info.golpesEm5s = n; r.seguidosUmPorJanela = n >= 5 && n <= 6; r.seguidosSemAcumulo = ents.pa.length < 80 && ents.tx.length < 5 && Math.abs(P.x - livre[0]) < n * 12; r.seguidosVisivel = L.every(o => o.pj > 0);
+      info.golpesEm5s = n; r.seguidosUmPorJanela = n >= 5 && n <= 6; r.seguidosSemAcumulo = ents.pa.filter(q => !q.wsp).length < 80 /* sem contar o vento do cenario */ && ents.tx.length < 5 && Math.abs(P.x - livre[0]) < n * 12; r.seguidosVisivel = L.every(o => o.pj > 0);
       const x = P.x; roda(30, () => { teclas('KeyD'); hurtP(1); }); r.seguidosObedece = P.x > x + 20; }
     // C: vida baixa: mesma rota e mesma camera que com a vida cheia; so muda o visual
     { const rota = hp => { limpa(...livre); P.mhp = 6; const g = WD.kind; return roda(120, i => { P.hp = hp; teclas(i < 60 ? 'KeyD' : 'KeyS'); if (i === 20) { P.inv = 0; } }).map(o => [o.x, o.y, o.cx, o.cy].join()).join('|'); };
