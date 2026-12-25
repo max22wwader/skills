@@ -2183,7 +2183,7 @@ function bumpStat(k,n=1){SAVE[k]=(SAVE[k]||0)+n}
 
 /* ============ ARMAS, EFEITOS VISUAIS, DROPS ============ */
 Object.assign(ELC,{phys:'#e0e8f0',poison:'#7be04a',arcane:'#c084fc',dark:'#8a4ad8'});
-RARC.push('#ffb43a','#ff5ac8');RARN.push('LENDARIO','ESPECIAL');
+RARC.push('#ffb43a','#ff5ac8');RARN.push('LENDARIO','MITICA');
 const W2=(id,o)=>{WD_[id]=Object.assign({cost:0,price:0,rar:0,phys:0},o);WORDER.push(id)};
 W2('adaga',{n:'Adaga Silente',cd:.22,dmg:7,type:'melee',range:22,arc:1.7,elem:'phys',cat:'adaga',rar:0,price:80,desc:'GOLPES RAPIDOS',trail:'#e0e8f0'});
 W2('lanca',{n:'Lanca de Guarda',cd:.5,dmg:16,type:'melee',range:50,arc:.7,elem:'phys',cat:'lanca',rar:1,price:130,desc:'ESTOCADA LONGA',trail:'#cbd5e1',thrust:1});

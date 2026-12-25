@@ -186,3 +186,8 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Baús comuns mantêm 25%; baús de tesouro e secretos mantêm a garantia.
 - Monstros comuns mantêm 3% (decisão do usuário; o documento pedia 2,5%).
 - Pendente: raridades com seis tiers (Lendária e Mítica). `RARN` tem 4 nomes e `RARW` tem seis pesos, com o último em 0.
+
+## Raridade: sexto tier exibido como MITICA (etapa 36)
+- O sexto tier (`RARN[5]`) passa de `ESPECIAL` para `MITICA`, mantendo o padrão sem acento dos demais nomes.
+- Peso no sorteio segue 0. Só a Coração de Nyxalia usa esse tier, como arma única da trama. Nenhum save é afetado, pois saves guardam ids.
+- `ESPECIAL` das árvores (`TREES_T`) não foi alterado.
