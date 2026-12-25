@@ -184,3 +184,8 @@ Pendências de arte (não criar sem aprovação do usuário): piso de planície,
 - Cópias recortadas das 11 folhas do autor (`Biomas/<bioma>/Monstros/*.webp`), sem redesenho nem redimensionamento, em WebP sem perda. Os originais não foram alterados.
 - Gerado por `scripts/fatiar_monstros_biomas.py "<pasta de PNGs>" web2d/monstros_biomas.js`. Não editar à mão.
 - O HTML do jogo carrega esse arquivo da mesma pasta. Para testar com um arquivo só: `node scripts/empacotar_jogo.js <saida.html>`.
+
+## Personagens (`web2d/personagens.js`)
+
+- Gerado por `python3 -I scripts/fatiar_personagens.py "<pasta de PNGs>/Npcs" web2d/personagens.js`. Não editar à mão.
+- Origem: `Personagens jogaveis`, `Npcs da villa Aetherion` e `Npcs da safe zone`. Pixels originais, WebP sem perda.

@@ -29,11 +29,11 @@ const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_
     r.blocos = chao.length > 200 && chao.every(q => [50, 51].includes(Math.round(q.w)) && [50, 51].includes(Math.round(q.h))) && [...xs].filter(x => x > Math.min(...xs)).every(x => dir.has(x));
     // 30% menor: jogador, NPC, arvore, animal e monstro
     const tam = fn => { const L = gravar(() => { Object.assign(ctx, SNF); SNAP.st.length = 0; ctx.save(); ctx.setTransform(VS, 0, 0, VS, 0, 0); try { fn(); } finally { ctx.restore(); for (const k in SNF) delete ctx[k]; } }).filter(q => q.o); return L; };
-    const npc = WD.npcs.find(n => !n.nod && SP[n.spr]), hN = SP[npc.spr][0].height;
+    const npc = WD.npcs.find(n => !n.nod && SP[n.spr]), arte = npcArte(npc), hN = arte ? persImg(arte, npcPose(npc)).height / VS : SP[npc.spr][0].height;
     r.npc = Math.abs(tam(() => drawNpcOne(npc))[0].h - hN * 4.5 * .7) <= .51;
     const mo = ents.en.find(e => monBio(e)); mo.x = P.x; mo.y = P.y;
     r.monstro = Math.abs(tam(() => drawEnemy(mo))[0].h - monBio(mo).img.height * MON_H * VS / monBio(mo).h0) <= 1.01 && Math.round(MON_H * VS) === 85;
-    const kael = SP.kael[SAVE.skin][0]; P.inv = 0; r.jogador = tam(() => drawPlayer()).some(q => Math.abs(q.h - kael.height * 4.5 * .7) <= 1.01);
+    const kj = skArte(SAVE.skin) && persImg('j' + SAVE.skin, 0), kael = kj ? { height: kj.height / VS } : SP.kael[SAVE.skin][0]; P.inv = 0; r.jogador = tam(() => drawPlayer()).some(q => Math.abs(q.h - kael.height * 4.5 * .7) <= 1.01);
     // HUD: grade propria de 2 px fisicos, independente do zoom
     ctx.save(); ctx.setTransform(SC, 0, 0, SC, 0, 0); let esc = 0; hudSpace(() => { esc = ctx.getTransform().a; }); const hud = gravar(() => drawHUD()); ctx.restore();
     r.hud = Math.abs(esc - 2) < 1e-4 && hud.some(q => Math.round(q.w) === 268 && Math.round(q.h) === 156) && !Object.keys(SNF).some(k => Object.prototype.hasOwnProperty.call(ctx, k));
