@@ -31,13 +31,13 @@ const HTML = process.argv[2] || path.resolve(__dirname, '..', '..', 'web2d', 'ae
     const bau = sz.find(n => n.id === 'bau'), t0 = G.t; const vistos = new Set(); for (let i = 0; i < 20; i++) { G.t = t0 + i; vistos.add(npcPose(bau)); } r.bau = [...vistos].every(f => [1, 4, 5].includes(f));
     WD = hub; const bv = vila.find(n => n.id === 'bau'); for (let i = 0; i < 20; i++) { G.t = t0 + i; if (![1, 5].includes(npcPose(bv))) r.bau = false; } WD = safe;
     const poses = new Set(); for (let i = 0; i < 200; i++) { G.t = i * .25; poses.add(npcPose(sz[0])); } r.dezPoses = poses.size === 10 && Math.max(...poses) === 9; G.t = t0; WD = hub;
-    // jogaveis: as 6 classes, corpo com o tamanho de antes (63 px), poses por acao, arma equipada visivel e exclusiva com a ferramenta
+    // jogaveis: as 6 classes, corpo de 70 px, poses por acao, arma equipada visivel e exclusiva com a ferramenta
     r.classes = true; r.tamanho = true; r.poses = true; r.arma = true;
     G.world = 'hub'; const skin0 = SAVE.skin; SAVE.axe = { dur: 30 };
     for (let s = 0; s < 6; s++) {
       SAVE.unl[s] = 1; equipChar(s); const A = PERS_AN[s], q = i => persImg('j' + s, i); P.dashT = P.jumpT = P.inv = 0; P.swim = false; P.swing = 0; P._at = -9; P.moving = false;
       if (kaelImg(P, 0) !== q(0)) r.classes = false;
-      const h = PERS['j' + s].h0 * PERS_H / PERS_REF.j * VS; if (h < 60 || h > 70 || q(0).width / VS !== q(0)._u[2]) r.tamanho = false;
+      const h = PERS['j' + s].h0 * PERS_H / PERS_REF.j * VS; if (h < 68 || h > 78 || Math.abs(PERS_H * VS - 70) > 1e-9 || q(0).width / VS !== q(0)._u[2]) r.tamanho = false;
       P.moving = true; P.anim = 1; const an = kaelImg(P, 0); P.moving = false;
       P._sw = 0; P.magT = -9; P.swing = .2; const at = kaelImg(P, 0); P._sw = 0; P.magT = G.t; const mg = kaelImg(P, 0); P.swing = 0; P._at = -9; P.dashT = .1; const im = kaelImg(P, 0); P.dashT = 0;
       if (an !== q(A.anda[1]) || at !== q(A.atq[0]) || mg !== q(A.mag[0]) || im !== q(A.imp)) r.poses = false;

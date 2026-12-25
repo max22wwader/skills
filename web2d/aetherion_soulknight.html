@@ -2894,7 +2894,7 @@ function loop(now){
    j0..j5 = jogaveis; v_<id> = Vila de Aetherion e interiores; s_<id> = Safe Zone. 10 quadros por tira, todos de frente/direita.
    So a imagem muda: posicao, colisao e alcance continuam os mesmos. Sem o arquivo, valem os sprites antigos. */
 const PERS=window.PERSONAGENS||{};for(const k in PERS)sheetLoad('ps_'+k,PERS[k].src);
-const PERS_H=20,PERS_REF={j:92,n:100};            // corpo de 20 unidades (63 px), o mesmo tamanho dos sprites antigos
+const PERS_H=70/VS,PERS_REF={j:92,n:100};         // corpo de 70 px na tela (63 + 7); so desenho, colisao e alcance nao mudam
 const PERS_AN=[ // por classe: andar, golpe, magia, impulso (rolar/pular)
  {anda:[1,1],atq:[6,7],mag:[3,4,5],imp:6},{anda:[1,2,3,2],atq:[4,5,6,7],mag:[4,5],imp:3},{anda:[1,2,3,2],atq:[4,5],mag:[6,7],imp:3},
  {anda:[1,2,3,2],atq:[4,5,6],mag:[6,7],imp:3},{anda:[1,2,3,2],atq:[4,5,6],mag:[4,5,6],imp:3},{anda:[1,2,3,2],atq:[6,7],mag:[3,4,5],imp:3}];
