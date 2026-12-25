@@ -25,10 +25,11 @@ const fs = require('fs');
     await p.evaluate(() => { animalsUpdate(46); animalsUpdate(61); });
     out.vacaProntaLeite = await p.evaluate(() => SAVE.animais[0].pronto);
     out.ovelhaProntaLa = await p.evaluate(() => SAVE.animais[1].pronto);
+    // jogador exatamente sobre o animal: o jogo atende o mais proximo, e o outro pode andar para perto
     // coleta com nova tentativa: sob carga o E pode cair antes do animal entrar no alcance; pronto so vira falso ao colher
     for (const idx of [0, 1]) {
       for (let tent = 0; tent < 5; tent++) {
-        await p.evaluate(i => { P.x = SAVE.animais[i].x; P.y = SAVE.animais[i].y + 4; P.vx = P.vy = 0; }, idx);
+        await p.evaluate(i => { P.x = SAVE.animais[i].x; P.y = SAVE.animais[i].y; P.vx = P.vy = 0; }, idx);
         await p.keyboard.press('e'); await p.waitForTimeout(200);
         const feito = await p.evaluate(i => !SAVE.animais[i].pronto, idx);
         if (feito) break;

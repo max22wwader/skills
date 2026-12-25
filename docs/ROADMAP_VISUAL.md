@@ -217,3 +217,9 @@ Grade horizontal de 8 quadros por categoria de arma.
 - `updCam()` segue o jogador tambem nas salas da masmorra; folga em cima e embaixo faz a barra do HUD cobrir so parede.
 - Mira do mouse convertida por `VZ`; luzes, clima e recorte de vegetacao usam a area visivel nova.
 - Teste: `scripts/registro/etapa39_camera_teste.js`.
+
+## Fase 2, etapa 4: altura dos monstros
+- `MON_H` de 24 para 16: com a camera de 4,5 px por unidade, todo monstro (e o chefe) aparece com 72 px, um bloco.
+- Muda so o desenho. Area de acerto (`e.r`), dano, vida e velocidade seguem iguais.
+- Barra de vida e icones de estado agora ficam junto do topo desenhado; antes usavam a altura do sprite original. Sombras reduzidas na mesma proporcao.
+- Teste: `scripts/registro/etapa40_monstros_teste.js`.

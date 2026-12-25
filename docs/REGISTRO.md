@@ -4,7 +4,7 @@ Gerado por `scripts/gerar-registro.py`. Não editar à mão.
 
 ## Padrão de altura
 
-- Todos os monstros e o chefe: **24 px** (`MON_H`, `web2d/aetherion_soulknight.html`).
+- Todos os monstros e o chefe: **16 px, 72 px na tela** (`MON_H`, `web2d/aetherion_soulknight.html`).
 
 ## Imagens
 
@@ -34,42 +34,42 @@ Gerado por `scripts/gerar-registro.py`. Não editar à mão.
 
 Zonas do mundo aberto (`NEW_W`, conferidas por `hubZone`): zona 1 = Vila/Floresta (lobo_floresta, cogu_esporo, goblin, cervo); zona 2 = Montanha (aranha_cristal, besouro_minerio, garg, lobo); zona 3 = Pântano (ra_toxica, sanguessuga só em água rasa, esqueleto_pantano, diabrete); zona 4 = Longe da vila (treant, besta, urso, javali).
 
-| besouro_fogo | Besouro de Brasa | 30 | 52 | 7 | 1 | 24 px |
-| slime_fogo | Slime de Magma | 24 | 40 | 6 | 1 | 24 px |
-| tartaruga_fogo | Tartaruga de Cinza | 64 | 22 | 9 | 1 | 24 px |
-| golem_fogo | Golem de Brasa | 90 | 18 | 10 | 1 | 24 px |
-| boneco_gelo | Boneco de Neve Maldito | 26 | 30 | 6 | 1 | 24 px |
-| caranguejo_gelo | Caranguejo de Gelo | 34 | 40 | 7 | 1 | 24 px |
-| elemental_gelo | Elemental de Gelo | 30 | 36 | 6 | 1 | 24 px |
-| esqueleto_gelo | Esqueleto Congelado | 30 | 34 | 6 | 1 | 24 px |
-| golem_gelo | Golem de Gelo | 85 | 16 | 10 | 1 | 24 px |
-| lobo_gelo | Lobo da Aurora | 30 | 66 | 6 | 1 | 24 px |
-| slime_gelo | Slime Glacial | 24 | 36 | 6 | 1 | 24 px |
-| yeti_gelo | Yeti | 80 | 24 | 9 | 1 | 24 px |
-| rata | Rato de Esgoto | 16 | 60 | 5 | 1 | 24 px |
-| cultista | Cultista de Cinzas | 26 | 34 | 6 | 1 | 24 px |
-| golem | Golem de Fogo | 78 | 20 | 10 | 1 | 24 px |
-| esqueleto | Esqueleto | 24 | 28 | 6 | 1 | 24 px |
-| goblin | Goblin | 14 | 70 | 5 | 1 | 24 px |
-| orc | Orc Furioso | 70 | 30 | 9 | 1 | 24 px |
-| garg | Gargula | 60 | 34 | 9 | 1 | 24 px |
-| morcego | Morcego da Caverna | 18 | 58 | 5 | 1 | 24 px |
-| gosma | Gosma Arcana | 26 | 24 | 6 | 1 | 24 px |
-| diabrete | Diabrete de Sombra | 18 | 44 | 5 | 1 | 24 px |
-| treant | Espirito de Arvore | 90 | 18 | 10 | 1 | 24 px |
-| javali | Javali | 40 | 46 | 7 | 1 | 24 px |
-| lobo | Lobo | 22 | 72 | 6 | 1 | 24 px |
-| urso | Urso | 100 | 24 | 10 | 1 | 24 px |
-| cervo | Cervo | 20 | 66 | 7 | 0 | 24 px |
-| besta | Besta das Sombras | 45 | 56 | 8 | 1 | 24 px |
-| lobo_floresta | Lobo da Floresta | 22 | 72 | 6 | 1 | 24 px |
-| cogu_esporo | Cogumelo Esporo | 20 | 18 | 5 | 1 | 24 px |
-| ra_toxica | Rã Tóxica | 22 | 40 | 6 | 1 | 24 px |
-| sanguessuga | Sanguessuga do Lodo | 20 | 34 | 6 | 1 | 24 px |
-| aranha_cristal | Aranha de Cristal | 30 | 52 | 6 | 1 | 24 px |
-| besouro_minerio | Besouro de Minério | 34 | 30 | 7 | 1 | 24 px |
-| esqueleto_pantano | Esqueleto do Pântano | 24 | 28 | 6 | 1 | 24 px |
-| boss | Ashen Weaver | 700 | 16 | 15 | 1 | 24 px |
+| besouro_fogo | Besouro de Brasa | 30 | 52 | 7 | 1 | 16 px |
+| slime_fogo | Slime de Magma | 24 | 40 | 6 | 1 | 16 px |
+| tartaruga_fogo | Tartaruga de Cinza | 64 | 22 | 9 | 1 | 16 px |
+| golem_fogo | Golem de Brasa | 90 | 18 | 10 | 1 | 16 px |
+| boneco_gelo | Boneco de Neve Maldito | 26 | 30 | 6 | 1 | 16 px |
+| caranguejo_gelo | Caranguejo de Gelo | 34 | 40 | 7 | 1 | 16 px |
+| elemental_gelo | Elemental de Gelo | 30 | 36 | 6 | 1 | 16 px |
+| esqueleto_gelo | Esqueleto Congelado | 30 | 34 | 6 | 1 | 16 px |
+| golem_gelo | Golem de Gelo | 85 | 16 | 10 | 1 | 16 px |
+| lobo_gelo | Lobo da Aurora | 30 | 66 | 6 | 1 | 16 px |
+| slime_gelo | Slime Glacial | 24 | 36 | 6 | 1 | 16 px |
+| yeti_gelo | Yeti | 80 | 24 | 9 | 1 | 16 px |
+| rata | Rato de Esgoto | 16 | 60 | 5 | 1 | 16 px |
+| cultista | Cultista de Cinzas | 26 | 34 | 6 | 1 | 16 px |
+| golem | Golem de Fogo | 78 | 20 | 10 | 1 | 16 px |
+| esqueleto | Esqueleto | 24 | 28 | 6 | 1 | 16 px |
+| goblin | Goblin | 14 | 70 | 5 | 1 | 16 px |
+| orc | Orc Furioso | 70 | 30 | 9 | 1 | 16 px |
+| garg | Gargula | 60 | 34 | 9 | 1 | 16 px |
+| morcego | Morcego da Caverna | 18 | 58 | 5 | 1 | 16 px |
+| gosma | Gosma Arcana | 26 | 24 | 6 | 1 | 16 px |
+| diabrete | Diabrete de Sombra | 18 | 44 | 5 | 1 | 16 px |
+| treant | Espirito de Arvore | 90 | 18 | 10 | 1 | 16 px |
+| javali | Javali | 40 | 46 | 7 | 1 | 16 px |
+| lobo | Lobo | 22 | 72 | 6 | 1 | 16 px |
+| urso | Urso | 100 | 24 | 10 | 1 | 16 px |
+| cervo | Cervo | 20 | 66 | 7 | 0 | 16 px |
+| besta | Besta das Sombras | 45 | 56 | 8 | 1 | 16 px |
+| lobo_floresta | Lobo da Floresta | 22 | 72 | 6 | 1 | 16 px |
+| cogu_esporo | Cogumelo Esporo | 20 | 18 | 5 | 1 | 16 px |
+| ra_toxica | Rã Tóxica | 22 | 40 | 6 | 1 | 16 px |
+| sanguessuga | Sanguessuga do Lodo | 20 | 34 | 6 | 1 | 16 px |
+| aranha_cristal | Aranha de Cristal | 30 | 52 | 6 | 1 | 16 px |
+| besouro_minerio | Besouro de Minério | 34 | 30 | 7 | 1 | 16 px |
+| esqueleto_pantano | Esqueleto do Pântano | 24 | 28 | 6 | 1 | 16 px |
+| boss | Ashen Weaver | 700 | 16 | 15 | 1 | 16 px |
 
 ## Magias (`SPELLS`)
 
@@ -120,7 +120,7 @@ Armas listadas no código: 21 (origem `W2` ou `base`, esta última de `WD_`). Ca
 
 ## Chefes por reino (`BOSSN`, `BELEM`)
 
-Sprites (frame 0, sheet original 48×52; no jogo o chefe tem altura de 24 px): `docs/registro/prints/chefes/`.
+Sprites (frame 0, sheet original 48×52; no jogo o chefe tem altura de 16 px): `docs/registro/prints/chefes/`.
 
 | Reino | Chefe | Elemento | Sprite |
 |---|---|---|---|

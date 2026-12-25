@@ -909,14 +909,14 @@ Object.assign(AIT,{
  morcego:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:2.6,zf:8,z:.8,range:95,dur:.3,cd:[1.3,2.0]}),
  gosma:(e,dt,ux,uy,d,sl)=>lungeAI(e,dt,ux,uy,d,sl,{m:2.1,zf:3,z:.3,range:75,dur:.28,cd:[1.5,2.2]})
 });
-const MON_H=24; // altura única de todos os monstros, inclusive o chefe
+const MON_H=16; // altura única de todos os monstros, inclusive o chefe: 72 px na tela, um bloco. Só desenho; a área de acerto é e.r
 function drawEnemy(e){
  if(e.air){shadow(e.x,e.y,34);ctx.globalAlpha=.4;ctx.fillStyle='#ff6a1f';ctx.fillRect(Math.round(e.x-2),Math.round(e.y-70+Math.sin(G.t*30)*2),4,8);ctx.globalAlpha=1;return}
- if(e.boss){if(rnd()<.6)ents.pa.push({x:e.x+rr(-14,14),y:e.y-rr(10,40),vx:rr(-6,6),vy:-rr(16,36),life:.5,max:.5,col:pick(e.ph===2?['#ff3a2a','#ffb43a']:['#ff6a1f','#ffb43a']),sz:2,grav:0})}
+ if(e.boss){if(rnd()<.6)ents.pa.push({x:e.x+rr(-14,14),y:e.y-rr(10,40)*MON_H/24,vx:rr(-6,6),vy:-rr(16,36),life:.5,max:.5,col:pick(e.ph===2?['#ff3a2a','#ffb43a']:['#ff6a1f','#ffb43a']),sz:2,grav:0})}
  const spr=SP[e.spr],fr=Math.floor(e.anim)%2,s=e.type==='cultista'?SP.cult[(e.anim|0)%2+ (e.st?0:2)*0]:Array.isArray(spr)?spr[fr]:spr;
  let img=e.type==='cultista'?SP.cult[Math.floor(e.anim*.5)%2]:s;
  {const sf=e.type!=='cultista'&&sheetFrames('mon_'+e.type);if(sf)img=sf[monState(e)];}
- const w=img.width,h=img.height,ed=ED[e.type];e.img=img;e._fly=ed.fly?Math.round(ed.fly+Math.sin(G.t*6+e.x)*1.5):0;shadow(e.x,e.y,ed.sh||(e.boss?34:e.type==='golem'?20:12));
+ const w=img.width,h=img.height,ed=ED[e.type];e.img=img;e._fly=ed.fly?Math.round(ed.fly+Math.sin(G.t*6+e.x)*1.5):0;shadow(e.x,e.y,Math.round((ed.sh||(e.boss?34:e.type==='golem'?20:12))*MON_H/24));
  let by=(ed.by!==undefined?ed.by:e.type==='cultista'?3:e.type==='rata'?2:e.type==='golem'?3:4);e._by=by;
  if(e.st==='tele'&&((G.t*14)|0)%2){ctx.globalAlpha=.5}
  ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y+by-e._fly));
@@ -932,9 +932,10 @@ function drawEnemy(e){
  ctx.restore();ctx.globalAlpha=1;
  if(e.rooted>0){ctx.fillStyle='#3d6a2c';for(let k=-1;k<=1;k++)ctx.fillRect(Math.round(e.x+k*5)-1,Math.round(e.y-4),2,6);ctx.fillStyle='#5a8a3a';ctx.fillRect(Math.round(e.x-8),Math.round(e.y+1),16,2)}
  if(e.freeze>0){ctx.fillStyle='rgba(143,227,255,.5)';ctx.fillRect(Math.round(e.x-e.r),Math.round(e.y-e.r*1.6),e.r*2,Math.round(e.r*1.6)+2);ctx.fillStyle='#fff';ctx.fillRect(Math.round(e.x-e.r+2),Math.round(e.y-e.r*1.6+2),2,4)}
- if(e.wet>0){ctx.fillStyle='#38BDF8';ctx.fillRect(Math.round(e.x-1),Math.round(e.y-h-2),2,2)}
- if(e.wind>0){ctx.fillStyle='#e2e8f0';ctx.fillRect(Math.round(e.x+3),Math.round(e.y-h-2),3,1);ctx.fillRect(Math.round(e.x+4),Math.round(e.y-h),2,1)}
- if(!e.boss&&e.hp<e.mhp){const bw=Math.max(14,e.r*2+4),bx=Math.round(e.x-bw/2),by2=Math.round(e.y-h-5);ctx.fillStyle='#14101a';ctx.fillRect(bx-1,by2-1,bw+2,4);ctx.fillStyle='#3a1414';ctx.fillRect(bx,by2,bw,2);ctx.fillStyle='#e0453a';ctx.fillRect(bx,by2,Math.round(bw*clamp(e.hp/e.mhp,0,1)),2)}}
+ const topo=e.y+by-e._fly-MON_H; // topo do desenho: icones e barra de vida ficam logo acima
+ if(e.wet>0){ctx.fillStyle='#38BDF8';ctx.fillRect(Math.round(e.x-1),Math.round(topo-2),2,2)}
+ if(e.wind>0){ctx.fillStyle='#e2e8f0';ctx.fillRect(Math.round(e.x+3),Math.round(topo-2),3,1);ctx.fillRect(Math.round(e.x+4),Math.round(topo),2,1)}
+ if(!e.boss&&e.hp<e.mhp){const bw=Math.max(14,e.r*2+4),bx=Math.round(e.x-bw/2),by2=Math.round(topo-5);ctx.fillStyle='#14101a';ctx.fillRect(bx-1,by2-1,bw+2,4);ctx.fillStyle='#3a1414';ctx.fillRect(bx,by2,bw,2);ctx.fillStyle='#e0453a';ctx.fillRect(bx,by2,Math.round(bw*clamp(e.hp/e.mhp,0,1)),2)}}
 function drawPlayer(){
  if(G.dying){drawDyingKael();return}
  const p=P,k=KSK[SAVE.skin],f=p.moving?2+(Math.floor(p.anim)%2):(Math.floor(p.anim)%2),img=kaelImg(p,f);

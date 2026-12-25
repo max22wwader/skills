@@ -34,7 +34,7 @@ Use este prompt com o repositório completo (branch `claude/pensive-bardeen-q795
 - Não crie sprites procedurais novos para personagens, monstros, casas ou pisos de bioma.
 - Use somente arte já existente no repositório ou fornecida pelo usuário.
 - Quando não houver arte aprovada, mantenha o estado atual ou mostre `ARTE PENDENTE` onde o projeto já usa esse padrão. Registre a pendência em `docs/ASSETS.md`.
-- Mantenha `MON_H = 24` e a escala de pixel atual.
+- Mantenha `MON_H = 16` e a escala de pixel atual.
 - Não remova funcionalidades para fazer teste passar.
 
 ## 3. Fases de trabalho
