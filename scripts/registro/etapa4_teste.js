@@ -35,7 +35,8 @@ async function fingerprint(b, file) {
     return {
       dim: [w.w, w.h],
       tiles: h(tiles), path: h(path_),
-      resto: JSON.stringify({ solids: w.solids, doors: w.doors, npcs: w.npcs.filter(n => !n.vil && !n.school && !['alquimista', 'almas', 'escriba', 'sedna', 'vesper', 'bau'].includes(n.id)).map(n => [n.id, n.x, n.y]), portal: w.portal, camp: w.camp, lights: w.lights, torches: w.torches, veg: w.veg.map(v => [v.k, v.x, v.y, v.sp, v.v, v.ph]) }),
+      // fora as 7 bases da Vila trocadas junto com o desenho das construcoes (conferidas na etapa 46)
+      resto: JSON.stringify({ solids: w.solids.filter(s => !['48,84', '560,84', '64,196', '148,222', '572,196', '34,326', '594,326'].includes(s.x + ',' + s.y)), doors: w.doors, npcs: w.npcs.filter(n => !n.vil && !n.school && !['alquimista', 'almas', 'escriba', 'sedna', 'vesper', 'bau'].includes(n.id)).map(n => [n.id, n.x, n.y]), portal: w.portal, camp: w.camp, lights: w.lights, torches: w.torches, veg: w.veg.map(v => [v.k, v.x, v.y, v.sp, v.v, v.ph]) }),
     };
   });
   r.resto = crypto.createHash('md5').update(r.resto).digest('hex');

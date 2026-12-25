@@ -279,5 +279,8 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Arte do autor em `web2d/casas_vilas.js`, gerado por `scripts/fatiar_casas.py` das folhas `Casas` de Ferreiros, Comerciantes, Fazendeiros, Alquimistas e Taverneiros (recorte sem redesenho). 15 casas diferentes, uma por morador, no tamanho original (1 px da folha = 1 px da tela).
 - `CASA_POS` dá a posição em volta do centro da vila, aberta para o sul. Vilas e moradores ficam no mesmo lugar. `poeCasas()` roda depois do mapa pronto: vegetação, veios, monstros e chaves do save não mudam; sai só o enfeite que ficaria debaixo da casa.
 - A base é sólida (dois retângulos por casa) e não aceita cerca. Quem passa por trás continua visível: a casa fica translúcida.
-- As casas não têm interior: as portas são só desenho.
+- As casas das três vilas e os prédios das escolas não têm interior: as portas são só desenho.
+- Vila de Aetherion (`CASA_VILA`): casa, santuário, taverna, arquivo, forja e loja trocam o desenho por código pela arte das folhas de Viajantes, Magos e aprendizes, Líderes de vilas, Ferreiros e Comerciantes. As portas e os interiores são os mesmos; a soleira do desenho (`ax`, `b`) cai na porta antiga. A base sólida acompanha a largura do desenho novo. Na Safe Zone, forja e loja seguem com o desenho antigo.
+- Escolas: um prédio da folha de Professores de magia atrás de cada professor.
+- Sem o arquivo, voltam os desenhos e as bases sólidas antigos.
 - Teste: `scripts/registro/etapa46_casas_vilas_teste.js`.
