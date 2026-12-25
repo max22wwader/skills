@@ -10,7 +10,7 @@ canvas{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%
 </style>
 </head>
 <body>
-<canvas id="c" width="480" height="270"></canvas>
+<canvas id="c" width="1344" height="756"></canvas>
 <script>
 'use strict';
 /* =====================================================================
@@ -19,9 +19,11 @@ canvas{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%
    todos os sprites são gerados proceduralmente e ficam em cache.
    ===================================================================== */
 const W=480,H=270,T=16;
+// Etapa 1 (fase 2): resolucao fisica 1344x756; o desenho continua em coordenadas logicas 480x270 via SC.
+const CW=1344,CH=756,SC=CW/W;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 ctx.imageSmoothingEnabled=false;
-function fit(){let s=Math.min(innerWidth/W,innerHeight/H);if(s>=2)s=Math.floor(s);cv.style.width=Math.floor(W*s)+'px';cv.style.height=Math.floor(H*s)+'px';}
+function fit(){let s=Math.min(innerWidth/CW,innerHeight/CH);if(s>=1)s=Math.floor(s);cv.style.width=Math.floor(CW*s)+'px';cv.style.height=Math.floor(CH*s)+'px';}
 addEventListener('resize',fit);fit();
 
 /* ---------- paleta ---------- */
@@ -886,7 +888,7 @@ function drawLights(){
  if(P)L(P.x,P.y-6,58);for(const b of ents.pr)L(b.x,b.y,b.kind==='tornado'||b.kind==='wave'?22:14);for(const f of ents.fx)if(f.k==='ring')L(f.x,f.y,f.r*1.2);
  for(const c of ents.ch)if(c.portal)L(c.x,c.y,50);
  if(WD.kind==='hub'&&!WD.interior)L(WD.portal.x,WD.portal.y,70);
- ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(lc,0,0);
+ ctx.save();ctx.setTransform(SC,0,0,SC,0,0);ctx.drawImage(lc,0,0);
  // brilho quente aditivo
  ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.06;for(const l of WD.lights){ctx.fillStyle='#ff9a3a';ctx.beginPath();ctx.arc(Math.round(l[0]-camX),Math.round(l[1]-camY),Math.round(l[2]*.55),0,6.283);ctx.fill()}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.restore()}
 
@@ -2666,7 +2668,7 @@ function loop(now){
  try{
   if(G.scene==='menu'){updMenu(dt);if(G.fade){G.fade.t+=dt/G.fade.sp;if(G.fade.t>=1&&!G.fade.done){G.fade.done=true;G.fade.cb()}if(G.fade&&G.fade.done){G.fade.t+=dt/G.fade.sp;if(G.fade.t>=2)G.fade=null}}}
   else updPlay(dt);
-  ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  ctx.setTransform(SC,0,0,SC,0,0);ctx.imageSmoothingEnabled=false;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
   if(G.scene==='menu')drawMenu();
   else{const sc=click;if(G.dlg||G.modal||G.paused||G.over)click=null;drawWorld();drawHUD();click=sc;if(G.dlg)drawDlg();if(G.modal)drawInv();if(G.paused)drawPauseMenu();if(G.over)drawOver()}
   if(G.flash>0){ctx.fillStyle='rgba(255,240,220,'+G.flash+')';ctx.fillRect(0,0,W,H);G.flash=Math.max(0,G.flash-dt*1.8)}
