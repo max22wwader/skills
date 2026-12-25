@@ -5,7 +5,9 @@ const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_
 (async () => {
   const b = await chromium.launch({ args: ['--no-sandbox'] });
   const pg = await b.newPage(); const errs = []; pg.on('pageerror', e => errs.push(String(e)));
-  await pg.goto(URL); await pg.waitForTimeout(1500); await pg.evaluate(() => startGame()); await pg.waitForTimeout(500);
+  await pg.goto(URL); await pg.waitForFunction(() => SAVE_READY); await pg.evaluate(() => startGame());
+  // espera a arte carregar de verdade (tempo fixo falhava com a maquina ocupada)
+  await pg.waitForFunction(() => WD && P && !G.fade && ents.en.some(e => monBio(e)) && Object.keys(PERS).every(k => persFr(k)) && Object.keys(CASA).every(k => CASA[k].ok), null, { timeout: 20000 }); await pg.waitForTimeout(500);
   const out = await pg.evaluate(async () => {
     const r = {}, espera = ms => new Promise(f => setTimeout(f, ms));
     r.escala = ZOOM === .7 && Math.abs(VS - 4.5 * .7) < 1e-9 && CW === 1344 && CH === 756;

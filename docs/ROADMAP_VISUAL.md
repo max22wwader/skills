@@ -195,7 +195,7 @@ Grade horizontal de 8 quadros por categoria de arma.
 ## Vilas do mundo aberto: placeholder estruturado (etapa 37)
 - Não há fachadas de casa para as vilas (nenhum sprite de casa é desenhado no mundo aberto).
 - Cada vila ganha um contorno 40x24 no centro e o rótulo `[VILA N]`, no mesmo padrão da caverna e dos animais. Sem arte nova.
-- Pendente: fachadas reais das casas, quando houver arte aprovada.
+- Resolvido: ver "Casas das três vilas". O contorno só aparece sem `web2d/casas_vilas.js`.
 
 ## Fase 2, etapa 1: resolucao fisica 1344x756
 - Canvas fisico 1344x756 (16:9, igual ao 480x270 logico). Desenho continua em coordenadas logicas 480x270 via `SC=CW/W` (2.8).
@@ -274,3 +274,10 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Sedna, Guardião das Almas, Escriba, Baú e Vesper atendem também na Vila, com os mesmos serviços da Safe Zone, onde continuam. O Alquimista do Capuz Verde voltou ao lugar e ao diálogo originais (poção de vida por 30), sem tirar os alquimistas das três vilas. Posições em `VILA_SERV`, criadas depois da geração do mapa: vegetação, recursos e saves não mudam.
 - Moradores e professores (`p_<id>`): recortes das folhas de Ferreiros, Comerciantes, Fazendeiros, Alquimistas, Taverneiros e Professores de magia, um desenho diferente por NPC. Cada folha tem escala própria, guardada em `ref`. `NPC_RIT` dá o ritmo do trabalho contínuo de ferreiros e fazendeiros. Linhas de caminhada, retratos e itens soltos das folhas não são usados.
 - Teste: `scripts/registro/etapa45_personagens_teste.js`.
+
+## Casas das três vilas
+- Arte do autor em `web2d/casas_vilas.js`, gerado por `scripts/fatiar_casas.py` das folhas `Casas` de Ferreiros, Comerciantes, Fazendeiros, Alquimistas e Taverneiros (recorte sem redesenho). 15 casas diferentes, uma por morador, no tamanho original (1 px da folha = 1 px da tela).
+- `CASA_POS` dá a posição em volta do centro da vila, aberta para o sul. Vilas e moradores ficam no mesmo lugar. `poeCasas()` roda depois do mapa pronto: vegetação, veios, monstros e chaves do save não mudam; sai só o enfeite que ficaria debaixo da casa.
+- A base é sólida (dois retângulos por casa) e não aceita cerca. Quem passa por trás continua visível: a casa fica translúcida.
+- As casas não têm interior: as portas são só desenho.
+- Teste: `scripts/registro/etapa46_casas_vilas_teste.js`.

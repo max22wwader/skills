@@ -199,3 +199,4 @@ Tamanhos reais de jogador, NPCs e monstros: `docs/registro/TAMANHOS.md` (gerado 
 - Zoom do mundo em 0,70 (`ZOOM`), HUD intacto, testado com `scripts/registro/etapa42_zoom_teste.js`.
 - Arte nova dos 6 jogáveis e dos NPCs da Vila e da Safe Zone, testada com `scripts/registro/etapa45_personagens_teste.js`.
 - Arte das profissões nos 15 moradores das três vilas e nos 3 professores; arma de monstro comum cai com 10% de chance (era 25%). Testes: etapas 44 e 45.
+- Casas das três vilas, uma por morador, testadas com `scripts/registro/etapa46_casas_vilas_teste.js`.
