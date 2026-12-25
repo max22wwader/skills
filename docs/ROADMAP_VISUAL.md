@@ -257,6 +257,7 @@ Grade horizontal de 8 quadros por categoria de arma.
 
 ## Loot, raridades e classes
 - Lista completa de armas, chances, pesos e magias por classe: `docs/ARMAS.md`, gerado por `node scripts/gerar-armas.js`.
+- Chance de arma do monstro comum: 10% (`LOOT.monstro`; era 25%). Baús e chefes não mudaram.
 - Substitui as chances anteriores (monstro 3%, baú comum 25%) e a tabela antiga do `rollWeapon()`. A conversão de arma repetida em moedas continua em `gotWeapon()`, como última proteção.
 - `CLS`: escolas, arma inicial e atalhos F/R de cada classe. `podeMagia()` é conferida em `lancaMagia()`, `skillWater()`, `skillArcane()`, `magGain()`, no grimório e nos professores; `usavel()` em `owned()`, `fire()` e `equipaArma()`; `podeReceber()` na coleta e na loja.
 - `SAVE.weapons` continua um mapa único id → reforja. Cada arma nova pertence a uma classe (`cls`), então o inventário de um personagem não aparece no de outro.
@@ -266,10 +267,10 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Teste: `scripts/registro/etapa44_loot_classes_teste.js`.
 
 ## Personagens: jogáveis, Vila e Safe Zone
-- Arte do autor em `web2d/personagens.js`, gerado por `scripts/fatiar_personagens.py` (recorte sem redesenho): 6 jogáveis, 20 NPCs da Vila de Aetherion e 7 da Safe Zone, 10 poses cada. Sem o arquivo, valem os sprites antigos.
-- Só a imagem mudou. Posições, colisão, alcance, serviços e saves são os mesmos; o corpo tem cerca de 70 px na tela (`PERS_H=70/VS`; eram 63). Moradores das três vilas e professores, sem folha nova, seguem com 63.
+- Arte do autor em `web2d/personagens.js`, gerado por `scripts/fatiar_personagens.py` (recorte sem redesenho): 6 jogáveis, 20 NPCs da Vila de Aetherion, 7 da Safe Zone, 15 moradores das três vilas e 3 professores, 10 poses cada. Sem o arquivo, valem os sprites antigos.
+- Só a imagem mudou. Posições, colisão, alcance, serviços e saves são os mesmos; o corpo tem cerca de 70 px na tela (`PERS_H=70/VS`; eram 63).
 - NPCs: `npcArte()` escolhe a folha da Safe Zone (`s_`) dentro dela e a da Vila (`v_`) no resto, inclusive interiores. `npcPose()` alterna repouso e tarefas. Os retratos do diálogo saem do mesmo quadro.
 - Jogáveis: `PERS_AN` define andar, golpe, magia e impulso por classe. A arte já traz a arma da classe na mão, então a arma equipada aparece nas costas e some quando há ferramenta na mão. As folhas só têm vista de frente/direita: a esquerda é espelhada e não há pose de costas nem de agachar.
 - Sedna, Guardião das Almas, Escriba, Baú e Vesper atendem também na Vila, com os mesmos serviços da Safe Zone, onde continuam. O Alquimista do Capuz Verde voltou ao lugar e ao diálogo originais (poção de vida por 30), sem tirar os alquimistas das três vilas. Posições em `VILA_SERV`, criadas depois da geração do mapa: vegetação, recursos e saves não mudam.
-- Os 15 moradores das três vilas e os professores não têm folha neste pacote e seguem com o sprite antigo.
+- Moradores e professores (`p_<id>`): recortes das folhas de Ferreiros, Comerciantes, Fazendeiros, Alquimistas, Taverneiros e Professores de magia, um desenho diferente por NPC. Cada folha tem escala própria, guardada em `ref`. `NPC_RIT` dá o ritmo do trabalho contínuo de ferreiros e fazendeiros. Linhas de caminhada, retratos e itens soltos das folhas não são usados.
 - Teste: `scripts/registro/etapa45_personagens_teste.js`.

@@ -10,11 +10,12 @@ const HTML = process.argv[2] || path.resolve(__dirname, '..', '..', 'web2d', 'ae
   const out = await pg.evaluate(async () => {
     const r = {}, vazio = c => !c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 60);
     const imgs = fn => { const L = [], o = CP.drawImage; CP.drawImage = function (im, ...a) { if (this === ctx) L.push(im); return o.call(this, im, ...a); }; try { fn(); } finally { CP.drawImage = o; } return L; };
-    r.folhas33 = Object.keys(PERS).length === 33 && Object.keys(PERS).every(k => { const f = persFr(k); return f.length === 10 && f.every(c => !vazio(c)); });
-    // Vila: todo NPC com nome proprio usa a folha da Vila; moradores das 3 vilas e professores continuam com o sprite antigo
+    r.folhas51 = Object.keys(PERS).length === 51 && Object.keys(PERS).every(k => { const f = persFr(k); return f.length === 10 && f.every(c => !vazio(c)); });
+    // Vila: todo NPC com nome proprio usa a folha da Vila; moradores das 3 vilas e professores, a folha da profissao
     const vila = WD.npcs.filter(n => !n.nod && !n.vil && !n.school);
     r.vila = vila.length === 16 && vila.every(n => npcArte(n) === 'v_' + n.id && imgs(() => drawNpcOne(n)).some(i => i._u));
-    r.moradores = WD.npcs.filter(n => n.vil).length === 15 && WD.npcs.filter(n => n.vil || n.school).every(n => npcArte(n) === null);
+    r.moradores = WD.npcs.filter(n => n.vil).length === 15 && WD.npcs.filter(n => n.school).length === 3 && WD.npcs.filter(n => n.vil || n.school).every(n => { const k = npcArte(n), h = PERS['p_' + n.id].h0 * PERS_H / PERS['p_' + n.id].ref * VS; return k === 'p_' + n.id && h > 62 && h < 80 && imgs(() => drawNpcOne(n)).some(i => i._u); });
+    r.moradoresPoses = WD.npcs.filter(n => n.vil || n.school).every(n => { const g = G.t, v = new Set(); for (let i = 0; i < 200; i++) { G.t = i * .25; v.add(npcPose(n)); } G.t = g; return v.size === 10; });
     const pos = Object.fromEntries(vila.map(n => [n.id, [n.x, n.y, n.r]]));
     r.posicoes = JSON.stringify([pos.dorn, pos.mira, pos.irra, pos.dren, pos.elara]) === '[[112,246,30],[614,246,30],[204,306,30],[318,176,30],[1000,452,30]]';
     // os seis novos: chao livre, fora do alcance dos vizinhos, servico igual ao da Safe Zone; vegetacao e chunks iguais aos de antes

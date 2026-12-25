@@ -6,7 +6,7 @@ Arquivo gerado por `node scripts/gerar-armas.js`; não editar à mão.
 
 | Origem | Chance |
 |---|---|
-| Monstro comum | 25% |
+| Monstro comum | 10% |
 | Baú comum e baú da sala do chefe | 75% |
 | Chefe | 100% (e 35% de uma segunda) |
 | Baú secreto e sala do tesouro | 100% |
