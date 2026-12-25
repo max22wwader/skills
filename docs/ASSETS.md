@@ -49,7 +49,7 @@ Estas sheets estao no codigo como data URL (PNG), carregadas por `sheetLoad`:
 | atk_cajado | 144x20 | ataque de fogo e gelo (sheet do autor, alfa binario) |
 | atk_livro | 144x20 | ataque do livro (sheet 7, reduzida ou nativa) |
 | atk_lanca, atk_martelo, atk_adaga, atk_arco | 144x20 | embutidas, sem arma no jogo ainda |
-| mon_golem_gelo | 192x24 (8 quadros 24x24) | Golem de Gelo, sprite do autor (`71.png`), altura 24 px (`MON_H`) |
+| mon_golem_gelo | 192x24 (8 quadros 24x24) | Golem de Gelo, sprite do autor (`71.png`), altura no jogo definida por `MON_H` |
 | fx_vortex | 1344x180 (8 quadros 168 px) | Vórtice Arcano (`vortice`, `70.png`), troca de quadro pelo tempo de vida |
 | fx_geada | 1344x179 (8 quadros 168 px) | Prisão de Geada (`geada`, `72.png`), desenho procedural como reserva |
 | fx_relampago | 1344x171 (8 quadros 168 px) | Relâmpago em Cadeia (`rel`, `73.png`), desenhado em cada alvo atingido (escala 0,6) |
@@ -62,7 +62,7 @@ Regra: sheet de ataque com alfa binario (0 ou 255), sem fundo cinza. Reducao 2x 
 
 ## Padrão de tamanho dos sprites (item 8 do roadmap)
 
-Padrão atual (decidido em 2026-12-22): todos os monstros, inclusive o chefe, são desenhados com altura única de 24 px (`MON_H` em `drawEnemy`), escalados a partir do sprite original. O chefe também entra na altura única de 24 px. Essa escala fracionária pode deixar pixels irregulares, aceito pelo autor. Tabela de referência das alturas originais:
+Padrão atual (24 px em 2026-12-22, 70 px na tela desde 2026-12-25 na fase 2): todos os monstros são desenhados com altura única de 70 px na tela (`MON_H` em `drawEnemy`), escalados a partir do sprite original. O chefe tem altura própria de 80 px na tela (`BOSS_H`). Essa escala fracionária pode deixar pixels irregulares, aceito pelo autor. Tabela de referência das alturas originais:
 
 | Classe | Altura (px) | Exemplos |
 | --- | --- | --- |
