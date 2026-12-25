@@ -197,3 +197,4 @@ Tamanhos reais de jogador, NPCs e monstros: `docs/registro/TAMANHOS.md` (gerado 
 
 - Monstros por bioma: 60 criaturas da arte do autor, chefes com a mesma arte e painel do menu 10% menor, testados com `scripts/registro/etapa41_monstros_biomas_teste.js`.
 - Zoom do mundo em 0,70 (`ZOOM`), HUD intacto, testado com `scripts/registro/etapa42_zoom_teste.js`.
+- Arte nova dos 6 jogáveis e dos NPCs da Vila e da Safe Zone, testada com `scripts/registro/etapa45_personagens_teste.js`.
