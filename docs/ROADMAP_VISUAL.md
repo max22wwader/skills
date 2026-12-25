@@ -191,3 +191,8 @@ Grade horizontal de 8 quadros por categoria de arma.
 - O sexto tier (`RARN[5]`) passa de `ESPECIAL` para `MITICA`, mantendo o padrão sem acento dos demais nomes.
 - Peso no sorteio segue 0. Só a Coração de Nyxalia usa esse tier, como arma única da trama. Nenhum save é afetado, pois saves guardam ids.
 - `ESPECIAL` das árvores (`TREES_T`) não foi alterado.
+
+## Vilas do mundo aberto: placeholder estruturado (etapa 37)
+- Não há fachadas de casa para as vilas (nenhum sprite de casa é desenhado no mundo aberto).
+- Cada vila ganha um contorno 40x24 no centro e o rótulo `[VILA N]`, no mesmo padrão da caverna e dos animais. Sem arte nova.
+- Pendente: fachadas reais das casas, quando houver arte aprovada.
