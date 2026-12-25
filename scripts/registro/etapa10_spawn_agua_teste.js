@@ -1,4 +1,4 @@
-// Etapa 10: criaturas selvagens do mundo aberto nao nascem sobre agua (exceto sanguessuga)
+// Etapa 10: criaturas selvagens do mundo aberto nao nascem sobre agua (exceto as do bioma lago)
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch({ args: ['--no-sandbox'] });
@@ -9,19 +9,19 @@ const { chromium } = require('playwright');
   const r = await p.evaluate(() => {
     // pinta agua sobre as areas de spawn (zona 1: x 50..72, y 12..30) para forcar o caso
     for (let y = 12; y <= 30; y++) for (let x = 50; x <= 72; x++) if (hubZone(x, y) === 1 && tileAt(x, y) === 0) hubWorld.tiles[y * hubWorld.w + x] = 4;
-    let total = 0, naAgua = 0, sang = 0;
+    let total = 0, naAgua = 0, doLago = 0;
     for (let k = 0; k < 20; k++) {
       G.world = 'hub'; WD = hubWorld; D = null; RM = null;
       WD.id = 'open';            // ativa o spawn do mundo aberto
       resetEnts();
       for (const e of ents.en) {
         total++;
-        if (e.type === 'sanguessuga' || e.tp === 'sanguessuga' || e.k === 'sanguessuga') { sang++; continue; }
+        if (MB_BIO.lago.includes(e.type)) { doLago++; continue; }
         if (tileAt(Math.floor(e.x / T), Math.floor(e.y / T)) === 4) naAgua++;
       }
     }
     WD.id = 'hub';
-    return { total, naAgua, sang };
+    return { total, naAgua, doLago };
   });
   console.log(JSON.stringify({ ...r, pageErrors: errs.length }));
   const ok = r.total > 0 && r.naAgua === 0 && errs.length === 0;

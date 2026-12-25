@@ -194,3 +194,5 @@ Fases e ataques do chefe: `docs/registro/CHEFE.md` (gerado por `scripts/registro
 ## Tamanhos
 
 Tamanhos reais de jogador, NPCs e monstros: `docs/registro/TAMANHOS.md` (gerado por `scripts/registro/tamanhos.js`).
+
+- Monstros por bioma: 60 criaturas da arte do autor, chefes com a mesma arte e painel do menu 10% menor, testados com `scripts/registro/etapa41_monstros_biomas_teste.js`.

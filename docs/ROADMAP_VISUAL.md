@@ -99,7 +99,7 @@ Grade horizontal de 8 quadros por categoria de arma.
   - Receitas removidas por custarem mais que o prato: suco_frutas, bebida_aventureiro, pao_integral (sem receita). Continuam disponíveis só para compra.
   - Teste: `scripts/registro/etapa25_cozinha_teste.js`. Etapas 23 e 24 passam a abrir COMERCIO antes de comprar/vender.
 - Monstros por bioma (etapa 26): o mundo aberto sorteia cada criatura selvagem a partir do mapa de biomas (`w.biome`), não de retângulos fixos. Zona 1 = Floresta, zona 2 = Montanha, zona 3 = Pântano. Candidatos são calculados uma vez por bioma e ordenados pela distância ao ponto de origem. Teste: `scripts/registro/etapa26_monstros_bioma_teste.js`.
-  - Pendente: Planície, Deserto, Tundra, Praia, Lago, Selva, Vulcânica e Encantada não têm monstros no mundo aberto. Falta a especificação completa do seu PNG.
+  - Resolvido: os 11 biomas têm monstros próprios (ver "Monstros por bioma com a arte do autor").
   - Pendente: desenho do piso por bioma (exige arte), casas das vilas, entrada de caverna, árvores e veios por bioma (regras a definir).
 
 ## Etapa 27 — Piso por bioma no mundo aberto
@@ -224,3 +224,12 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Muda so o desenho. Area de acerto (`e.r`), dano, vida e velocidade seguem iguais.
 - Barra de vida e icones de estado agora ficam junto do topo desenhado; antes usavam a altura do sprite original. Sombras reduzidas na mesma proporcao.
 - Teste: `scripts/registro/etapa40_monstros_teste.js`.
+
+## Monstros por bioma com a arte do autor
+- 60 criaturas novas (11 biomas, 5 ou 6 por bioma) substituem os monstros antigos no mundo aberto e em todas as masmorras. Só o cervo continua, como animal.
+- Elenco em `MB_DEF`: nome, comportamento (`ED[k].ai` reaproveita a IA existente), ajustes, direção de cada quadro e quadros de repouso, andar, preparo e ataque. `monBio(e)` escolhe o quadro.
+- Escala pelo corpo em repouso (`h0`): 70 px na tela; golpes com braço erguido ou efeito passam disso. Chefes com 80 px, arte em `BOSS_ART`.
+- Mundo aberto: `spawnBiomas()` põe 4 de cada criatura (`MB_QTD`) no próprio bioma, longe de moradores. As do lago nascem na água; lúcio e serpente do lago não saem dela.
+- Os tipos antigos seguem definidos em `ED`, sem aparecer, porque emprestam a IA e são usados nos testes.
+- Menu: painel da direita (vida, escudo, energia, JOGAR) 10% menor (`MP=.9`).
+- Teste: `scripts/registro/etapa41_monstros_biomas_teste.js`.

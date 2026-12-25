@@ -17,7 +17,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_
       if (!e || e.air) continue;
       if (e.r !== ED[k].r) r.acerto = false;
       e.st = ''; e.hp = e.mhp / 2; e.fl = 0; let alt = 0, topoBarra = null;
-      ctx.drawImage = function (im, ...a) { alt = im.height * Math.abs(ctx.getTransform().d); return di.call(this, im, ...a); };
+      ctx.drawImage = function (im, ...a) { const mb = monBio(e); alt = (mb ? mb.h0 : im.height) * Math.abs(ctx.getTransform().d); return di.call(this, im, ...a); };
       ctx.fillRect = function (x, y, w, h) { if (ctx.fillStyle === '#14101a' && h === 4) topoBarra = y; return fr.call(this, x, y, w, h); };
       ctx.save(); ctx.setTransform(VS, 0, 0, VS, 0, 0); drawEnemy(e); ctx.restore();
       ctx.drawImage = di; ctx.fillRect = fr; r.tipos++;
