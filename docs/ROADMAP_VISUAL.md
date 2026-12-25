@@ -202,3 +202,11 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Duas redefinicoes de transformacao (loop e `drawLights`) passaram a usar `SC`. `lp()` (mouse) segue em coordenadas logicas.
 - `fit()` escala pelo tamanho fisico; sem mudanca de layout nem de gameplay.
 - Proximas etapas: HUD e distancias em escala, T=72, MON_H=64, pisos dos recortes.
+
+## Fase 2, etapa 2: HUD na folha de padroes
+- HUD desenhado em grade propria de 672x378 (1 unidade = 2 px fisicos) por `hudSpace()`, que tambem converte os cliques. O mundo segue em 480x270.
+- Medidas: status 132x76, barras 78x12, moedas/pocoes 36x14 e 32x14, nome do bioma 160x22, mapa 82x112, pausa 16x16, BAG/MAG 24x16, armas 112x44, slot 22x22, dash 32x34, magia 76x34.
+- Barra segmentada por ponto ate 13 pontos; energia continua.
+- Tres slots de arma por pagina; setas, Q e teclas 1-9 alcancam as demais.
+- Mantidos: armadura (nao ha MP no jogo), DASH no SHIFT, F/R como recargas proprias, magia no V. Sem arte nova: retrato e icones existentes.
+- Teste: `scripts/registro/etapa38_hud_padroes_teste.js`.
