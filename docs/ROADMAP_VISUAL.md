@@ -284,3 +284,13 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Escolas: um prédio da folha de Professores de magia atrás de cada professor.
 - Sem o arquivo, voltam os desenhos e as bases sólidas antigos.
 - Teste: `scripts/registro/etapa46_casas_vilas_teste.js`.
+
+## Dano, câmera e vida baixa
+- Causa dos quadros perdidos: em `monBio()`, o arredondamento podia dar índice -1 no primeiro quadro do golpe. A exceção parava o desenho no meio (sem HUD e, às vezes, sem o jogador). O índice agora tem limite.
+- `seguro()` isola o desenho de cada objeto e `anota()` guarda os 60 últimos erros em `window.__err`. Erro na atualização não impede o desenho nem a câmera.
+- Câmera: o tremor é suave, de no máximo 2 unidades (6 px), e entra antes do limite do mapa. A câmera segue ativa durante a morte e as pausas curtas.
+- `parada()`: pausa de impacto de até 0,08 s, só na mudança de fase e na morte do chefe. O crítico não pausa mais o jogo. As teclas apertadas na pausa não se perdem.
+- Recuo do jogador (`recua()`): cerca de 9 unidades em 0,14 s, com as colisões de `moveE`. A força é trocada, não somada; o dash cancela.
+- Invulnerável: transparência suave no lugar de sumir. `whiten()`/`tint()` usam cache.
+- Vida baixa (até 34%): vinheta, contorno na barra e um aviso sonoro. Só visual e som (`G.perigo`).
+- Teste: `scripts/registro/etapa47_dano_camera_teste.js`.
