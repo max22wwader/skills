@@ -270,5 +270,5 @@ Grade horizontal de 8 quadros por categoria de arma.
 - Só a imagem mudou. Posições, colisão, alcance, serviços e saves são os mesmos; o corpo continua com cerca de 63 px na tela (`PERS_H=20`).
 - NPCs: `npcArte()` escolhe a folha da Safe Zone (`s_`) dentro dela e a da Vila (`v_`) no resto, inclusive interiores. `npcPose()` alterna repouso e tarefas. Os retratos do diálogo saem do mesmo quadro.
 - Jogáveis: `PERS_AN` define andar, golpe, magia e impulso por classe. A arte já traz a arma da classe na mão, então a arma equipada aparece nas costas e some quando há ferramenta na mão. As folhas só têm vista de frente/direita: a esquerda é espelhada e não há pose de costas nem de agachar.
-- Sem uso: as folhas da Vila de Sedna, Guardião das Almas, Escriba, Baú e Vesper, porque esses NPCs só existem na Safe Zone. Os 15 moradores das três vilas e os professores não têm folha neste pacote e seguem com o sprite antigo.
+- Sem uso: as folhas da Vila de Sedna, Guardião das Almas, Escriba, Baú e Vesper, porque esses NPCs só existem na Safe Zone, e a do Alquimista do Capuz Verde, que não está em nenhum mapa. Os 15 moradores das três vilas e os professores não têm folha neste pacote e seguem com o sprite antigo.
 - Teste: `scripts/registro/etapa45_personagens_teste.js`.
