@@ -1,4 +1,4 @@
-// Etapa 10: distribuicao de biomas no mundo inteiro (alvos normalizados /1.05, tolerancia 1 pp)
+// Etapa 10: distribuicao de biomas no mundo inteiro (11 territorios de 1/11 cada, tolerancia 0,15 pp)
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch({ args: ['--no-sandbox'] });
@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   await p.evaluate(() => startGame()); await p.waitForTimeout(500);
   const r = await p.evaluate(() => ({ stats: hubWorld.biomeStats, target: hubWorld.biomeTarget, dim: [hubWorld.w, hubWorld.h] }));
   let ok = true;
-  for (const k in r.target) { const d = Math.abs(r.stats[k] - r.target[k]); if (d > 1) ok = false; console.log(k.padEnd(10), r.stats[k], 'alvo', r.target[k]); }
+  for (const k in r.target) { const d = Math.abs(r.stats[k] - r.target[k]); if (d > .15) ok = false; console.log(k.padEnd(10), r.stats[k], 'alvo', r.target[k]); }
   const ms = Date.now() - t0;
   console.log(JSON.stringify({ dim: r.dim, ok, pageErrors: errs.length, boot_ms: ms }));
   await b.close(); process.exit(ok && errs.length === 0 && r.dim[0] === 440 ? 0 : 1);

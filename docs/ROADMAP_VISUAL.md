@@ -229,7 +229,7 @@ Grade horizontal de 8 quadros por categoria de arma.
 - 60 criaturas novas (11 biomas, 5 ou 6 por bioma) substituem os monstros antigos no mundo aberto e em todas as masmorras. Só o cervo continua, como animal.
 - Elenco em `MB_DEF`: nome, comportamento (`ED[k].ai` reaproveita a IA existente), ajustes, direção de cada quadro e quadros de repouso, andar, preparo e ataque. `monBio(e)` escolhe o quadro.
 - Escala pelo corpo em repouso (`h0`): 70 px na tela; golpes com braço erguido ou efeito passam disso. Chefes com 80 px, arte em `BOSS_ART`.
-- Mundo aberto: `spawnBiomas()` põe 4 de cada criatura (`MB_QTD`) no próprio bioma, longe de moradores. As do lago nascem na água; lúcio e serpente do lago não saem dela.
+- Mundo aberto (até a etapa 42; hoje ver etapa 43): `spawnBiomas()` punha 4 de cada criatura (`MB_QTD`) no próprio bioma, longe de moradores. As do lago nascem na água; lúcio e serpente do lago não saem dela.
 - Os tipos antigos seguem definidos em `ED`, sem aparecer, porque emprestam a IA e são usados nos testes.
 - Menu: painel da direita (vida, escudo, energia, JOGAR) 10% menor (`MP=.9`).
 - Teste: `scripts/registro/etapa41_monstros_biomas_teste.js`.
@@ -239,3 +239,14 @@ Grade horizontal de 8 quadros por categoria de arma.
 - `MON_H=70/ZOOM_BASE` e `BOSS_H=80/ZOOM_BASE`: monstros e chefes reduzem junto com o mundo (49 e 56 px na tela).
 - Escala fracionária sem borrão: `drawWorld` instala `SNF` no contexto só enquanto desenha o mundo; blocos e retângulos arredondam as duas bordas (sem frestas), sprites mantêm base e centro. Suavização desligada em tudo, inclusive nos monstros.
 - HUD, menus, coordenadas, colisões e distâncias não usam `VS`. A folga das salas e interiores (`updCam`) passou a ser em px físicos, para o HUD continuar cobrindo só parede.
+
+## Mundo aberto em territorios e chunks (etapa 43)
+- Substitui a distribuicao da etapa 10, o piso da etapa 27 e os nascimentos da etapa 26 no mundo aberto.
+- `generateBiomes`: 11 territorios continuos (`TERR` = centros), 1/11 da area cada, `SEMENTE` fixa. Area original (110x72) inteira na planicie, sem mover nada. Agua nova so no miolo do lago e no mar da praia.
+- `genChunks`: 28x17 chunks (`CHUNK = 16`) com id, coordenadas, bioma, ocupacao, terreno, recursos, animais, monstros, pontos de nascimento (`nasc`), cenario (`deco`) e estado. Densidade e limites em `MUNDO`.
+- `mundoAtualiza`: carrega criaturas a ate 2 chunks do jogador e descarrega alem de 3. Monstro nao sai do proprio bioma nem entra na Vila; morto so volta ao reentrar no mundo aberto (como antes).
+- Arte: `web2d/cenario_biomas.js`, gerado por `scripts/fatiar_cenario_biomas.py` das folhas "Pisos e detalhes" (recorte sem redesenho). Cenario em `CENA`, piso em `PISO`. Sem o arquivo, vale o piso antigo.
+- Animais de ambiente em `BICHO`/`BICHO_BIO`: 19 recortados das mesmas folhas (uma pose cada; o movimento e deslocamento e espelhamento) e o cervo que ja existia, na floresta.
+- Arvores dos territorios usam o mesmo sistema de corte e as mesmas chaves do save (`treeKey`).
+- F4 liga e desliga a depuracao (limites dos chunks, bioma, estado, pontos de nascimento). Comeca desligada.
+- Pendente de arte: animal de ambiente para a vulcanica; galinha, vaca e ovelha da criacao; minerios e itens soltos das folhas nao foram usados para nao parecerem coletaveis.

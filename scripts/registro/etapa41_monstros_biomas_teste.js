@@ -24,7 +24,8 @@ const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_
       for (let y = 0; y < c.height; y++) { let n = 0; for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 60) n++; if (n > 1) { if (t < 0) t = y; z = y } } const ok = Math.abs(z + 1 - t - a.h0) <= a.h0 * .06; if (!ok) r.ruimAltura = k + ' ' + (z + 1 - t) + '/' + a.h0; return ok });
     r.materiais = nomes.every(k => (ED[k].mats || []).every(m => MATV[m[0]]));
     const novos = new Set([...nomes, 'cervo']);
-    r.mundoSoNovos = ents.en.length > 200 && ents.en.every(e => novos.has(e.type));
+    const nasc = hubWorld.chunks.flatMap(c => c.nasc).filter(q => !BICHO[q.k] || q.t === 'm'); // as criaturas so existem perto do jogador
+    r.mundoSoNovos = nasc.length > 200 && nasc.every(q => novos.has(q.k)) && ents.en.every(e => novos.has(e.type));
     r.masmorraSoNovos = REALMS.every(q => q.b.every(x => x.mons.every(m => novos.has(m))));
     // cada comportamento roda, causa ataque e mostra quadro de preparo/ataque
     hurtP = () => { };
@@ -37,7 +38,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_
       if (!MB_ART[k].atq.some(f => vis.has(f))) semAtaque.push(k); if (mv < 3) parado.push(k) }
     if (semAtaque.length) r.animaAtaque = semAtaque.join(); if (parado.length) r.anda = parado.join();
     // peixe e serpente do lago nao saem da agua
-    { const l = []; resetEnts(); for (const e of ents.en) if (ED[e.type].agua === 2) l.push(e); r.ficaNaAgua = l.length > 0;
+    { const l = [], lg = hubWorld.chunks.flatMap(c => c.nasc).find(q => q.k === 'lucio'); P.x = lg.x; P.y = lg.y; resetEnts(); for (const e of ents.en) if (ED[e.type].agua === 2) l.push(e); r.ficaNaAgua = l.length > 0;
       for (const e of l) { P.x = e.x + 60; P.y = e.y; for (let i = 0; i < 120; i++) moveE(e, 1.5, .7, 'e'); if (tileAt(Math.floor(e.x / T), Math.floor(e.y / T)) !== 4) r.ficaNaAgua = false } }
     r.chefes = ['trama', 'gelo', 'selva', 'deserto', 'masmorra'].every(k => { const e = mkEnemy('boss', 0, 0); e.rk = k; const m = monBio(e); return m && m.img.width > 0 });
     // morte usa a arte nova

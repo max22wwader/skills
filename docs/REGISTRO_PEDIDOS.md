@@ -46,7 +46,7 @@ Medido no navegador, com o jogo iniciado no mundo aberto (440×270 tiles):
 
 - Distribuição de biomas: `generateBiomes`, `BIOMA_PCT`, `BIOMAS` (linhas ~1468–1525).
 - Vilas e aldeões: `placeVillages`, `VIL_PROF`, `openVillager`.
-- Monstros do mundo aberto: `spawnOpen`, `NEW_W`, `hubZone`.
+- Monstros e animais do mundo aberto: `genChunks`, `mundoAtualiza`, `MB_BIO`, `BICHO_BIO`.
 - Veios, árvores e plantações: `openVeins`, `drawVein`, `genVeg`.
 - Economia, taverneiro, comida, cozinha: etapas 22 a 25 (`FOOD`, `INGR`, `REC`, `tavMenu`, `tavComercio`).
 - Testes: `scripts/registro/etapa2` a `etapa25`.
