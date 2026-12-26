@@ -33,7 +33,7 @@ const CW=1344,CH=756,SC=CW/W;
 const ZOOM_BASE=4.5,ZOOM=.7,VS=ZOOM_BASE*ZOOM,VZ=VS/SC,CVW=CW/VS,CVH=CH/VS;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 ctx.imageSmoothingEnabled=false;
-function fit(){let s=Math.min(innerWidth/CW,innerHeight/CH);if(s>=1)s=Math.floor(s);cv.style.width=Math.floor(CW*s)+'px';cv.style.height=Math.floor(CH*s)+'px';}
+function fit(){let s=Math.min(innerWidth/CW,innerHeight/CH);cv.style.width=Math.floor(CW*s)+'px';cv.style.height=Math.floor(CH*s)+'px';}
 addEventListener('resize',fit);fit();
 
 /* ---------- paleta ---------- */
