@@ -3,6 +3,13 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-26
+- web2d/aetherion_soulknight.html: arma equipada desenhada na mão para sprites de arte (`drawPlayer`). Mão em (+12, -10) do pé, com deslocamento lateral em mira vertical (cima/baixo). Corrige posição que ficava acima da cabeça na masmorra.
+- web2d/aetherion_soulknight.html: sem arma nas costas; HUD mostra só o primeiro nome do personagem; `drawPlayer` usa sprites `d*` (sem arma).
+- Verificado na masmorra (Andar 1, Encosta das Cinzas): ataque com cajado e com adaga do Vazio; magias `lanca`, `mare`, `rel`, `explosao` (Tecedor) e `geada` (Gelo). Dano medido em inimigo fixo a 46 px: `rel` 14,3; `explosao` 19 (com empurrão); `mare` 9,9 (com empurrão); `geada` 8,8. Medições de uma execução cada.
+- Limite: `geada` é bloqueada para o Tecedor (escola de gelo pertence ao Gelo). Espada obscura é exclusiva de outra classe. Não verificado: `espada_obscura` em combate, efeito visual de `mare`, efeito de congelamento, corrida.
+- scripts/registro/chefe.js: regex de explosão e pouso atualizadas para `hurtP(dano, origem)`. Valores extraídos não mudaram. Regressão: 63/63 passam.
+
 ## 2026-12-17
 - data/: Lote 1 alinhado ao Compêndio Mestre v1.0 (13 elementos, 8 reações, itens e 5 relíquias oficiais).
 - data/: Lote 2 adicionado (`spells.json`: 7 graus + 12 escolas; `monsters.json`: 10 MOB + 4 BOSS). Materiais de drop adicionados a `items.json`.
