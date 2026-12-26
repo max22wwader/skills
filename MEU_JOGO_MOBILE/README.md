@@ -119,3 +119,7 @@ Ela foi mantida sem alterações. Use esta pasta (`MEU_JOGO_MOBILE`) como versã
 - **Segundo plano**: ao ocultar o app, a partida pausa automaticamente.
 - Já existentes e mantidos: câmera com culling por chunks, inimigos fora da tela não são desenhados, passo de tempo limitado, sem sombras/filtros/gradientes por quadro.
 - **Modo AUTO** (pausa > GRAFICOS, primeiro item do ciclo): começa em ALTA e mede o intervalo real entre quadros no próprio aparelho. Se a média de 120 quadros passar de 26 ms (abaixo de ~38 FPS), reduz para EQUILIB. e depois ECONOMICO. Nunca sobe de novo (evita oscilação). Intervalos acima de 200 ms (tela oculta) não contam. Não altera lógica, dano, inimigos nem saves.
+
+### Inicialização mais rápida (sem mudar o mundo)
+- A geração de biomas do mundo aberto teve seus laços internos reescritos sem alterar a lógica nem o resultado. Verificado por hash do mapa (biomas, tiles, caminhos, vegetação e chunks iguais antes e depois). A tarefa longa do carregamento caiu de ~1110 ms para ~850 ms no teste de desktop.
+- A geração continua no boot de propósito: ela lê `SAVE.cercas` e o save pode ser atualizado de forma assíncrona depois, então adiá-la mudaria o mapa de alguns saves.

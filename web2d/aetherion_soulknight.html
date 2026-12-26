@@ -1789,10 +1789,12 @@ function generateBiomes(w){
  for(let y=0,i=0;y<HHX;y++)for(let x=0;x<HWX;x++,i++){const X=x+(vnz(x,y,1,34)-.5)*30+(vnz(x,y,3,11)-.5)*8,Y=y+(vnz(x,y,2,34)-.5)*30+(vnz(x,y,4,11)-.5)*8;
   for(let b=0;b<nb;b++){const c=TERR[BIOMAS[b]];D[i*nb+b]=c?(X-c[0])**2+(Y-c[1])**2:Math.max(0,X-HW)**2+Math.max(0,Y-HH)**2}}
  const cnt=()=>{const n=new Array(nb).fill(0);for(let i=0;i<N;i++)n[bio[i]]++;return n};
- const reparte=()=>{for(let i=0;i<N;i++){if(hub(i)){bio[i]=PL;continue}let m=1e12,k=0;for(let b=0;b<nb;b++){const d=D[i*nb+b]-peso[b];if(d<m){m=d;k=b}}bio[i]=k}};
+ const reparte=()=>{for(let i=0;i<N;i++){if(hub(i)){bio[i]=PL;continue}let m=1e12,k=0;const o=i*nb;for(let b=0;b<nb;b++){const d=D[o+b]-peso[b];if(d<m){m=d;k=b}}bio[i]=k}};
  // cada territorio e um unico pedaco: ilhas soltas passam para o vizinho; dentes de 1 tile sao aparados
- const limpa=()=>{for(let p=0;p<3;p++)for(let i=0;i<N;i++){if(hub(i))continue;const x=i%HWX,q=[];if(x>0)q.push(bio[i-1]);if(x<HWX-1)q.push(bio[i+1]);if(i>=HWX)q.push(bio[i-HWX]);if(i<N-HWX)q.push(bio[i+HWX]);const o=q.filter(b=>b!==bio[i]);if(o.length>=3||o.length===q.length)bio[i]=o[0]}
-  const v=new Int32Array(N).fill(-1),pc=[];for(let i=0;i<N;i++){if(v[i]>=0)continue;const id=pc.length,l=[i];v[i]=id;for(let k=0;k<l.length;k++){const j=l[k],x=j%HWX;for(const t of[x>0?j-1:-1,x<HWX-1?j+1:-1,j-HWX,j+HWX])if(t>=0&&t<N&&v[t]<0&&bio[t]===bio[i]){v[t]=id;l.push(t)}}pc.push(l)}
+ const limpa=()=>{for(let p=0;p<3;p++)for(let i=0;i<N;i++){if(hub(i))continue;const x=i%HWX,c=bio[i];let qn=0,oc=0,o0;
+   // mesma regra de antes (vizinhos na ordem esq, dir, cima, baixo), sem alocar arrays
+   if(x>0){const v=bio[i-1];qn++;if(v!==c){if(oc===0)o0=v;oc++}}if(x<HWX-1){const v=bio[i+1];qn++;if(v!==c){if(oc===0)o0=v;oc++}}if(i>=HWX){const v=bio[i-HWX];qn++;if(v!==c){if(oc===0)o0=v;oc++}}if(i<N-HWX){const v=bio[i+HWX];qn++;if(v!==c){if(oc===0)o0=v;oc++}}if(oc>=3||oc===qn)bio[i]=o0}
+  const v=new Int32Array(N).fill(-1),pc=[];for(let i=0;i<N;i++){if(v[i]>=0)continue;const id=pc.length,l=[i];v[i]=id;const bi0=bio[i];for(let k=0;k<l.length;k++){const j=l[k],x=j%HWX;if(x>0){const t=j-1;if(v[t]<0&&bio[t]===bi0){v[t]=id;l.push(t)}}if(x<HWX-1){const t=j+1;if(v[t]<0&&bio[t]===bi0){v[t]=id;l.push(t)}}if(j>=HWX){const t=j-HWX;if(v[t]<0&&bio[t]===bi0){v[t]=id;l.push(t)}}if(j<N-HWX){const t=j+HWX;if(v[t]<0&&bio[t]===bi0){v[t]=id;l.push(t)}}}pc.push(l)}
   const maior={};for(const l of pc){const b=bio[l[0]];if(!maior[b]||l.length>maior[b].length)maior[b]=l}
   for(const l of pc){const b=bio[l[0]];if(maior[b]===l)continue;const viz={};for(const j of l)for(const t of[j-1,j+1,j-HWX,j+HWX])if(t>=0&&t<N&&bio[t]!==b)viz[bio[t]]=(viz[bio[t]]||0)+1;const n=+Object.keys(viz).sort((p,q)=>viz[q]-viz[p])[0];for(const j of l)bio[j]=n}};
  for(let k=0;k<70;k++){reparte();if(k>55)limpa();const n=cnt();let e=0;for(let b=0;b<nb;b++){const d=alvo-n[b];e=Math.max(e,Math.abs(d));if(e>0)peso[b]+=d*(b===PL?.08:.3)}if(k>55&&e<alvo*.004)break}
