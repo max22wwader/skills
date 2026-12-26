@@ -1,3 +1,4 @@
 node_modules/
 dist/
 defold/tests/golden.json
+.claude/worktrees/
