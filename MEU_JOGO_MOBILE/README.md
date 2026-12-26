@@ -113,3 +113,8 @@ Ela foi mantida sem alterações. Use esta pasta (`MEU_JOGO_MOBILE`) como versã
 ### Etapa 2: grupos da HUD
 - Editor (pausa > CONTROLES) também move a **barra de habilidades** (arma, slots, DASH, magia, F/R) e o grupo **II / BAG / MAG**, com tamanho, opacidade e visibilidade.
 - Posições em fração da área da HUD; padrão igual ao layout original.
+
+### Desempenho e ciclo de vida (refatoração inicial)
+- **Gráficos** (pausa > GRAFICOS): ALTA / EQUILIB. / ECONOMICO. Muda só a resolução interna do canvas (100%, 80%, 60%). A lógica continua em 480x270 e o tamanho do mundo visível não muda. Preferência salva em `localStorage['aetherion_qualidade']`.
+- **Segundo plano**: ao ocultar o app, a partida pausa automaticamente.
+- Já existentes e mantidos: câmera com culling por chunks, inimigos fora da tela não são desenhados, passo de tempo limitado, sem sombras/filtros/gradientes por quadro.

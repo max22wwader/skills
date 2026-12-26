@@ -33,6 +33,9 @@ let CW=1344,CH=756;const CW0=1344,CH0=756,SC=1344/480;let HUW,HUH,HS;
 // camera do mundo: ZOOM_BASE (4,5 px fisicos por unidade, bloco de 72 px) x ZOOM (0,70) = 3,15 px, bloco de 50,4 px.
 // CVW x CVH = area visivel. So muda o desenho: coordenadas, colisoes e distancias continuam em unidades; HUD e menus seguem em W x H
 const ZOOM_BASE=4.5,ZOOM=.7,VS=ZOOM_BASE*ZOOM,VZ=VS/SC;let CVW=CW/VS,CVH=CH/VS;
+/* qualidade grafica: so muda a resolucao interna do canvas; a logica continua em 480x270 */
+const QFS={alta:1,equ:.8,eco:.6};
+let QF=(()=>{try{return QFS[localStorage.getItem('aetherion_qualidade')]||1}catch(e){return 1}})();
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 ctx.imageSmoothingEnabled=false;
 function fit(){
@@ -41,8 +44,9 @@ function fit(){
   const a=innerWidth/innerHeight;
   if(a>=CW0/CH0){CH=CH0;CW=Math.round(CH0*a)}else{CW=CW0;CH=Math.round(CW0/a)}
   W=CW/SC;H=CH/SC;CVW=CW/VS;CVH=CH/VS;HUW=CW/2;HUH=CH/2;HS=W/HUW;
-  if(cv.width!==CW)cv.width=CW;
-  if(cv.height!==CH)cv.height=CH;
+  const bw=Math.round(CW*QF),bh=Math.round(CH*QF);
+  if(cv.width!==bw)cv.width=bw;
+  if(cv.height!==bh)cv.height=bh;
   ctx.imageSmoothingEnabled=false;
   cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';
 }
@@ -195,7 +199,7 @@ let AC=null;
 function initAudio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();AC.onstatechange=()=>{if(AC.state==='suspended')AC.resume().catch(()=>{})}}catch(e){}}if(AC&&AC.state!=='running')AC.resume().catch(()=>{});if(AC&&!AB)audInit()}
 /* o navegador suspende o audio (aba, tela bloqueada, inatividade): retomamos em qualquer gesto do usuario */
 for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if(AC&&AC.state!=='running')initAudio()},{capture:true,passive:true});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.state!=='running')initAudio()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.state!=='running')initAudio();/* ciclo de vida: ao sair do app (aba oculta / tela desligada), pausa a partida; nao altera o estado do jogo */if(document.hidden&&G.scene==='play'&&!G.over&&!G.paused&&!G.modal&&!G.dlg)G.paused=true});
 const SFX={hit:[220,90,.08,'square',.05],shoot:[520,220,.07,'square',.04],coin:[900,1400,.08,'square',.04],hurt:[170,60,.2,'sawtooth',.07],boom:[120,40,.3,'sawtooth',.08],ui:[600,820,.05,'square',.04],
  crit:[760,300,.12,'square',.06],open:[300,720,.18,'triangle',.07],dash:[320,520,.09,'triangle',.05],wave:[200,420,.16,'sine',.07],zap:[900,200,.12,'sawtooth',.05],lock:[140,100,.2,'square',.06]};
 function sfxOld(n){if(!AC||SAVE.mute)return;const s=SFX[n];if(!s)return;try{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=s[3];o.frequency.setValueAtTime(s[0],t);o.frequency.exponentialRampToValueAtTime(Math.max(20,s[1]),t+s[2]);
@@ -855,7 +859,7 @@ function updPause(){
  const n=hudPauseIds().length;
  if(KP.ArrowUp||KP.KeyW)G.pm=(G.pm+n-1)%n;if(KP.ArrowDown||KP.KeyS)G.pm=(G.pm+1)%n;
  if(KP.Enter||KP.Space)pauseAct(G.pm)}
-function pauseAct(i){const id=hudPauseIds()[i];if(id==='cont')G.paused=false;else if(id==='som'){SAVE.mute=!SAVE.mute;save()}else if(id==='audio'){G.audioMenu=true}else if(id==='base'){save();backToHub()}else if(id==='hud')hudAbrir()}
+function pauseAct(i){const id=hudPauseIds()[i];if(id==='cont')G.paused=false;else if(id==='som'){SAVE.mute=!SAVE.mute;save()}else if(id==='audio'){G.audioMenu=true}else if(id==='base'){save();backToHub()}else if(id==='graf')qualCiclo();else if(id==='hud')hudAbrir()}
 
 /* ---------- renderização do mundo ---------- */
 function shadow(x,y,w){ctx.fillStyle='rgba(0,0,0,.32)';const h=Math.max(2,Math.round(w/3));ctx.fillRect(Math.round(x-w/2+1),Math.round(y-h/2+1),w-2,h-2);ctx.fillRect(Math.round(x-w/2),Math.round(y-h/2+1),w,h-2)}
@@ -1278,7 +1282,10 @@ function hudEditDown(e,p){
   const h=hudGet(k,HE);
   if(Math.hypot(p.x-h.x,p.y-h.y)<=h.r+8){G.hudSel=k;HUDDRAG={id:e.pointerId,k:k,dx:p.x-h.x,dy:p.y-h.y};return}}}
 function hudEditMove(p){const k=HUDDRAG.k;hudSet(k,{nx:clamp((p.x-HUDDRAG.dx)/W,0,1),ny:clamp((p.y-HUDDRAG.dy)/H,0,1)})}
-function hudPauseIds(){return G.world==='dungeon'?['cont','som','audio','base','hud']:['cont','som','audio','hud']}
+function hudPauseIds(){return G.world==='dungeon'?['cont','som','audio','graf','base','hud']:['cont','som','audio','graf','hud']}
+const QNOME={alta:'ALTA',equ:'EQUILIB.',eco:'ECONOMICO'},QORDEM=['alta','equ','eco'];
+function qualAtual(){for(const q of QORDEM)if(QFS[q]===QF)return q;return 'alta'}
+function qualCiclo(){const q=QORDEM[(QORDEM.indexOf(qualAtual())+1)%QORDEM.length];QF=QFS[q];try{localStorage.setItem('aetherion_qualidade',q)}catch(e){}fit()}
 function hudAbrir(){HE=JSON.parse(JSON.stringify(HL));G.hudEdit=true;G.hudSel=G.hudSel||'atk';G.hudConfirm=false;HUDDRAG=null}
 function hudSair(salvar){if(salvar){HL=hudSanitize(HE);hudStore()}G.hudEdit=false;G.hudConfirm=false;HUDDRAG=null;HE=null}
 function hudVizinho(d){const i=HUD_ALL.indexOf(G.hudSel);G.hudSel=HUD_ALL[(i+d+HUD_ALL.length)%HUD_ALL.length]}
@@ -1374,11 +1381,11 @@ function drawDlg(){
   if(click&&hitr(click,x,y,w,13)){d.sel=i;click=null;c.f()}})}
  else txt('ENTER ...',440,250,'#8F7440',1,'r')}
 function drawPauseMenu(){
- ctx.fillStyle='rgba(8,6,14,.7)';ctx.fillRect(0,0,W,H);frame(160,60,160,160);txtO('PAUSA',240,70,'#E09F3E',3,'c');
+ ctx.fillStyle='rgba(8,6,14,.7)';ctx.fillRect(0,0,W,H);frame(160,60,160,180);txtO('PAUSA',240,70,'#E09F3E',3,'c');
  if(G.audioMenu){drawAudioMenu();return}
- const RO={cont:'CONTINUAR',som:'SOM: '+(SAVE.mute?'OFF':'ON'),audio:'AUDIO',base:'VOLTAR A BASE',hud:'CONTROLES'};
+ const RO={cont:'CONTINUAR',som:'SOM: '+(SAVE.mute?'OFF':'ON'),audio:'AUDIO',graf:'GRAFICOS: '+QNOME[qualAtual()],base:'VOLTAR A BASE',hud:'CONTROLES'};
  hudPauseIds().forEach((id,i)=>{const y=96+i*24,sel=i===G.pm;if(btn(176,y,128,20,(sel?'> ':'')+RO[id],()=>{G.pm=i;pauseAct(i)},1,sel?'#ffd76a':'#E09F3E'))return});
- txt('WASD/SETAS MOVER  J/ESPACO ATACAR  SHIFT ESQUIVA',240,228,'#8F7440',1,'c');txt('F '+CLS[SAVE.skin].tl[0]+'  R '+CLS[SAVE.skin].tl[1]+'  Q TROCAR  Z/X POCOES  TAB BOLSA',240,238,'#8F7440',1,'c')}
+ txt('WASD/SETAS MOVER  J/ESPACO ATACAR  SHIFT ESQUIVA',240,248,'#8F7440',1,'c');txt('F '+CLS[SAVE.skin].tl[0]+'  R '+CLS[SAVE.skin].tl[1]+'  Q TROCAR  Z/X POCOES  TAB BOLSA',240,258,'#8F7440',1,'c')}
 function drawOver(){
  const o=G.over,a=clamp(o.t*1.5,0,.8);ctx.fillStyle='rgba(8,4,10,'+a+')';ctx.fillRect(0,0,W,H);if(o.t<.5)return;
  const win=o.kind==='win';frame(150,70,180,130);txtO(win?'VITORIA!':'VOCE CAIU',240,82,win?'#ffd76a':'#e0453a',3,'c');
@@ -3247,7 +3254,7 @@ function loop(now){
  try{
   if(G.scene==='menu'){updMenu(dt);if(G.fade){G.fade.t+=dt/G.fade.sp;if(G.fade.t>=1&&!G.fade.done){G.fade.done=true;G.fade.cb()}if(G.fade&&G.fade.done){G.fade.t+=dt/G.fade.sp;if(G.fade.t>=2)G.fade=null}}}
   else try{updPlay(dt)}catch(err){anota(err);if(P&&WD)updCam()}
-  ctx.setTransform(SC,0,0,SC,0,0);ctx.imageSmoothingEnabled=false;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  ctx.setTransform(SC*QF,0,0,SC*QF,0,0);ctx.imageSmoothingEnabled=false;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
   if(G.scene==='menu')drawMenu();
   else{const sc=click;if(G.dlg||G.modal||G.paused||G.over)click=null;drawWorld();drawPerigo();drawHUD();drawLoot();click=sc;if(G.dlg)drawDlg();if(G.modal)drawInv();if(G.hudEdit)drawHudEditor();else if(G.paused)drawPauseMenu();if(G.over)drawOver()}
   if(G.flash>0){ctx.fillStyle='rgba(255,240,220,'+G.flash+')';ctx.fillRect(0,0,W,H);G.flash=Math.max(0,G.flash-dt*1.8)}
