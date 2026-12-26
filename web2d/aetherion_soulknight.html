@@ -16,6 +16,8 @@ canvas{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%
 <script src="personagens.js"></script>
 <script src="casas_vilas.js"></script>
 <script src="poderes_arte.js"></script>
+<script src="armas_arte.js"></script>
+<script src="arsenal.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -141,13 +143,7 @@ function buildSprites(){
  SP.gear=art(['..W.W..','.WWWWW.','WW...WW','.W...W.','WW...WW','.WWWWW.','..W.W..'],{W:'#cbd5e1'});
  // armas horizontais (apontam para a direita)
  const wp=(fn)=>mk(18,11,fn);
- SP.w_tocha=wp(g=>{R(g,'#5a3a24',2,5,9,2);R(g,'#8f7440',6,4,1,4);R(g,'#ff6a1f',10,3,5,6);R(g,'#ffb43a',11,4,3,4);R(g,'#ffe9a0',12,5,1,2);R(g,'#ff3a1f',14,5,1,2)});
- SP.w_fogo=wp(g=>{R(g,'#5a3a24',2,5,10,2);R(g,'#E09F3E',11,4,1,4);R(g,'#ff6a1f',12,2,5,7);R(g,'#ffb43a',13,3,3,5);R(g,'#fff0b0',13,4,1,1)});
- SP.w_vento=wp(g=>{R(g,'#8f7440',2,5,6,2);R(g,'#cfe8f5',8,2,8,7);g.clearRect(8,2,1,1);g.clearRect(15,2,1,1);g.clearRect(8,8,1,1);g.clearRect(15,8,1,1);R(g,'#38BDF8',9,4,6,1);R(g,'#ffffff',10,5,4,1);R(g,'#38BDF8',10,7,5,1)});
- SP.w_espada=wp(g=>{R(g,'#cbd5e1',7,4,10,3);R(g,'#ff6a1f',8,4,8,1);R(g,'#E09F3E',6,2,2,7);R(g,'#5a3a24',2,4,4,3);R(g,'#E09F3E',1,4,1,3)});
- SP.w_gelo=wp(g=>{R(g,'#5a3a24',2,5,10,2);R(g,'#38BDF8',12,2,4,7);R(g,'#bdeaff',13,3,1,5);R(g,'#38BDF8',16,4,1,3);R(g,'#E09F3E',11,4,1,4)});
- for(const k of['tocha','fogo','vento','espada','gelo']){const s=SP['w_'+k],c=document.createElement('canvas');c.width=c.height=20;const g=c.getContext('2d');g.translate(10,10);g.rotate(-Math.PI/4);g.drawImage(s,-9,-5);SP['i_'+k]=c}
- // tiles
+  // tiles
  SP.floor=[0,1,2,3].map(v=>mk(16,16,g=>{R(g,'#5b616c',0,0,16,16);for(let i=0;i<14;i++){R(g,i%2?'#525863':'#666c78',ri(1,14),ri(1,14),ri(1,2),1)}R(g,'#4a4f59',0,15,16,1);R(g,'#4a4f59',15,0,1,16);R(g,'#6c727e',0,0,16,1);R(g,'#6c727e',0,0,1,16);
   if(v===1){R(g,'#3B404A',3,4,1,1);R(g,'#3B404A',4,5,2,1);R(g,'#3B404A',6,6,1,2);R(g,'#3B404A',7,8,2,1)}if(v===2){R(g,'#3B404A',10,10,2,1);R(g,'#3B404A',12,11,1,2)}}));
  SP.wallFace=mk(16,16,g=>{R(g,'#3B404A',0,0,16,16);R(g,'#4a505b',0,0,16,2);R(g,'#2f333b',0,6,16,1);R(g,'#2f333b',0,12,16,1);R(g,'#2f333b',4,0,1,6);R(g,'#2f333b',11,7,1,5);R(g,'#2f333b',6,13,1,3);R(g,'#2C3038',0,14,16,2);R(g,'#555b67',1,3,3,1);R(g,'#555b67',7,9,3,1)},false);
@@ -208,19 +204,12 @@ const PROD_ITEM={ovo:'ovos',leite:'leite'};
 function prodMigra(){if(!SAVE.produtos)return;SAVE.itens=SAVE.itens||{};for(const p in PROD_ITEM){const q=SAVE.produtos[p]|0;if(q>0)SAVE.itens[PROD_ITEM[p]]=(SAVE.itens[PROD_ITEM[p]]||0)+q;delete SAVE.produtos[p]}if(!Object.keys(SAVE.produtos).length)delete SAVE.produtos}
 prodMigra();
 async function saveMigrate(){try{const idbS=await saveDbGet();
-  if(idbS&&(idbS._t||0)>(SAVE._t||0)){if(!idbS.lootv)for(const k of['lootv','herd','hcls','ini'])delete SAVE[k];Object.assign(SAVE,idbS);lootMigra();if(P)garanteInicial()}
+  if(idbS&&(idbS._t||0)>(SAVE._t||0)){if(!idbS.lootv)for(const k of['lootv','herd','hcls','ini'])delete SAVE[k];if(!idbS.arsv)delete SAVE.arsv;Object.assign(SAVE,idbS);lootMigra();arsenalMigra();if(P)garanteInicial()}
   else if(!idbS||(SAVE._t||0)>(idbS._t||0))await saveDbPut(JSON.parse(JSON.stringify(SAVE)))}catch(e){}prodMigra();SAVE_READY=true}
 const save=()=>{try{SAVE._t=Date.now();const j=JSON.stringify(SAVE);localStorage.setItem(SKEY,j);if(SAVE_READY)saveDbPut(JSON.parse(j))}catch(e){}};
 
 /* ---------- dados ---------- */
-const WD_={ // armas
- tocha:{n:'Tocha Elemental',cost:0,cd:.34,dmg:10,type:'melee',range:26,arc:2.3,elem:'fire',desc:'CORPO A CORPO + BRASA',price:0},
- fogo:{n:'Cajado de Fogo',cost:3,cd:.3,dmg:11,type:'proj',elem:'fire',desc:'PROJETIL IGNEO',price:0},
- vento:{n:'Orbe de Vento',cost:7,cd:.85,dmg:4,type:'tornado',elem:'wind',desc:'TORNADO QUE EMPURRA',price:100},
- espada:{n:'Espada Longa Runica',cost:0,cd:.5,dmg:19,type:'melee',range:36,arc:3,elem:'fire',desc:'ARCO DE CORTE FLAMEJANTE',price:150},
- gelo:{n:'Cajado de Gelo',cost:4,cd:.55,dmg:8,type:'shards',elem:'ice',desc:'CRISTAIS CONGELANTES',price:120},
- livro:{n:'Livro de Magia',cost:5,cd:.55,dmg:4,type:'book',elem:'elec',desc:'LEQUE DE PROJETEIS ARCANOS',price:140}};
-const WORDER=['tocha','fogo','vento','espada','gelo','livro'];
+const WD_={};const WORDER=[];
 const ED={
  besouro_fogo:{n:'Besouro de Brasa',hp:30,spd:52,r:7,dmg:1,coins:[2,4],spr:'boar',by:2,sh:14,mats:[['carne',.4],['couro',.3]]},
  slime_fogo:{n:'Slime de Magma',hp:24,spd:40,r:6,dmg:1,coins:[2,4],spr:'gob',by:2,mats:[['essencia',.2]]},
@@ -1469,7 +1458,7 @@ function updSpells(dt){
  ents.sv=ents.sv.filter(v=>v.t>0);
  for(const o of WD.obs)if(o.life!==undefined&&!o.dead){o.life-=dt;if(o.life<=0){o.dead=true;puff(o.x,o.y,10,['#3a2a5a','#6a4a9a','#14081e'],40,.5,2)}}
  for(const a of ents.al){a.t-=dt;a.anim+=dt*8;let tg=null,bd=170;for(const e of ents.en){if(e.dead||e.sp)continue;const d=Math.hypot(e.x-a.x,e.y-a.y);if(d<bd){bd=d;tg=e}}
-  if(tg){const dx=tg.x-a.x,dy=tg.y-a.y,d=Math.hypot(dx,dy)||1;a.face=dx>=0?1:-1;if(d>14)moveE(a,dx/d*95*dt,dy/d*95*dt,'p');a.atk-=dt;if(d<=tg.r+14&&a.atk<=0){a.atk=.5;hitEnemy(tg,a.dmg||wdmg('tocha')*.9*(a.mult||1),{elem:a.eco?'dark':undefined,crit:false,kx:dx/d*80,ky:dy/d*80});if(a.golpes&&--a.golpes<=0)a.t=Math.min(a.t,.15);ents.fx.push({k:'ring',x:tg.x,y:tg.y,r:10,t:.15,max:.15,col:'#5ff0d0'})}}
+  if(tg){const dx=tg.x-a.x,dy=tg.y-a.y,d=Math.hypot(dx,dy)||1;a.face=dx>=0?1:-1;if(d>14)moveE(a,dx/d*95*dt,dy/d*95*dt,'p');a.atk-=dt;if(d<=tg.r+14&&a.atk<=0){a.atk=.5;hitEnemy(tg,a.dmg||10*.9*(a.mult||1),{elem:a.eco?'dark':undefined,crit:false,kx:dx/d*80,ky:dy/d*80});if(a.golpes&&--a.golpes<=0)a.t=Math.min(a.t,.15);ents.fx.push({k:'ring',x:tg.x,y:tg.y,r:10,t:.15,max:.15,col:'#5ff0d0'})}}
   else{const dx=P.x-a.x,dy=P.y-a.y,d=Math.hypot(dx,dy)||1;if(d>28)moveE(a,dx/d*80*dt,dy/d*80*dt,'p')}
   if(rnd()<.5)ents.pa.push({x:a.x+rr(-4,4),y:a.y-rr(0,14),vx:rr(-6,6),vy:-rr(6,18),life:.4,max:.4,col:pick(['#5ff0d0','#2a1a4a']),sz:1,grav:0})}
  ents.al=ents.al.filter(a=>a.t>0)}
@@ -2318,29 +2307,22 @@ function bumpStat(k,n=1){SAVE[k]=(SAVE[k]||0)+n}
 Object.assign(ELC,{phys:'#e0e8f0',poison:'#7be04a',arcane:'#c084fc',dark:'#8a4ad8'});
 RARC.push('#ffc83a','#ff5ac8');RARN.push('LENDARIA','MITICA');
 const W2=(id,o)=>{WD_[id]=Object.assign({cost:0,price:0,rar:0,phys:0},o);WORDER.push(id)};
-W2('adaga',{n:'Adaga Silente',cd:.22,dmg:7,type:'melee',range:22,arc:1.7,elem:'phys',cat:'adaga',rar:0,price:80,desc:'GOLPES RAPIDOS',trail:'#e0e8f0'});
-W2('lanca',{n:'Lanca de Guarda',cd:.5,dmg:16,type:'melee',range:50,arc:.7,elem:'phys',cat:'lanca',rar:1,price:130,desc:'ESTOCADA LONGA',trail:'#cbd5e1',thrust:1});
-W2('machado',{n:'Machado de Batalha',cd:.8,dmg:27,type:'melee',range:30,arc:3.6,elem:'phys',cat:'machado',rar:2,price:200,desc:'ARCO AMPLO + ONDA',trail:'#e0b070',quake:1});
-W2('arco',{n:'Arco Curto',cd:.42,dmg:11,type:'arrow',elem:'phys',cat:'arco',rar:1,price:140,desc:'FLECHA PERFURANTE'});
-W2('raio',{n:'Cajado Tempestade',cost:5,cd:.7,dmg:9,type:'chain',elem:'elec',cat:'cajado',rar:2,price:220,desc:'RAIO EM CADEIA'});
-W2('veneno',{n:'Cajado Peconhento',cost:4,cd:.6,dmg:6,type:'venom',elem:'poison',cat:'cajado',rar:1,price:170,desc:'NUVEM DE VENENO'});
-W2('arcano',{n:'Cajado Arcano',cost:6,cd:.8,dmg:14,type:'orb',elem:'arcane',cat:'magica',rar:2,price:240,desc:'ORBE QUE EXPLODE'});
-W2('arcabuz',{n:'Arcabuz Rubro',cost:2,cd:.6,dmg:22,type:'bullet',elem:'phys',cat:'fogo',rar:2,price:260,desc:'TIRO POTENTE'});
-W2('arco_glacial',{n:'Arco Glacial',cd:.4,dmg:16,type:'arrow',elem:'ice',cat:'arco',rar:3,realm:'gelo',desc:'FLECHA GELADA DO REINO DE GELO'});
-W2('lanca_cipo',{n:'Lanca de Cipo',cd:.45,dmg:20,type:'melee',range:52,arc:.7,elem:'poison',cat:'lanca',rar:3,realm:'selva',desc:'ESTOCADA PEÇONHENTA',trail:'#7be04a',thrust:1});
-W2('machado_areia',{n:'Machado de Malakor',cd:.75,dmg:32,type:'melee',range:32,arc:3.6,elem:'phys',cat:'machado',rar:3,realm:'deserto',desc:'ONDA DE AREIA',trail:'#f6dc90',quake:1});
-W2('cajado_sombrio',{n:'Cajado Sombrio',cost:5,cd:.55,dmg:13,type:'dark',elem:'dark',cat:'cajado',rar:3,realm:'masmorra',desc:'ABSORVE ENERGIA'});
-W2('tocha_solar',{n:'Tocha Solar',cd:.3,dmg:16,type:'melee',range:34,arc:2.6,elem:'fire',cat:'especial',rar:4,evoOf:'tocha',sprOf:'tocha',desc:'EVOLUCAO DA TOCHA',trail:'#ffe08a'});
-W2('espada_aurora',{n:'Lamina da Aurora',cd:.42,dmg:30,type:'melee',range:42,arc:3.2,elem:'fire',cat:'especial',rar:4,evoOf:'espada',sprOf:'espada',desc:'EVOLUCAO DA ESPADA',trail:'#fff0b0'});
-W2('coracao',{n:'Coracao de Nyxalia',cost:6,cd:.5,dmg:20,type:'orb',elem:'arcane',cat:'especial',rar:5,sp:1,sprOf:'arcano',desc:'ARMA UNICA DA TRAMA'});
-WD_.tocha.evo='tocha_solar';WD_.espada.evo='espada_aurora';
-for(const k of['tocha','fogo','vento','espada','gelo']){WD_[k].rar=WD_[k].rar||({tocha:0,fogo:0,vento:1,espada:2,gelo:1})[k];WD_[k].cat=WD_[k].cat||(k==='tocha'||k==='espada'?'espada':'cajado')}
+for(const a of ARSENAL)W2(a.id,a);
 const SHOPW=()=>WORDER.filter(k=>WD_[k].cls===SAVE.skin&&WD_[k].price>0&&!WD_[k].realm&&!WD_[k].evoOf&&!WD_[k].sp);
 const UM={light:'essencia',fire:'essencia',ice:'gelo',wind:'pelagem',elec:'cristal',poison:'seiva',arcane:'cristal',dark:'geoda',phys:'presa',water:'cristal'};
 const matHave=k=>(SAVE.mats[k]||0)+(SAVE.stash[k]||0);
 function matTake(k,n){const a=Math.min(n,SAVE.mats[k]||0);SAVE.mats[k]=(SAVE.mats[k]||0)-a;if(n-a>0)SAVE.stash[k]=(SAVE.stash[k]||0)-(n-a)}
 /* sprites das armas (por categoria, cores por elemento) */
 const WPAL={phys:['#cbd5e1','#8a909c','#fff'],fire:['#ff6a1f','#ffb43a','#fff3c0'],ice:['#38BDF8','#bdeaff','#fff'],elec:['#ffd23a','#fff27a','#fff'],poison:['#7be04a','#2f7a34','#e0ffc0'],arcane:['#c084fc','#5a2a9a','#f0dcff'],dark:['#8a4ad8','#3a1a5a','#d8b8ff'],wind:['#cfe8f5','#38BDF8','#fff']};
+/* arte definitiva das armas (web2d/armas_arte.js). Gira para a horizontal conforme 'ang', limita a 20 px e troca o sprite de fallback. */
+function loadArmaArte(){const A=window.ARMAS_ARTE||{},vazio=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+ const m=ARSENAL.find(a=>a.cat==='machado');if(m&&SP['w_'+m.id])SP.w_machado=SP['w_'+m.id];
+ for(const id in A){const e=A[id];
+  const im=new Image();im.onload=()=>{const k=Math.min(1,20/Math.max(im.width,im.height)),W=Math.max(1,Math.round(im.width*k)),H=Math.max(1,Math.round(im.height*k)),th=-(e.ang||0);
+   const cw=Math.max(1,Math.ceil(Math.abs(W*Math.cos(th))+Math.abs(H*Math.sin(th)))),ch=Math.max(1,Math.ceil(Math.abs(W*Math.sin(th))+Math.abs(H*Math.cos(th))));
+   const c=vazio(cw,ch),g=c.getContext('2d');g.imageSmoothingEnabled=false;g.translate(cw/2,ch/2);g.rotate(th);g.drawImage(im,-W/2,-H/2,W,H);SP['w_'+id]=c};
+  im.src=e.src;
+  const ic=new Image();ic.onload=()=>{const c=vazio(20,20),g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(ic,0,0,20,20);SP['i_'+id]=c};ic.src=e.ico}}
 function buildWeaponSprites(){
  const wd='#5a3a24',gd='#E09F3E';
  const mkw=(fn)=>mk(18,11,fn);
@@ -2475,6 +2457,14 @@ const magiasDe=(s=SAVE.skin)=>SPELLS.map((q,i)=>i).filter(i=>podeMagia(SPELLS[i]
 function proxMagia(d=1){const l=magiasDe(),i=l.indexOf(P.sp);P.sp=l[(i+d+l.length)%l.length]}
 const avisaClasse=t=>{G.msg={s:t||'MAGIA DE OUTRA CLASSE',t:1.4};sfx('hurt')};
 // personagem sem arma utilizavel (novo, ou antigo so com armas de outra escola) recebe a arma inicial: uma so
+/* migracao do arsenal antigo (arsv=2). Ids que nao existem mais vao para SAVE.legado[id]={q,para} e saem do inventario;
+   o reforco e a quantidade ficam registrados. Idempotente. */
+function arsenalMigra(){if(SAVE.arsv>=2)return;SAVE.legado=SAVE.legado||{};
+ const tinha=[SAVE.weapons,SAVE.wstash,SAVE.herd].some(o=>Object.keys(o||{}).some(k=>!WD_[k]));
+ for(const k of Object.keys(SAVE.weapons||{}))if(!WD_[k]){const q=SAVE.weapons[k]|0;delete SAVE.weapons[k];SAVE.legado[k]={q,para:null}}
+ for(const k of Object.keys(SAVE.wstash||{}))if(!WD_[k]){const q=SAVE.wstash[k]|0;delete SAVE.wstash[k];SAVE.legado[k]=SAVE.legado[k]||{q,para:null}}
+ for(const k of Object.keys(SAVE.herd||{}))if(!WD_[k])delete SAVE.herd[k];
+ SAVE.arsv=2;if(tinha)save()}
 function garanteInicial(){const s=SAVE.skin,i=CLS[s].ini;SAVE.ini=SAVE.ini||{};if(!owned().length){SAVE.weapons[i]=(SAVE.wstash||{})[i]||0;if(SAVE.wstash)delete SAVE.wstash[i];SAVE.ini[s]=1;save()}else SAVE.ini[s]=1}
 
 /* catalogo */
@@ -2482,44 +2472,8 @@ const RARM=[1,1.15,1.35,1.65,2,2];          // multiplicador dos atributos-base 
 const NVW=[40,27,18,10,5];                  // peso por nivel de equipamento
 const nvBase=n=>1+.1*(n-1);                 // o atributo-base cresce 10% por nivel
 const RARW=[50,25,15,8,2,0];                // peso relativo por raridade (a mitica nunca e sorteada)
-const LOOT={monstro:.1,bau:.75,chefe:1,secreta:1};
-W2('cajado_elemental',{n:'Cajado Elemental',cost:3,cd:.32,dmg:10,type:'elem',els:['fire','water','earth','wind'],elem:'fire',cat:'cajado',sprOf:'arcano',cls:0,nv:1,price:60,desc:'ALTERNA FOGO, AGUA, TERRA E AR'});
-W2('espada_obscura',{n:'Espada Obscura',cd:.42,dmg:13,type:'melee',range:34,arc:2.6,elem:'dark',cat:'espada',sprOf:'espada',cls:3,nv:1,price:60,desc:'CORTE SOMBRIO QUE ABSORVE ENERGIA',trail:'#8a4ad8'});
-W2('cetro_aurora',{n:'Cetro da Aurora',cost:2,cd:.34,dmg:10,type:'luz',elem:'light',cat:'cetro',sprOf:'raio',cls:4,nv:1,price:60,desc:'RAIO DE LUZ PERFURANTE'});
-W2('adaga_vazio',{n:'Adaga do Vazio',cd:.24,dmg:7.5,type:'melee',range:24,arc:1.8,elem:'arcane',cat:'adaga',sprOf:'adaga',cls:5,nv:1,price:60,desc:'GOLPES RAPIDOS DO VAZIO',trail:'#c084fc'});
-Object.assign(WD_.fogo,{cls:1,nv:1,rar:0,price:60});Object.assign(WD_.gelo,{cls:2,nv:1,rar:0,price:60});
-// por bioma: nivel maximo, biomas vizinhos (mesmo clima), tres armas [nivel, raridade, nome] e o elemento do Tecedor e da Geada
-const ARMA_BIO={
- planicie:{max:2,viz:['floresta','lago'],el:'wind',a:[[1,0,'do Trigal'],[1,1,'da Campina'],[2,2,'do Vento Largo']]},
- floresta:{max:2,viz:['planicie','selva'],el:'earth',a:[[1,0,'do Carvalho'],[2,1,'da Folha Viva'],[1,2,'do Bosque']]},
- praia:{max:3,viz:['lago','deserto'],el:'water',a:[[1,1,'da Mare'],[2,0,'da Concha'],[3,2,'do Recife']]},
- lago:{max:3,viz:['praia','pantano'],el:'water',a:[[1,0,'da Lagoa'],[3,1,'do Nenufar'],[2,3,'da Ninfa']]},
- pantano:{max:3,viz:['lago','selva'],el:'earth',a:[[2,0,'do Lodo'],[1,2,'do Brejo'],[3,3,'da Nevoa']]},
- selva:{max:4,viz:['floresta','pantano'],el:'earth',a:[[1,0,'do Cipo'],[3,0,'da Onca'],[4,2,'da Copa']]},
- montanha:{max:4,viz:['tundra'],el:'wind',a:[[4,0,'da Rocha'],[1,3,'do Pico'],[3,4,'da Escarpa']]},
- deserto:{max:4,viz:['vulcanica','praia'],el:'earth',a:[[1,0,'da Duna'],[4,1,'do Oasis'],[2,4,'do Sol Seco']]},
- tundra:{max:5,viz:['montanha'],el:'water',a:[[3,0,'da Neve'],[1,1,'do Gelo Antigo'],[5,3,'da Aurora Fria']]},
- encantada:{max:5,viz:['floresta','masmorra'],el:'wind',a:[[5,1,'da Fada'],[4,3,'do Cristal'],[1,4,'da Lua Azul']]},
- vulcanica:{max:5,viz:['deserto','masmorra'],el:'fire',a:[[1,1,'da Cinza'],[5,2,'do Magma'],[4,4,'da Caldeira']]},
- masmorra:{max:5,viz:['encantada','vulcanica'],el:null,a:[[1,0,'da Cripta'],[5,0,'da Geoda'],[5,4,'do Abismo']]}};
-// armas proprias dos chefes, por reino da masmorra
-const ARMA_CHEFE={gelo:[3,2,'do Trono de Gelo'],selva:[3,2,'da Raiz Antiga'],deserto:[3,3,'de Malakor'],masmorra:[4,3,'do Carcereiro'],trama:[5,4,'de Nyxalia']};
-const ARMA_CLS=[
- {n:['Cajado','Cajado Runico','Baculo','Baculo Primal','Cajado Primordial'],b:'cajado_elemental',ep:'4 ELEMENTOS A CADA 6 ATAQUES',le:'4 ELEMENTOS A CADA 4 ATAQUES'},
- {n:['Cajado de Brasa','Cajado Igneo','Cajado Ardente','Baculo de Chamas','Baculo Infernal'],b:'fogo',ep:'EXPLOSAO A CADA 6 ATAQUES',le:'EXPLOSAO A CADA 4 ATAQUES'},
- {n:['Cajado Frio','Cajado de Geada','Cajado Glacial','Baculo Polar','Baculo do Zero'],b:'gelo',ep:'CONGELA AREA A CADA 6 ATAQUES',le:'CONGELA AREA A CADA 4 ATAQUES'},
- {n:['Espada Sombria','Lamina Umbria','Sabre Obscuro','Montante do Breu','Ceifadora'],b:'espada_obscura',ep:'SOMBRAS A CADA 6 GOLPES',le:'SOMBRAS A CADA 4 GOLPES'},
- {n:['Cetro Claro','Cetro Bento','Cetro Radiante','Cetro Sagrado','Cetro Celestial'],b:'cetro_aurora',ep:'+1 ESCUDO A CADA 6 ATAQUES',le:'+1 ESCUDO A CADA 4; CURA A CADA 8S'},
- {n:['Adaga Oca','Adaga Fendida','Punhal do Vazio','Punhal Astral','Lamina do Nada'],b:'adaga_vazio',ep:'FASE E CORTE A CADA 6 GOLPES',le:'FASE E CORTE A CADA 4 GOLPES'}];
+const LOOT={monstro:.25,bau:.75,chefe:1,secreta:1};
 const ELPT={fire:'FOGO',water:'AGUA',earth:'TERRA',wind:'AR',ice:'GELO',dark:'TREVAS',light:'LUZ',arcane:'VAZIO',phys:'FISICO',elec:'RAIO',poison:'VENENO'};
-function novaArma(s,id,nv,rar,ep,x){const c=ARMA_CLS[s],b=WD_[c.b],o=Object.assign({},b,{n:c.n[rar]+' '+ep,cls:s,nv,rar,base:b.dmg*nvBase(nv),sprOf:c.b,evo:undefined,price:nv<=2&&rar<=1&&x.bio?80+60*rar+50*(nv-1):0},x);
- o.dmg=Math.round(o.base*RARM[rar]*10)/10;if(rar>=3)o.esp=rar===3?6:4;
- const el=x.el;if(s===0&&el){o.els=[el];o.elem=el==='earth'?'phys':el;o.sprOf=el==='fire'?'fogo':el==='water'?'gelo':el==='wind'?'vento':'veneno'}
- if(s===2&&el==='water'){o.type='elem';o.els=['water'];o.elem='water';o.base*=1.7;o.dmg=Math.round(o.base*RARM[rar]*10)/10}
- delete o.el;o.desc=rar===4?c.le:rar===3?c.ep:s===0&&el?'CANALIZA '+ELPT[el]:s===2&&el==='water'?'ONDAS DE AGUA QUE EMPURRAM':b.desc;W2(id,o)}
-CLS.forEach((c,s)=>{for(const b in ARMA_BIO)ARMA_BIO[b].a.forEach(([nv,rar,ep],i)=>novaArma(s,c.id+'_'+b+'_'+(i+1),nv,rar,ep,{el:ARMA_BIO[b].el,bio:[b,...ARMA_BIO[b].viz.filter(v=>ARMA_BIO[v].max>=nv)]}));
- for(const r in ARMA_CHEFE){const[nv,rar,ep]=ARMA_CHEFE[r];novaArma(s,c.id+'_chefe_'+r,nv,rar,ep,{chefe:r})}});
-for(const k of WORDER)if(WD_[k].nv===undefined)WD_[k].nv=Math.min(5,(WD_[k].rar||0)+1); // armas antigas: nivel pela raridade
 
 /* sorteio: origem -> bioma e progressao -> raridade -> nivel -> arma. Arma ja possuida (bolsa, bau ou no chao) nunca entra na lista */
 const REINO_BIO={gelo:'tundra',selva:'selva',deserto:'deserto',masmorra:'masmorra'},TRAMA_BIO=['vulcanica','planicie','montanha','pantano','tundra','encantada'];
@@ -2795,7 +2749,7 @@ function gotWeapon(id){const w=WD_[id];if(!podeReceber(id)){avisaClasse('ARMA DE
 /* saves de antes deste sistema: nada e apagado; marca as armas e os personagens que ja existiam. Roda uma vez por save */
 function lootMigra(){if(SAVE.lootv)return;SAVE.herd={};SAVE.hcls={[SAVE.skin]:1};for(const k in SAVE.weapons)SAVE.herd[k]=1;for(const k in SAVE.wstash||{})SAVE.herd[k]=1;
  for(const s in SAVE.cx||{})if(SAVE.cx[s]>0)SAVE.hcls[s]=1;SAVE.lootv=1}
-lootMigra();
+lootMigra();arsenalMigra();
 function drawWpnDrop(d,x,y){const id=d.m,w=WD_[id],r=w.rar||0,img=SP['i_'+id],pu=Math.floor(G.t*5+d.x)%2;
  ctx.fillStyle=RARC[r];ctx.globalAlpha=.35+pu*.15;ctx.beginPath();ctx.ellipse(x,y-3,9+r,5+r*.4,0,0,6.283);ctx.fill();ctx.globalAlpha=1;
  ctx.drawImage(img,x-10,y-18);if(r>=2&&Math.floor(G.t*8)%4===0){ctx.fillStyle='#fff';ctx.fillRect(x+4,y-17,1,1)}}
@@ -3442,7 +3396,7 @@ function chaoDe(w,x,y){const ch=w.chunks[Math.floor(y/CHUNK)*w.cnx+Math.floor(x/
 function drawDepuraMundo(){if(!G.dbgMundo||!WD.chunks||WD.interior)return;const c0=CHUNK*T;for(const c of chunksEm(camX+CVW/2,camY+CVH/2,2)){const x=c.cx*c0,y=c.cy*c0;if(x>camX+CVW||y>camY+CVH||x+c0<camX||y+c0<camY)continue;
   ctx.fillStyle='#ffe08a';ctx.fillRect(x,y,c0,1);ctx.fillRect(x,y,1,c0);txtO('CHUNK '+c.id+' '+c.bioma+' '+Math.max(...Object.values(c.ocupacao))+'%',Math.max(x,camX)+6,Math.max(y+6,camY+60),'#ffe08a',1);txtO(c.estado,Math.max(x,camX)+6,Math.max(y+6,camY+60)+9,'#ffe08a',1);
   for(const s of c.nasc){ctx.fillStyle=s.t==='m'?'#ff4a3a':'#6be07a';ctx.fillRect(s.x-3,s.y-3,6,6);txtO(s.k,s.x,s.y-10,ctx.fillStyle,1,'c')}}}
-buildSprites();buildSprites2();buildSpellIcons();buildVeg();buildNpcSprites();buildWeaponSprites();buildFxAnims();makeExtraSprites();hubWorld=makeHub();safeWorld=makeSafe();saveMigrate();loadArtSprites();
+buildSprites();buildSprites2();buildSpellIcons();buildVeg();buildNpcSprites();buildWeaponSprites();loadArmaArte();buildFxAnims();makeExtraSprites();hubWorld=makeHub();safeWorld=makeSafe();saveMigrate();loadArtSprites();
 window.__aeth={updBoss,enterRoom,fadeTo,hitEnemy,clearRoom,G,get P(){return P},get D(){return D},get RM(){return RM},ents,SAVE,startGame,startRun,backToHub,nextFloor};
 requestAnimationFrame(loop);
 </script>
