@@ -8,4 +8,5 @@ cp "$SRC/aetherion_soulknight.html" www/index.html
 for f in monstros_biomas.js cenario_biomas.js personagens.js casas_vilas.js poderes_arte.js armas_arte.js arsenal.js; do
   cp "$SRC/$f" www/
 done
+node scripts/downlevel-inline.mjs
 npx cap sync

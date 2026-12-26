@@ -17,6 +17,7 @@
     "@capacitor/splash-screen": "^6.0.4"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.2.4"
+    "@capacitor/cli": "^6.2.4",
+    "esbuild": "^0.23.1"
   }
 }

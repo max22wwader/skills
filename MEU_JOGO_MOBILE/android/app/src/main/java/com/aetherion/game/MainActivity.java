@@ -1,4 +1,4 @@
-package com.meujogo.mobile;
+package com.aetherion.game;
 
 import android.os.Build;
 import android.os.Bundle;

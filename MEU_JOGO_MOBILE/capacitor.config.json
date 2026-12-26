@@ -1,6 +1,6 @@
 {
-  "appId": "com.meujogo.mobile",
-  "appName": "Meu Jogo",
+  "appId": "com.aetherion.game",
+  "appName": "Aetherion",
   "webDir": "www",
   "android": {
     "allowMixedContent": false,

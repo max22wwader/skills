@@ -1,4 +1,4 @@
-# Meu Jogo — versão mobile (Capacitor)
+# Aetherion — versão mobile (Capacitor)
 
 Aetherion: As Cinzas da Trama, empacotado com Capacitor 6 para Android e iOS.
 O jogo original continua em `../web2d/` e não foi alterado. Esta pasta apenas o empacota.
@@ -18,7 +18,7 @@ MEU_JOGO_MOBILE/
   README.md
 ```
 
-Identificadores: `appId` / Bundle ID `com.meujogo.mobile` (provisório), nome `Meu Jogo` (provisório).
+Identificadores: `appId` / Bundle ID `com.aetherion.game` (provisório), nome `Aetherion`.
 
 ## Pré-requisitos
 
