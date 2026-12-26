@@ -994,7 +994,7 @@ function drawPlayer(){
  if(!atkSheet&&!toolInHand()){const id=curW(),s=SP['w_'+id],a=p.aim;let ang=a;
   if(p.swing>0&&WD_[id].type==='melee'){const t=1-p.swing/.2;ang=a+p.swDir*(-1.2+2.4*t)}
   const vert=id==='livro'&&Math.abs(Math.sin(a))>.7;
-  const art=!!img._u,hx=vert?p.x+6:p.x+Math.cos(a)*(art?12:5),hy=vert?p.y-6-lift:p.y-(art?22:8)-lift+Math.sin(a)*3;ctx.save();ctx.translate(Math.round(hx),Math.round(hy));ctx.rotate(vert?0:ang);if(Math.cos(a)<0&&!vert)ctx.scale(1,-1);ctx.drawImage(s,vert?-5:art?-Math.round(s.width/2):-3,vert?-6:art?-Math.round(s.height/2):-5);ctx.restore();
+  const art=!!img._u,hx=vert?p.x+6:p.x+Math.cos(a)*(art?12:5),hy=vert?p.y-6-lift:p.y-(art?10:8)-lift+Math.sin(a)*3;ctx.save();ctx.translate(Math.round(hx),Math.round(hy));ctx.rotate(vert?0:ang);if(Math.cos(a)<0&&!vert)ctx.scale(1,-1);ctx.drawImage(s,vert?-5:art?-Math.round(s.width/2):-3,vert?-6:art?-Math.round(s.height/2):-5);ctx.restore();
   rarAura(id,hx,hy,ang);
   if(WD_[id].cls===1||id==='tocha'||id==='espada'||id==='tocha_solar'||id==='espada_aurora'){if(rnd()<.5){const fx=hx+Math.cos(ang)*14,fy=hy+Math.sin(ang)*14;ents.pa.push({x:fx,y:fy,vx:rr(-8,8),vy:-rr(10,25),life:.3,max:.3,col:pick(['#ff6a1f','#ffb43a']),sz:1,grav:0})}}}
  if(G.world==='dungeon'&&nearestEnemy())drawReticle()}
