@@ -96,3 +96,9 @@ No Xcode:
 
 `../android/aetherion/` é uma versão anterior, sem Capacitor, que também empacota o jogo em WebView.
 Ela foi mantida sem alterações. Use esta pasta (`MEU_JOGO_MOBILE`) como versão oficial.
+
+## Desempenho (medição)
+
+- `perf/medir-custo-quadro.js`: mede o custo de cada quadro no Chromium (desktop).
+- `perf/medir-no-aparelho.js`: cole no console do WebView do aparelho (`chrome://inspect`) dentro de uma masmorra. É a medição que vale para o celular.
+- Resultado no ambiente de desenvolvimento (Chromium, CPU desktop): ~5–7 ms por quadro, com 0 a 60 inimigos. O gargalo nativo é `drawImage` e preenchimento de tela cheia.
