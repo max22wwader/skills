@@ -26,6 +26,8 @@ canvas{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%
    todos os sprites são gerados proceduralmente e ficam em cache.
    ===================================================================== */
 let W=480,H=270;const T=16;
+// dispositivo de toque (celular/APK): oculta dicas de teclado
+const TOQUE=('ontouchstart' in window)||navigator.maxTouchPoints>0||!!window.Capacitor;
 // Etapa 1 (fase 2): resolucao fisica 1344x756; o desenho continua em coordenadas logicas 480x270 via SC.
 let CW=1344,CH=756;const CW0=1344,CH0=756,SC=1344/480;let HUW,HUH,HS;
 // camera do mundo: ZOOM_BASE (4,5 px fisicos por unidade, bloco de 72 px) x ZOOM (0,70) = 3,15 px, bloco de 50,4 px.
@@ -1161,7 +1163,7 @@ function drawHotbar(){
   if(click&&hitr(click,x-4,y0+16,13,24)){const np=Math.ceil(n/HUD_SLOTS);P.cur=((pg/HUD_SLOTS+d+np)%np)*HUD_SLOTS;unequipTool();sfx('ui');click=null}}
  const dg=G.world==='dungeon',x1=x0+112,y1=y0+10;
  hudFrame(x1,y1,dg?108:32,34);
- {const cd=P.dashCd>0;hudBox(x1+3,y1+4,27,26,!cd);hudTxt('DASH',x1+17,y1+12,cd?'#6b7684':'#fff','c',25);txt('SHIFT',x1+17,y1+20,cd?'#6b7684':'#ffd76a',1,'c');if(cd){ctx.fillStyle='#e6bd62';ctx.fillRect(x1+4,y1+28,Math.round(25*(1-P.dashCd/.8)),1)}}
+ {const cd=P.dashCd>0;hudBox(x1+3,y1+4,27,26,!cd);hudTxt('DASH',x1+17,y1+12,cd?'#6b7684':'#fff','c',25);if(!TOQUE)txt('SHIFT',x1+17,y1+20,cd?'#6b7684':'#ffd76a',1,'c');if(cd){ctx.fillStyle='#e6bd62';ctx.fillRect(x1+4,y1+28,Math.round(25*(1-P.dashCd/.8)),1)}}
  if(!dg)return;
  ctx.fillStyle='#4a5866';ctx.fillRect(x1+32,y1+6,1,22);
  // magia selecionada (clique troca)
@@ -1337,7 +1339,7 @@ function drawMenu(){
  bars.forEach(([l,v,m,c,ic],i)=>{const y=cy+30+i*18;ctx.drawImage(ic,cx+8,y);txt(l,cx+22,y-1,'#e0d8c8',1);ctx.fillStyle='#14101a';ctx.fillRect(cx+22,y+6,cw-32,7);ctx.fillStyle='#2a2430';ctx.fillRect(cx+23,y+7,cw-34,5);ctx.fillStyle=c;ctx.fillRect(cx+23,y+7,Math.round((cw-34)*v/m),5);ctx.fillStyle='rgba(255,255,255,.3)';ctx.fillRect(cx+23,y+7,Math.round((cw-34)*v/m),1)});
  txt(sk.desc,cx+cw/2,cy+ch-8,'#8F7440',1,'c');
  btn(cx,cy+ch+8,cw,32,'JOGAR',()=>startGame(),3);
- txt('ENTER: JOGAR   SETAS: TROCAR   M: SOM',cx+cw/2,cy+ch+46,'#cbd5e1',1,'c',P_.outline);
+ if(!TOQUE)txt('ENTER: JOGAR   SETAS: TROCAR   M: SOM',cx+cw/2,cy+ch+46,'#cbd5e1',1,'c',P_.outline);
  if(SAVE.best)txt('MELHOR: PISO '+SAVE.best+'   MOEDAS: '+SAVE.coins,cx+cw/2,cy+ch+56,'#E09F3E',1,'c','#14101a')
  ctx.restore();if(click)click=mc;mouse.x=mm[0];mouse.y=mm[1]}
 
