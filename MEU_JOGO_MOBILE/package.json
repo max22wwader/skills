@@ -1,0 +1,22 @@
+{
+  "name": "meu-jogo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aetherion: As Cinzas da Trama - versão mobile (Capacitor)",
+  "scripts": {
+    "web:sync": "bash scripts/sync-web.sh",
+    "android:open": "cap open android",
+    "ios:open": "cap open ios",
+    "android:debug": "cd android && ./gradlew assembleDebug",
+    "android:aab": "cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/core": "^6.2.4",
+    "@capacitor/ios": "^6.2.4",
+    "@capacitor/splash-screen": "^6.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.4"
+  }
+}

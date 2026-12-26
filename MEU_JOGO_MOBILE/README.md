@@ -1,0 +1,98 @@
+# Meu Jogo — versão mobile (Capacitor)
+
+Aetherion: As Cinzas da Trama, empacotado com Capacitor 6 para Android e iOS.
+O jogo original continua em `../web2d/` e não foi alterado. Esta pasta apenas o empacota.
+
+## Estrutura
+
+```
+MEU_JOGO_MOBILE/
+  android/       projeto Android Studio (Gradle)
+  ios/           projeto Xcode (App.xcworkspace)
+  www/           cópia do jogo gerada por scripts/sync-web.sh (não versionada)
+  scripts/       sync-web.sh: copia ../web2d -> www e roda cap sync
+  assets/        reservado para arte de ícone/splash (pendente)
+  src/           reservado (vazio)
+  build/         APK e AAB gerados (não versionados)
+  capacitor.config.json
+  README.md
+```
+
+Identificadores: `appId` / Bundle ID `com.meujogo.mobile` (provisório), nome `Meu Jogo` (provisório).
+
+## Pré-requisitos
+
+- Node.js 18+ e npm
+- Android: Android Studio, JDK 17, Android SDK 34
+- iOS: Mac com Xcode 15+ e CocoaPods
+
+## Instalação e sincronização
+
+```bash
+cd MEU_JOGO_MOBILE
+npm install
+npm run web:sync      # copia o jogo de ../web2d para www/ e roda cap sync
+```
+
+Rode `npm run web:sync` sempre que mudar o jogo em `../web2d/`.
+
+## Android
+
+APK de teste (debug):
+```bash
+cd android
+./gradlew assembleDebug
+# saída: app/build/outputs/apk/debug/app-debug.apk
+```
+
+AAB para Google Play (release):
+```bash
+cd android
+./gradlew bundleRelease
+# saída: app/build/outputs/bundle/release/app-release.aab
+```
+
+**O AAB gerado não está assinado.** A Google Play exige assinatura com a sua chave de upload.
+Crie a chave com `keytool` no seu computador, guarde-a fora do repositório e configure um
+`signingConfig` em `android/app/build.gradle`. Não há senha nem chave neste projeto.
+
+Ou abra com `npm run android:open` no Android Studio e use **Build > Generate Signed App Bundle**.
+
+## iOS (precisa de Mac)
+
+```bash
+cd MEU_JOGO_MOBILE
+npx cap open ios      # abre o App.xcworkspace no Xcode
+```
+
+No Xcode:
+1. Em **Signing & Capabilities**, escolha seu Team e confirme o Bundle ID.
+2. Rode `pod install` em `ios/App` se o Xcode pedir.
+3. Escolha um iPhone ou iPad (simulador ou aparelho) e clique em Run.
+4. Para a App Store: Product > Archive e envie pelo Organizer.
+
+## Configurações aplicadas
+
+- Orientação: paisagem (Android `sensorLandscape`; iOS LandscapeLeft/Right em iPhone e iPad).
+- Android: tela cheia imersiva e tela sempre ligada (como o original).
+- iOS: barra de status oculta; `TARGETED_DEVICE_FAMILY = 1,2` (iPhone e iPad); iOS mínimo 13.0.
+- Permissões: nenhuma extra. A permissão de internet foi removida porque o jogo roda offline e não usa URLs externas.
+- Progresso: salvo em `localStorage` (chave `aetherion2d_save_v1`), como no jogo original.
+
+## Status
+
+| Item | Situação |
+|---|---|
+| Projeto Capacitor (Android + iOS) | Gerado |
+| APK de debug | Compilado e instalável; enviado em `build/MeuJogo-debug.apk` |
+| AAB de release | Compilado, **não assinado** |
+| Teste de fumaça no navegador (Chromium) | Passou: canvas, save e menu sem erro de JavaScript |
+| Projeto iOS | Gerado; **não compilado** (exige Xcode e Mac) |
+| Ícone e splash | Ainda são os padrões do Capacitor. Falta a arte definitiva |
+| Teste em aparelho real | Pendente: toque, áudio e save dentro do WebView |
+| Assinatura para Play Store e App Store | Pendente (sua conta e chave) |
+
+## Observação sobre o projeto anterior
+
+`../android/aetherion/` é uma versão anterior, sem Capacitor, que também empacota o jogo em WebView.
+Ela foi mantida sem alterações. Use esta pasta (`MEU_JOGO_MOBILE`) como versão oficial.
