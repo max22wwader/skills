@@ -3,6 +3,21 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-26
+- web2d/aetherion_soulknight.html: arma equipada desenhada na mão para sprites de arte (`drawPlayer`). Mão em (+12, -10) do pé, com deslocamento lateral em mira vertical (cima/baixo). Corrige posição que ficava acima da cabeça na masmorra.
+- web2d/aetherion_soulknight.html: sem arma nas costas; HUD mostra só o primeiro nome do personagem; `drawPlayer` usa sprites `d*` (sem arma).
+- Verificado na masmorra (Andar 1, Encosta das Cinzas): ataque com cajado e com adaga do Vazio; magias `lanca`, `mare`, `rel`, `explosao` (Tecedor) e `geada` (Gelo). Dano medido em inimigo fixo a 46 px: `rel` 14,3; `explosao` 19 (com empurrão); `mare` 9,9 (com empurrão); `geada` 8,8. Medições de uma execução cada.
+- Regressão completa no commit `fca8596` (65 scripts, incluindo etapa46 e etapa47): 65 de 65 passam. Artefatos gerados revertidos; nenhum arquivo alterado.
+- Regressão completa no commit `c9c692d` (65 scripts, com a correção do formato de arma no etapa46): 65 de 65 passam. Artefatos gerados revertidos; nenhum arquivo alterado.
+- Novo teste `scripts/registro/etapa47_inventario_regressao.js`: abre e fecha o inventário sem perder itens ou armas, equipa armas usáveis, recusa arma inexistente e mantém o estado após recarregar. Passa sozinho. Nota: o nível de arma precisa ser número (`SAVE.weapons[id]`); um objeto gera "NaN" e "OBJECT OBJ" no painel.
+- Novo teste `scripts/registro/etapa46_salvar_regressao.js`: ida e volta de moedas, skin, itens, materiais, armas, ferramenta e ordenação, e preservação de estado salvo durante a masmorra. Passa sozinho.
+- Regressão completa no commit `5113386` (incluindo etapa46): 64 de 64 passam. Artefatos gerados revertidos; nenhum arquivo alterado.
+- Regressão completa repetida no commit `98d64a8`: 63 de 63 passam. Artefatos gerados revertidos; nenhum arquivo alterado.
+- Regressão completa (`scripts/registro/*.js`, 63 scripts) no commit `765383a`: 63 de 63 passam. Artefatos gerados em `docs/registro` e `biomas_sheet.png` revertidos antes do commit.
+- Espada obscura (Vigia, skin 3): visível na mão durante o golpe (3 quadros de ataque). Dano medido em inimigo fixo a 30 px: 13 em 3 de 3 execuções, igual ao esperado (`wdmg` × `bonusOculto`). Golpe básico apenas; sem combos, crítico, alvo em movimento ou ângulos verticais.
+- Limite: `geada` é bloqueada para o Tecedor (escola de gelo pertence ao Gelo). Espada obscura é exclusiva de outra classe. Não verificado: `espada_obscura` em combate, efeito visual de `mare`, efeito de congelamento, corrida.
+- scripts/registro/chefe.js: regex de explosão e pouso atualizadas para `hurtP(dano, origem)`. Valores extraídos não mudaram. Regressão: 63/63 passam.
+
 ## 2026-12-17
 - data/: Lote 1 alinhado ao Compêndio Mestre v1.0 (13 elementos, 8 reações, itens e 5 relíquias oficiais).
 - data/: Lote 2 adicionado (`spells.json`: 7 graus + 12 escolas; `monsters.json`: 10 MOB + 4 BOSS). Materiais de drop adicionados a `items.json`.

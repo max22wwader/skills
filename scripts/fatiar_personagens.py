@@ -85,6 +85,37 @@ def fatia_prof(arq, ref, linhas):
                          'src': 'data:image/webp;base64,' + base64.b64encode(buf.getvalue()).decode()}
 
 
+# os seis jogaveis SEM arma (a arma equipada e desenhada pelo jogo). A folha tem fundo preto: sai so o preto ligado a borda.
+SEM = ('Personagens jogaveis', 'a7fcb33d-a9db-4988-a0ae-76316948288f.webp')
+CX_SEM = [127, 257, 380, 494, 608, 730, 846, 970, 1095, 1206]
+
+
+def fatia_sem(arq):
+    from PIL import ImageFilter
+    a = np.array(Image.open(arq).convert('RGB')); H, W = a.shape[:2]; lum = a.max(2).astype(int)
+    escuro = lum <= 15; fora = np.zeros((H, W), bool); fora[0] = fora[-1] = True; fora[:, 0] = fora[:, -1] = True; fora &= escuro
+    while True:
+        n = fora.copy(); n[1:] |= fora[:-1]; n[:-1] |= fora[1:]; n[:, 1:] |= fora[:, :-1]; n[:, :-1] |= fora[:, 1:]; n &= escuro
+        if n.sum() == fora.sum(): break
+        fora = n
+    linhas = [(48, 148), (166, 272), (292, 388), (408, 504), (518, 616), (634, 730)]
+    for r, (t, u) in enumerate(linhas):
+        fw = 132; tira = np.zeros((u - t, fw * 10, 4), np.uint8)
+        for i, c in enumerate(CX_SEM):
+            x0, x1 = max(0, c - 66), min(W, c + 66)
+            if i: x0 = max(x0, (CX_SEM[i - 1] + c) // 2)
+            if i < 9: x1 = min(x1, (CX_SEM[i + 1] + c) // 2)
+            m = ~fora[t:u, x0:x1]; cel = np.dstack([a[t:u, x0:x1], np.where(m, 255, 0).astype(np.uint8)])
+            tira[:, i * fw + x0 - c + 66: i * fw + x1 - c + 66] = cel
+        # tira pontos soltos de compressao (menos de 3 vizinhos opacos)
+        al = tira[..., 3] > 0
+        for _ in range(3):
+            v = sum(np.roll(np.roll(al, dy, 0), dx, 1).astype(int) for dy in (-1, 0, 1) for dx in (-1, 0, 1)) - 1; al &= v >= 3
+        tira[~al] = 0
+        ys = np.where(al[:, 66 - 14:66 + 14].sum(1) > 2)[0]; buf = io.BytesIO(); Image.fromarray(tira).save(buf, 'WEBP', lossless=True, quality=90, method=5)
+        yield 'd%d' % r, {'h0': int(ys[-1] + 1 - ys[0]), 'pe': int(u - t - ys[-1] - 1), 'src': 'data:image/webp;base64,' + base64.b64encode(buf.getvalue()).decode()}
+
+
 def main(pasta, saida):
     out = {}
     for (d, f), (pre, cx, nomes) in FOLHAS.items():
@@ -92,10 +123,11 @@ def main(pasta, saida):
             out[pre + k] = v
     for f, (ref, linhas) in PROF.items():
         out.update(fatia_prof(os.path.join(pasta, f), ref, linhas))
-    assert len(out) == 51, len(out)
+    out.update(fatia_sem(os.path.join(pasta, *SEM)))
+    assert len(out) == 57, len(out)
     with open(saida, 'w') as g:
         g.write('// GERADO por scripts/fatiar_personagens.py. Copias recortadas (sem redesenho) das folhas do autor.\n')
-        g.write('// j0..j5 = jogaveis; v_ = Vila de Aetherion; s_ = Safe Zone; p_ = moradores e professores. h0 = altura do corpo; pe = linhas abaixo do pe; 10 quadros iguais.\n')
+        g.write('// j0..j5 = jogaveis; d0..d5 = os mesmos sem arma; v_ = Vila de Aetherion; s_ = Safe Zone; p_ = moradores e professores. h0 = altura do corpo; pe = linhas abaixo do pe; 10 quadros iguais.\n')
         g.write('window.PERSONAGENS={\n' + ',\n'.join(json.dumps(k) + ':' + json.dumps(v, separators=(',', ':')) for k, v in out.items()) + '\n};\n')
     print({k: (v['h0'], v['pe']) for k, v in out.items()}, os.path.getsize(saida), 'bytes')
 

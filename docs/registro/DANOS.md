@@ -42,7 +42,67 @@ Gerado por `scripts/registro/danos.js` a partir do código (`ED`, `AIT`, `updEne
 | aranha_cristal | lungeAI | 1 | Bote dirigido. Dano só por contato durante o bote. | 100 px / 1.4–2.2 s |
 | besouro_minerio | chargeAI | 1 (1 na carga) | Investida: telegrafa, avança e atordoa ao bater. Dano de contato durante a carga é `cdmg`; atordoado não causa dano. | 120 px / 2.4 s |
 | esqueleto_pantano | ramo próprio | 1 | Projéteis de dano 1 em leque: 1 projétil; 3 a partir do andar 2. | 190 px / 1,5–2,2 s (÷ (1+0,1·(andar−1))) |
+| escorpiao | ramo próprio | 1 | Sem ataque | - |
+| verme_areia | ramo próprio | 1 | Sem ataque | - |
+| besouro_dourado | ramo próprio | 1 | Sem ataque | - |
+| cascavel | ramo próprio | 1 | Sem ataque | - |
+| elemental_areia | ramo próprio | 1 | Sem ataque | - |
+| fada_sombria | ramo próprio | 1 | Sem ataque | - |
+| fada_flor | ramo próprio | 1 | Sem ataque | - |
+| golem_runico | ramo próprio | 1 | Sem ataque | - |
+| raposa_mistica | ramo próprio | 1 | Sem ataque | - |
+| cristal_arcano | ramo próprio | 1 | Sem ataque | - |
+| treant_encantado | ramo próprio | 1 | Sem ataque | - |
+| lobo_cinzento | ramo próprio | 1 | Sem ataque | - |
+| javali_bravo | ramo próprio | 1 | Sem ataque | - |
+| treant_floresta | ramo próprio | 1 | Sem ataque | - |
+| aranha_musgo | ramo próprio | 1 | Sem ataque | - |
+| druida_sombrio | ramo próprio | 1 | Sem ataque | - |
+| lucio | ramo próprio | 1 | Sem ataque | - |
+| sapo_chifrudo | ramo próprio | 1 | Sem ataque | - |
+| serpente_lago | ramo próprio | 1 | Sem ataque | - |
+| ninfa_agua | ramo próprio | 1 | Sem ataque | - |
+| elemental_agua | ramo próprio | 1 | Sem ataque | - |
+| guardiao_lago | ramo próprio | 1 | Sem ataque | - |
+| golem_pedra | ramo próprio | 1 | Sem ataque | - |
+| troll | ramo próprio | 1 | Sem ataque | - |
+| lobo_branco | ramo próprio | 1 | Sem ataque | - |
+| morcego_gigante | ramo próprio | 1 | Sem ataque | - |
+| golem_cristal | ramo próprio | 1 | Sem ataque | - |
+| hiena | ramo próprio | 1 | Sem ataque | - |
+| bufalo | ramo próprio | 1 | Sem ataque | - |
+| serpente_dourada | ramo próprio | 1 | Sem ataque | - |
+| aguia | ramo próprio | 1 | Sem ataque | - |
+| golem_terra | ramo próprio | 1 | Sem ataque | - |
+| caranguejo | ramo próprio | 1 | Sem ataque | - |
+| tartaruga | ramo próprio | 1 | Sem ataque | - |
+| polvo | ramo próprio | 1 | Sem ataque | - |
+| serpente_mar | ramo próprio | 1 | Sem ataque | - |
+| esqueleto_pirata | ramo próprio | 1 | Sem ataque | - |
+| sapo_venenoso | ramo próprio | 1 | Sem ataque | - |
+| crocodilo | ramo próprio | 1 | Sem ataque | - |
+| aranha_pantano | ramo próprio | 1 | Sem ataque | - |
+| treant_pantano | ramo próprio | 1 | Sem ataque | - |
+| lesma_acida | ramo próprio | 1 | Sem ataque | - |
+| druida_pantano | ramo próprio | 1 | Sem ataque | - |
+| pantera | ramo próprio | 1 | Sem ataque | - |
+| gorila | ramo próprio | 1 | Sem ataque | - |
+| louva_deus | ramo próprio | 1 | Sem ataque | - |
+| naja | ramo próprio | 1 | Sem ataque | - |
+| aranha_selva | ramo próprio | 1 | Sem ataque | - |
+| treant_selva | ramo próprio | 1 | Sem ataque | - |
+| urso_polar | ramo próprio | 1 | Sem ataque | - |
+| lobo_artico | ramo próprio | 1 | Sem ataque | - |
+| elemental_cristal | ramo próprio | 1 | Sem ataque | - |
+| gigante_gelo | ramo próprio | 1 | Sem ataque | - |
+| aranha_gelo | ramo próprio | 1 | Sem ataque | - |
+| elemental_fogo | ramo próprio | 1 | Sem ataque | - |
+| golem_magma | ramo próprio | 1 | Sem ataque | - |
+| lagarto_fogo | ramo próprio | 1 | Sem ataque | - |
+| escorpiao_brasa | ramo próprio | 1 | Sem ataque | - |
+| demonio_alado | ramo próprio | 1 | Sem ataque | - |
+| dragao | ramo próprio | 1 | Sem ataque | - |
 
 ## Ramos por tipo (em `updEnemies`)
 
-- Rato: presente. Golem/urso: presente.
+- Rato: presente. Golem/urso: AUSENTE.
