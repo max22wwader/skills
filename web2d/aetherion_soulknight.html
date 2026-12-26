@@ -1308,7 +1308,7 @@ function drawMenuBg(){
  for(const p of menuParts){ctx.globalAlpha=clamp(p.life,0,1);ctx.fillStyle=p.col;ctx.fillRect(Math.round(p.x),Math.round(p.y),2,2)}ctx.globalAlpha=1}
 function drawMenu(){
  if(G.quit){ctx.fillStyle='#0a0810';ctx.fillRect(0,0,W,H);txtO('OBRIGADO POR JOGAR',W/2,H/2-12,'#E09F3E',2,'c');txt('PODE FECHAR ESTA ABA',W/2,H/2+14,'#cbd5e1',1,'c');return}
- drawMenuBg();if(G.audioMenu){drawAudioMenu();return}btn(404,6,70,16,'AUDIO',()=>{G.audioMenu=true},1);btn(404,26,70,16,'SAIR',()=>{G.quit=true;try{window.close()}catch(e){}},1,'#c0392b');
+ drawMenuBg();if(G.audioMenu){drawAudioMenu();return}btn(W-150,250,70,14,'AUDIO',()=>{G.audioMenu=true},1);btn(W-76,250,70,14,'SAIR',()=>{G.quit=true;try{window.close()}catch(e){}},1,'#c0392b');
  // pedestal iluminado com Kael
  const px=170,py=210;ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(px-44,py+14,88,8);
  ctx.fillStyle='#2C3038';ctx.fillRect(px-40,py-2,80,20);ctx.fillStyle='#4F545E';ctx.fillRect(px-40,py-6,80,14);ctx.fillStyle='#6b7280';ctx.fillRect(px-38,py-8,76,6);ctx.fillStyle='#E09F3E';ctx.fillRect(px-36,py-6,72,1);ctx.fillRect(px-36,py+2,72,1);ctx.fillStyle='#3B404A';ctx.fillRect(px-36,py+8,72,8);
