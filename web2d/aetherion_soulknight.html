@@ -1149,8 +1149,9 @@ function drawHUD(){
 // barra de habilidades e equipamento: armas 112x44, dash 32x34, magia 76x34
 // nome da magia em ate 2 linhas de 12 letras
 function spellLines(n){const l=[''];for(const p of n.toUpperCase().split(' ')){const t=(l[l.length-1]+' '+p).trim();if(t.length<=10||!l[l.length-1])l[l.length-1]=t;else l.push(p)}return l}
-function drawHotbar(){
- const o=owned(),n=o.length,cur=n?P.cur%n:0,x0=HUW/2-110,y0=HUH-48,wid=curW(),w=WD_[wid];
+function drawHotbar(){hudGrpDraw('bar',(x0,y0)=>drawHotbarIn(x0,y0))}
+function drawHotbarIn(x0,y0){
+ const o=owned(),n=o.length,cur=n?P.cur%n:0,wid=curW(),w=WD_[wid];
  drawPoderes(x0,y0);
  hudFrame(x0,y0,112,44);
  hudTxt(w.n.toUpperCase(),x0+(w.cost?48:56),y0+9,'#ffe9b0','c',w.cost?84:102);
@@ -1194,27 +1195,36 @@ function drawMinimap(){
   if(r.type==='boss')ctx.drawImage(SP.skull,x+Math.round((c-8)/2),y+Math.round((c-7)/2),8,7);else if(r.type==='treasure'){ctx.fillStyle='#ffe9b0';ctx.fillRect(x+h-2,y+h-1,4,3)}}
  const m=Math.floor(G.runT/60),s=Math.floor(G.runT%60);hudTxt((m<10?'0':'')+m+':'+(s<10?'0':'')+s,x0+6,ty,'#e0d8c8','l',30);hudTxt('PISO '+D.floor,x0+77,ty,'#e6bd62','r',39)}
 
-/* ---------- layout personalizavel dos controles de toque (Etapa 1) ---------- */
-const HUD_KEYS=['joy','atk','dash','sk1','sk2','sw','sp','spn'];
+/* ---------- layout personalizavel dos controles e da HUD (Etapas 1 e 2) ---------- */
+const HUD_KEYS=['joy','atk','dash','sk1','sk2','sw','sp','spn'];   // controles de toque (coords. da tela 480x270)
+const HUD_GRP=['bar','btns'];                                        // grupos da HUD (coords. HUD = HUW x HUH)
+const HUD_ALL=HUD_KEYS.concat(HUD_GRP);
 const HUD_R={joy:26,atk:22,dash:13,sk1:13,sk2:13,sw:10,sp:12,spn:8};
-const HUD_NOME={joy:'JOYSTICK',atk:'ATAQUE',dash:'ESQUIVA',sk1:'SKILL 1',sk2:'SKILL 2',sw:'ARMA',sp:'MAGIA',spn:'PROX. MAGIA'};
+const GRP_TAM={bar:[220,44],btns:[82,16]};
+const HUD_NOME={joy:'JOYSTICK',atk:'ATAQUE',dash:'ESQUIVA',sk1:'SKILL 1',sk2:'SKILL 2',sw:'ARMA',sp:'MAGIA',spn:'PROX. MAGIA',bar:'BARRA DE HABILIDADES',btns:'II / BAG / MAG'};
 const HUD_POS={joy:{x:62,y:218}};
 for(const k in TB)HUD_POS[k]={x:TB[k].x,y:TB[k].y};
 let HL={v:1,items:{}},HE=null,HUDDRAG=null;
-function hudDef(k){return{nx:HUD_POS[k].x/480,ny:HUD_POS[k].y/270}}
-/* posicao em coordenadas normalizadas (fracao da area da tela); padrao = layout original */
+/* posicao padrao = a mesma de antes */
+function grpDef(k){return k==='bar'?{x:HUW/2-110,y:HUH-48}:{x:583,y:125}}
+/* posicao padrao em fracao da area da tela (usada quando o editor cria um item novo) */
+function hudDef(k){if(GRP_TAM[k]){const g=grpDef(k);return{nx:g.x/HUW,ny:g.y/HUH}}const p=HUD_POS[k];return{nx:p.x/W,ny:p.y/H}}
+/* controle de toque: {x,y,r,s,o,v} em coordenadas da tela (W x H) */
 function hudGet(k,L){
- const it=(L&&L.items&&L.items[k])||null,d=hudDef(k);
- const s=it&&it.s!=null?it.s:1,o=it&&it.o!=null?it.o:1,v=k==='joy'||!it||it.v!==false;
- const r=HUD_R[k]*s;
- const x=clamp((it?it.nx:d.nx)*W,r+2,W-r-2),y=clamp((it?it.ny:d.ny)*H,r+2,H-r-2);
+ const it=(L&&L.items&&L.items[k])||null,s=it&&it.s!=null?it.s:1,o=it&&it.o!=null?it.o:1,v=k==='joy'||!it||it.v!==false,r=HUD_R[k]*s,p=HUD_POS[k];
+ const x=clamp(it?it.nx*W:p.x,r+2,W-r-2),y=clamp(it?it.ny*H:p.y,r+2,H-r-2);
  return{x:x,y:y,r:r,s:s,o:o,v:v}}
+/* grupo da HUD: {x,y,s,o,v} em coordenadas HUD (HUW x HUH; 1 unidade HUD = HS px da tela) */
+function hudGrp(k,L){
+ const it=(L&&L.items&&L.items[k])||null,t=GRP_TAM[k],s=it&&it.s!=null?it.s:1,o=it&&it.o!=null?it.o:1,v=!it||it.v!==false,d=grpDef(k);
+ const x=clamp(it?it.nx*HUW:d.x,2,HUW-t[0]*s-2),y=clamp(it?it.ny*HUH:d.y,2,HUH-t[1]*s-2);
+ return{x:x,y:y,s:s,o:o,v:v}}
 /* valida o que veio do armazenamento; qualquer coisa invalida volta ao padrao */
 function hudSanitize(src){
  const out={v:1,items:{}};
  if(!src||typeof src!=='object'||src.v!==1||!src.items||typeof src.items!=='object')return out;
  const f=(n,a,b,dft)=>typeof n==='number'&&isFinite(n)?clamp(n,a,b):dft;
- for(const k of HUD_KEYS){const it=src.items[k];if(!it||typeof it!=='object')continue;const d=hudDef(k);
+ for(const k of HUD_ALL){const it=src.items[k];if(!it||typeof it!=='object')continue;const d=hudDef(k);
   out.items[k]={nx:f(it.nx,0,1,d.nx),ny:f(it.ny,0,1,d.ny),s:Math.round(f(it.s,.6,1.6,1)*10)/10,o:Math.round(f(it.o,.2,1,1)*10)/10,v:k==='joy'?true:it.v!==false}}
  return out}
 function hudLoad(){try{HL=hudSanitize(JSON.parse(localStorage.getItem('aetherion_hud_layout')||'null'))}catch(e){HL={v:1,items:{}}}}
@@ -1224,6 +1234,16 @@ hudLoad();
 function joyZona(p){if(!HL.items.joy)return p.x<220&&p.y>100&&!(p.y>H-34&&p.x>160);const j=hudGet('joy',HL);return Math.hypot(p.x-j.x,p.y-j.y)<=95*j.s}
 /* botao tocado (mesmas regras de antes: sem sk1/sp/spn no hub para toque) */
 function hudHit(p){for(const k of HUD_KEYS){if(k==='joy')continue;if((k==='sk1'||k==='sp'||k==='spn')&&G.world==='hub')continue;const h=hudGet(k,HL);if(!h.v)continue;if(hitc(p,{x:h.x,y:h.y,r:h.r}))return k}return null}
+/* desenha um grupo da HUD com posicao, tamanho e opacidade personalizados; fn recebe a origem (x,y) */
+function hudGrpDraw(k,fn){
+ const g=hudGrp(k,G.hudEdit?HE:HL);
+ if(!g.v&&!G.hudEdit)return;
+ const c=click,a=ctx.globalAlpha;
+ ctx.save();ctx.globalAlpha=a*(g.v?g.o:.25);
+ ctx.translate(g.x,g.y);ctx.scale(g.s,g.s);ctx.translate(-g.x,-g.y);
+ click=c?{x:g.x+(c.x-g.x)/g.s,y:g.y+(c.y-g.y)/g.s}:null;
+ fn(g.x,g.y);
+ const used=click===null;ctx.restore();click=used?null:c}
 function drawTouchControls(){
  const ed=G.hudEdit,L=ed?HE:HL;
  const label={atk:'ATK',dash:'DASH',sk1:CLS[SAVE.skin].tl[0],sk2:CLS[SAVE.skin].tl[1],sw:'ARMA',sp:'MAGIA',spn:'>'};
@@ -1251,15 +1271,20 @@ function hudPainelHit(p){const r=hudPainel();return p.x>=r.x&&p.x<r.x+r.w&&p.y>=
 function hudSet(k,patch){const it=HE.items[k]||Object.assign({s:1,o:1,v:true},hudDef(k));HE.items[k]=Object.assign({},it,patch)}
 function hudEditDown(e,p){
  if(G.hudConfirm||hudPainelHit(p))return;
- for(let i=HUD_KEYS.length-1;i>=0;i--){const k=HUD_KEYS[i],h=hudGet(k,HE);
+ for(let i=HUD_ALL.length-1;i>=0;i--){const k=HUD_ALL[i];
+  if(GRP_TAM[k]){const g=hudGrp(k,HE),t=GRP_TAM[k],X=g.x*HS,Y=g.y*HS,RW=t[0]*g.s*HS,RH=t[1]*g.s*HS;
+   if(p.x>=X-6&&p.x<=X+RW+6&&p.y>=Y-6&&p.y<=Y+RH+6){G.hudSel=k;HUDDRAG={id:e.pointerId,k:k,dx:p.x-X,dy:p.y-Y};return}
+   continue}
+  const h=hudGet(k,HE);
   if(Math.hypot(p.x-h.x,p.y-h.y)<=h.r+8){G.hudSel=k;HUDDRAG={id:e.pointerId,k:k,dx:p.x-h.x,dy:p.y-h.y};return}}}
 function hudEditMove(p){const k=HUDDRAG.k;hudSet(k,{nx:clamp((p.x-HUDDRAG.dx)/W,0,1),ny:clamp((p.y-HUDDRAG.dy)/H,0,1)})}
 function hudPauseIds(){return G.world==='dungeon'?['cont','som','audio','base','hud']:['cont','som','audio','hud']}
 function hudAbrir(){HE=JSON.parse(JSON.stringify(HL));G.hudEdit=true;G.hudSel=G.hudSel||'atk';G.hudConfirm=false;HUDDRAG=null}
 function hudSair(salvar){if(salvar){HL=hudSanitize(HE);hudStore()}G.hudEdit=false;G.hudConfirm=false;HUDDRAG=null;HE=null}
-function hudVizinho(d){const i=HUD_KEYS.indexOf(G.hudSel);G.hudSel=HUD_KEYS[(i+d+HUD_KEYS.length)%HUD_KEYS.length]}
+function hudVizinho(d){const i=HUD_ALL.indexOf(G.hudSel);G.hudSel=HUD_ALL[(i+d+HUD_ALL.length)%HUD_ALL.length]}
 function drawHudEditor(){
- const r=hudPainel(),cx=r.x+r.w/2,sel=G.hudSel,h=hudGet(sel,HE),cf=G.hudConfirm;
+ const r=hudPainel(),cx=r.x+r.w/2,sel=G.hudSel,isG=!!GRP_TAM[sel],h=isG?hudGrp(sel,HE):hudGet(sel,HE),cf=G.hudConfirm;
+ if(isG){const t=GRP_TAM[sel];ctx.save();ctx.strokeStyle='#ffd76a';ctx.lineWidth=1;ctx.setLineDash([3,2]);ctx.strokeRect(h.x*HS-3,h.y*HS-3,t[0]*h.s*HS+6,t[1]*h.s*HS+6);ctx.restore()}
  frame(r.x,r.y,r.w,r.h);
  txt('PERSONALIZAR CONTROLES',cx,r.y+6,'#E09F3E',1,'c');
  if(!cf){
@@ -1288,7 +1313,7 @@ function drawHudEditor(){
  }}
 function drawTouchOrPause(){
  // botão de pausa e inventário (clique/toque)
- hudSpace(()=>{for(const[lbl,x,w,fn]of[['II',583,16,()=>{G.paused=true;G.pm=0}],['BAG',608,24,()=>{G.modal='inv';G.forge=false;G.sel=P.cur}],['MAG',641,24,()=>{G.modal='grim';G.sel=Math.max(0,magiasDe().indexOf(P.sp))}]]){const y=125;hudBox(x,y,w,16);hudTxt(lbl,x+w/2,y+8,'#e6bd62','c',w-4);if(click&&hitr(click,x,y,w,16)){fn();click=null;sfx('ui')}}});
+ hudSpace(()=>{hudGrpDraw('btns',(gx,gy)=>{for(const[lbl,dx,w,fn]of[['II',0,16,()=>{G.paused=true;G.pm=0}],['BAG',25,24,()=>{G.modal='inv';G.forge=false;G.sel=P.cur}],['MAG',58,24,()=>{G.modal='grim';G.sel=Math.max(0,magiasDe().indexOf(P.sp))}]]){const x=gx+dx,y=gy;hudBox(x,y,w,16);hudTxt(lbl,x+w/2,y+8,'#e6bd62','c',w-4);if(click&&hitr(click,x,y,w,16)){fn();click=null;sfx('ui')}}})});
  if(!touchMode&&!G.hudEdit)return;
  drawTouchControls()}
 

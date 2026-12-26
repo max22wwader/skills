@@ -109,3 +109,7 @@ Ela foi mantida sem alterações. Use esta pasta (`MEU_JOGO_MOBILE`) como versã
 - Por elemento: tamanho (60–160%), opacidade (20–100%) e visibilidade. O joystick fica sempre visível.
 - **SALVAR E SAIR** grava em `localStorage` na chave `aetherion_hud_layout` (versão 1, posições normalizadas pela área da tela). **CANCELAR** descarta. **RESTAURAR PADRÃO** pede confirmação dentro do jogo.
 - O save do jogo não é alterado por essa configuração.
+
+### Etapa 2: grupos da HUD
+- Editor (pausa > CONTROLES) também move a **barra de habilidades** (arma, slots, DASH, magia, F/R) e o grupo **II / BAG / MAG**, com tamanho, opacidade e visibilidade.
+- Posições em fração da área da HUD; padrão igual ao layout original.
