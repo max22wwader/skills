@@ -7,6 +7,7 @@ Não registrar credenciais ou informações secretas.
 - web2d/aetherion_soulknight.html: arma equipada desenhada na mão para sprites de arte (`drawPlayer`). Mão em (+12, -10) do pé, com deslocamento lateral em mira vertical (cima/baixo). Corrige posição que ficava acima da cabeça na masmorra.
 - web2d/aetherion_soulknight.html: sem arma nas costas; HUD mostra só o primeiro nome do personagem; `drawPlayer` usa sprites `d*` (sem arma).
 - Verificado na masmorra (Andar 1, Encosta das Cinzas): ataque com cajado e com adaga do Vazio; magias `lanca`, `mare`, `rel`, `explosao` (Tecedor) e `geada` (Gelo). Dano medido em inimigo fixo a 46 px: `rel` 14,3; `explosao` 19 (com empurrão); `mare` 9,9 (com empurrão); `geada` 8,8. Medições de uma execução cada.
+- Regressão completa no commit `fca8596` (65 scripts, incluindo etapa46 e etapa47): 65 de 65 passam. Artefatos gerados revertidos; nenhum arquivo alterado.
 - Novo teste `scripts/registro/etapa47_inventario_regressao.js`: abre e fecha o inventário sem perder itens ou armas, equipa armas usáveis, recusa arma inexistente e mantém o estado após recarregar. Passa sozinho. Nota: o nível de arma precisa ser número (`SAVE.weapons[id]`); um objeto gera "NaN" e "OBJECT OBJ" no painel.
 - Novo teste `scripts/registro/etapa46_salvar_regressao.js`: ida e volta de moedas, skin, itens, materiais, armas, ferramenta e ordenação, e preservação de estado salvo durante a masmorra. Passa sozinho.
 - Regressão completa no commit `5113386` (incluindo etapa46): 64 de 64 passam. Artefatos gerados revertidos; nenhum arquivo alterado.
