@@ -25,15 +25,25 @@ canvas{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%
    Canvas lógico 480x270 (escala inteira, nearest-neighbor). Sem assets:
    todos os sprites são gerados proceduralmente e ficam em cache.
    ===================================================================== */
-const W=480,H=270,T=16;
+let W=480,H=270;const T=16;
 // Etapa 1 (fase 2): resolucao fisica 1344x756; o desenho continua em coordenadas logicas 480x270 via SC.
-const CW=1344,CH=756,SC=CW/W;
+let CW=1344,CH=756;const CW0=1344,CH0=756,SC=1344/480;let HUW,HUH,HS;
 // camera do mundo: ZOOM_BASE (4,5 px fisicos por unidade, bloco de 72 px) x ZOOM (0,70) = 3,15 px, bloco de 50,4 px.
 // CVW x CVH = area visivel. So muda o desenho: coordenadas, colisoes e distancias continuam em unidades; HUD e menus seguem em W x H
-const ZOOM_BASE=4.5,ZOOM=.7,VS=ZOOM_BASE*ZOOM,VZ=VS/SC,CVW=CW/VS,CVH=CH/VS;
+const ZOOM_BASE=4.5,ZOOM=.7,VS=ZOOM_BASE*ZOOM,VZ=VS/SC;let CVW=CW/VS,CVH=CH/VS;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 ctx.imageSmoothingEnabled=false;
-function fit(){let s=Math.min(innerWidth/CW,innerHeight/CH);cv.style.width=Math.floor(CW*s)+'px';cv.style.height=Math.floor(CH*s)+'px';}
+function fit(){
+  // Area visivel: a proporcao da janela define o canvas. A escala SC fica fixa (sprites mantem o tamanho e a proporcao).
+  // Em telas mais largas que 16:9 cresce a largura do mundo visivel; em telas mais estreitas cresce a altura. Sem faixas, sem esticar.
+  const a=innerWidth/innerHeight;
+  if(a>=CW0/CH0){CH=CH0;CW=Math.round(CH0*a)}else{CW=CW0;CH=Math.round(CW0/a)}
+  W=CW/SC;H=CH/SC;CVW=CW/VS;CVH=CH/VS;HUW=CW/2;HUH=CH/2;HS=W/HUW;
+  if(cv.width!==CW)cv.width=CW;
+  if(cv.height!==CH)cv.height=CH;
+  ctx.imageSmoothingEnabled=false;
+  cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';
+}
 addEventListener('resize',fit);fit();
 
 /* ---------- paleta ---------- */
@@ -1084,7 +1094,7 @@ function bar(x,y,w,v,m,col,icon,label){ctx.drawImage(icon,x,y-1);const bx=x+10,b
  ctx.fillStyle='rgba(20,16,26,.7)';const seg=Math.min(m,10);for(let i=1;i<seg;i++)ctx.fillRect(bx+Math.round(bw*i/seg),y,1,7);
  txt(label,bx+bw/2,y+1,'#fff',1,'c','#14101a')}
 /* HUD nas medidas da folha de padroes do usuario: grade 672x378, 1 unidade = 2 px fisicos */
-const HUW=CW/2,HUH=CH/2,HS=W/HUW;
+/* HUW, HUH e HS sao calculados em fit() (acompanham a area visivel) */
 // desenha na grade do HUD; cliques sao convertidos para ela e devolvidos se ninguem os usou
 function hudSpace(fn){const c=click;ctx.save();ctx.scale(HS,HS);click=c?{x:c.x/HS,y:c.y/HS}:null;fn();const used=click===null;ctx.restore();click=used?null:c}
 function hudFrame(x,y,w,h){ctx.fillStyle='#0b1016';ctx.fillRect(x-1,y-1,w+2,h+2);ctx.fillStyle='#b98a3a';ctx.fillRect(x,y,w,h);ctx.fillStyle='#6b4a1e';ctx.fillRect(x+1,y+1,w-2,h-2);ctx.fillStyle='#16202a';ctx.fillRect(x+2,y+2,w-4,h-4);
