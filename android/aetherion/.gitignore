@@ -1,0 +1,6 @@
+app/src/main/assets/
+build/
+app/build/
+.gradle/
+.idea/
+local.properties
