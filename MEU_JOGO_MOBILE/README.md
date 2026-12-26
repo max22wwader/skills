@@ -102,3 +102,10 @@ Ela foi mantida sem alterações. Use esta pasta (`MEU_JOGO_MOBILE`) como versã
 - `perf/medir-custo-quadro.js`: mede o custo de cada quadro no Chromium (desktop).
 - `perf/medir-no-aparelho.js`: cole no console do WebView do aparelho (`chrome://inspect`) dentro de uma masmorra. É a medição que vale para o celular.
 - Resultado no ambiente de desenvolvimento (Chromium, CPU desktop): ~5–7 ms por quadro, com 0 a 60 inimigos. O gargalo nativo é `drawImage` e preenchimento de tela cheia.
+
+## Personalização dos controles de toque (Etapa 1)
+
+- Pausa (`II` / Esc) > **CONTROLES** abre o editor: arraste joystick, ATAQUE, ESQUIVA, SKILL 1/2, ARMA, MAGIA e PROX. MAGIA.
+- Por elemento: tamanho (60–160%), opacidade (20–100%) e visibilidade. O joystick fica sempre visível.
+- **SALVAR E SAIR** grava em `localStorage` na chave `aetherion_hud_layout` (versão 1, posições normalizadas pela área da tela). **CANCELAR** descarta. **RESTAURAR PADRÃO** pede confirmação dentro do jogo.
+- O save do jogo não é alterado por essa configuração.
