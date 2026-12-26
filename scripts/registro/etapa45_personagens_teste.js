@@ -36,7 +36,7 @@ const HTML = process.argv[2] || path.resolve(__dirname, '..', '..', 'web2d', 'ae
     r.classes = true; r.tamanho = true; r.poses = true; r.arma = true;
     G.world = 'hub'; const skin0 = SAVE.skin; SAVE.axe = { dur: 30 };
     for (let s = 0; s < 6; s++) {
-      SAVE.unl[s] = 1; equipChar(s); const A = PERS_AN[s], q = i => persImg('j' + s, i); P.dashT = P.jumpT = P.inv = 0; P.swim = false; P.swing = 0; P._at = -9; P.moving = false;
+      SAVE.unl[s] = 1; equipChar(s); const A = PERS_AN[s], q = i => persImg('d' + s, i); P.dashT = P.jumpT = P.inv = 0; P.swim = false; P.swing = 0; P._at = -9; P.moving = false;
       if (kaelImg(P, 0) !== q(0)) r.classes = false;
       const h = PERS['j' + s].h0 * PERS_H / PERS_REF.j * VS; if (h < 68 || h > 78 || Math.abs(PERS_H * VS - 70) > 1e-9 || q(0).width / VS !== q(0)._u[2]) r.tamanho = false;
       P.moving = true; P.anim = 1; const an = kaelImg(P, 0); P.moving = false;

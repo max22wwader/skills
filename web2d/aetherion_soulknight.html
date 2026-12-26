@@ -991,10 +991,10 @@ function drawPlayer(){
   pjDraw(img);if(p.flash>0)pjDraw(whiten(img),img);ctx.restore()}
  ctx.globalAlpha=1;
  // arma na mão (gira 360 e mira)
- if(!img._u&&!atkSheet&&!toolInHand()){const id=curW(),s=SP['w_'+id],a=p.aim;let ang=a;
+ if(!atkSheet&&!toolInHand()){const id=curW(),s=SP['w_'+id],a=p.aim;let ang=a;
   if(p.swing>0&&WD_[id].type==='melee'){const t=1-p.swing/.2;ang=a+p.swDir*(-1.2+2.4*t)}
   const vert=id==='livro'&&Math.abs(Math.sin(a))>.7;
-  const hx=vert?p.x+6:p.x+Math.cos(a)*5,hy=vert?p.y-6-lift:p.y-8-lift+Math.sin(a)*3;ctx.save();ctx.translate(Math.round(hx),Math.round(hy));ctx.rotate(vert?0:ang);if(Math.cos(a)<0&&!vert)ctx.scale(1,-1);ctx.drawImage(s,vert?-5:-3,vert?-6:-5);ctx.restore();
+  const art=!!img._u,hx=vert?p.x+6:p.x+Math.cos(a)*(art?14:5),hy=vert?p.y-6-lift:p.y-(art?34:8)-lift+Math.sin(a)*3;ctx.save();ctx.translate(Math.round(hx),Math.round(hy));ctx.rotate(vert?0:ang);if(Math.cos(a)<0&&!vert)ctx.scale(1,-1);ctx.drawImage(s,vert?-5:-3,vert?-6:-5);ctx.restore();
   rarAura(id,hx,hy,ang);
   if(WD_[id].cls===1||id==='tocha'||id==='espada'||id==='tocha_solar'||id==='espada_aurora'){if(rnd()<.5){const fx=hx+Math.cos(ang)*14,fy=hy+Math.sin(ang)*14;ents.pa.push({x:fx,y:fy,vx:rr(-8,8),vy:-rr(10,25),life:.3,max:.3,col:pick(['#ff6a1f','#ffb43a']),sz:1,grav:0})}}}
  if(G.world==='dungeon'&&nearestEnemy())drawReticle()}
@@ -3117,7 +3117,7 @@ const PERS_AN=[ // por classe: andar, golpe, magia, impulso (rolar/pular)
 function persFr(k){return PERS[k]?sheetFrames('ps_'+k,10):null}
 // copia no tamanho exato da tela (1 px da copia = 1 px fisico), para o zoom nao serrilhar o rosto; _u = retangulo em unidades a partir do pe
 function persImg(k,i){const fr=persFr(k);if(!fr)return null;const c=fr[i];if(c._q)return c._q;
- const e=PERS_H/(PERS[k].ref||PERS_REF[k[0]==='j'?'j':'n']),o=document.createElement('canvas');o.width=Math.max(1,Math.round(c.width*e*VS));o.height=Math.max(1,Math.round(c.height*e*VS));
+ const e=PERS_H/(PERS[k].ref||PERS_REF[k[0]==='j'||k[0]==='d'?'j':'n']),o=document.createElement('canvas');o.width=Math.max(1,Math.round(c.width*e*VS));o.height=Math.max(1,Math.round(c.height*e*VS));
  const g=o.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(c,0,0,o.width,o.height);
  const w=o.width/VS,h=o.height/VS;o._u=[-w/2,-h+PERS[k].pe*e,w,h];return c._q=o}
 const skArte=sk=>VIS['skin_'+sk]?null:persFr('j'+sk);
@@ -3125,7 +3125,7 @@ function jogArte(p){const sk=SAVE.skin;if(!skArte(sk))return null;const A=PERS_A
  if(p.swing>(p._sw||0)+.01){p._at=G.t;p._am=p.magT>0&&G.t-p.magT<.05}p._sw=p.swing;
  const q=p._am?A.mag:A.atq,k=(G.t-(p._at===undefined?-9:p._at))/.34;let i=0;
  if(k>=0&&k<1)i=q[Math.floor(k*q.length)];else if(p.dashT>0||p.jumpT>0)i=A.imp;else if(p.moving)i=A.anda[Math.floor(p.anim)%A.anda.length];
- return persImg('j'+sk,i)}
+ return persImg('d'+sk,i)}
 const pjU=im=>im._u||[-9,-20,im.width,im.height];
 // desenha o jogador (ou uma copia tingida dele) com o pe na origem
 function pjDraw(im,ref){const u=pjU(ref||im);ctx.drawImage(im,u[0],u[1],u[2],u[3])}
