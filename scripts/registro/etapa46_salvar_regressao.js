@@ -17,7 +17,7 @@ const estado = pg => pg.evaluate(() => ({
   await pg.evaluate(() => {
     SAVE.coins = 777; SAVE.skin = 3; SAVE.itens = Object.assign({}, SAVE.itens, { ovos: 5, leite: 2 });
     SAVE.mats = Object.assign({}, SAVE.mats, { pedra: 9 });
-    SAVE.weapons = Object.assign({}, SAVE.weapons, { espada_obscura: SAVE.weapons.espada_obscura || { n: 1 } });
+    SAVE.weapons = Object.assign({}, SAVE.weapons, { espada_obscura: 0 });
     SAVE.toolSel = 1; SAVE.sortm = 2; save();
   });
   const antes = await estado(pg);
