@@ -35,7 +35,16 @@ let CW=1344,CH=756;const CW0=1344,CH0=756,SC=1344/480;let HUW,HUH,HS;
 const ZOOM_BASE=4.5,ZOOM=.7,VS=ZOOM_BASE*ZOOM,VZ=VS/SC;let CVW=CW/VS,CVH=CH/VS;
 /* qualidade grafica: so muda a resolucao interna do canvas; a logica continua em 480x270 */
 const QFS={alta:1,equ:.8,eco:.6};
-let QF=(()=>{try{return QFS[localStorage.getItem('aetherion_qualidade')]||1}catch(e){return 1}})();
+let QAUTO=false;
+let QF=(()=>{try{const q=localStorage.getItem('aetherion_qualidade');if(q==='auto'){QAUTO=true;return 1}return QFS[q]||1}catch(e){return 1}})();
+/* AUTO: mede o intervalo real entre quadros durante o jogo e so reduz a qualidade se o aparelho ficar lento (nunca sobe, para evitar oscilacao) */
+const QA={n:0,acc:0};
+function qualAuto(gap){
+  if(!(gap>0)||gap>200)return; // tela oculta / pausa do sistema: nao conta
+  QA.n++;QA.acc+=gap;if(QA.n<120)return;
+  const avg=QA.acc/QA.n;QA.n=0;QA.acc=0;
+  if(avg>26&&QF>QFS.eco){QF=QF>QFS.equ?QFS.equ:QFS.eco;fit()}
+}
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 ctx.imageSmoothingEnabled=false;
 function fit(){
@@ -1283,9 +1292,9 @@ function hudEditDown(e,p){
   if(Math.hypot(p.x-h.x,p.y-h.y)<=h.r+8){G.hudSel=k;HUDDRAG={id:e.pointerId,k:k,dx:p.x-h.x,dy:p.y-h.y};return}}}
 function hudEditMove(p){const k=HUDDRAG.k;hudSet(k,{nx:clamp((p.x-HUDDRAG.dx)/W,0,1),ny:clamp((p.y-HUDDRAG.dy)/H,0,1)})}
 function hudPauseIds(){return G.world==='dungeon'?['cont','som','audio','graf','base','hud']:['cont','som','audio','graf','hud']}
-const QNOME={alta:'ALTA',equ:'EQUILIB.',eco:'ECONOMICO'},QORDEM=['alta','equ','eco'];
-function qualAtual(){for(const q of QORDEM)if(QFS[q]===QF)return q;return 'alta'}
-function qualCiclo(){const q=QORDEM[(QORDEM.indexOf(qualAtual())+1)%QORDEM.length];QF=QFS[q];try{localStorage.setItem('aetherion_qualidade',q)}catch(e){}fit()}
+const QNOME={auto:'AUTO',alta:'ALTA',equ:'EQUILIB.',eco:'ECONOMICO'},QORDEM=['auto','alta','equ','eco'];
+function qualAtual(){if(QAUTO)return 'auto';for(const q of QORDEM)if(QFS[q]===QF)return q;return 'alta'}
+function qualCiclo(){const q=QORDEM[(QORDEM.indexOf(qualAtual())+1)%QORDEM.length];QAUTO=q==='auto';QF=QAUTO?1:QFS[q];QA.n=0;QA.acc=0;try{localStorage.setItem('aetherion_qualidade',q)}catch(e){}fit()}
 function hudAbrir(){HE=JSON.parse(JSON.stringify(HL));G.hudEdit=true;G.hudSel=G.hudSel||'atk';G.hudConfirm=false;HUDDRAG=null}
 function hudSair(salvar){if(salvar){HL=hudSanitize(HE);hudStore()}G.hudEdit=false;G.hudConfirm=false;HUDDRAG=null;HE=null}
 function hudVizinho(d){const i=HUD_ALL.indexOf(G.hudSel);G.hudSel=HUD_ALL[(i+d+HUD_ALL.length)%HUD_ALL.length]}
@@ -3246,7 +3255,7 @@ function perigoBarra(x,y){const k=G.perigo||0;if(k<=0)return;ctx.globalAlpha=k*(
 function drawFade(){if(!G.fade)return;const t=G.fade.t,a=t<1?t:2-t;ctx.fillStyle='rgba(6,4,10,'+clamp(a,0,1)+')';ctx.fillRect(0,0,W,H)}
 let last=performance.now(),fpsAcc=0,fpsN=0;
 function loop(now){
- let dt=clamp((now-last)/1000,0,.05);last=now;if(G.slow>0){G.slow-=dt;dt*=.35}fpsAcc+=dt;fpsN++;if(fpsAcc>.5){G.fps=Math.round(fpsN/fpsAcc);fpsAcc=0;fpsN=0}
+ let dt=clamp((now-last)/1000,0,.05);const gap=now-last;last=now;if(QAUTO)qualAuto(gap);if(G.slow>0){G.slow-=dt;dt*=.35}fpsAcc+=dt;fpsN++;if(fpsAcc>.5){G.fps=Math.round(fpsN/fpsAcc);fpsAcc=0;fpsN=0}
  G.t+=dt;audUpdate(dt);
  if(KP.F3)G.showFps=!G.showFps;
  if(KP.F4)G.dbgMundo=!G.dbgMundo;

@@ -118,3 +118,4 @@ Ela foi mantida sem alterações. Use esta pasta (`MEU_JOGO_MOBILE`) como versã
 - **Gráficos** (pausa > GRAFICOS): ALTA / EQUILIB. / ECONOMICO. Muda só a resolução interna do canvas (100%, 80%, 60%). A lógica continua em 480x270 e o tamanho do mundo visível não muda. Preferência salva em `localStorage['aetherion_qualidade']`.
 - **Segundo plano**: ao ocultar o app, a partida pausa automaticamente.
 - Já existentes e mantidos: câmera com culling por chunks, inimigos fora da tela não são desenhados, passo de tempo limitado, sem sombras/filtros/gradientes por quadro.
+- **Modo AUTO** (pausa > GRAFICOS, primeiro item do ciclo): começa em ALTA e mede o intervalo real entre quadros no próprio aparelho. Se a média de 120 quadros passar de 26 ms (abaixo de ~38 FPS), reduz para EQUILIB. e depois ECONOMICO. Nunca sobe de novo (evita oscilação). Intervalos acima de 200 ms (tela oculta) não contam. Não altera lógica, dano, inimigos nem saves.
