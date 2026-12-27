@@ -1,8 +1,8 @@
 // GERADO por scripts/gerar_arsenal.js. Nao editar a mao: altere o gerador e rode de novo.
 // 92 armas: 81 de familia (arma_<familia>_<linha>), 6 iniciais e 5 reliquias. Nivel fixo; raridade e identidade.
 window.ARSENAL=[
-  {"id":"cajado_elemental","n":"Cajado Elemental","cls":0,"nv":1,"rar":0,"type":"elem","cat":"cajado","elem":"fire","cd":0.32,"dmg":10,"cost":3,"price":60,"desc":"ALTERNA FOGO, AGUA, TERRA E AR","els":["fire","water","earth","wind"],"evo":"reliquia_tecedor"},
-  {"id":"fogo","n":"Cajado de Fogo","cls":1,"nv":1,"rar":0,"type":"proj","cat":"cajado","elem":"fire","cd":0.3,"dmg":11,"cost":3,"price":60,"desc":"PROJETIL IGNEO","evo":"reliquia_brasa"},
+  {"id":"cajado_elemental","n":"Grimório Elemental","cls":0,"nv":1,"rar":0,"type":"elem","cat":"cajado","elem":"fire","cd":0.32,"dmg":10,"cost":3,"price":60,"desc":"ALTERNA FOGO, AGUA, TERRA E AR","els":["fire","water","earth","wind"],"evo":"reliquia_tecedor"},
+  {"id":"fogo","n":"Espada de Fogo","cls":1,"nv":1,"rar":0,"type":"proj","cat":"cajado","elem":"fire","cd":0.3,"dmg":11,"cost":3,"price":60,"desc":"PROJETIL IGNEO","evo":"reliquia_brasa"},
   {"id":"gelo","n":"Cajado de Gelo","cls":2,"nv":1,"rar":0,"type":"shards","cat":"cajado","elem":"ice","cd":0.55,"dmg":8,"cost":4,"price":60,"desc":"CRISTAIS CONGELANTES","evo":"reliquia_geada"},
   {"id":"espada_obscura","n":"Espada Obscura","cls":3,"nv":1,"rar":0,"type":"melee","cat":"espada","elem":"dark","cd":0.42,"dmg":13,"range":34,"arc":2.6,"price":60,"desc":"CORTE SOMBRIO QUE ABSORVE ENERGIA","trail":"#8a4ad8","evo":"reliquia_kael"},
   {"id":"cetro_aurora","n":"Cetro da Aurora","cls":4,"nv":1,"rar":0,"type":"luz","cat":"cetro","elem":"light","cd":0.34,"dmg":10,"cost":2,"price":60,"desc":"RAIO DE LUZ PERFURANTE","evo":"arma_cajado_luz"},
