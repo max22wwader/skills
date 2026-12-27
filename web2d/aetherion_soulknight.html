@@ -1368,7 +1368,7 @@ function drawInv(){
  if(G.modal==='chars'){drawChars();return}
  if(G.modal==='bau'){drawBau();return}
  if(G.modal==='grim'){drawGrim();return}
- ctx.fillStyle='rgba(8,6,14,.72)';ctx.fillRect(0,0,W,H);const x=70,y=8,w=340,h=256;frame(x,y,w,h);
+ ctx.fillStyle='rgba(8,6,14,.72)';ctx.fillRect(0,0,W,H);const w=340,h=256,x=Math.round((W-w)/2),y=8;frame(x,y,w,h);
  const shop=G.modal==='shop',title=shop?'LOJA DA MIRA':G.forge?'FORJA DE ELEMENTOS':'INVENTARIO';txtO(title,x+w/2,y+7,'#E09F3E',2,'c');
  const list=shop?SHOPW():bolsa();G.sel=clamp(G.sel,0,list.length-1);const off=Math.floor(G.sel/8)*8;
  for(let i=0;i<8;i++){const id=list[i+off],cx=x+12+(i%4)*38,cy=y+28+Math.floor(i/4)*44,sel=i+off===G.sel&&id;ctx.fillStyle=sel?'#3a2c20':'#14101a';ctx.fillRect(cx,cy,34,34);ctx.fillStyle=sel?'#E09F3E':(id?RARC[WD_[id].rar||0]:'#4a505b');ctx.fillRect(cx,cy,34,1);ctx.fillRect(cx,cy+33,34,1);ctx.fillRect(cx,cy,1,34);ctx.fillRect(cx+33,cy,1,34);
@@ -1409,14 +1409,14 @@ function drawDlg(){
   if(click&&hitr(click,x,y,w,13)){d.sel=i;click=null;c.f()}})}
  else txt('ENTER ...',440,250,'#8F7440',1,'r')}
 function drawPauseMenu(){
- ctx.fillStyle='rgba(8,6,14,.7)';ctx.fillRect(0,0,W,H);frame(160,60,160,180);txtO('PAUSA',240,70,'#E09F3E',3,'c');
+ ctx.fillStyle='rgba(8,6,14,.7)';ctx.fillRect(0,0,W,H);frame(Math.round(W/2-80),60,160,180);txtO('PAUSA',W/2,70,'#E09F3E',3,'c');
  if(G.audioMenu){drawAudioMenu();return}
  const RO={cont:'CONTINUAR',som:'SOM: '+(SAVE.mute?'OFF':'ON'),audio:'AUDIO',graf:'GRAFICOS: '+QNOME[qualAtual()],base:'VOLTAR A BASE',hud:'CONTROLES'};
- hudPauseIds().forEach((id,i)=>{const y=96+i*24,sel=i===G.pm;if(btn(176,y,128,20,(sel?'> ':'')+RO[id],()=>{G.pm=i;pauseAct(i)},1,sel?'#ffd76a':'#E09F3E'))return});
- txt('WASD/SETAS MOVER  J/ESPACO ATACAR  SHIFT ESQUIVA',240,248,'#8F7440',1,'c');txt('F '+CLS[SAVE.skin].tl[0]+'  R '+CLS[SAVE.skin].tl[1]+'  Q TROCAR  Z/X POCOES  TAB BOLSA',240,258,'#8F7440',1,'c')}
+ hudPauseIds().forEach((id,i)=>{const y=96+i*24,sel=i===G.pm;if(sel)txt('>',W/2-78,y+6,'#ffd76a',1);if(btn(W/2-64,y,128,20,RO[id],()=>{G.pm=i;pauseAct(i)},1,sel?'#ffd76a':'#E09F3E'))return});
+ txt('WASD/SETAS MOVER  J/ESPACO ATACAR  SHIFT ESQUIVA',W/2,248,'#8F7440',1,'c');txt('F '+CLS[SAVE.skin].tl[0]+'  R '+CLS[SAVE.skin].tl[1]+'  Q TROCAR  Z/X POCOES  TAB BOLSA',W/2,258,'#8F7440',1,'c')}
 function drawOver(){
  const o=G.over,a=clamp(o.t*1.5,0,.8);ctx.fillStyle='rgba(8,4,10,'+a+')';ctx.fillRect(0,0,W,H);if(o.t<.5)return;
- const win=o.kind==='win';frame(150,70,180,130);txtO(win?'VITORIA!':'VOCE CAIU',240,82,win?'#ffd76a':'#e0453a',3,'c');
+ const win=o.kind==='win';frame(Math.round(W/2-90),70,180,130);txtO(win?'VITORIA!':'VOCE CAIU',W/2,82,win?'#ffd76a':'#e0453a',3,'c');
  txt(win?'O TECEDOR FOI DERROTADO':'AS CINZAS REIVINDICAM KAEL',240,112,'#cbd5e1',1,'c');txt('MOEDAS: '+SAVE.coins+'   ABATES: '+SAVE.kills,240,124,'#E09F3E',1,'c');
  btn(170,146,140,20,'VOLTAR A BASE',()=>backToHub());btn(170,172,140,20,win?'JOGAR DE NOVO':'TENTAR DE NOVO',()=>{G.over=null;startRun()});
  if(KP.Enter)backToHub()}
@@ -2731,7 +2731,7 @@ const RARM=[1,1.15,1.35,1.65,2,2];          // multiplicador dos atributos-base 
 const NVW=[40,27,18,10,5];                  // peso por nivel de equipamento
 const nvBase=n=>1+.1*(n-1);                 // o atributo-base cresce 10% por nivel
 const RARW=[50,25,15,8,2,0];                // peso relativo por raridade (a mitica nunca e sorteada)
-const LOOT={monstro:.25,bau:.75,chefe:1,secreta:1};
+const LOOT={monstro:.20,bau:.75,chefe:1,secreta:1};
 const ELPT={fire:'FOGO',water:'AGUA',earth:'TERRA',wind:'AR',ice:'GELO',dark:'TREVAS',light:'LUZ',arcane:'VAZIO',phys:'FISICO',elec:'RAIO',poison:'VENENO'};
 
 /* sorteio: origem -> bioma e progressao -> raridade -> nivel -> arma. Arma ja possuida (bolsa, bau ou no chao) nunca entra na lista */
@@ -2739,12 +2739,12 @@ const REINO_BIO={gelo:'tundra',selva:'selva',deserto:'deserto',masmorra:'masmorr
 function biomaLoot(x,y){if(G.world==='dungeon'){const r=realm().id;return REINO_BIO[r]||TRAMA_BIO[Math.min(5,((D&&D.floor)||1)-1)]}
  const w=WD;if(w&&w.biome&&x!==undefined){const i=Math.floor(y/T)*w.w+Math.floor(x/T);return BIOMAS[w.biome[i]]||'planicie'}return'planicie'}
 const nvLiberado=()=>Math.min(5,1+Math.floor(level()/3)); // progressao do personagem
-function armasElegiveis(o={}){const s=o.cls===undefined?SAVE.skin:o.cls,max=o.max||5,chao=new Set(ents.dr.filter(d=>d.kind==='wpn'&&!d.got).map(d=>d.m));
- return WORDER.filter(k=>{const w=WD_[k];if(w.cls!==s||hasW(k)||chao.has(k))return false;return!!(o.chefe&&w.chefe===o.chefe&&w.nv<=max+1)||!!w.bio&&w.nv<=max&&(!o.bio||w.bio.includes(o.bio))})}
+function armasElegiveis(o={}){const s=o.cls===undefined?SAVE.skin:o.cls,todas=!!o.todas,max=o.max||5,chao=new Set(ents.dr.filter(d=>d.kind==='wpn'&&!d.got).map(d=>d.m));
+ return WORDER.filter(k=>{const w=WD_[k];if((!todas&&w.cls!==s)||hasW(k)||chao.has(k))return false;return!!(o.chefe&&w.chefe===o.chefe&&w.nv<=max+1)||!!w.bio&&w.nv<=max&&(!o.bio||w.bio.includes(o.bio))})}
 function sorteiaPeso(l,p){let r=rnd()*l.reduce((a,k)=>a+p[k],0);for(const k of l){r-=p[k];if(r<0)return k}return l[l.length-1]}
 function sorteiaArma(l){if(!l.length)return null;const ra=[...new Set(l.map(k=>WD_[k].rar))],rar=sorteiaPeso(ra,RARW),a=l.filter(k=>WD_[k].rar===rar),nv=sorteiaPeso([...new Set(a.map(k=>WD_[k].nv-1))],NVW)+1;return pick(a.filter(k=>WD_[k].nv===nv))}
 function rollWeapon(o={}){const bio=o.bio||biomaLoot(o.x,o.y),cv=G.world==='dungeon'?((D&&D.floor)||1)+1:5,max=Math.min(cv,nvLiberado())+(o.chefe?1:0);
- let m=max,l;do l=armasElegiveis({bio,max:m,chefe:o.chefe});while(!l.length&&o.sempre&&++m<=5);return sorteiaArma(l)}
+ let m=max,l;do l=armasElegiveis({bio,max:m,chefe:o.chefe,todas:true});while(!l.length&&o.sempre&&++m<=5);return sorteiaArma(l)}
 function dropArma(x,y,chance,o={}){if(rnd()>=chance)return null;const id=rollWeapon(Object.assign({x,y,sempre:chance>=1},o));if(id)drop(x,y,'wpn',id);return id}
 
 /* ataques novos e efeito especial das epicas (a cada 6 ataques) e lendarias (a cada 4). Dano extra limitado: nao multiplica com a raridade de novo */
@@ -3327,7 +3327,7 @@ async function ingestFiles(files){initAudio();let ok=0,vk=0,bad=[];for(const f o
  const m=(ok?ok+' AUDIO(S) ':'')+(vk?vk+' IMAGEM(NS) ':'')+(bad.length?'NOME INVALIDO: '+bad[0]:'ADICIONADO(S)');G.msg={s:m,t:3};banner('ARQUIVOS',m,2.5)}
 function pickFiles(){const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='image/*,audio/*,.ogg,.mp3,.wav,.m4a,.flac,.aac';i.onchange=()=>ingestFiles([...i.files]);i.click()}
 /* ---- menu de audio ---- */
-function drawAudioMenu(){ctx.fillStyle='rgba(8,6,14,.82)';ctx.fillRect(0,0,W,H);const x=70,y=24,w=340,h=222;frame(x,y,w,h);txtO('AUDIO',x+w/2,y+7,'#E09F3E',2,'c');const a=audCfg();
+function drawAudioMenu(){ctx.fillStyle='rgba(8,6,14,.82)';ctx.fillRect(0,0,W,H);const w=340,h=222,x=Math.round((W-w)/2),y=24;frame(x,y,w,h);txtO('AUDIO',x+w/2,y+7,'#E09F3E',2,'c');const a=audCfg();
  const rows=[['master','VOLUME GERAL'],['music','MUSICA'],['sfx','EFEITOS SONOROS'],['amb','AMBIENTACAO'],['voice','PERSONAGENS E CRIATURAS']];
  rows.forEach(([k,l],i)=>{const ry=y+30+i*26;txt(l,x+14,ry,'#e0d8c8',1);const bx=x+14,bw=210,m=!!a.m[k];ctx.fillStyle='#14101a';ctx.fillRect(bx,ry+11,bw,8);ctx.fillStyle=m?'#4a505b':'#E09F3E';ctx.fillRect(bx,ry+11,Math.round(bw*a[k]),8);ctx.fillStyle='#fff';ctx.fillRect(bx+Math.round(bw*a[k])-1,ry+9,3,12);txt(Math.round(a[k]*100)+'%',bx+bw+8,ry+12,'#cbd5e1',1);
   if(click&&hitr(click,bx-2,ry+6,bw+4,18)){a[k]=clamp((click.x-bx)/bw,0,1);save();audVol();if(AB){if(k==='music')musJingle('ping',.5);else if(k==='voice')mvoice('orc','atk');else sfx(k==='amb'?'ping':'buy')}click=null}
