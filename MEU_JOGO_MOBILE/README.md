@@ -132,3 +132,12 @@ Ela foi mantida sem alterações. Use esta pasta (`MEU_JOGO_MOBILE`) como versã
 - Tela vertical: mostra "GIRE O APARELHO"; JOGAR e setas ficam bloqueados, AUDIO e SAIR continuam.
 - Testado em simulação (Chromium) em 640×360, 1344×756, 1280×720, 1280×600, 915×412, 851×393, 896×414, 360×640, 360×720, 360×800, 384×854, 393×873, 412×915: nenhum elemento fora da tela, 0 erros de JS, cliques em setas/AUDIO/JOGAR confirmados. Não foi testado em aparelho Moto G real.
 - Geração de biomas não foi alterada (hash `da346423` / `d4d11f05` / `71997d0e` / `63057:949`, 476 chunks).
+
+### Seleção visual de personagens no menu
+- As setas trocam o personagem exibido no pedestal entre os seis (`KSK[0..5]`), com os mesmos sprites do autor (`PERS['j'+n]`) usados na partida.
+- Troca com fade curto (0,18 s) e leve subida do novo personagem. Toques rápidos só encadeiam a troca, sem empilhar sprites.
+- Painel de atributos, nome na placa e descrição seguem o personagem escolhido.
+- Personagens não comprados (`SAVE.unl`) aparecem em silhueta escura e rótulo BLOQUEADO. JOGAR com um bloqueado mostra aviso e não entra na partida.
+- JOGAR grava `SAVE.skin` com o personagem selecionado e inicia a partida com ele (sincronizado). Sistema de compra e progressão não mudou.
+- Arte de fundo sem o Kael e sem a placa (preenchidos com inpaint); um palco escuro suave fica atrás do personagem.
+- Testado em simulação (Chromium): as 6 posições, voltas pela seta esquerda, bloqueio, entrada com personagem liberado (0 erros de JS). Não testado em aparelho real.
