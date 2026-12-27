@@ -480,7 +480,7 @@ function fire(){
  P.en-=w.cost;P.cd=w.cd;audWeapon(id,w);P.swing=.2;P.swDir*=-1;const a=P.aim,px=P.x+Math.cos(a)*8,py=P.y-7+Math.sin(a)*4,d=wdmg(id)*bonusOculto();
  if(w.type==='melee'){
   fxPlay('arco_espada',P.x+Math.cos(a)*10,P.y-6+Math.sin(a)*10,a,.26,w.cat==='adaga'?24:40);
-  ents.fx.push({k:'slash',x:P.x,y:P.y-6,a,arc:w.arc,r:w.range,t:.2,max:.2,col:w.trail||(id==='espada'?'#ff9a3a':'#ffb43a'),sw:P.swDir});sfx('hit');
+  ents.fx.push({k:'slash',x:P.x,y:P.y-6,a,arc:w.arc,r:w.range,t:.2,max:.2,col:(w.elem==='ice'?'#7dd3fc':w.trail)||(id==='espada'?'#ff9a3a':'#ffb43a'),sw:P.swDir});sfx('hit');
   for(const e of ents.en){if(e.dead||e.sp)continue;const dx=e.x-P.x,dy=e.y-(P.y-4),dd=Math.hypot(dx,dy)-e.r;if(dd<=w.range&&angDiff(Math.atan2(dy,dx),a)<=w.arc/2)hitEnemy(e,d,{elem:w.elem,kx:Math.cos(a)*90,ky:Math.sin(a)*90})}
   for(const o of WD.obs)if(!o.dead&&!o.solid&&Math.hypot(o.x-P.x,o.y-P.y)<w.range+6&&angDiff(Math.atan2(o.y-P.y,o.x-P.x),a)<=w.arc/2+.3)hitObs(o,d);
   for(const b of ents.pr)if(b.team==='e'&&Math.hypot(b.x-P.x,b.y-P.y)<w.range+4&&angDiff(Math.atan2(b.y-P.y,b.x-P.x),a)<=w.arc/2){b.team='p';b.vx*=-1.3;b.vy*=-1.3;b.dmg=d*.6;b.col='#ffb43a';puff(b.x,b.y,4,['#fff','#ffb43a'],30,.2,1)}
@@ -1068,7 +1068,7 @@ function drawGolpeArma(p,lift){const g=GVIS[curW()];if(!g||!g.im.complete||!g.im
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(Math.round(hx),Math.round(hy));ctx.rotate(th);ctx.scale(ks,ks);
   ctx.globalAlpha=1-fr;ctx.drawImage(F[i0],-Math.round(g.gx),-Math.round(g.gy));if(i1!==i0&&fr>0){ctx.globalAlpha=fr;ctx.drawImage(F[i1],-Math.round(g.gx),-Math.round(g.gy))}ctx.restore();rarAura(curW(),hx,hy,a);return}
  const st=Math.min(3,Math.floor(t*4)),PV=[[4.57,-7.96],[6.01,-13.99],[6.01,-14.47],[6.97,-13.27]];
-        const hx=curW()==='cajado_elemental'?p.x+PV[st][0]:p.x+Math.cos(a)*5,hy=curW()==='cajado_elemental'?p.y+PV[st][1]-lift+Math.sin(a)*3:p.y-8-lift+Math.sin(a)*3,th=a+Math.PI/2+GOLPE_ANG[i];
+        const hx=curW()==='cajado_elemental'?p.x+PV[st][0]:p.x+Math.cos(a)*5,hy=curW()==='cajado_elemental'?p.y+PV[st][1]-lift+Math.sin(a)*3:p.y-8-lift+Math.sin(a)*3,i1=Math.min(GOLPE_ANG.length-1,i+1),fr=t*GOLPE_ANG.length-i,th=a+Math.PI/2+GOLPE_ANG[i]+(GOLPE_ANG[i1]-GOLPE_ANG[i])*fr;
  ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(Math.round(hx),Math.round(hy));ctx.rotate(th);ctx.scale(g.k,g.k);
  ctx.drawImage(g.im,-Math.round(g.gx),-Math.round(g.gy));ctx.restore();
  if(i>=6){const tx=hx+Math.sin(th)*g.gy,ty=hy-Math.cos(th)*g.gy;ctx.save();ctx.globalAlpha=i===6?.55:.3;ctx.fillStyle=g.cor;ctx.beginPath();ctx.arc(Math.round(tx),Math.round(ty),i===6?1.5:2.5,0,Math.PI*2);ctx.fill();ctx.restore()}
@@ -1543,7 +1543,7 @@ function menuFill(){const k=W+'x'+H;if(MBGF.key===k)return MBGF.c;
  const im=VBG.menu,c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(W/4));c.height=Math.max(1,Math.ceil(H/4));
  const g=c.getContext('2d'),iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,s=Math.max(c.width/iw,c.height/ih);
  g.drawImage(im,(c.width-iw*s)/2,(c.height-ih*s)/2,iw*s,ih*s);g.fillStyle='rgba(10,8,16,.35)';g.fillRect(0,0,c.width,c.height);
- return MBGF={key:k,c}}
+ MBGF={key:k,c};return c}
 function drawMenuBg(){
  const t=G.t;ctx.fillStyle='#1c1410';ctx.fillRect(0,0,W,H);if(VBG.menu){const m=menuMap();ctx.drawImage(menuFill(),0,0,W,H);ctx.drawImage(VBG.menu,m.ox,m.oy,m.dw,m.dh);return}
  // parede de fundo
