@@ -123,3 +123,12 @@ Ela foi mantida sem alterações. Use esta pasta (`MEU_JOGO_MOBILE`) como versã
 ### Inicialização mais rápida (sem mudar o mundo)
 - A geração de biomas do mundo aberto teve seus laços internos reescritos sem alterar a lógica nem o resultado. Verificado por hash do mapa (biomas, tiles, caminhos, vegetação e chunks iguais antes e depois). A tarefa longa do carregamento caiu de ~1110 ms para ~850 ms no teste de desktop.
 - A geração continua no boot de propósito: ela lê `SAVE.cercas` e o save pode ser atualizado de forma assíncrona depois, então adiá-la mudaria o mapa de alguns saves.
+
+### Menu responsivo (OPÇÃO 2: UI fora da arte)
+- A arte de fundo (`bg_menu`) agora traz só a cena: título, AUDIO, SAIR, setas, JOGAR e o painel antigo foram removidos e a área foi reconstruída (inpaint). Backup anterior: `menu2/backup_original_menu2.html` (fora do repositório).
+- Título, subtítulo, AUDIO, SAIR, JOGAR e setas são sprites independentes (`MENU_UI`), desenhados sobre a área útil (`menuLayout()`), com clamps para nada cortar.
+- Painel de atributos (VIDA/ESCUDO/ENERGIA) é desenhado pelo jogo com proporção 170:94, preso à área útil.
+- Funções preservadas: AUDIO → menu de áudio; SAIR → fecha; JOGAR → `startGame()`; setas → troca de personagem + `save()`.
+- Tela vertical: mostra "GIRE O APARELHO"; JOGAR e setas ficam bloqueados, AUDIO e SAIR continuam.
+- Testado em simulação (Chromium) em 640×360, 1344×756, 1280×720, 1280×600, 915×412, 851×393, 896×414, 360×640, 360×720, 360×800, 384×854, 393×873, 412×915: nenhum elemento fora da tela, 0 erros de JS, cliques em setas/AUDIO/JOGAR confirmados. Não foi testado em aparelho Moto G real.
+- Geração de biomas não foi alterada (hash `da346423` / `d4d11f05` / `71997d0e` / `63057:949`, 476 chunks).
