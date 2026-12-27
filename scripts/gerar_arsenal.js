@@ -90,7 +90,7 @@ const REINOS = ['gelo', 'selva', 'deserto', 'masmorra', 'trama'];
 // ---- iniciais e reliquias (ids existentes no jogo)
 const INICIAIS = [
   { id: 'cajado_elemental', n: 'Cajado Elemental', cls: 0, cost: 3, cd: .32, dmg: 10, type: 'elem', els: ['fire', 'water', 'earth', 'wind'], elem: 'fire', cat: 'cajado', nv: 1, rar: 0, price: 60, desc: 'ALTERNA FOGO, AGUA, TERRA E AR', evo: 'reliquia_tecedor' },
-  { id: 'fogo', n: 'Cajado de Fogo', cls: 1, cost: 3, cd: .3, dmg: 11, type: 'proj', elem: 'fire', cat: 'cajado', nv: 1, rar: 0, price: 60, desc: 'PROJETIL IGNEO', evo: 'reliquia_brasa' },
+  { id: 'fogo', n: 'Espada de Fogo', cls: 1, cost: 3, cd: .3, dmg: 11, type: 'melee', range: 34, arc: 2.6, elem: 'fire', cat: 'espada', nv: 1, rar: 0, price: 60, desc: 'ATAQUE CORPO A CORPO', evo: 'reliquia_brasa' },
   { id: 'gelo', n: 'Cajado de Gelo', cls: 2, cost: 4, cd: .55, dmg: 8, type: 'shards', elem: 'ice', cat: 'cajado', nv: 1, rar: 0, price: 60, desc: 'CRISTAIS CONGELANTES', evo: 'reliquia_geada' },
   { id: 'espada_obscura', n: 'Espada Obscura', cls: 3, cd: .42, dmg: 13, type: 'melee', range: 34, arc: 2.6, elem: 'dark', cat: 'espada', nv: 1, rar: 0, price: 60, desc: 'CORTE SOMBRIO QUE ABSORVE ENERGIA', trail: '#8a4ad8', evo: 'reliquia_kael' },
   { id: 'cetro_aurora', n: 'Cetro da Aurora', cls: 4, cost: 2, cd: .34, dmg: 10, type: 'luz', elem: 'light', cat: 'cetro', nv: 1, rar: 0, price: 60, desc: 'RAIO DE LUZ PERFURANTE', evo: 'arma_cajado_luz' },
