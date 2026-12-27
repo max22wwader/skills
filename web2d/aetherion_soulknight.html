@@ -18,7 +18,7 @@ canvas{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%
 <script src="poderes_arte.js"></script>
 <script src="armas_arte.js"></script>
 <script src="armas_golpe_visual.js"></script>
-<script src="armas_pixel.js"></script><script src="armas_frames.js"></script></script>
+<script src="armas_pixel.js"></script><script src="armas_frames.js"></script><script src="armas_icones.js"></script></script>
 <script src="arsenal.js"></script>
 <script>
 'use strict';
@@ -283,7 +283,8 @@ const HABS=[{lv:3,n:'PASSO LEVE',d:'+8% VELOCIDADE'},{lv:6,n:'OLHO ATENTO',d:'+5
 function gainCx(n){const was=level();SAVE.cx[SAVE.skin]=(SAVE.cx[SAVE.skin]||0)+n;const now=level();if(now>was)for(const h of HABS)if(h.lv>was&&h.lv<=now)banner('HABILIDADE DESBLOQUEADA',h.n+' - '+h.d,3)}
 const nextHab=()=>HABS.find(h=>h.lv>level())||null;
 let SPMULT=1; // multiplicador de dano do nivel da magia; so vale durante o lancamento (withMag)
-const wdmg=(id)=>{const w=WD_[id];return w.dmg*(1+.14*(SAVE.weapons[id]||0))*(1+.02*(level()-1))*(level()>=15?1.1:1)*SPMULT};
+const DANO_ARMA=0.7; // reducao geral do dano das armas (1 = original)
+const wdmg=(id)=>{const w=WD_[id];return DANO_ARMA*w.dmg*(1+.14*(SAVE.weapons[id]||0))*(1+.02*(level()-1))*(level()>=15?1.1:1)*SPMULT};
 const MAG_DANO_NIVEL=.05;
 function withMag(id,f){SPMULT=1+MAG_DANO_NIVEL*(magLevel(id)-1);try{return f()}finally{SPMULT=1}}
 function newPlayer(x,y){garanteInicial();const k=KSK[SAVE.skin];return{x,y,r:5,vx:0,vy:0,hp:k.hp+Math.floor((level()-1)/5),mhp:k.hp+Math.floor((level()-1)/5),armor:k.armor,marmor:k.armor,en:k.en,men:k.en,aim:0,face:1,cur:0,cd:0,dashT:0,dashCd:0,dvx:0,dvy:0,kx:0,ky:0,kt:0,dor:0,inv:0,armT:0,swing:0,swDir:1,flash:0,anim:0,moving:false,cd1:0,cd2:0,buff:[],regen:0,t:0,sp:magiasDe()[0],scd:{}}}
@@ -452,7 +453,7 @@ function killEnemy(e){
 mvoice(e.boss?'boss':e.type,'die',e.x,e.y);if(e.boss){sfx('win');}
  impactFx(e.x,e.y-4,e.boss?(BELEM[e.rk]||e.lastEl||'phys'):(e.lastEl||'phys'),e.boss||e.r>=9);if(e.boss){animFx('boom_'+(BELEM[e.rk]||'fire'),e.x,e.y-8,.7,2.6)}
  // arma: monstro comum 25%, chefe 100% (animal pacifico nao tem); a segunda do chefe segue em 35%
- if(e.boss){const o={chefe:realm().id};dropArma(e.x,e.y,LOOT.chefe,o);dropArma(e.x,e.y,.35,o)}else if(!d.opt)dropArma(e.x,e.y,LOOT.monstro);
+ if(e.boss){const o={chefe:realm().id};dropArma(e.x,e.y,LOOT.chefe,o);dropArma(e.x,e.y,1,o)}else if(!d.opt)dropArma(e.x,e.y,LOOT.monstro);
  {const sfD=e.type!=='cultista'&&sheetFrames('mon_'+e.type);const mbD=monBio(e),gimg=mbD?mbD.img:(sfD&&sfD[7])||e.img;if(gimg)ents.dy.push({img:gimg,x:e.x,y:e.y,by:(e._by||3)+(mbD?mbD.pe*monH(e)/mbD.h0:0),face:e.face*(mbD?mbD.dir:1),liso:!!mbD,t:0,max:e.boss?1.4:.55,fly:e._fly||0,boss:e.boss,sc:monH(e)/(mbD?mbD.h0:gimg.height)})}
  if(rnd()<(e.boss?1:.35)){const n=e.boss?4:1;for(let i=0;i<n;i++)drop(e.x,e.y,'orb')}
  if(rnd()<(e.boss?.5:.07))drop(e.x,e.y,rnd()<.5?'pHP':'pEN');
@@ -718,9 +719,9 @@ function updDrops(dt){
  for(const d of ents.dr){
   d.t+=dt;if(!d.ground){d.vh-=260*dt;d.h+=d.vh*dt;moveE({get x(){return d.x},set x(v){d.x=v},get y(){return d.y},set y(v){d.y=v},r:2},d.vx*dt,d.vy*dt,'d');
    if(d.h<=0){d.h=0;d.vh=-d.vh*.45;d.vx*=.6;d.vy*=.6;if(Math.abs(d.vh)<18){d.ground=true;d.vh=0}}}
-  const dd=Math.hypot(P.x-d.x,P.y-d.y),mag=(d.kind==='coin'||d.kind==='orb'||d.kind==='mat')?56:14;
-  if(d.t>.4&&dd<mag){const s=(d.kind==='coin'||d.kind==='orb'||d.kind==='mat'?200:0)*dt;d.x+=(P.x-d.x)/dd*s;d.y+=(P.y-d.y)/dd*s}
-  if(d.t>.35&&dd<9&&!(d.kind==='wpn'&&!podeReceber(d.m))){d.t=-99;d.got=true;
+  const dd=Math.hypot(P.x-d.x,P.y-d.y),pode=!(d.kind==='wpn'&&!podeReceber(d.m)),mag=pode?56:14;
+  if(d.t>.25&&dd<mag&&dd>0.5&&pode){const s=200*dt;d.x+=(P.x-d.x)/dd*s;d.y+=(P.y-d.y)/dd*s}
+  if(d.t>.25&&dd<14&&!(d.kind==='wpn'&&!podeReceber(d.m))){d.t=-99;d.got=true;
    if(d.kind==='coin'){SAVE.coins++;sfx('coin');ftxt(P.x,P.y-16,'+1','#ffd76a',1)}
    else if(d.kind==='mat'){SAVE.mats[d.m]=(SAVE.mats[d.m]||0)+1;bumpStat('matsGot');sfx('coin');ftxt(P.x,P.y-16,'+1 '+MATN[d.m],RARC[MATR[d.m]||0],1)}
    else if(d.kind==='wpn'){gotWeapon(d.m)}
@@ -774,7 +775,7 @@ function acalma(dt){if(G.shake>0)G.shake=Math.max(0,G.shake-dt*14)}
 /* ---------- HUB: interações ---------- */
 function nearNpc(){if(WD.kind!=='hub')return null;for(const n of WD.npcs)if(Math.hypot(P.x-n.x,P.y-n.y)<n.r)return n;return null}
 function updHub(dt){
- if(WD.id==='open'&&!WD.interior)updRegion();
+ if(WD.id==='open'&&!WD.interior)updRegion();revealWorld();
  const n=nearNpc();
  if(n&&(KP.KeyE||KP.touch_atk||KP.Enter)){openDialog(n)}
  else if(!n&&!WD.interior&&Math.hypot(P.x-WD.portal.x,P.y-WD.portal.y)<18&&!G.fade&&!G.dlg){openPortal()}
@@ -1061,9 +1062,10 @@ function drawFramesIdle(p,lift,id){const g=GVIS[id],a=p.aim;if(!g||!g.im.complet
  ctx.drawImage(g.im,-Math.round(g.gx),-Math.round(g.gy));ctx.restore();rarAura(id,hx,hy,a)}
 function drawGolpeArma(p,lift){const g=GVIS[curW()];if(!g||!g.im.complete||!g.im.naturalWidth)return;
  const t=Math.min(.999,Math.max(0,1-p.swing/.2)),i=Math.floor(t*GOLPE_ANG.length),a=p.aim;
- if(FR[curW()]){const fim=FR[curW()][i],hx=p.x+Math.cos(a)*5,hy=p.y-8-lift+Math.sin(a)*3,th=a+Math.PI/2,ks=g.kg||g.k;
+ if(FR[curW()]){const F=FR[curW()],ft=t*F.length,i0=Math.min(F.length-1,Math.floor(ft)),i1=Math.min(F.length-1,i0+1),fr=ft-i0,gp=Math.sin(Math.PI*t)*1.5,hx=p.x+Math.cos(a)*(5+gp),hy=p.y-8-lift+Math.sin(a)*(3+gp),th=a+Math.PI/2,ks=g.kg||g.k;
+  /* mao avanca no meio do golpe e recua no inicio/fim; quadros misturados (crossfade) para o movimento nao travar */
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(Math.round(hx),Math.round(hy));ctx.rotate(th);ctx.scale(ks,ks);
-  ctx.drawImage(fim,-Math.round(g.gx),-Math.round(g.gy));ctx.restore();rarAura(curW(),hx,hy,a);return}
+  ctx.globalAlpha=1-fr;ctx.drawImage(F[i0],-Math.round(g.gx),-Math.round(g.gy));if(i1!==i0&&fr>0){ctx.globalAlpha=fr;ctx.drawImage(F[i1],-Math.round(g.gx),-Math.round(g.gy))}ctx.restore();rarAura(curW(),hx,hy,a);return}
  const st=Math.min(3,Math.floor(t*4)),PV=[[4.57,-7.96],[6.01,-13.99],[6.01,-14.47],[6.97,-13.27]];
         const hx=curW()==='cajado_elemental'?p.x+PV[st][0]:p.x+Math.cos(a)*5,hy=curW()==='cajado_elemental'?p.y+PV[st][1]-lift+Math.sin(a)*3:p.y-8-lift+Math.sin(a)*3,th=a+Math.PI/2+GOLPE_ANG[i];
  ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(Math.round(hx),Math.round(hy));ctx.rotate(th);ctx.scale(g.k,g.k);
@@ -1242,7 +1244,7 @@ function drawMinimap(){
  ctx.fillStyle='#1d2833';for(let i=1;i<5;i++){ctx.fillRect(x0+4+i*15,y0+4,1,84);ctx.fillRect(x0+4,y0+4+i*17,74,1)}
  const mx=x0+41,my=y0+46,ty=y0+99;
  if(WD.kind!=='dungeon'){
-  hudTxt(WD.interior?'INTERIOR':WD.id==='safe'?'BASE':'MUNDO',mx,my-8,'#e6bd62','c',70);hudTxt(WD.id==='open'?'ABERTO':'SAFE ZONE',mx,my+6,WD.id==='open'?'#ffd76a':'#8fe0a0','c',70);
+  if(!drawFogMap(x0,y0)){hudTxt(WD.interior?'INTERIOR':WD.id==='safe'?'BASE':'MUNDO',mx,my-8,'#e6bd62','c',70);hudTxt(WD.id==='open'?'ABERTO':'SAFE ZONE',mx,my+6,WD.id==='open'?'#ffd76a':'#8fe0a0','c',70)}
   ctx.drawImage(SP.clock,x0+10,ty-4);const hh=Math.floor(G.clock/60),mm=Math.floor(G.clock%60);hudTxt((hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm,x0+22,ty,'#e0d8c8');
   const nt=hh>=20||hh<5;ctx.fillStyle=G.gust>0?'#cbd5e1':nt?'#bcd0ff':'#ffd76a';ctx.fillRect(x0+64,ty-4,7,7);if(G.gust>0)ctx.fillRect(x0+62,ty,11,3);return}
  const rs=D.rooms;let minx=9,maxx=-1,miny=9,maxy=-1;for(const r of rs){minx=Math.min(minx,r.gx);maxx=Math.max(maxx,r.gx);miny=Math.min(miny,r.gy);maxy=Math.max(maxy,r.gy)}
@@ -1845,6 +1847,20 @@ const REGIONS=[{id:'ruinas',n:'RUINAS ESQUECIDAS',x0:54,y0:21,x1:70,y1:33},{id:'
 REGIONS.push({id:'leste_pl',n:'TERRAS DO LESTE (PLACEHOLDER)',x0:110,y0:0,x1:439,y1:71},{id:'sul_pl',n:'TERRAS DO SUL (PLACEHOLDER)',x0:0,y0:72,x1:439,y1:269});
 function curRegion(){if(!P||!WD||WD.id!=='open'||WD.interior)return null;const tx=Math.floor(P.x/T),ty=Math.floor(P.y/T);for(const r of REGIONS)if(tx>=r.x0&&tx<=r.x1&&ty>=r.y0&&ty<=r.y1)return r.n;return null}
 function updRegion(){if(!P)return;const tx=Math.floor(P.x/T),ty=Math.floor(P.y/T);for(const r of REGIONS)if(tx>=r.x0&&tx<=r.x1&&ty>=r.y0&&ty<=r.y1){if(!SAVE.found[r.id]){SAVE.found[r.id]=1;SAVE.coins+=15;gainCx(10);banner('REGIAO DESCOBERTA',r.n+'  +15 MOEDAS',3);sfx('crit');save()}break}}
+/* mapa do mundo aberto: area revelada por raio de 7 tiles em volta do jogador; salva em SAVE.seen (1 char por tile) */
+let FOG=null,FOGK='',FOGC=null,FOGD=true,FOGS=0,FOGP=false;
+function fogMask(){const w=WD;if(!w||w.kind==='dungeon'||w.interior||w.id!=='open')return null;const k=w.w+'x'+w.h;
+ if(FOGK!==k){FOGK=k;FOG=new Uint8Array(w.w*w.h);FOGC=document.createElement('canvas');FOGC.width=w.w;FOGC.height=w.h;FOGD=true;const s=SAVE.seen&&SAVE.seen[k];if(s)for(let i=0;i<FOG.length&&i<s.length;i++)FOG[i]=s.charCodeAt(i)===49?1:0}
+ return FOG}
+function revealWorld(){const m=fogMask();if(!m||!P)return;const cx=Math.floor(P.x/T),cy=Math.floor(P.y/T),R=7;let ch=false;
+ for(let y=Math.max(0,cy-R);y<=Math.min(WD.h-1,cy+R);y++)for(let x=Math.max(0,cx-R);x<=Math.min(WD.w-1,cx+R);x++){if((x-cx)**2+(y-cy)**2>R*R)continue;const i=y*WD.w+x;if(!m[i]){m[i]=1;ch=true}}
+ if(ch){FOGD=true;FOGP=true}
+ if(FOGP&&G.t-FOGS>2){FOGP=false;FOGS=G.t;SAVE.seen=SAVE.seen||{};SAVE.seen[FOGK]=Array.from(m,v=>v?'1':'0').join('');save()}}
+function drawFogMap(x0,y0){const m=fogMask();if(!m||!P)return false;const g=FOGC.getContext('2d');
+ if(FOGD){FOGD=false;const img=g.createImageData(WD.w,WD.h),d=img.data;for(let i=0;i<m.length;i++){const o=i*4;if(!m[i]){d[o+3]=0;continue}const t=WD.tiles[i],c=t===1?[91,100,112]:t===4?[47,111,168]:t===2?[122,106,74]:[61,106,44];d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255}g.putImageData(img,0,0)}
+ const cx=Math.floor(P.x/T),cy=Math.floor(P.y/T),mw=Math.min(74,WD.w),mh=Math.min(84,WD.h);const sx=Math.max(0,Math.min(WD.w-mw,cx-37)),sy=Math.max(0,Math.min(WD.h-mh,cy-42));
+ ctx.fillStyle='#0f161e';ctx.fillRect(x0+4,y0+4,74,84);ctx.imageSmoothingEnabled=false;ctx.drawImage(FOGC,sx,sy,mw,mh,x0+4,y0+4,mw,mh);
+ ctx.fillStyle='#fff27a';ctx.fillRect(x0+4+cx-sx,y0+4+cy-sy,2,2);return true}
 function expandWorld(w){
  const idx=(x,y)=>y*HW+x,inb=(x,y)=>x>0&&y>0&&x<HW-1&&y<HH-1;
  const blob=(cx,cy,rx,ry,t,sd)=>{for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){if(!inb(x,y)||(x<47&&y<32))continue;const n=(hash(x+sd*7,y*3+sd)%100)/100*.4;if(Math.pow((x-cx)/rx,2)+Math.pow((y-cy)/ry,2)<=1-n*.55)w.tiles[idx(x,y)]=t}};
@@ -2761,7 +2777,7 @@ const RARM=[1,1.15,1.35,1.65,2,2];          // multiplicador dos atributos-base 
 const NVW=[40,27,18,10,5];                  // peso por nivel de equipamento
 const nvBase=n=>1+.1*(n-1);                 // o atributo-base cresce 10% por nivel
 const RARW=[50,25,15,8,2,0];                // peso relativo por raridade (a mitica nunca e sorteada)
-const LOOT={monstro:.20,bau:.75,chefe:1,secreta:1};
+const LOOT={monstro:.01,bau:.25,chefe:1,secreta:1};
 const ELPT={fire:'FOGO',water:'AGUA',earth:'TERRA',wind:'AR',ice:'GELO',dark:'TREVAS',light:'LUZ',arcane:'VAZIO',phys:'FISICO',elec:'RAIO',poison:'VENENO'};
 
 /* sorteio: origem -> bioma e progressao -> raridade -> nivel -> arma. Arma ja possuida (bolsa, bau ou no chao) nunca entra na lista */
