@@ -153,3 +153,8 @@ Os seis personagens iniciais atacam com a própria arma, sem socos ou ataques de
 - O corpo acompanha o golpe com uma inclinação e um avanço leve. Não há novos sprites de corpo.
 - Limitação: outras armas (fora das seis iniciais) continuam com o ataque anterior.
 - Atributos, dano, IDs, progressão e saves não foram alterados. Bioma validado (`da346423 / d4d11f05 / 71997d0e / 63057:949`).
+
+### Tecedor: pivô e escala do grimório (aprovado)
+- Corpo durante o golpe usa os quadros 0, 7, 8 e 9 da folha `d0` (sem arma pintada), nas fases preparação, execução, impacto e recuperação.
+- O grimório (`cajado_elemental`) está na escala 0,5 e o pivô segue a mão em cada fase: `PV` em `drawGolpeArma()` (`[4.57,-7.96]`, `[6.01,-13.99]`, `[6.01,-14.47]`, `[6.97,-13.27]`).
+- Os outros cinco personagens mantêm o pivô e a escala anteriores.

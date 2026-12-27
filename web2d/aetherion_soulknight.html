@@ -1031,10 +1031,11 @@ function drawPlayer(){
 /* golpe das armas iniciais: quadros da arma (armas_golpe_visual.js) presos a empunhadura; o corpo usa a pose de andar, sem socos */
 let GVIS={};
 const GOLPE_ANG=[-1.7,-1.25,-.75,-.25,.2,.6,.85,.95];
-function loadGolpeVisual(){const D=window.GOLPE_VISUAL||{};for(const id in D){const e=D[id],im=new Image();im.src=e.png;GVIS[id]={im,w:e.w,h:e.h,gx:e.gx,gy:e.gy,cor:e.cor,k:id==='cajado_elemental'?.62:1}}}
+function loadGolpeVisual(){const D=window.GOLPE_VISUAL||{};for(const id in D){const e=D[id],im=new Image();im.src=e.png;GVIS[id]={im,w:e.w,h:e.h,gx:e.gx,gy:e.gy,cor:e.cor,k:id==='cajado_elemental'?.5:1}}}
 function drawGolpeArma(p,lift){const g=GVIS[curW()];if(!g||!g.im.complete||!g.im.naturalWidth)return;
  const t=Math.min(.999,Math.max(0,1-p.swing/.2)),i=Math.floor(t*GOLPE_ANG.length),a=p.aim;
- const hx=p.x+Math.cos(a)*5,hy=p.y-8-lift+Math.sin(a)*3,th=a+Math.PI/2+GOLPE_ANG[i];
+ const st=Math.min(3,Math.floor(t*4)),PV=[[4.57,-7.96],[6.01,-13.99],[6.01,-14.47],[6.97,-13.27]];
+        const hx=curW()==='cajado_elemental'?p.x+PV[st][0]:p.x+Math.cos(a)*5,hy=curW()==='cajado_elemental'?p.y+PV[st][1]-lift+Math.sin(a)*3:p.y-8-lift+Math.sin(a)*3,th=a+Math.PI/2+GOLPE_ANG[i];
  ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(Math.round(hx),Math.round(hy));ctx.rotate(th);ctx.scale(g.k,g.k);
  ctx.drawImage(g.im,-Math.round(g.gx),-Math.round(g.gy));ctx.restore();
  if(i>=6){const tx=hx+Math.sin(th)*g.gy,ty=hy-Math.cos(th)*g.gy;ctx.save();ctx.globalAlpha=i===6?.55:.3;ctx.fillStyle=g.cor;ctx.beginPath();ctx.arc(Math.round(tx),Math.round(ty),i===6?1.5:2.5,0,Math.PI*2);ctx.fill();ctx.restore()}
@@ -3374,7 +3375,7 @@ const skArte=sk=>VIS['skin_'+sk]?null:persFr('j'+sk);
 function jogArte(p){const sk=SAVE.skin;if(!skArte(sk))return null;const A=PERS_AN[sk];
  if(p.swing>(p._sw||0)+.01){p._at=G.t;p._am=p.magT>0&&G.t-p.magT<.05}p._sw=p.swing;
  const q=p._am?A.mag:A.atq,k=(G.t-(p._at===undefined?-9:p._at))/.34;let i=0;
- if(p.swing>0&&GVIS[curW()])i=A.anda[0];else if(k>=0&&k<1)i=q[Math.floor(k*q.length)];else if(p.dashT>0||p.jumpT>0)i=A.imp;else if(p.moving)i=A.anda[Math.floor(p.anim)%A.anda.length];
+ if(p.swing>0&&GVIS[curW()])i=sk===0?[0,7,8,9][Math.min(3,Math.floor((1-p.swing/.2)*4))]:A.anda[0];else if(k>=0&&k<1)i=q[Math.floor(k*q.length)];else if(p.dashT>0||p.jumpT>0)i=A.imp;else if(p.moving)i=A.anda[Math.floor(p.anim)%A.anda.length];
  return persImg('d'+sk,i)}
 const pjU=im=>im._u||[-9,-20,im.width,im.height];
 // desenha o jogador (ou uma copia tingida dele) com o pe na origem
