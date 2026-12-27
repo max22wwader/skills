@@ -141,3 +141,15 @@ Ela foi mantida sem alterações. Use esta pasta (`MEU_JOGO_MOBILE`) como versã
 - JOGAR grava `SAVE.skin` com o personagem selecionado e inicia a partida com ele (sincronizado). Sistema de compra e progressão não mudou.
 - Arte de fundo sem o Kael e sem a placa (preenchidos com inpaint); um palco escuro suave fica atrás do personagem.
 - Testado em simulação (Chromium): as 6 posições, voltas pela seta esquerda, bloqueio, entrada com personagem liberado (0 erros de JS). Não testado em aparelho real.
+
+## Animação de golpe com a arma própria
+
+Os seis personagens iniciais atacam com a própria arma, sem socos ou ataques desarmados.
+
+- Arquivo de dados: `web2d/armas_golpe_visual.js` (`window.GOLPE_VISUAL`). Gerado a partir da folha de referência das seis armas; sprites recortados por contorno e GrabCut, sem fumaça, halo ou rastros de fogo.
+- Mapeamento (IDs mantidos): `cajado_elemental` → grimório, `fogo` → espada de fogo, `gelo` → lança de gelo, `espada_obscura` → espada sombria, `cetro_aurora` → cetro sagrado, `adaga_vazio` → lâmina roxa.
+- Cada arma tem ponto de empunhadura (`gx`, `gy`) usado como pivô. Durante o golpe são usados 8 ângulos de giro (`GOLPE_ANG` em `aetherion_soulknight.html`), ligados ao progresso do golpe.
+- Efeito de impacto: um brilho pequeno na ponta da lâmina, só nos dois últimos quadros, na cor da arma. Não há projétil, magia nem custo de energia.
+- O corpo acompanha o golpe com uma inclinação e um avanço leve. Não há novos sprites de corpo.
+- Limitação: outras armas (fora das seis iniciais) continuam com o ataque anterior.
+- Atributos, dano, IDs, progressão e saves não foram alterados. Bioma validado (`da346423 / d4d11f05 / 71997d0e / 63057:949`).
