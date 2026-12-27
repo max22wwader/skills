@@ -1431,7 +1431,7 @@ function updMenu(dt){
  if(KP.Enter||KP.Space)startGame();if(KP.KeyM){SAVE.mute=!SAVE.mute;save()}}
 function startGame(){VEIO_MATS.forEach(veioIcon);fadeTo(()=>{G.scene='play';G.world='hub';WD=hubWorld;resetEnts();P=newPlayer(368,238);D=null;RM=null;G.over=null;G.modal=null;G.dlg=null;G.paused=false;banner('VILA DE AETHERION','MUNDO ABERTO - A FOGUEIRA LEVA A SAFE ZONE',3.4);updCam()},.25)}
 // arte da tela inicial (16:9, referencia 2000x1125): cobre a janela sem esticar
-function menuMap(){const s=Math.max(W/2000,H/1125),dw=2000*s,dh=1125*s;return{s,dw,dh,ox:(W-dw)/2,oy:(H-dh)/2}}
+function menuMap(){const s=Math.min(W/2000,H/1125),dw=2000*s,dh=1125*s;return{s,dw,dh,ox:(W-dw)/2,oy:(H-dh)/2}}
 // area de toque sobre a arte, em fracoes da imagem (u0,v0,u1,v1)
 function menuRect(u0,v0,u1,v1){const m=menuMap();return{x:m.ox+u0*m.dw,y:m.oy+v0*m.dh,w:(u1-u0)*m.dw,h:(v1-v0)*m.dh}}
 // painel dinamico (atributos reais do personagem) no lugar do painel que foi removido da arte
@@ -1449,26 +1449,29 @@ let MUI={};
 function loadMenuUi(){for(const k in MENU_UI){const i=new Image();i.src=MENU_UI[k];MUI[k]=i}}
 const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
 function menuLayout(){
- const m=menuMap(),mg=clampN(Math.min(W,H)*.03,4,14);
- let bh=clampN(H*.10,18,36),bw=bh*185/69;if(bw>W*.3){bw=W*.3;bh=bw*69/185}
+ const m=menuMap(),mg=clampN(m.dh*.035,6,16),AX=m.ox,AY=m.oy,AW=m.dw,AH=m.dh;
  const L={};
- L.audio={x:W-bw-mg,y:mg,w:bw,h:bw*69/185};
- L.sair={x:W-bw-mg,y:mg+bw*69/185+mg*.6,w:bw,h:bw*74/185};
- // titulo: encolhe para nao encostar nos botoes; em tela estreita desce abaixo deles
- let th=clampN(H*.19,18,64),tw=th*764/130;if(tw>W*.8){tw=W*.8;th=tw*130/764}
- const maxTw=2*(L.audio.x-mg-W/2);let ty=clampN(H*.05,mg,H*.2);
+ // painel e pedestal: ja ancorados na arte
+ const pr=menuRect(888/1600,398/900,1416/1600,690/900),pw=Math.min(pr.w,AW-2*mg),ph=pw*94/170;
+ L.painel={x:clampN(pr.x,AX+mg,AX+AW-pw-mg),y:clampN(pr.y,AY+mg,AY+AH-ph-mg),w:pw,h:ph};
+ // botoes AUDIO e SAIR: canto superior direito DA ARTE
+ let bh=clampN(AH*.105,18,36),bw=bh*185/69;if(bw>AW*.3){bw=AW*.3;bh=bw*69/185}
+ const bx=AX+AW-bw-mg;
+ L.audio={x:bx,y:AY+mg,w:bw,h:bw*69/185};
+ L.sair={x:bx,y:AY+mg+bw*69/185+mg*.6,w:bw,h:bw*74/185};
+ // titulo centralizado na tela, sempre abaixo do topo da arte
+ let th=clampN(AH*.19,18,64),tw=th*764/130;if(tw>AW*.8){tw=AW*.8;th=tw*130/764}
+ const maxTw=2*(L.audio.x-mg-W/2);let ty=clampN(AY+AH*.05,AY+mg,AY+AH*.2);
  if(tw>maxTw){if(maxTw>=tw*.75){tw=maxTw;th=tw*130/764}else{ty=Math.max(ty,L.sair.y+L.sair.h+mg)}}
  const sh=th*68/130,sw=sh*678/68,sy=ty+th+Math.max(1,th*.04);
  L.titulo={x:(W-tw)/2,y:ty,w:tw,h:th};L.sub={x:(W-sw)/2,y:sy,w:sw,h:sh};
- let jw=clampN(W*.27,96,320),jh=jw*132/485;if(jh>H*.14){jh=H*.14;jw=jh*485/132}
- L.jogar={x:W-jw-mg,y:H-jh-mg,w:jw,h:jh};
- // painel dinamico cobre a area que na arte antiga era o painel (proporcao 170:94), sem esticar
- const pr=menuRect(888/1600,398/900,1416/1600,690/900),pw=Math.min(pr.w,W-2*mg),ph=pw*94/170;
- L.painel={x:clampN(pr.x,mg,W-pw-mg),y:clampN(Math.max(sy+sh+mg,pr.y),mg,H-ph-mg),w:pw,h:ph};
- const ah=clampN(m.dh*.09,22,60),aw=ah*63/90,ay=clampN(m.oy+.66*m.dh-ah/2,H*.3,H*.8-ah);
- const kx=clampN(m.ox+.29*m.dw,W*.12,W*.6);
- L.seta_e={x:clampN(kx-.14*m.dw-aw/2,mg,W-aw-mg),y:ay,w:aw,h:ah};
- L.seta_d={x:clampN(kx+.12*m.dw-aw/2,mg,W-aw-mg),y:ay,w:aw,h:ah};
+ // JOGAR: mesma largura do painel e alinhado a sua borda direita, na base da arte
+ const jw=pw,jh=jw*132/485;
+ L.jogar={x:L.painel.x+L.painel.w-jw,y:AY+AH-jh-mg,w:jw,h:jh};
+ const ah=clampN(m.dh*.09,22,60),aw=ah*63/90,ay=clampN(m.oy+.66*m.dh-ah/2,AY,AY+AH-ah);
+ const kx=clampN(m.ox+.29*m.dw,AX+AW*.12,AX+AW*.6);
+ L.seta_e={x:clampN(kx-.14*m.dw-aw/2,AX+mg,AX+AW-aw-mg),y:ay,w:aw,h:ah};
+ L.seta_d={x:clampN(kx+.12*m.dw-aw/2,AX+mg,AX+AW-aw-mg),y:ay,w:aw,h:ah};
  return L}
 function drawMenuUi(L){
  for(const k of['titulo','sub','audio','sair','seta_e','seta_d','jogar']){const r=L[k],i=MUI[k];
@@ -1501,8 +1504,15 @@ function menuPedestal(){const m=menuMap(),sc=m.dh/270;
  if(MPED.prev!=null&&p<1)menuDesenhaPers(MPED.prev,a,1-p,0);
  menuDesenhaPers(cur,a,p,(1-p)*4*sc);
  txtO(KSK[cur].name.split(' ')[0],a.x,a.y+.06*m.dh,'#E09F3E',1,'c')}
+let MBGF={key:'',c:null};
+// fundo de preenchimento: a mesma arte cobrindo a tela, reduzida e escurecida (cache por tamanho)
+function menuFill(){const k=W+'x'+H;if(MBGF.key===k)return MBGF.c;
+ const im=VBG.menu,c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(W/4));c.height=Math.max(1,Math.ceil(H/4));
+ const g=c.getContext('2d'),iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,s=Math.max(c.width/iw,c.height/ih);
+ g.drawImage(im,(c.width-iw*s)/2,(c.height-ih*s)/2,iw*s,ih*s);g.fillStyle='rgba(10,8,16,.35)';g.fillRect(0,0,c.width,c.height);
+ return MBGF={key:k,c}}
 function drawMenuBg(){
- const t=G.t;ctx.fillStyle='#1c1410';ctx.fillRect(0,0,W,H);if(VBG.menu){const m=menuMap();ctx.drawImage(VBG.menu,m.ox,m.oy,m.dw,m.dh);return}
+ const t=G.t;ctx.fillStyle='#1c1410';ctx.fillRect(0,0,W,H);if(VBG.menu){const m=menuMap();ctx.drawImage(menuFill(),0,0,W,H);ctx.drawImage(VBG.menu,m.ox,m.oy,m.dw,m.dh);return}
  // parede de fundo
  ctx.fillStyle='#2c2018';ctx.fillRect(0,0,W,120);for(let i=0;i<W;i+=24){ctx.fillStyle=i%48?'#33261c':'#2a1e16';ctx.fillRect(i,0,24,120)}
  ctx.fillStyle='#14100c';ctx.fillRect(0,0,W,6);

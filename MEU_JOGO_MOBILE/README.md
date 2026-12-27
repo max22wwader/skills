@@ -158,3 +158,8 @@ Os seis personagens iniciais atacam com a própria arma, sem socos ou ataques de
 - Corpo durante o golpe usa os quadros 0, 7, 8 e 9 da folha `d0` (sem arma pintada), nas fases preparação, execução, impacto e recuperação.
 - O grimório (`cajado_elemental`) está na escala 0,5 e o pivô segue a mão em cada fase: `PV` em `drawGolpeArma()` (`[4.57,-7.96]`, `[6.01,-13.99]`, `[6.01,-14.47]`, `[6.97,-13.27]`).
 - Os outros cinco personagens mantêm o pivô e a escala anteriores.
+
+### Menu: arte inteira e UI ancorada à arte (aprovado)
+- Fundo mostrado sem cortes (escala "contain"); as faixas sobrantes usam a própria arte suavizada (`menuFill()`).
+- Título, AUDIO, SAIR, setas, painel e JOGAR são posicionados em relação à arte. JOGAR tem a largura e a borda direita do painel.
+
