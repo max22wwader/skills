@@ -284,7 +284,8 @@ function gainCx(n){const was=level();SAVE.cx[SAVE.skin]=(SAVE.cx[SAVE.skin]||0)+
 const nextHab=()=>HABS.find(h=>h.lv>level())||null;
 let SPMULT=1; // multiplicador de dano do nivel da magia; so vale durante o lancamento (withMag)
 const DANO_ARMA=0.7; // reducao geral do dano das armas (1 = original)
-const wdmg=(id)=>{const w=WD_[id];return DANO_ARMA*w.dmg*(1+.14*(SAVE.weapons[id]||0))*(1+.02*(level()-1))*(level()>=15?1.1:1)*SPMULT};
+const DANO_FOGO=0.75; // Espada de Fogo (Portador): -25%, sobre o DANO_ARMA geral
+const wdmg=(id)=>{const w=WD_[id];return DANO_ARMA*(id==='fogo'?DANO_FOGO:1)*w.dmg*(1+.14*(SAVE.weapons[id]||0))*(1+.02*(level()-1))*(level()>=15?1.1:1)*SPMULT};
 const MAG_DANO_NIVEL=.05;
 function withMag(id,f){SPMULT=1+MAG_DANO_NIVEL*(magLevel(id)-1);try{return f()}finally{SPMULT=1}}
 function newPlayer(x,y){garanteInicial();const k=KSK[SAVE.skin];return{x,y,r:5,vx:0,vy:0,hp:k.hp+Math.floor((level()-1)/5),mhp:k.hp+Math.floor((level()-1)/5),armor:k.armor,marmor:k.armor,en:k.en,men:k.en,aim:0,face:1,cur:0,cd:0,dashT:0,dashCd:0,dvx:0,dvy:0,kx:0,ky:0,kt:0,dor:0,inv:0,armT:0,swing:0,swDir:1,flash:0,anim:0,moving:false,cd1:0,cd2:0,buff:[],regen:0,t:0,sp:magiasDe()[0],scd:{}}}
