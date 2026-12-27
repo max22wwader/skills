@@ -1,0 +1,77 @@
+{
+  "name": "aetherion",
+  "productName": "Aetherion",
+  "version": "1.0.0",
+  "description": "Aetherion: As Cinzas da Trama",
+  "author": "Aetherion",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "montar": "node scripts/montar.js",
+    "start": "npm run montar && electron .",
+    "test": "node --test tests/unit.test.js",
+    "test:e2e": "node tests/e2e.js",
+    "dist": "npm run montar && electron-builder --win nsis zip --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
+  },
+  "build": {
+    "appId": "com.aetherion.jogo",
+    "productName": "Aetherion",
+    "copyright": "Aetherion: As Cinzas da Trama",
+    "directories": {
+      "buildResources": "build",
+      "output": "release"
+    },
+    "files": [
+      "src/**",
+      "jogo/**",
+      "build/icon.ico",
+      "build/icon.png",
+      "package.json"
+    ],
+    "electronLanguages": [
+      "pt-BR",
+      "en-US"
+    ],
+    "artifactName": "${productName}-${version}-Portatil.${ext}",
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "nsis",
+        "zip"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Aetherion - As Cinzas da Trama",
+      "uninstallDisplayName": "Aetherion: As Cinzas da Trama",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/installerSidebar.bmp",
+      "include": "build/installer.nsh",
+      "installerLanguages": [
+        "pt_BR",
+        "en_US"
+      ],
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    }
+  }
+}

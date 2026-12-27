@@ -1,3 +1,5 @@
 node_modules/
 dist/
 defold/tests/golden.json
+desktop/jogo/
+desktop/release/

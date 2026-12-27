@@ -1,0 +1,40 @@
+name: Desktop Windows
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['desktop/**', 'web2d/**', '.github/workflows/desktop.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+      - name: Instalar, abrir, testar e desinstalar
+        run: ./tests/instalador.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aetherion-Windows
+          path: |
+            desktop/release/Aetherion-Setup-*.exe
+            desktop/release/*Portatil.zip
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fotos-teste
+          path: desktop/release/fotos
