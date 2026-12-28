@@ -22,6 +22,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run dist
+      - name: Assistente de instalacao
+        run: ./tests/instalador.ps1 -Parte assistente
+        shell: pwsh
       - name: Instalar, abrir, testar e desinstalar
         run: ./tests/instalador.ps1
         shell: pwsh

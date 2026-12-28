@@ -1,4 +1,5 @@
 ﻿# Testa o instalador em Windows real: instalar, atalhos, icone, abrir pelo atalho, e2e, desinstalar, assistente grafico.
+param([ValidateSet('app', 'assistente')][string]$Parte = 'app')
 $ErrorActionPreference = 'Stop'
 $raiz = Resolve-Path "$PSScriptRoot\.."; $fotos = "$raiz\release\fotos"; New-Item -ItemType Directory -Force $fotos | Out-Null
 $setup = (Get-ChildItem "$raiz\release\Aetherion-Setup-*.exe" | Select-Object -First 1).FullName
@@ -11,6 +12,7 @@ using System; using System.Runtime.InteropServices;
 public class U {
   [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr h, int id);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
 }
@@ -33,6 +35,7 @@ function Desinstalar($d) {
   Ok (Ate 10 { -not (Test-Path $desk) -and -not (Test-Path $menu) }) 'desinstala os atalhos'
 }
 
+if ($Parte -eq 'app') {
 Start-Process $setup "/S /currentuser /D=$dir" -Wait
 Ok (Test-Path $exe) 'instala em pasta personalizada com espaco no nome'
 $sh = New-Object -ComObject WScript.Shell
@@ -58,20 +61,25 @@ Desinstalar $dir; Ok (Test-Path $dados) 'desinstalar preserva os saves'
 Expand-Archive (Get-ChildItem "$raiz\release\*Portatil.zip").FullName C:\portatil
 $p = Abrir 'C:\portatil\Aetherion.exe' 'win-portatil'; Fechar $p
 
-# Assistente grafico: avanca ate o fim e desmarca a caixa do atalho
-$i = Start-Process $setup -PassThru; $cx = $null
-$A = [Windows.Automation.AutomationElement]; $T = [Windows.Automation.TreeScope]
-for ($n = 0; $n -lt 120 -and -not $cx; $n++) {
-  Start-Sleep 1; $i.Refresh(); $h = $i.MainWindowHandle; if ($h -eq 0) { continue }
-  $cond = New-Object Windows.Automation.PropertyCondition $A::ControlTypeProperty, ([Windows.Automation.ControlType]::CheckBox)
-  $cx = $A::FromHandle($h).FindAll($T::Descendants, $cond) | Where-Object { $_.Current.Name -like '*atalho*' } | Select-Object -First 1
-  if ($n -in 1, 4) { Foto "assistente-$n" }
-  if (-not $cx) { $null = [U]::PostMessage($h, 0x111, [IntPtr]1, [U]::GetDlgItem($h, 1)) }
+Write-Host 'INSTALADOR APROVADO'; exit 0
 }
-Ok $cx "assistente chega ao fim com a opcao: $($cx.Current.Name)"; Foto 'assistente-fim'
+
+# Assistente grafico: avanca como um usuario (so clica em botao habilitado) e desmarca a caixa do atalho na tela final
+$A = [Windows.Automation.AutomationElement]; $T = [Windows.Automation.TreeScope]
+$cond = New-Object Windows.Automation.PropertyCondition $A::ControlTypeProperty, ([Windows.Automation.ControlType]::CheckBox)
+function Clicar($h) { $b = [U]::GetDlgItem($h, 1); if ($b -ne [IntPtr]::Zero -and [U]::IsWindowEnabled($b)) { $null = [U]::PostMessage($b, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) } }
+$i = Start-Process $setup -PassThru; $cx = $null; $tela = ''; $k = 0
+for ($n = 0; $n -lt 90 -and -not $cx -and -not $i.HasExited; $n++) {
+  Start-Sleep 1; $i.Refresh(); $h = $i.MainWindowHandle; if ($h -eq [IntPtr]::Zero) { continue }
+  $el = $A::FromHandle($h); $txt = ($el.FindAll($T::Descendants, [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) -join ' | '
+  if ($txt -ne $tela) { $tela = $txt; $k++; Write-Host "   tela: $($txt.Substring(0, [Math]::Min(300, $txt.Length)))"; if ($k -le 8) { Foto "assistente-$k" } }
+  $cx = $el.FindAll($T::Descendants, $cond) | Where-Object { $_.Current.Name -like '*atalho*' } | Select-Object -First 1
+  if (-not $cx) { Clicar $h }
+}
+Ok $cx "assistente chega ao fim com a opcao de atalho (encerrou antes: $($i.HasExited))"; Foto 'assistente-fim'
 Ok (Test-Path $desk) 'atalho existe antes de desmarcar'
-foreach ($c in $A::FromHandle($h).FindAll($T::Descendants, $cond)) { $c.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle() }
-$null = [U]::PostMessage($h, 0x111, [IntPtr]1, [U]::GetDlgItem($h, 1))
+foreach ($c in $el.FindAll($T::Descendants, $cond)) { $c.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle() }
+Clicar $h
 Ok (Ate 20 { $i.HasExited }) 'assistente conclui'; Ok (-not (Test-Path $desk)) 'desmarcar a opcao nao deixa atalho na area de trabalho'; Ok (Test-Path $menu) 'menu Iniciar mantido'
-$d2 = Split-Path $sh.CreateShortcut($menu).TargetPath; Desinstalar $d2
-Write-Host 'INSTALADOR APROVADO'
+$sh = New-Object -ComObject WScript.Shell; Desinstalar (Split-Path $sh.CreateShortcut($menu).TargetPath)
+Write-Host 'ASSISTENTE APROVADO'
