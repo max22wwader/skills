@@ -10,6 +10,7 @@ Não registrar credenciais ou informações secretas.
 - web2d/personagens_corpo_por.js: corpo do Portador refeito a partir das 4 grades do autor (14 quadros, `n:14`, células de 240 px): parado, andar, golpe, magia, dash e pulo. Corrige elmo, ombro e botas transparentes e o andar que usava poses de espada erguida.
 - web2d/aetherion_soulknight.html: `PERS_AN` aceita `pulo` (quadro próprio do pulo); golpe do Portador usa os quadros 5 a 8 e magia os quadros 9 a 11. Só visual.
 - Verificado: com energia 0, a Espada de Fogo golpeia; lança de gelo e cajado do Tecedor são bloqueados.
+- web2d/personagens.js: Cavaleiro (`d4`), fundo preto do brilho das maos virou transparencia nos quadros 4, 5, 7, 8 e 9; Vazio (`d5`), ponta do arco devolvida do quadro 7 ao 6 (celulas de 132 para 152 px). Ajuste manual: rodar `scripts/fatiar_personagens.py` de novo desfaz esta correcao.
 - Verificado no navegador: golpe, magia, dash, andar e parado (Tecedor, Portador e Vigia) sem erros; `npm test`, etapa46_salvar_regressao e etapa47_inventario_regressao passam. Regressão completa não executada.
 
 ## 2026-12-26
