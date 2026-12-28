@@ -52,8 +52,10 @@ try {
     Start-Process $l; $p = Ate 90 { Janela }; Ok $p "abre por $l"; Start-Sleep 10; $p.Refresh(); Ok ($p.MainWindowTitle -eq $N) 'titulo correto'
     $null = $sh.AppActivate($p.Id); Start-Sleep 1; if ($l -eq $desk) { Foto 'menu' }
     $w = New-Object T+R; $null = [T]::GetWindowRect($p.MainWindowHandle, [ref]$w)
-    if ([T]::GetForegroundWindow() -ne $p.MainWindowHandle) { # Menu Iniciar aberto pelo primeiro uso: fecha e clica na barra de titulo
-      Write-Host '   outra janela do Windows na frente; clicando no jogo'; Tecla 0x1B 0x01 80; Start-Sleep 1
+    # Menu Iniciar e terminais que o Windows da maquina de teste abre sozinho: fecha ou minimiza e clica na barra de titulo do jogo
+    for ($v = 1; $v -le 5 -and [T]::GetForegroundWindow() -ne $p.MainWindowHandle; $v++) {
+      $fg = [T]::GetForegroundWindow(); $dono = Get-Process | Where-Object { $_.MainWindowHandle -eq $fg } | Select-Object -First 1; Write-Host "   '$($dono.Name)' na frente; trazendo o jogo ($v)"
+      Tecla 0x1B 0x01 80; Start-Sleep 1; $fg = [T]::GetForegroundWindow(); if ($fg -ne $p.MainWindowHandle -and $v -gt 1) { $null = [T]::ShowWindow($fg, 6); Start-Sleep 1; $null = $sh.AppActivate($p.Id) }
       $null = [T]::SetCursorPos($w.L + 300, $w.T + 14); [T]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 80; [T]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep 2
     }
     $t1 = Tela $w
