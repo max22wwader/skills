@@ -85,7 +85,12 @@ try {
   foreach ($l in $desk, $menu) {
     Start-Process $l; $p = Ate 90 { Janela }; Ok $p "abre por $l"; Start-Sleep 10; $p.Refresh(); Ok ($p.MainWindowTitle -eq $N) 'titulo correto'
     $null = $sh.AppActivate($p.Id); Start-Sleep 1; if ($l -eq $desk) { Foto 'menu' }
-    $w = New-Object T+R; $null = [T]::GetWindowRect($p.MainWindowHandle, [ref]$w); $t1 = Tela $w
+    $w = New-Object T+R; $null = [T]::GetWindowRect($p.MainWindowHandle, [ref]$w)
+    if ([T]::GetForegroundWindow() -ne $p.MainWindowHandle) { # Menu Iniciar aberto pelo primeiro uso: fecha e clica na barra de titulo
+      Write-Host '   outra janela do Windows na frente; clicando no jogo'; Tecla 0x1B 0x01 80; Start-Sleep 1
+      $null = [T]::SetCursorPos($w.L + 300, $w.T + 14); [T]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 80; [T]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep 2
+    }
+    $t1 = Tela $w
     Ok ([T]::GetForegroundWindow() -eq $p.MainWindowHandle) 'janela em primeiro plano'
     if ($l -eq $desk) { $como = 'tecla Enter'; Tecla 0x0D 0x1C 80 }
     else { $como = 'clique em JOGAR'; $null = [T]::SetCursorPos([int]($w.L + ($w.Ri - $w.L) * .716), [int]($w.T + ($w.B - $w.T) * .888)); Start-Sleep -Milliseconds 300; [T]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 80; [T]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero) }
