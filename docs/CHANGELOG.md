@@ -1,5 +1,6 @@
 # Histórico de alterações
 
+- Desktop 1.1.1: segurança. Instalador sem PowerShell/cmd ocultos, sem `elevate.exe` e sem pedir administrador; CSP por hash; rede bloqueada também no Electron; cópias diárias do save. Jogo sem alterações. Ver `desktop/SEGURANCA.md`.
 - Desktop 1.1.0 (Aetherion Soulknight): junta o PR #41. Correções: troca de personagem pelo teclado no menu atualiza o pedestal e respeita bloqueados; tela de vitória/derrota centralizada fora de 16:9.
 
 Registrar versões, mudanças relevantes, correções e testes.

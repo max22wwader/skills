@@ -56,6 +56,9 @@ foreach ($d in 'C:\Program Files\nodejs', 'C:\hostedtoolcache\windows\node') { i
 foreach ($c in 'node', 'npm', 'git', 'python', 'php') { Ok (-not (Get-Command $c -EA SilentlyContinue)) "sem $c" }
 Ok (-not (Test-Path C:\xampp\apache)) 'sem XAMPP'
 
+# tela de primeiro uso do Windows 11 da maquina de teste, que cobre tudo
+Get-Process WWAHost, UserOOBEBroker, WebExperienceHostApp, CloudExperienceHostBroker -EA SilentlyContinue | ForEach-Object { Write-Host "   fechando tela de primeiro uso: $($_.Name)"; Stop-Process $_ -Force -EA SilentlyContinue }
+
 $antesS = Sistema
 # o observador precisa mesmo enxergar: o instalador 1.1.0 abre PowerShell ou cmd e serve de controle
 $f = Rodar $velho 'instalador 1.1.0'; Ok ($f -match 'powershell|cmd') 'controle: o teste detecta comandos ocultos do instalador antigo'

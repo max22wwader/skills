@@ -11,3 +11,4 @@ Instruções para o jogador: `LEIA-ME.txt`.
 - `scripts/montar.js`: copia o jogo de `../web2d` (fonte única, não alterada). `scripts/icone.py`: gera os ícones.
 - Nova versão: mude `version` em `package.json`. O workflow **Desktop Windows** compila e testa cada PR; uma tag `vX.Y.Z` publica a Release com os arquivos testados.
 - O pacote sempre é montado de `web2d/` na hora. O código após a versão, nas opções (F10), é a impressão digital do jogo, conferida pelos testes.
+- Segurança, assinatura digital e auditoria: `SEGURANCA.md`.
