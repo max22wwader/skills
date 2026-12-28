@@ -1,6 +1,6 @@
 # Segurança do Aetherion Soulknight para Windows
 
-Auditoria da versão 1.1.1, válida também para a 1.1.2 (só o jogo mudou). Testes aprovados não provam ausência de malware: mostram apenas o que está descrito aqui.
+Auditoria da versão 1.1.1, válida também para a 1.1.2 (só o jogo mudou) e a 1.1.3 (mais o executável único). Testes aprovados não provam ausência de malware: mostram apenas o que está descrito aqui.
 
 ## Problemas encontrados e corrigidos
 
@@ -18,6 +18,7 @@ Auditoria da versão 1.1.1, válida também para a 1.1.2 (só o jogo mudou). Tes
 - **Electron:** `contextIsolation`, `sandbox`, `nodeIntegration: false`, sem DevTools no pacote; navegação, janelas, webview e permissões negadas. Fuses: sem `ELECTRON_RUN_AS_NODE`, sem `NODE_OPTIONS`, só carrega o `app.asar`, com integridade verificada.
 - **IPC:** 9 funções no `preload.js`, aceitas só do quadro principal de `jogo://app`; configuração e save validados campo a campo. Nenhuma recebe caminho de arquivo.
 - **Arquivos:** o jogo só lê o próprio pacote e só grava em `%APPDATA%\Aetherion` (config, saves, log local e dados do Chromium). Não há importação de arquivos.
+- **Executável único:** roda sem administrador, não instala nem registra nada, recusa arquivo corrompido (CRC) e só abre o próprio jogo. Extrai para `%TEMP%\Aetherion-Soulknight-Jogo` e apaga ao fechar. Extrair e executar da pasta temporária é comum em jogos portáteis, mas alguns antivírus desconfiam; nesse caso, use o instalador.
 - **Privacidade:** sem servidor, telemetria, contas, serviço, tarefa agendada ou início automático. No Registro, só as chaves de desinstalação do usuário atual.
 
 ## Dependências
@@ -28,7 +29,7 @@ Auditoria da versão 1.1.1, válida também para a 1.1.2 (só o jogo mudou). Tes
 
 ## Testes
 
-`tests/unit.test.js`, `tests/e2e.js` (inclui 13 ataques a partir da página), `tests/instalador.ps1` e `tests/limpo.ps1` rodam em cada PR e são obrigatórios antes de publicar. O `limpo.ps1` usa só o instalador e verifica: varredura do Microsoft Defender, processos abertos pelo instalador, instalação e partida sem internet, atualização a partir da 1.1.0, saves, alterações no sistema, jogo adulterado, instalador corrompido e desinstalação.
+`tests/unit.test.js`, `tests/e2e.js` (inclui 13 ataques a partir da página), `tests/instalador.ps1`, `tests/limpo.ps1` e `tests/unico.ps1` rodam em cada PR e são obrigatórios antes de publicar. O `limpo.ps1` usa só o instalador e verifica: varredura do Microsoft Defender, processos abertos pelo instalador, instalação e partida sem internet, atualização a partir da 1.1.0, saves, alterações no sistema, jogo adulterado, instalador corrompido e desinstalação.
 
 Sistemas: Windows Server 2022, Windows Server 2025 e Windows 11 ARM (executando o jogo x64 por emulação).
 
