@@ -11,6 +11,7 @@
     "start": "npm run montar && electron .",
     "test": "node --test tests/unit.test.js",
     "test:e2e": "node tests/e2e.js",
+    "loja": "electron-builder --win appx --x64 --publish never --prepackaged release/win-unpacked \"--config.extraMetadata.description=Aetherion: As Cinzas da Trama\"",
     "dist": "npm run montar && electron-builder --win nsis zip --x64 --publish never && npm run unico",
     "unico": "electron-builder --win nsis --x64 --publish never --prepackaged release/win-unpacked --config.nsis.script=build/unico.nsi --config.nsis.artifactName=Aetherion-Soulknight.exe --config.nsis.differentialPackage=false"
   },
@@ -74,6 +75,20 @@
       "deleteAppDataOnUninstall": false,
       "artifactName": "Aetherion-Soulknight-Setup.${ext}",
       "packElevateHelper": false
+    },
+    "appx": {
+      "identityName": "Aetherion.Provisorio",
+      "applicationId": "Aetherion",
+      "publisher": "CN=Aetherion-Provisorio",
+      "publisherDisplayName": "Aetherion",
+      "displayName": "Aetherion: As Cinzas da Trama",
+      "backgroundColor": "#14101a",
+      "languages": [
+        "pt-BR"
+      ],
+      "minVersion": "10.0.17763.0",
+      "maxVersionTested": "10.0.26100.0",
+      "artifactName": "Aetherion-Loja.${ext}"
     },
     "electronFuses": {
       "runAsNode": false,

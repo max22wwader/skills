@@ -53,6 +53,8 @@ jobs:
             if ($env:CERT -and ($a.Status -ne 'Valid' -or -not $a.TimeStamperCertificate)) { throw "assinatura invalida ou sem carimbo de tempo: $f" }
           }
           if (Test-Path release/win-unpacked/resources/elevate.exe) { throw 'elevate.exe nao deveria estar no pacote' }
+      - name: Pacote da Microsoft Store
+        run: npm run loja
       - run: Copy-Item LEIA-ME.txt release/
         shell: pwsh
       - name: Assistente de instalacao
@@ -69,6 +71,12 @@ jobs:
             desktop/release/Aetherion-Soulknight-Setup.exe
             desktop/release/Aetherion-Soulknight-Portable.zip
             desktop/release/LEIA-ME.txt
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aetherion-Loja
+          path: desktop/release/Aetherion-Loja.appx
           compression-level: 0
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
@@ -101,6 +109,26 @@ jobs:
       - name: Usar so o arquivo final, sem internet
         shell: powershell
         run: C:\teste\${{ matrix.teste }}.ps1
+  loja:
+    needs: windows
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Aetherion-Loja
+          path: C:\baixado
+      - uses: actions/download-artifact@v4
+        with:
+          name: teste-limpo
+          path: C:\teste
+      - name: Instalar, jogar, desinstalar e verificar o pacote da Loja
+        shell: powershell
+        run: C:\teste\loja.ps1
   release:
     if: needs.versao.outputs.publicar == 'true'
     needs: [versao, windows, limpo]

@@ -64,4 +64,17 @@ def lateral():
     a = tam(128); im.paste(a, (18, 70), a)
     for i in range(46): x, y = (i * 73) % 160, 210 + (i * 37) % 100; d.rectangle([x, y, x + 1 + i % 2, y + 1 + i % 2], fill=['#ff6a1f', '#ffb43a', '#ffe9a0'][i % 3])
     d.rectangle([160, 0, 163, 313], fill='#e09f3e'); im.save(OUT / 'installerSidebar.bmp')
-if __name__ == '__main__': main(); lateral()
+def loja():
+    # blocos e icones do pacote da Microsoft Store; 'altform-unplated' = barra de tarefas sem fundo
+    d = OUT / 'appx'; d.mkdir(exist_ok=True)
+    def bloco(nome, w, h, lado, fundo=(0, 0, 0, 0)):
+        im = Image.new('RGBA', (w, h), fundo); n = max(p for p in (16, 32, 48, 64) if p <= max(16, lado)); k = max(1, lado // n)
+        a = arte(n).resize((n * k, n * k), Image.NEAREST) if n * k > lado * .7 else arte(n).resize((lado, lado), Image.NEAREST)
+        im.paste(a, ((w - a.width) // 2, (h - a.height) // 2), a); im.save(d / nome)
+    for e in (100, 200):
+        z = e // 100
+        for nome, w, h, lado in (('StoreLogo', 50, 50, 48), ('Square150x150Logo', 150, 150, 96), ('Square44x44Logo', 44, 44, 44), ('Wide310x150Logo', 310, 150, 96), ('LargeTile', 310, 310, 192), ('SmallTile', 71, 71, 64), ('SplashScreen', 620, 300, 192)):
+            bloco(f'{nome}.scale-{e}.png', w * z, h * z, lado * z)
+    for t in (16, 24, 32, 48, 256):
+        for f in ('', '_altform-unplated', '_altform-lightunplated'): tam(t).save(d / f'Square44x44Logo.targetsize-{t}{f}.png')
+if __name__ == '__main__': main(); lateral(); loja()
