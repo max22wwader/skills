@@ -3,6 +3,11 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-28
+- web2d/personagens_corpo.js: corpo do Tecedor refeito (parado, andar, magia, dash e ataque) a partir das folhas do autor; tira passa de 10 para 11 quadros (`n:11`). Corrige capuz e tronco transparentes. Capuz e tronco das poses de ataque 1, 2 e 4 e do dash foram passados do verde para o tom escuro da mesma folha.
+- web2d/aetherion_soulknight.html: `persFr` aceita `n` por personagem (padrão 10); golpe do Tecedor usa os quadros 7 a 10 e magia os quadros 3 a 5. Só visual: dano, energia e recarga iguais.
+- Verificado no navegador: golpe, magia, dash, andar e parado (Tecedor, Portador e Vigia) sem erros; `npm test`, etapa46_salvar_regressao e etapa47_inventario_regressao passam. Regressão completa não executada.
+
 ## 2026-12-26
 - web2d/aetherion_soulknight.html: arma equipada desenhada na mão para sprites de arte (`drawPlayer`). Mão em (+12, -10) do pé, com deslocamento lateral em mira vertical (cima/baixo). Corrige posição que ficava acima da cabeça na masmorra.
 - web2d/aetherion_soulknight.html: sem arma nas costas; HUD mostra só o primeiro nome do personagem; `drawPlayer` usa sprites `d*` (sem arma).
