@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Controle da Confeitaria</title>
+<meta name="claude:search" content="Aplicativo de celular para controlar ganhos, gastos e estoque de uma confeitaria que vende doces no iFood. Calcula o preço de venda de cada doce com ficha técnica, taxas do iFood e margem. Controla clientes do WhatsApp e Instagram, pedidos, gastos com ingredientes e taxas, e mostra vendas, despesas e lucro por período. Também avisa quando um item do estoque está acabando. Parecido com um caderno financeiro ou app de fluxo de caixa para pequenos negócios.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f4f2;--card:#fff;--tx:#1d1b1a;--mut:#7a7570;--bd:#e7e3df;--pri:#ea1d2c;--ok:#12805c;--bad:#c4271f;--warn:#b86e00;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141211;--card:#201d1c;--tx:#f3efec;--mut:#a29c97;--bd:#332f2d;--pri:#ff4d58;--ok:#3ccf9a;--bad:#ff7b72;--warn:#f0b04a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141211;--card:#201d1c;--tx:#f3efec;--mut:#a29c97;--bd:#332f2d;--pri:#ff4d58;--ok:#3ccf9a;--bad:#ff7b72;--warn:#f0b04a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 14px}
+h2{font-size:14px;color:var(--mut);margin:20px 0 8px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
+.seg{display:flex;gap:6px;margin-bottom:12px}
+.seg button{flex:1;padding:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-weight:600}
+.seg button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{grid-column:1/-1}
+.lbl{font-size:13px;color:var(--mut)}
+.val{font-size:24px;font-weight:700}
+.big .val{font-size:32px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+input,select{width:100%;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;margin-bottom:8px}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.btn{width:100%;padding:13px;border:0;border-radius:10px;background:var(--pri);color:#fff;font:inherit;font-weight:700}
+.item{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--bd)}
+.item:last-child{border-bottom:0}
+.item .t{flex:1;min-width:0}.item .t b{display:block;overflow-wrap:anywhere}
+.x{border:0;background:none;color:var(--mut);font-size:20px;padding:4px 8px}
+.q{display:flex;align-items:center;gap:8px}
+.q button{width:36px;height:36px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:20px}
+.q span{min-width:34px;text-align:center;font-weight:700}
+.empty{color:var(--mut);text-align:center;padding:18px 0}
+.tag{font-size:12px;color:var(--warn);font-weight:700}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;border:0;background:none;color:var(--mut);font:inherit;font-size:12px;padding:6px;font-weight:600}
+nav button b{display:block;font-size:20px}
+nav button.on{color:var(--pri)}
+.tgl{display:flex;gap:6px;margin-bottom:8px}
+.tgl button{flex:1;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-weight:600}
+.tgl button.g.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.tgl button.s.on{background:var(--bad);color:#fff;border-color:var(--bad)}
+.hide{display:none}.ing{padding:10px 0;border-bottom:1px solid var(--bd);position:relative}.ing input{padding:10px 8px}.ing .in-n{padding-right:44px}.ing .x{position:absolute;right:0;top:10px}.btn.sec{background:var(--bg);color:var(--tx);border:1px solid var(--bd);margin:4px 0 10px}.res{margin:12px 0}.big2{font-size:30px;font-weight:700;color:var(--pri)}.ln{display:flex;justify-content:space-between;gap:8px;padding:4px 0}.lb2{font-size:13px;color:var(--mut);margin:0 0 8px}a{color:var(--pri)}.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--bd);color:var(--mut)}.item select{width:auto;max-width:100%;margin:6px 0 0;padding:6px;font-size:13px}nav button{font-size:11px;padding:6px 2px}nav button b{font-size:18px}
+</style>
+</head>
+<body>
+<main>
+<section id="v-resumo">
+<h1>Painel principal</h1>
+<div class="seg" id="per"></div>
+<div class="grid">
+<div class="card big"><div class="lbl">Lucro</div><div class="val" id="r-l">R$ 0,00</div></div>
+<div class="card"><div class="lbl">Vendas</div><div class="val ok" id="r-g">R$ 0,00</div></div>
+<div class="card"><div class="lbl">Despesas</div><div class="val bad" id="r-s">R$ 0,00</div></div>
+<div class="card big"><div class="lbl">Clientes</div><div class="val" id="r-c">0</div><div class="lbl" id="r-c2"></div></div>
+</div>
+<h2>Estoque acabando</h2>
+<div class="card" id="r-low"></div>
+</section>
+
+<section id="v-cli" class="hide">
+<h1>Clientes</h1>
+<div class="card">
+<input id="c-n" placeholder="Nome do cliente">
+<input id="c-t" type="tel" inputmode="tel" placeholder="Telefone/WhatsApp">
+<select id="c-s"><option>Aguardando resposta</option><option>Pediu orçamento</option><option>Fechou pedido</option></select>
+<button class="btn" id="c-add">Adicionar cliente</button>
+</div>
+<h2>Lista</h2>
+<div class="card" id="c-list"></div>
+</section>
+
+<section id="v-ped" class="hide">
+<h1>Pedidos</h1>
+<div class="card">
+<select id="o-c"></select>
+<input id="o-p" placeholder="Produto (ex.: 50 brigadeiros)">
+<div class="row"><input id="o-q" type="number" inputmode="decimal" placeholder="Qtd."><input id="o-v" type="number" inputmode="decimal" step="0.01" placeholder="Valor (R$)"></div>
+<div class="row"><input id="o-k" type="number" inputmode="decimal" step="0.01" placeholder="Ingredientes (R$)"><input id="o-x" type="number" inputmode="decimal" step="0.01" placeholder="Taxas (R$)"></div>
+<input id="o-dt" type="date">
+<div class="lb2">Data de entrega. Taxas: cartão, aplicativo e entrega. O custo de ingredientes só serve para ver o lucro do pedido; as compras entram na aba Gastos.</div>
+<button class="btn" id="o-add">Registrar pedido</button>
+</div>
+<h2>Pedidos</h2>
+<div class="card" id="o-list"></div>
+</section>
+
+<section id="v-lanc" class="hide">
+<h1>Gastos e entradas</h1>
+<div class="card">
+<div class="tgl"><button class="g" data-t="g">+ Entrada extra</button><button class="s on" data-t="s">− Gasto</button></div>
+<select id="l-c"><option>Ingredientes</option><option>Taxa de entrega</option><option>Taxa de aplicativo</option><option>Taxa da maquininha</option><option>Outras despesas</option></select>
+<input id="l-d" placeholder="Descrição (ex.: pedidos do dia, embalagens)">
+<div class="row"><input id="l-v" type="number" inputmode="decimal" step="0.01" placeholder="Valor (R$)"><input id="l-dt" type="date"></div>
+<button class="btn" id="l-add">Adicionar</button>
+</div>
+<h2>Histórico</h2>
+<div class="card" id="l-list"></div>
+</section>
+
+<section id="v-preco" class="hide">
+<h1>Precificação</h1>
+<button class="btn sec" id="p-ex">Ver exemplo pronto (brigadeiro)</button>
+<div class="card">
+<input id="p-n" placeholder="Produto (ex.: brigadeiro tradicional)">
+<div class="lb2">Para cada ingrediente: quanto você pagou, quanto vem na embalagem e quanto usa na receita (mesma unidade: g, ml ou un).</div>
+<div id="p-ings"></div>
+<button class="btn sec" id="p-addi">+ Ingrediente</button>
+<div class="row"><input id="p-r" type="number" inputmode="decimal" placeholder="Rende (unidades)"><input id="p-emb" type="number" inputmode="decimal" step="0.01" placeholder="Embalagem por unid. (R$)"></div>
+<input id="p-o" type="number" inputmode="decimal" step="0.01" placeholder="Outros custos do lote: gás etc. (R$)">
+</div>
+<h2>Venda no iFood</h2>
+<div class="card">
+<select id="p-plano"><option value="15.2">Básico: 12% + 3,2% pagamento online</option><option value="26.2">Entrega: 23% + 3,2% pagamento online</option><option value="0">Sem taxa (venda direta)</option></select>
+<div class="row"><input id="p-tx" type="number" inputmode="decimal" value="15.2" aria-label="Taxas em %"><input id="p-m" type="number" inputmode="decimal" value="30" aria-label="Margem desejada em %"></div>
+<div class="lb2">Esquerda: taxas (%). Direita: margem desejada (%). Confira as taxas no seu contrato.</div>
+</div>
+<div class="card res" id="p-res"></div>
+<button class="btn" id="p-save">Salvar produto</button>
+<h2>Produtos salvos</h2>
+<div class="card" id="p-list"></div>
+</section>
+
+<section id="v-est" class="hide">
+<h1>Estoque</h1>
+<div class="card">
+<input id="e-n" placeholder="Item (ex.: leite condensado)">
+<div class="row"><input id="e-q" type="number" inputmode="decimal" placeholder="Qtd."><input id="e-u" placeholder="Unid. (kg, un)"><input id="e-m" type="number" inputmode="decimal" placeholder="Mínimo"></div>
+<button class="btn" id="e-add">Adicionar item</button>
+</div>
+<h2>Itens</h2>
+<div class="card" id="e-list"></div>
+</section>
+</main>
+
+<nav id="nav">
+<button data-v="resumo" class="on"><b>📊</b>Resumo</button>
+<button data-v="cli"><b>👥</b>Clientes</button>
+<button data-v="ped"><b>🧁</b>Pedidos</button>
+<button data-v="lanc"><b>💰</b>Gastos</button>
+<button data-v="preco"><b>🧮</b>Preços</button>
+<button data-v="est"><b>📦</b>Estoque</button>
+</nav>
+
+<script>
+(function(){
+var KEY="controle-loja-v1",S={tx:[],st:[]},tipo="s",per="hoje";
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.tx&&p.st)S=p}}catch(e){}
+S.pr=S.pr||[];S.cl=S.cl||[];S.pd=S.pd||[];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function brl(n){return n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function hoje(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function fdate(s){var a=s.split("-");return a[2]+"/"+a[1]}
+$("l-dt").value=hoje();
+
+function inPer(dt){
+ var t=hoje();
+ if(per==="hoje")return dt===t;
+ if(per==="mes")return dt.slice(0,7)===t.slice(0,7);
+ var lim=new Date();lim.setDate(lim.getDate()-6);
+ var l=lim.getFullYear()+"-"+String(lim.getMonth()+1).padStart(2,"0")+"-"+String(lim.getDate()).padStart(2,"0");
+ return dt>=l&&dt<=t;
+}
+var PERS=[["hoje","Hoje"],["7d","7 dias"],["mes","Este mês"]];
+function rPer(){
+ $("per").innerHTML=PERS.map(function(p){return '<button data-p="'+p[0]+'" class="'+(per===p[0]?"on":"")+'">'+p[1]+'</button>'}).join("");
+}
+function rResumo(){
+ var g=0,s=0;
+ S.tx.forEach(function(x){if(inPer(x.dt)){x.t==="g"?g+=x.v:s+=x.v}});
+ S.pd.forEach(function(o){if(o.st==="Entregue"&&inPer(o.dt)){g+=o.v;s+=o.x}});var l=g-s;var wc=S.cl.filter(function(c){return c.s===CST[0]}).length;$("r-c").textContent=S.cl.length;$("r-c2").textContent=wc+" aguardando resposta";
+ $("r-g").textContent=brl(g);$("r-s").textContent=brl(s);
+ $("r-l").textContent=brl(l);$("r-l").className="val "+(l>=0?"ok":"bad");
+ var low=S.st.filter(function(i){return i.q<=i.m});
+ $("r-low").innerHTML=low.length?low.map(function(i){return '<div class="item"><div class="t"><b>'+esc(i.n)+'</b><span class="lbl">Mínimo: '+i.m+' '+esc(i.u)+'</span></div><span class="warn"><b>'+i.q+' '+esc(i.u)+'</b></span></div>'}).join(""):'<div class="empty">Nada acabando por enquanto 👍</div>';
+}
+function rLanc(){
+ var a=S.tx.slice().sort(function(x,y){return y.dt<x.dt?-1:y.dt>x.dt?1:0});
+ $("l-list").innerHTML=a.length?a.map(function(x){
+  return '<div class="item"><div class="t"><b>'+esc(x.d||(x.t==="g"?"Ganho":"Gasto"))+'</b><span class="lbl">'+fdate(x.dt)+(x.c?" · "+esc(x.c):"")+'</span></div><b class="'+(x.t==="g"?"ok":"bad")+'">'+(x.t==="g"?"+":"−")+brl(x.v)+'</b><button class="x" data-del="'+x.id+'" aria-label="Apagar">✕</button></div>'
+ }).join(""):'<div class="empty">Nenhum lançamento ainda.</div>';
+}
+function rEst(){
+ $("e-list").innerHTML=S.st.length?S.st.map(function(i){
+  var low=i.q<=i.m;
+  return '<div class="item"><div class="t"><b>'+esc(i.n)+'</b>'+(low?'<span class="tag">ACABANDO</span> ':'')+'<span class="lbl">Mínimo: '+i.m+' '+esc(i.u)+'</span></div><div class="q"><button data-q="-1" data-id="'+i.id+'" aria-label="Diminuir">−</button><span>'+i.q+'</span><button data-q="1" data-id="'+i.id+'" aria-label="Aumentar">+</button></div><button class="x" data-sdel="'+i.id+'" aria-label="Apagar">✕</button></div>'
+ }).join(""):'<div class="empty">Nenhum item cadastrado.</div>';
+}
+function num(v){v=parseFloat(String(v).replace(",","."));return isNaN(v)?0:v}
+function newIng(g){g=g||{};$("p-ings").insertAdjacentHTML("beforeend",'<div class="ing"><input class="in-n" placeholder="Ingrediente (ex.: leite condensado)" value="'+esc(g.n||"")+'"><div class="row"><input class="in-p" type="number" inputmode="decimal" step="0.01" placeholder="R$ pago" value="'+(g.p||"")+'"><input class="in-q" type="number" inputmode="decimal" placeholder="Qtd. embal." value="'+(g.q||"")+'"><input class="in-u" type="number" inputmode="decimal" placeholder="Qtd. usada" value="'+(g.u||"")+'"></div><button class="x" data-rmi="1" aria-label="Remover">✕</button></div>')}
+var editId=null;
+function readForm(){var ings=[].map.call(document.querySelectorAll("#p-ings .ing"),function(r){return{n:r.querySelector(".in-n").value.trim(),p:num(r.querySelector(".in-p").value),q:num(r.querySelector(".in-q").value),u:num(r.querySelector(".in-u").value)}});return{n:$("p-n").value.trim(),ings:ings,r:num($("p-r").value),emb:num($("p-emb").value),o:num($("p-o").value),tx:num($("p-tx").value),m:num($("p-m").value)}}
+function calcP(f){var ing=0;f.ings.forEach(function(i){if(i.q>0)ing+=i.p*i.u/i.q});var lote=ing+f.o,un=f.r>0?lote/f.r+f.emb:0,dv=1-f.tx/100-f.m/100,pr=dv>0?un/dv:0;return{ing:ing,un:un,dv:dv,preco:pr,taxa:pr*f.tx/100,lucro:pr*f.m/100}}
+function calc(){var f=readForm(),c=calcP(f),h;if(c.dv<=0)h='<div class="warn"><b>Taxas + margem passam de 100%. Reduza a margem.</b></div>';else if(f.r<=0)h='<div class="empty">Informe quantas unidades a receita rende.</div>';else h='<div class="lbl">Preço de venda sugerido (por unidade)</div><div class="big2">'+brl(c.preco)+'</div><div class="ln"><span class="lbl">Ingredientes do lote</span><b>'+brl(c.ing)+'</b></div><div class="ln"><span class="lbl">Custo por unidade</span><b>'+brl(c.un)+'</b></div><div class="ln"><span class="lbl">Taxas por unidade</span><b>'+brl(c.taxa)+'</b></div><div class="ln"><span class="lbl">Margem de contribuição por unidade</span><b class="ok">'+brl(c.lucro)+'</b></div>';$("p-res").innerHTML=h}
+function loadP(x,ex){editId=ex?null:x.id;$("p-n").value=x.n;$("p-r").value=x.r||"";$("p-emb").value=x.emb||"";$("p-o").value=x.o||"";$("p-tx").value=x.tx;$("p-m").value=x.m;$("p-ings").innerHTML="";(x.ings.length?x.ings:[{}]).forEach(function(g){newIng(g)});$("p-save").textContent=ex?"Salvar produto":"Salvar alterações";calc();window.scrollTo(0,0)}
+function clearP(){editId=null;$("p-n").value="";$("p-r").value="";$("p-emb").value="";$("p-o").value="";$("p-ings").innerHTML="";newIng();newIng();$("p-save").textContent="Salvar produto";calc()}
+function rPr(){$("p-list").innerHTML=S.pr.length?S.pr.map(function(x){var c=calcP(x);return '<div class="item"><div class="t"><b>'+esc(x.n)+'</b><span class="lbl">Custo '+brl(c.un)+' · rende '+x.r+'</span></div><div style="text-align:right"><b>'+brl(c.preco)+'</b><br><button class="x" style="font-size:13px;padding:0" data-ped="'+x.id+'">Editar</button></div><button class="x" data-pdel="'+x.id+'" aria-label="Apagar">✕</button></div>'}).join(""):'<div class="empty">Nenhum produto salvo ainda.</div>'}
+$("v-preco").addEventListener("input",calc);
+$("p-plano").onchange=function(){$("p-tx").value=this.value;calc()};
+$("p-addi").onclick=function(){newIng()};
+$("p-ex").onclick=function(){loadP({n:"Brigadeiro tradicional",ings:[{n:"Leite condensado",p:7,q:395,u:395},{n:"Chocolate em pó",p:12,q:200,u:30},{n:"Manteiga",p:12,q:200,u:10},{n:"Granulado",p:5,q:100,u:80}],r:25,emb:0.1,o:2,tx:10,m:30},true)};
+$("p-save").onclick=function(){var f=readForm();if(!f.n){$("p-n").focus();return}f.ings=f.ings.filter(function(i){return i.n||i.p||i.u});if(editId){var id=editId;S.pr=S.pr.map(function(x){return x.id===id?Object.assign(f,{id:id}):x})}else{f.id=uid();S.pr.push(f)}save();clearP();rPr()};
+newIng();newIng();calc();
+var CST=["Aguardando resposta","Pediu orçamento","Fechou pedido"];
+function cname(id){var c=S.cl.filter(function(x){return x.id===id})[0];return c?c.n:"Sem cadastro"}
+function rCli(){var a=S.cl.slice().sort(function(x,y){return CST.indexOf(x.s)-CST.indexOf(y.s)});
+$("c-list").innerHTML=a.length?a.map(function(c){var d=c.t.replace(/\D/g,""),w=d.length>=10?'<a class="lbl" target="_blank" rel="noopener" href="https://wa.me/'+(d.length<=11?"55":"")+d+'">'+esc(c.t)+' ↗</a>':'<span class="lbl">'+esc(c.t)+'</span>';return '<div class="item"><div class="t"><b>'+esc(c.n)+'</b>'+w+'<br><select data-cs="'+c.id+'">'+CST.map(function(s){return '<option'+(s===c.s?' selected':'')+'>'+s+'</option>'}).join("")+'</select></div><button class="x" data-cdel="'+c.id+'" aria-label="Apagar">✕</button></div>'}).join(""):'<div class="empty">Nenhum cliente ainda.</div>';
+var sel=$("o-c").value;$("o-c").innerHTML='<option value="">Cliente (opcional)</option>'+S.cl.map(function(c){return '<option value="'+c.id+'">'+esc(c.n)+'</option>'}).join("");$("o-c").value=sel}
+function rPed(){var a=S.pd.slice().sort(function(x,y){return y.dt<x.dt?-1:y.dt>x.dt?1:0});
+$("o-list").innerHTML=a.length?a.map(function(o){var l=o.v-o.k-o.x;return '<div class="item"><div class="t"><b>'+esc(o.p)+(o.q?' ('+o.q+')':'')+'</b><span class="lbl">'+esc(cname(o.cid))+' · '+fdate(o.dt)+'</span><br><span class="pill">'+o.st+'</span> <span class="lbl">Lucro</span> <b class="'+(l>=0?"ok":"bad")+'">'+brl(l)+'</b></div><div style="text-align:right"><b>'+brl(o.v)+'</b>'+(o.st==="A entregar"?'<br><button class="x" style="font-size:13px;padding:0" data-odone="'+o.id+'">Entregue ✓</button>':'')+'</div><button class="x" data-odel="'+o.id+'" aria-label="Apagar">✕</button></div>'}).join(""):'<div class="empty">Nenhum pedido ainda.</div>'}
+$("c-add").onclick=function(){var n=$("c-n").value.trim();if(!n){$("c-n").focus();return}S.cl.push({id:uid(),n:n,t:$("c-t").value.trim(),s:$("c-s").value});$("c-n").value="";$("c-t").value="";save();all()};
+$("o-dt").value=hoje();
+$("o-add").onclick=function(){var v=num($("o-v").value);if(!(v>0)){$("o-v").focus();return}S.pd.push({id:uid(),cid:$("o-c").value,p:$("o-p").value.trim()||"Pedido",q:num($("o-q").value),v:v,k:num($("o-k").value),x:num($("o-x").value),dt:$("o-dt").value||hoje(),st:"A entregar"});["o-p","o-q","o-v","o-k","o-x"].forEach(function(i){$(i).value=""});save();all()};
+document.addEventListener("change",function(e){var id=e.target.dataset&&e.target.dataset.cs;if(!id)return;S.cl.forEach(function(c){if(c.id===id)c.s=e.target.value});save();all()});
+function all(){rPer();rResumo();rLanc();rEst();rPr();rCli();rPed()}
+
+document.addEventListener("click",function(e){
+ var b=e.target.closest("button");if(!b)return;
+ if(b.dataset.rmi){var rw=b.closest(".ing");if(document.querySelectorAll("#p-ings .ing").length>1)rw.remove();else rw.querySelectorAll("input").forEach(function(i){i.value=""});calc();return}
+ if(b.dataset.cdel){S.cl=S.cl.filter(function(x){return x.id!==b.dataset.cdel});save();all();return}
+ if(b.dataset.odel){S.pd=S.pd.filter(function(x){return x.id!==b.dataset.odel});save();all();return}
+ if(b.dataset.odone){S.pd.forEach(function(o){if(o.id===b.dataset.odone)o.st="Entregue"});save();all();return}
+ if(b.dataset.pdel){S.pr=S.pr.filter(function(x){return x.id!==b.dataset.pdel});save();rPr();return}
+ if(b.dataset.ped){var px=S.pr.filter(function(y){return y.id===b.dataset.ped})[0];if(px)loadP(px);return}
+ if(b.dataset.v){
+  ["resumo","cli","ped","lanc","preco","est"].forEach(function(v){$("v-"+v).classList.toggle("hide",v!==b.dataset.v)});
+  document.querySelectorAll("#nav button").forEach(function(n){n.classList.toggle("on",n===b)});
+  window.scrollTo(0,0);return;
+ }
+ if(b.dataset.p){per=b.dataset.p;rPer();rResumo();return}
+ if(b.dataset.t){tipo=b.dataset.t;$("l-c").classList.toggle("hide",tipo==="g");document.querySelectorAll(".tgl button").forEach(function(n){n.classList.toggle("on",n===b)});return}
+ if(b.dataset.del){S.tx=S.tx.filter(function(x){return x.id!==b.dataset.del});save();all();return}
+ if(b.dataset.sdel){S.st=S.st.filter(function(x){return x.id!==b.dataset.sdel});save();all();return}
+ if(b.dataset.q){
+  S.st.forEach(function(i){if(i.id===b.dataset.id)i.q=Math.max(0,Math.round((i.q+Number(b.dataset.q))*100)/100)});
+  save();rEst();rResumo();
+ }
+});
+$("l-add").onclick=function(){
+ var v=parseFloat($("l-v").value);
+ if(!(v>0)){$("l-v").focus();return}
+ S.tx.push({id:uid(),t:tipo,d:$("l-d").value.trim(),v:v,dt:$("l-dt").value||hoje(),c:tipo==="s"?$("l-c").value:""});
+ $("l-d").value="";$("l-v").value="";save();all();
+};
+$("e-add").onclick=function(){
+ var n=$("e-n").value.trim();
+ if(!n){$("e-n").focus();return}
+ S.st.push({id:uid(),n:n,q:parseFloat($("e-q").value)||0,u:$("e-u").value.trim()||"un",m:parseFloat($("e-m").value)||0});
+ $("e-n").value="";$("e-q").value="";$("e-u").value="";$("e-m").value="";save();all();
+};
+all();
+})();
+</script>
+</body>
+</html>

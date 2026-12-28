@@ -1,0 +1,21 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "clubmartech",
+  "description": "Plugins oficiais do Club Martech para o Claude.",
+  "owner": {
+    "name": "Club Martech",
+    "url": "https://clubmartech.com.br"
+  },
+  "plugins": [
+    {
+      "name": "clubmartech-wordpress",
+      "description": "Operate a WordPress site from Claude through the Club Martech MCP plugin: content, media, SEO, taxonomies and page builders, with dry runs, snapshots and rollback.",
+      "author": {
+        "name": "Club Martech"
+      },
+      "source": "./plugins/clubmartech-wordpress",
+      "category": "productivity",
+      "homepage": "https://clubmartech.com.br"
+    }
+  ]
+}
