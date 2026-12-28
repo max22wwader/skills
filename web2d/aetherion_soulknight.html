@@ -1061,7 +1061,14 @@ function drawFramesIdle(p,lift,id){const g=GVIS[id],a=p.aim;if(!g||!g.im.complet
  if(e<1){const fx=p.x+p.face*7,fy=p.y+3-lift;hx=fx+(hx-fx)*e;hy=fy+(hy-fy)*e-ar;th+=(1-e)*1.1}
  ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(Math.round(hx),Math.round(hy));ctx.rotate(th);ctx.scale(g.k,g.k);
  ctx.drawImage(g.im,-Math.round(g.gx),-Math.round(g.gy));ctx.restore();rarAura(id,hx,hy,a)}
+// animacao propria por arma (aprovada): [angulo em graus, dx, dy] em 4 quadros; 0 = horizontal p/ direita, + = p/ baixo
+const GOLPE_TAB={gelo:[[0,-4,0],[0,2,0],[0,10,0],[0,3,0]],espada_obscura:[[-35,-2,-2],[25,5,1],[55,4,3],[-15,0,0]],cetro_aurora:[[-85,-3,-4],[-30,2,-2],[65,6,4],[20,2,1]],adaga_vazio:[[-75,-4,-3],[-10,4,-1],[70,5,3],[30,1,1]]};
+// desenha pela tabela: pivo fixo na mao (dx,dy deslocam a mao), arma gira em volta da empunhadura (gx,gy)
+function drawGolpeTab(p,lift,g,K){const t=Math.min(1,Math.max(0,1-p.swing/.2))*3,i=Math.min(2,Math.floor(t)),f=t-i,a=K[i],c=K[i+1];
+ const ang=(a[0]+(c[0]-a[0])*f)*Math.PI/180,dx=a[1]+(c[1]-a[1])*f,dy=a[2]+(c[2]-a[2])*f;
+ ctx.save();ctx.translate(5+dx,-12-lift+dy);ctx.rotate(ang+Math.PI/2);ctx.drawImage(g.im,-g.gx,-g.gy,g.w,g.h);ctx.restore()}
 function drawGolpeArma(p,lift){const g=GVIS[curW()];if(!g||!g.im.complete||!g.im.naturalWidth)return;
+ if(GOLPE_TAB[curW()])return drawGolpeTab(p,lift,g,GOLPE_TAB[curW()]);
  const t=Math.min(.999,Math.max(0,1-p.swing/.2)),i=Math.floor(t*GOLPE_ANG.length),a=p.aim;
  if(FR[curW()]){const F=FR[curW()],ft=t*F.length,i0=Math.min(F.length-1,Math.floor(ft)),i1=Math.min(F.length-1,i0+1),fr=ft-i0,gp=Math.sin(Math.PI*t)*1.5,hx=p.x+Math.cos(a)*(5+gp),hy=p.y-8-lift+Math.sin(a)*(3+gp),th=a+Math.PI/2,ks=g.kg||g.k;
   /* mao avanca no meio do golpe e recua no inicio/fim; quadros misturados (crossfade) para o movimento nao travar */
