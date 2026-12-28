@@ -1,0 +1,9 @@
+{
+	"tomate": {"name": "tomate", "base_price": 12, "season": "summer"},
+	"trigo": {"name": "trigo", "base_price": 8, "season": "autumn"},
+	"morango": {"name": "morango", "base_price": 18, "season": "spring"},
+	"peixe": {"name": "peixe fresco", "base_price": 22},
+	"madeira": {"name": "madeira", "base_price": 5},
+	"pao": {"name": "pão", "base_price": 15},
+	"la": {"name": "lã", "base_price": 25, "season": "winter"}
+}

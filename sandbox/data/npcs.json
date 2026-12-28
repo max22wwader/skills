@@ -1,0 +1,33 @@
+{
+	"rosa": {
+		"name": "Rosa", "role": "farmer", "product": "tomate",
+		"walk_speed": 3.0, "produce_per_hour": 2.0, "sell_per_hour": 3.0,
+		"places": {"home": [-8, 0, -6], "field": [8, 0, -5], "shop": [0, 0, -7]},
+		"wander": [[-4, 0, 2], [4, 0, 3], [0, 0, -2]],
+		"schedule": [
+			{"at": "05:30", "do": "eat", "place": "home"},
+			{"at": "06:15", "do": "work", "place": "field"},
+			{"at": "11:30", "do": "eat", "place": "home"},
+			{"at": "12:30", "do": "sell", "place": "shop"},
+			{"at": "17:00", "do": "walk"},
+			{"at": "19:00", "do": "eat", "place": "home"},
+			{"at": "20:30", "do": "sleep", "place": "home"}
+		]
+	},
+	"tiao": {
+		"name": "Tião", "role": "fisher", "product": "peixe",
+		"walk_speed": 2.5, "produce_per_hour": 1.0, "sell_per_hour": 2.0,
+		"places": {"home": [-10, 0, 3], "pier": [9, 0, 4], "shop": [3, 0, -7]},
+		"wander": [[-2, 0, 4], [5, 0, 1]],
+		"schedule": [
+			{"at": "04:30", "do": "eat", "place": "home"},
+			{"at": "05:15", "do": "work", "place": "pier"},
+			{"at": "10:00", "do": "sell", "place": "shop"},
+			{"at": "13:00", "do": "eat", "place": "home"},
+			{"at": "14:00", "do": "walk"},
+			{"at": "16:00", "do": "sell", "place": "shop"},
+			{"at": "19:00", "do": "eat", "place": "home"},
+			{"at": "21:00", "do": "sleep", "place": "home"}
+		]
+	}
+}
