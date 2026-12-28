@@ -1,5 +1,6 @@
 # Histórico de alterações
 
+- Desktop 1.1.2: Vigia com lança de gelo animada em 10 quadros; armas da Sombra, do Cavaleiro e do Caminhante voltam a aparecer durante o golpe (sumiam na 1.1.1); Espada de Fogo não gasta energia. O Vigia só segura a lança quando ela está equipada.
 - Desktop 1.1.1: segurança. Instalador sem PowerShell/cmd ocultos, sem `elevate.exe` e sem pedir administrador; CSP por hash; rede bloqueada também no Electron; cópias diárias do save. Jogo sem alterações. Ver `desktop/SEGURANCA.md`.
 - Desktop 1.1.0 (Aetherion Soulknight): junta o PR #41. Correções: troca de personagem pelo teclado no menu atualiza o pedestal e respeita bloqueados; tela de vitória/derrota centralizada fora de 16:9.
 

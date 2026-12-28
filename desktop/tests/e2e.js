@@ -69,6 +69,13 @@ const vigia = setTimeout(() => { console.error('tempo esgotado'); process.exit(1
   // cada classe entra na masmorra e golpeia com as armas dela
   const golpes = await ev(async () => { const espera = ms => new Promise(r => setTimeout(r, ms)), r = []; for (let c = 0; c < 6; c++) { SAVE.unl[c] = 1; SAVE.skin = c; startRun(0); for (let i = 0; i < 100 && !(G.world === 'dungeon' && !G.fade); i++) await espera(50); P.inv = 1e9; G.paused = false; const n = Math.min(owned().length, 3); for (let a = 0; a < n; a++) { P.cur = a; K.KeyJ = true; await espera(350); K.KeyJ = false; } r.push(c + ':' + owned().slice(0, n).join('+')); } return r; });
   console.log('  ', golpes.join(' ')); A.equal(golpes.length, 6); await foto('masmorra'); ok('seis classes golpeiam na masmorra');
+  // a arma aparece na mao durante o golpe, e so a lanca usa o corpo do Vigia que ja a segura
+  const mao = await ev(() => { const r = {}, pausa = G.paused; G.paused = true;
+    for (const [s, id] of [[3, 'espada_obscura'], [4, 'cetro_aurora'], [5, 'adaga_vazio']]) { SAVE.skin = s; SAVE.weapons = { [id]: 0 }; P.cur = 0; P.swing = .1; P.dashT = P.jumpT = 0; const d = ctx.drawImage; let q = null;
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage = function (im, ...a) { if (im === GVIS[id].im) { const m = ctx.getTransform(); q = Math.hypot(m.e - P.x, m.f - P.y); } return d.call(ctx, im, ...a); }; drawPlayer(); delete ctx.drawImage; ctx.restore(); r[id] = q !== null && q < 40; }
+    SAVE.skin = 2; P.swing = 0; P.moving = false; P._at = -9; const outra = WORDER.find(k => WD_[k].cls === 2 && k !== 'gelo'); SAVE.weapons = { [outra]: 0 }; r.semLanca = jogArte(P) === persImg('d2b', 0); SAVE.weapons = { gelo: 0 }; r.comLanca = jogArte(P) === persImg('d2', 0) && persImg('d2', 0) !== persImg('d2b', 0);
+    G.paused = pausa; return r; });
+  A.deepEqual(Object.values(mao), [true, true, true, true, true], JSON.stringify(mao)); ok('arma visivel no golpe e corpo certo do Vigia');
   const media = lim => ev(l => new Promise(r => { DK.cfg.fps = l; let n = 0; const t0 = performance.now(), f = DK.antesDoQuadro; DK.antesDoQuadro = t => { n++; f(t); if (performance.now() - t0 > 2000) { DK.antesDoQuadro = f; r(n / 2); } }; }), lim);
   const f30 = await media(30), f0 = await media(0); console.log('   FPS: limite 30 =', f30, '| vsync =', f0); A.ok(f30 <= 33 && f30 > 8); ok('limite de FPS');
   if (process.platform === 'win32' || !process.argv[2]) {
