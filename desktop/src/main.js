@@ -48,7 +48,7 @@ function criarJanela() {
   const tela = monitorAtual(), semBordas = cfg.modo === 'semBordas', antiga = win, areas = screen.getAllDisplays().map(d => d.workArea);
   const o = { title: NOME, icon: ICONE, backgroundColor: '#0d0c10', show: false, frame: !semBordas, minWidth: 640, minHeight: 360 };
   const guardada = cfg.janela && C.visivel(cfg.janela, areas) ? cfg.janela : null;
-  if (semBordas) Object.assign(o, tela.bounds, { resizable: false });
+  if (semBordas) Object.assign(o, tela.bounds, { resizable: false, thickFrame: false });
   else if (guardada) { const { max, ...b } = guardada; Object.assign(o, b); }
   else Object.assign(o, C.tamanhoJanela(cfg.tamanho, tela.workArea, tela.scaleFactor), { useContentSize: true });
   trocando = true;
@@ -68,6 +68,9 @@ function criarJanela() {
   nova.on('restore', () => view.webContents.setAudioMuted(false));
   nova.on('close', e => { if (nova === win && !prontoParaSair) { e.preventDefault(); sair(); } });
   ajustarView();
+  // na criacao o Windows limita a janela a area util; so depois de visivel ela pode cobrir a barra de tarefas
+  const cobrir = () => { if (semBordas && nova === win && !nova.isDestroyed()) { nova.setBounds(tela.bounds); ajustarView(); } };
+  nova.once('show', () => { cobrir(); setTimeout(cobrir, 200); });
   if (antiga) { nova.show(); antiga.destroy(); }
   nova.focus(); trocando = false;
 }
