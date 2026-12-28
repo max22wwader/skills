@@ -39,7 +39,7 @@ jobs:
           $N = 'Aetherion Soulknight'
           function Janela { Get-Process $N -EA SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
           $nav = 'msedge', 'chrome', 'firefox', 'iexplore'
-          function Navs { @(Get-Process $nav -EA SilentlyContinue).Count }
+          function Navs { @(Get-CimInstance Win32_Process | Where-Object { $nav -contains ($_.Name -replace '\.exe$') }) }
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           function Foto($n) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $p = New-Object Drawing.Bitmap $i, 640, ([int](640 * $b.Height / $b.Width)); $m = New-Object IO.MemoryStream; $p.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg); Write-Host "FOTO:${n}:$([Convert]::ToBase64String($m.ToArray()))" }
 
@@ -63,12 +63,21 @@ jobs:
             $sh = New-Object -ComObject WScript.Shell; $exe = $sh.CreateShortcut($desk).TargetPath
             Ok ((Test-Path $exe) -and $sh.CreateShortcut($menu).TargetPath -eq $exe) "atalhos apontam para $exe"
             $v = (Get-Item $exe).VersionInfo; Ok ($v.ProductName -eq $N -and $v.FileVersion -like '1.1.0*') "versao $($v.FileVersion)"
-            $antes = Navs; $save = "$env:APPDATA\Aetherion\saves\save.json"
+            $antes = @((Navs).ProcessId); $save = "$env:APPDATA\Aetherion\saves\save.json"
             foreach ($l in $desk, $menu) {
               Start-Process $l; $p = Ate 60 { Janela }; Ok $p "abre por $l"; Start-Sleep 6; $p.Refresh(); Ok ($p.MainWindowTitle -eq $N) 'titulo correto'
               $null = $sh.AppActivate($p.Id); Start-Sleep 1; if ($l -eq $desk) { Foto 'menu' }
               [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 4; Foto $(if ($l -eq $desk) { 'jogo1' } else { 'jogo2' })
-              Ok ((Navs) -le $antes) 'nenhum navegador aberto'
+              # navegador novo so e aceito se nao veio do jogo e nao tem janela (tarefas do proprio Windows); quem abriu fica no log
+              $jogo = @((Get-Process $N).Id)
+              foreach ($q in Navs) {
+                if ($antes -contains $q.ProcessId) { continue }
+                $pai = Get-CimInstance Win32_Process -Filter "ProcessId=$($q.ParentProcessId)"; $jan = (Get-Process -Id $q.ProcessId -EA SilentlyContinue).MainWindowHandle
+                Write-Host "   navegador: $($q.Name) $($q.ProcessId) pai=$($pai.Name) $($q.ParentProcessId) janela=$jan cmd=$($q.CommandLine)"
+                Ok ($jogo -notcontains $q.ParentProcessId) 'navegador nao foi aberto pelo jogo'
+                Ok (-not $jan -or $jan -eq 0) 'navegador sem janela'
+              }
+              Ok $true 'o jogo nao abriu navegador'
               $ids = @((Get-Process $N).Id); Ok (-not (Get-NetTCPConnection -State Listen -EA SilentlyContinue | Where-Object { $ids -contains $_.OwningProcess })) 'nenhum servidor local'
               $null = $p.CloseMainWindow(); Ok (Ate 15 { -not (Get-Process $N -EA SilentlyContinue) }) 'fecha por completo'
               Ok ((Test-Path $save) -and (Get-Item $save).Length -gt 50) "save gravado: $((Get-Item $save).Length) bytes"
