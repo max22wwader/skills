@@ -71,21 +71,21 @@ $todos = [Windows.Automation.Condition]::TrueCondition
 function Caixa($el, $nome) { $el.FindAll($T::Descendants, $todos) | Where-Object { $_.Current.Name -like $nome -and $_.Current.NativeWindowHandle } | ForEach-Object { [IntPtr]$_.Current.NativeWindowHandle } | Select-Object -First 1 }
 function Marcada($c) { [U]::SendMessage($c, 0xF0, [IntPtr]::Zero, [IntPtr]::Zero) -eq [IntPtr]1 }
 function Clicar($h) { $b = [U]::GetDlgItem($h, 1); if ($b -ne [IntPtr]::Zero -and [U]::IsWindowEnabled($b)) { $null = [U]::PostMessage($b, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) } }
-$i = Start-Process $setup -PassThru; $cx = $null; $tela = ''; $k = 0
-for ($n = 0; $n -lt 90 -and -not $cx -and -not $i.HasExited; $n++) {
-  Start-Sleep 1; $i.Refresh(); $h = $i.MainWindowHandle; if ($h -eq [IntPtr]::Zero) { continue }
+$inst = Start-Process $setup -PassThru; $cx = $null; $tela = ''; $k = 0
+for ($n = 0; $n -lt 90 -and -not $cx -and -not $inst.HasExited; $n++) {
+  Start-Sleep 1; $inst.Refresh(); $h = $inst.MainWindowHandle; if ($h -eq [IntPtr]::Zero) { continue }
   $el = $A::FromHandle($h); $txt = ($el.FindAll($T::Descendants, $todos) | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) -join ' | '
   if ($txt -ne $tela) { $tela = $txt; $k++; $linha = $txt -replace '\s+', ' '; Write-Host "   tela: $($linha.Substring(0, [Math]::Min(300, $linha.Length)))"; if ($k -le 8) { Foto "assistente-$k" } }
   $cx = Caixa $el '*Criar atalho*'
   if (-not $cx) { Clicar $h }
 }
-Ok $cx "assistente chega ao fim com a opcao de atalho (encerrou antes: $($i.HasExited))"; Foto 'assistente-fim'
+Ok $cx "assistente chega ao fim com a opcao de atalho (encerrou antes: $($inst.HasExited))"; Foto 'assistente-fim'
 Ok (Test-Path $desk) 'atalho existe antes de desmarcar'
 $run = Caixa $el 'Run Aetherion'
 Ok ((Marcada $cx) -and (Marcada $run)) 'executar e criar atalho vem marcados'
 foreach ($c in $cx, $run) { $null = [U]::SendMessage($c, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) }
 Ok (-not (Marcada $cx) -and -not (Marcada $run)) 'as duas opcoes podem ser desmarcadas'
 Clicar $h
-Ok (Ate 20 { $i.HasExited }) 'assistente conclui'; Ok (-not (Test-Path $desk)) 'desmarcar a opcao nao deixa atalho na area de trabalho'; Ok (Test-Path $menu) 'menu Iniciar mantido'
+Ok (Ate 20 { $inst.HasExited }) 'assistente conclui'; Ok (-not (Test-Path $desk)) 'desmarcar a opcao nao deixa atalho na area de trabalho'; Ok (Test-Path $menu) 'menu Iniciar mantido'
 $sh = New-Object -ComObject WScript.Shell; Desinstalar (Split-Path $sh.CreateShortcut($menu).TargetPath)
 Write-Host 'ASSISTENTE APROVADO'
