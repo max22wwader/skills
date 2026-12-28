@@ -7,7 +7,7 @@ function Janela { Get-Process $N -EA SilentlyContinue | Where-Object { $_.MainWi
 $nav = 'msedge', 'chrome', 'firefox', 'iexplore'
 function Navs { @(Get-CimInstance Win32_Process | Where-Object { $nav -contains ($_.Name -replace '\.exe$') }) }
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-Add-Type 'using System; using System.Runtime.InteropServices; public class T { [DllImport("user32.dll")] public static extern void keybd_event(byte v, byte s, uint f, IntPtr e); [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); public struct R { public int L, T, Ri, B; } }'
+Add-Type 'using System; using System.Runtime.InteropServices; public class T { [DllImport("user32.dll")] public static extern void keybd_event(byte v, byte s, uint f, IntPtr e); [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); public struct R { public int L, T, Ri, B; } }'
 # tecla com codigo fisico, como a de um teclado real
 function Tecla($v, $c, $ms) { [T]::keybd_event($v, $c, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds $ms; [T]::keybd_event($v, $c, 2, [IntPtr]::Zero) }
 function Tela($w) { $b = New-Object Drawing.Bitmap ($w.Ri - $w.L), ($w.B - $w.T); [Drawing.Graphics]::FromImage($b).CopyFromScreen($w.L, $w.T, 0, 0, $b.Size); return $b }
@@ -82,7 +82,9 @@ try {
   Ok ((Test-Path $exe) -and $sh.CreateShortcut($menu).TargetPath -eq $exe) "atalhos apontam para $exe"
   $v = (Get-Item $exe).VersionInfo; Ok ($v.ProductName -eq $N -and [version]$v.FileVersion -gt [version]'1.1.0.0' -and $v.CompanyName) "versao $($v.FileVersion), editor $($v.CompanyName)"
   $antes = @((Navs).ProcessId); $save = "$env:APPDATA\Aetherion\saves\save.json"
-  foreach ($l in $desk, $menu) {
+  $fila = New-Object Collections.Queue; $fila.Enqueue($desk); $fila.Enqueue($menu); $rep = 0
+  while ($fila.Count) {
+    $l = $fila.Peek()
     Start-Process $l; $p = Ate 90 { Janela }; Ok $p "abre por $l"; Start-Sleep 10; $p.Refresh(); Ok ($p.MainWindowTitle -eq $N) 'titulo correto'
     $null = $sh.AppActivate($p.Id); Start-Sleep 1; if ($l -eq $desk) { Foto 'menu' }
     $w = New-Object T+R; $null = [T]::GetWindowRect($p.MainWindowHandle, [ref]$w)
@@ -96,6 +98,11 @@ try {
     else { $como = 'clique em JOGAR'; $null = [T]::SetCursorPos([int]($w.L + ($w.Ri - $w.L) * .716), [int]($w.T + ($w.B - $w.T) * .888)); Start-Sleep -Milliseconds 300; [T]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 80; [T]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero) }
     Start-Sleep 5; $t2 = Tela $w; $m = Muda $t1 $t2; Write-Host "   $como mudou $m% da tela"
     Tecla 0x44 0x20 1200; $m2 = Muda $t2 (Tela $w); Write-Host "   andar mudou $m2% da tela"; Foto $(if ($l -eq $desk) { 'jogo1' } else { 'jogo2' })
+    $fg = [T]::GetForegroundWindow()
+    if ($fg -ne $p.MainWindowHandle -and $rep -lt 3) { # outra janela roubou o foco no meio da partida: repete do zero
+      $rep++; $dono = Get-Process | Where-Object { $_.MainWindowHandle -eq $fg } | Select-Object -First 1; Write-Host "   partida interrompida por '$($dono.Name)' ($($dono.MainWindowTitle)); repetindo"
+      $null = [T]::ShowWindow($fg, 6); $null = $p.CloseMainWindow(); Ok (Ate 20 { -not (Get-Process $N -EA SilentlyContinue) }) 'fecha por completo'; continue
+    }
     # navegador novo so e aceito se nao veio do jogo e nao tem janela (tarefas do proprio Windows); quem abriu fica no log
     $jogo = @((Get-Process $N).Id)
     foreach ($q in Navs) {
@@ -110,6 +117,7 @@ try {
     $ids = @((Get-Process $N).Id); Ok (-not (Get-NetTCPConnection -State Listen -EA SilentlyContinue | Where-Object { $ids -contains $_.OwningProcess })) 'nenhum servidor local'
     $null = $p.CloseMainWindow(); Ok (Ate 15 { -not (Get-Process $N -EA SilentlyContinue) }) 'fecha por completo'
     Ok ((Test-Path $save) -and (Get-Item $save).Length -gt 50) "save gravado: $((Get-Item $save).Length) bytes"
+    $null = $fila.Dequeue()
     if ($l -eq $desk) { Religar; Write-Host 'ok - partida completa sem internet; rede religada' }
   }
   $cfg = "$env:APPDATA\Aetherion\config.json"; $h = (Get-FileHash $save).Hash + (Get-FileHash $cfg).Hash
