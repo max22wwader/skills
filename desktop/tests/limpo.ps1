@@ -121,7 +121,12 @@ try {
   Ok (Get-Process -Id $p.Id -EA SilentlyContinue) 'instalador nao encerra o jogo a forca'; Ok (Test-Path $exe) 'instalacao segue inteira'
   $null = $p.CloseMainWindow(); Ok (Ate 20 { -not (Get-Process $N -EA SilentlyContinue) }) 'fecha por completo'
 
-  $dep = Sistema; foreach ($k in $antesS.Keys) { Ok ($antesS[$k] -eq $dep[$k]) "sem alteracao em: $k" }
+  $dep = Sistema; foreach ($k in $antesS.Keys) {
+    if ($k -eq 'inicio automatico') { # o proprio Windows cria entradas no primeiro uso: mostra todas e reprova as que levem ao jogo ou ao instalador
+      $novas = @(($dep[$k] -split ';') | Where-Object { $_ -and ($antesS[$k] -split ';') -notcontains $_ }); foreach ($x in $novas) { Write-Host "   nova entrada de inicio automatico: $x" }
+      Ok (-not ($novas -match 'aeth|so-o-exe|anterior\.exe|\\Temp\\')) 'o jogo nao se registra no inicio automatico'
+    } else { Ok ($antesS[$k] -eq $dep[$k]) "sem alteracao em: $k" }
+  }
 
   # arquivos do jogo adulterados depois de instalados
   $asar = Join-Path (Split-Path $exe) 'resources\app.asar'; $fs = [IO.File]::Open($asar, 'Open', 'ReadWrite'); $buf = New-Object byte[] 400000; $lidos = $fs.Read($buf, 0, $buf.Length)
