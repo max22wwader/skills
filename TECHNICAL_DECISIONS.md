@@ -8,3 +8,11 @@
 | NSIS + zip | Instala sem administrador, com atalhos e desinstalador; zip abre sem extrair a cada uso | Portátil autoextraível (início lento) |
 
 Dependências (só de desenvolvimento): electron, electron-builder, playwright-core.
+
+## Sandbox (`sandbox/`)
+| Decisão | Motivo | Descartado |
+|---|---|---|
+| Projeto separado | Regras opostas às do Aethelgard (sem monstros) | Misturar em `godot/` |
+| Tempo como um único inteiro | Clima, preço e NPCs derivam dele; pular horas é igual a esperar | Contadores por sistema |
+| NPC simulado por intervalo, sem nó | Custo quase zero fora da câmera e resultado idêntico | Nós ativos o tempo todo |
+| Payload do save como texto | O hash cobre os bytes exatos | Hash do dicionário reserializado |

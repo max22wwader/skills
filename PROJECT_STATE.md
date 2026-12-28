@@ -12,3 +12,6 @@
 - Armas de outra classe podem cair (`todas:true` em `rollWeapon`) e não são coletáveis: confirmar se é o desejado.
 - Regressões `etapa35`, `41`, `44` e `45` esperam regras antigas (taxas de drop, menu e poses) e falham também no PR #41.
 - Progresso feito na versão do navegador não é importado.
+
+## Sandbox (jogo novo, independente)
+- `sandbox/` (Godot 4.4): base com relógio, sobrevivência, save, diálogo sem repetição e rotina de NPCs. Detalhes em `sandbox/README.md`.

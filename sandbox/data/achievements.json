@@ -1,0 +1,7 @@
+{
+	"primeiros_passos": {"title": "Primeiros passos", "description": "Converse com um morador.", "parent": "", "goal": 1},
+	"bom_de_papo": {"title": "Bom de papo", "description": "Ouça 100 falas diferentes.", "parent": "primeiros_passos", "goal": 100},
+	"mao_na_terra": {"title": "Mão na terra", "description": "Colha 10 plantas.", "parent": "primeiros_passos", "goal": 10},
+	"pescador": {"title": "Pescador", "description": "Pegue seu primeiro peixe.", "parent": "primeiros_passos", "goal": 1},
+	"construtor": {"title": "Construtor", "description": "Coloque 100 blocos.", "parent": "primeiros_passos", "goal": 100}
+}
