@@ -12,6 +12,7 @@ using System; using System.Runtime.InteropServices;
 public class U {
   [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr h, int id);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
@@ -66,19 +67,24 @@ Write-Host 'INSTALADOR APROVADO'; exit 0
 
 # Assistente grafico: avanca como um usuario (so clica em botao habilitado) e desmarca a caixa do atalho na tela final
 $A = [Windows.Automation.AutomationElement]; $T = [Windows.Automation.TreeScope]
-$cond = New-Object Windows.Automation.PropertyCondition $A::ControlTypeProperty, ([Windows.Automation.ControlType]::CheckBox)
+$todos = [Windows.Automation.Condition]::TrueCondition
+function Caixa($el, $nome) { $el.FindAll($T::Descendants, $todos) | Where-Object { $_.Current.Name -like $nome -and $_.Current.NativeWindowHandle } | ForEach-Object { [IntPtr]$_.Current.NativeWindowHandle } | Select-Object -First 1 }
+function Marcada($c) { [U]::SendMessage($c, 0xF0, [IntPtr]::Zero, [IntPtr]::Zero) -eq [IntPtr]1 }
 function Clicar($h) { $b = [U]::GetDlgItem($h, 1); if ($b -ne [IntPtr]::Zero -and [U]::IsWindowEnabled($b)) { $null = [U]::PostMessage($b, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) } }
 $i = Start-Process $setup -PassThru; $cx = $null; $tela = ''; $k = 0
 for ($n = 0; $n -lt 90 -and -not $cx -and -not $i.HasExited; $n++) {
   Start-Sleep 1; $i.Refresh(); $h = $i.MainWindowHandle; if ($h -eq [IntPtr]::Zero) { continue }
-  $el = $A::FromHandle($h); $txt = ($el.FindAll($T::Descendants, [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) -join ' | '
-  if ($txt -ne $tela) { $tela = $txt; $k++; Write-Host "   tela: $($txt.Substring(0, [Math]::Min(300, $txt.Length)))"; if ($k -le 8) { Foto "assistente-$k" } }
-  $cx = $el.FindAll($T::Descendants, $cond) | Where-Object { $_.Current.Name -like '*atalho*' } | Select-Object -First 1
+  $el = $A::FromHandle($h); $txt = ($el.FindAll($T::Descendants, $todos) | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) -join ' | '
+  if ($txt -ne $tela) { $tela = $txt; $k++; $linha = $txt -replace '\s+', ' '; Write-Host "   tela: $($linha.Substring(0, [Math]::Min(300, $linha.Length)))"; if ($k -le 8) { Foto "assistente-$k" } }
+  $cx = Caixa $el '*Criar atalho*'
   if (-not $cx) { Clicar $h }
 }
 Ok $cx "assistente chega ao fim com a opcao de atalho (encerrou antes: $($i.HasExited))"; Foto 'assistente-fim'
 Ok (Test-Path $desk) 'atalho existe antes de desmarcar'
-foreach ($c in $el.FindAll($T::Descendants, $cond)) { $c.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle() }
+$run = Caixa $el 'Run Aetherion'
+Ok ((Marcada $cx) -and (Marcada $run)) 'executar e criar atalho vem marcados'
+foreach ($c in $cx, $run) { $null = [U]::SendMessage($c, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) }
+Ok (-not (Marcada $cx) -and -not (Marcada $run)) 'as duas opcoes podem ser desmarcadas'
 Clicar $h
 Ok (Ate 20 { $i.HasExited }) 'assistente conclui'; Ok (-not (Test-Path $desk)) 'desmarcar a opcao nao deixa atalho na area de trabalho'; Ok (Test-Path $menu) 'menu Iniciar mantido'
 $sh = New-Object -ComObject WScript.Shell; Desinstalar (Split-Path $sh.CreateShortcut($menu).TargetPath)
