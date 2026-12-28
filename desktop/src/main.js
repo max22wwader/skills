@@ -8,7 +8,7 @@ const RAIZ = path.join(__dirname, '..', 'jogo');
 const ORIGEM = 'jogo://app', INICIO = ORIGEM + '/index.html';
 const ICONE = path.join(__dirname, '..', 'build', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png' };
-const CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src data: blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'";
+const CSP = `default-src 'none'; script-src 'self' ${JSON.parse(fs.readFileSync(path.join(RAIZ, 'csp.json'), 'utf8')).join(' ')}; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src data: blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 
 app.setAppUserModelId('com.aetherion.jogo'); // igual ao appId do instalador: agrupa janela e atalho na barra de tarefas
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -112,10 +112,11 @@ function sair() {
     try { session.defaultSession.flushStorageData(); } catch {}
     app.quit();
   };
-  ipcMain.once('encerrado', fim); setTimeout(fim, 2000); enviar('encerrar');
+  ipcMain.on('encerrado', e => { if (doJogo(e)) fim(); }); setTimeout(fim, 2000); enviar('encerrar');
 }
 
-const doJogo = e => !!e.senderFrame && e.senderFrame.url.startsWith(ORIGEM + '/');
+// so a pagina principal do jogo fala com o sistema
+const doJogo = e => !!e.senderFrame && !!view && e.senderFrame === view.webContents.mainFrame && e.senderFrame.url.startsWith(ORIGEM + '/');
 function ligarIpc() {
   ipcMain.on('estado', e => { e.returnValue = doJogo(e) ? estado() : null; });
   ipcMain.on('save:ler', e => { e.returnValue = doJogo(e) ? C.lerSave(ARQ.save) : null; });
@@ -126,7 +127,7 @@ function ligarIpc() {
 }
 async function servir(req) {
   const u = new URL(req.url), arq = u.host === 'app' ? C.resolverArquivo(RAIZ, u.pathname) : null, tipo = arq && MIME[path.extname(arq)];
-  if (!tipo) return new Response('', { status: 404 });
+  if (!tipo || req.method !== 'GET') return new Response('', { status: 404 });
   try { return new Response(await fs.promises.readFile(arq), { headers: { 'Content-Type': tipo, 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' } }); }
   catch (e) { registrar('arquivo', u.pathname, e); return new Response('', { status: 404 }); }
 }
@@ -135,7 +136,7 @@ function criarView() {
   view.setBackgroundColor('#0d0c10');
   const wc = view.webContents;
   wc.setWindowOpenHandler(() => ({ action: 'deny' }));
-  wc.on('will-navigate', e => e.preventDefault());
+  for (const ev of ['will-navigate', 'will-frame-navigate', 'will-redirect']) wc.on(ev, e => e.preventDefault());
   wc.on('will-attach-webview', e => e.preventDefault());
   wc.on('console-message', d => { if (d.level === 'error') registrar('pagina', d.message, d.sourceId + ':' + d.lineNumber); });
   wc.on('did-fail-load', (e, cod, desc) => { registrar('falha ao carregar', cod, desc); if (cod !== -3) falha('Não foi possível carregar os arquivos do jogo. Reinstale o aplicativo.'); });
@@ -152,13 +153,17 @@ else {
   app.on('second-instance', () => { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); });
   app.on('window-all-closed', () => { if (!trocando) app.quit(); });
   app.on('before-quit', e => { if (!prontoParaSair && win) { e.preventDefault(); sair(); } });
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     cfg = C.lerConfig(ARQ.config);
     Menu.setApplicationMenu(null);
     session.defaultSession.setSpellCheckerDictionaryDownloadURL(ORIGEM + '/nada/'); // sem download de dicionarios
     session.defaultSession.setSpellCheckerEnabled(false);
     session.defaultSession.setPermissionRequestHandler((w, p, ok) => ok(false));
     session.defaultSession.setPermissionCheckHandler(() => false);
+    // segunda barreira alem da CSP: nada sai para a rede, nem consulta de proxy, e nada e baixado
+    session.defaultSession.webRequest.onBeforeRequest((d, ok) => ok({ cancel: !/^(jogo:\/\/app\/|data:|blob:jogo:\/\/app|devtools:)/.test(d.url) }));
+    session.defaultSession.on('will-download', e => e.preventDefault());
+    await session.defaultSession.setProxy({ mode: 'direct' });
     protocol.handle('jogo', servir);
     ligarIpc(); criarView(); criarJanela();
     screen.on('display-removed', () => { if (cfg.modo === 'janela' && !C.visivel(win.getBounds(), screen.getAllDisplays().map(d => d.workArea))) centralizar(win, screen.getPrimaryDisplay()); });

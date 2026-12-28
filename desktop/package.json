@@ -1,7 +1,7 @@
 {
   "name": "aetherion",
   "productName": "Aetherion Soulknight",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Aetherion Soulknight",
   "author": "Aetherion Soulknight",
   "private": true,
@@ -43,7 +43,13 @@
       "target": [
         "nsis",
         "zip"
-      ]
+      ],
+      "signtoolOptions": {
+        "signingHashAlgorithms": [
+          "sha256"
+        ],
+        "rfc3161TimeStampServer": "http://timestamp.digicert.com"
+      }
     },
     "nsis": {
       "oneClick": false,
@@ -64,14 +70,16 @@
         "en_US"
       ],
       "deleteAppDataOnUninstall": false,
-      "artifactName": "Aetherion-Soulknight-Setup.${ext}"
+      "artifactName": "Aetherion-Soulknight-Setup.${ext}",
+      "packElevateHelper": false
     },
     "electronFuses": {
       "runAsNode": false,
       "enableNodeOptionsEnvironmentVariable": false,
       "enableNodeCliInspectArguments": false,
       "enableEmbeddedAsarIntegrityValidation": true,
-      "onlyLoadAppFromAsar": true
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
     }
   }
 }

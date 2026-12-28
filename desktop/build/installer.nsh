@@ -20,3 +20,35 @@
     ${EndIf}
   FunctionEnd
 !macroend
+
+; Sempre so para o usuario atual: nunca pede administrador (exceto para atualizar uma instalacao antiga "todos os usuarios").
+!macro customInstallMode
+  ${If} $hasPerMachineInstallation != "1"
+    StrCpy $isForceCurrentInstall "1"
+  ${EndIf}
+!macroend
+
+; Substitui a verificacao padrao, que abria PowerShell e cmd escondidos e encerrava processos a forca.
+; O Windows nao deixa abrir para escrita um exe em uso: basta tentar, e pedir ao jogador que feche o jogo.
+!macro customCheckAppRunning
+  ${If} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+    StrCpy $R1 0
+    ${Do}
+      ClearErrors
+      FileOpen $R0 "$INSTDIR\${APP_EXECUTABLE_FILENAME}" a
+      ${IfNot} ${Errors}
+        FileClose $R0
+        ${ExitDo}
+      ${EndIf}
+      IntOp $R1 $R1 + 1
+      ${If} $R1 >= 10
+        ${If} ${Cmd} `MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "O Aetherion Soulknight está aberto. Feche o jogo e clique em Repetir." /SD IDCANCEL IDCANCEL`
+          SetErrorLevel 5
+          Quit
+        ${EndIf}
+        StrCpy $R1 0
+      ${EndIf}
+      Sleep 500
+    ${Loop}
+  ${EndIf}
+!macroend

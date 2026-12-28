@@ -49,19 +49,28 @@ function lerConfig(arq) {
 
 function saveValido(texto) {
   if (typeof texto !== 'string' || !texto || texto.length > LIMITE_SAVE) return false;
-  try { const s = JSON.parse(texto); return objeto(s) && Number.isFinite(s.coins) && objeto(s.weapons); } catch { return false; }
+  // __proto__ num save so existe se alguem o adulterou
+  try { const s = JSON.parse(texto, (k, v) => { if (k === '__proto__') throw new Error('save adulterado'); return v; }); return objeto(s) && Number.isFinite(s.coins) && objeto(s.weapons); } catch { return false; }
+}
+function lerTexto(arq) { try { return fs.statSync(arq).size > LIMITE_SAVE * 4 ? null : fs.readFileSync(arq, 'utf8'); } catch { return null; } }
+// Uma copia por dia, as 7 mais recentes: protege tambem de um save valido porem estragado.
+const copias = arq => { const d = path.join(path.dirname(arq), 'copias'); try { return fs.readdirSync(d).filter(n => /^save-\d{4}-\d\d-\d\d\.json$/.test(n)).sort().reverse().map(n => path.join(d, n)); } catch { return []; } };
+function copiaDiaria(arq, texto, dia = new Date().toISOString().slice(0, 10)) {
+  const alvo = path.join(path.dirname(arq), 'copias', `save-${dia}.json`);
+  if (fs.existsSync(alvo)) return;
+  gravarAtomico(alvo, texto); for (const velha of copias(arq).slice(7)) fs.unlinkSync(velha);
 }
 function gravarSave(arq, texto) {
   if (!saveValido(texto)) return false;
-  let anterior = null;
-  try { anterior = fs.readFileSync(arq, 'utf8'); } catch {}
+  const anterior = lerTexto(arq);
   if (anterior === texto) return true;
-  if (anterior && saveValido(anterior)) gravarAtomico(arq + '.bak', anterior);
+  if (anterior && saveValido(anterior)) { gravarAtomico(arq + '.bak', anterior); try { copiaDiaria(arq, anterior); } catch {} } // falha na copia extra nao impede salvar
+  else if (anterior) gravarAtomico(arq + '.corrompido', anterior);
   gravarAtomico(arq, texto);
   return true;
 }
 function lerSave(arq) {
-  for (const a of [arq, arq + '.bak']) try { const t = fs.readFileSync(a, 'utf8'); if (saveValido(t)) return t; } catch {}
+  for (const a of [arq, arq + '.bak', ...copias(arq)]) { const t = lerTexto(a); if (saveValido(t)) return t; }
   return null;
 }
 
@@ -90,4 +99,4 @@ function resolverArquivo(raiz, pathname) {
   return alvo.startsWith(path.resolve(raiz) + path.sep) ? alvo : null;
 }
 
-module.exports = { OPCOES, PADRAO, validar, gravarAtomico, lerConfig, saveValido, gravarSave, lerSave, tamanhoJanela, resolucoesPara, visivel, resolverArquivo };
+module.exports = { OPCOES, PADRAO, validar, gravarAtomico, lerConfig, saveValido, gravarSave, copiaDiaria, lerSave, tamanhoJanela, resolucoesPara, visivel, resolverArquivo };

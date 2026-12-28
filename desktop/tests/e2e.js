@@ -76,7 +76,33 @@ const vigia = setTimeout(() => { console.error('tempo esgotado'); process.exit(1
   }
   A.deepEqual(j.rede, []); ok('nenhum acesso a rede'); A.deepEqual(j.erros, []); ok('nenhum erro de pagina');
 
-  await ev(() => { SAVE.coins = 777; }); await fecha(j); A.equal(json(arq('saves', 'save.json')).coins, 777); ok('encerra e grava o save em arquivo');
+  // ataques a partir da propria pagina: nada disso pode funcionar
+  const at = await ev(async () => {
+    const r = {}, t = f => Promise.race([(async () => { try { return await f(); } catch { return 'bloqueado'; } })(), new Promise(q => setTimeout(() => q('sem resposta'), 4000))]);
+    const poe = (tag, o) => new Promise(q => { const e = Object.assign(document.createElement(tag), o); e.onload = () => q('carregou'); e.onerror = () => q('bloqueado'); document.body.append(e); setTimeout(() => q('bloqueado'), 1500); });
+    await new Promise(q => setTimeout(q, 50)); // dentro do comando do depurador a CSP nao vale para eval
+    r.eval = await t(() => (0, eval)('1+1')); r.Function = await t(() => new Function('return 1')());
+    await poe('script', { textContent: 'window.injetado = 1' }); r.embutido = window.injetado || 'bloqueado';
+    r.remoto = await poe('script', { src: 'https://example.com/x.js' }); r.fetch = await t(async () => { await fetch('https://example.com/'); return 'saiu'; });
+    r.ws = await t(() => new Promise((ok, no) => { const w = new WebSocket('wss://example.com'); w.onopen = () => ok('saiu'); w.onerror = no; }));
+    r.fora = await t(async () => (await fetch('jogo://app/..%5c..%5cpackage.json')).ok ? 'leu' : 'bloqueado'); r.arquivo = await t(async () => { await fetch('file:///C:/Windows/win.ini'); return 'leu'; });
+    r.janela = window.open('https://example.com') ? 'abriu' : 'bloqueado';
+    r.camera = await t(async () => { await navigator.mediaDevices.getUserMedia({ audio: true }); return 'liberou'; });
+    r.node = typeof require + typeof process === 'undefinedundefined' ? 'bloqueado' : 'exposto';
+    const c = await desktop.definir({ modo: '<x>', fps: 1e9, teclas: { a: '../..' }, janela: { x: 'a' }, __proto__: { y: 1 } }); r.config = c.modo === 'janela' && [0, 30, 60, 120].includes(c.fps) && !JSON.stringify(c.teclas).includes('..') ? 'bloqueado' : JSON.stringify(c);
+    await desktop.definir({ teclas: { KeyG: 'KeyU' } });
+    for (const x of ['lixo', null, 5, {}, '[]', '{"coins":"1"}']) desktop.gravarSave(x);
+    r.api = Object.keys(desktop).sort().join(); return r;
+  });
+  // o Playwright espera navegacoes terminarem; por isso esta vai direto pelo protocolo
+  const cdp = await p.context().newCDPSession(p), cru = async x => (await cdp.send('Runtime.evaluate', { expression: x, returnByValue: true })).result.value;
+  await cru("setTimeout(() => { location.href = 'https://example.com/'; }, 0); 1"); await dorme(1500);
+  at.navegar = await cru("typeof G + ' ' + location.href") === 'object jogo://app/index.html' ? 'bloqueado' : 'saiu do jogo'; console.log('  ', JSON.stringify(at));
+  A.equal(at.api, 'aoEncerrar,aoFoco,definir,encerrado,estado,gravarSave,lerSave,pasta,sair'); delete at.api;
+  for (const k in at) A.equal(at[k], 'bloqueado', 'ataque passou: ' + k); 
+  ok('ataques bloqueados: ' + Object.keys(at).join(', '));
+
+  await cru('SAVE.coins = 777; setTimeout(() => window.close(), 50); 1'); A.notEqual(await Promise.race([j.fim, dorme(12000).then(() => 'travou')]), 'travou', 'o app nao encerrou'); A.equal(json(arq('saves', 'save.json')).coins, 777); ok('encerra e grava o save em arquivo'); A.ok(fs.readdirSync(arq('saves', 'copias')).length === 1); ok('copia diaria do save');
   A.equal(json(arq('config.json')).teclas.KeyG, 'KeyU');
   j = await abre(); A.deepEqual(await j.pag.evaluate(() => [SAVE.coins, DK.cfg.teclas.KeyG]), [777, 'KeyU']); await fecha(j); ok('save e configuracoes persistem (' + j.ms + ' ms)');
   for (const d of ['Local Storage', 'IndexedDB']) fs.rmSync(arq(d), { recursive: true, force: true });

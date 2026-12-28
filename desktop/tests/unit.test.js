@@ -23,6 +23,16 @@ test('save: recusa lixo, mantem copia anterior e recupera dela', () => {
   A.ok(C.gravarSave(f, S(1))); A.ok(C.gravarSave(f, S(2))); A.equal(C.lerSave(f), S(2));
   fs.writeFileSync(f, '{cortado'); A.equal(C.lerSave(f), S(1));
 });
+test('save adulterado e recusado; copias diarias ficam limitadas a 7 e servem de recuperacao', () => {
+  const f = path.join(tmp(), 'saves', 'save.json');
+  A.ok(!C.gravarSave(f, '{"coins":1,"weapons":{},"__proto__":{"x":1}}')); A.ok(!C.gravarSave(f, '{"coins":1,"weapons":{"\\u005f_proto__":{}}}'));
+  A.ok(!C.gravarSave(f, JSON.stringify({ coins: 1, weapons: {}, x: 'a'.repeat(9e6) })));
+  C.gravarSave(f, S(1)); C.gravarSave(f, S(2));
+  for (let d = 1; d <= 9; d++) C.copiaDiaria(f, S(100 + d), '2020-01-0' + d);
+  const l = fs.readdirSync(path.join(path.dirname(f), 'copias')); A.equal(l.length, 7); A.ok(!l.includes('save-2020-01-01.json'));
+  fs.writeFileSync(f, '{x'); fs.writeFileSync(f + '.bak', '{x'); A.equal(C.lerSave(f), S(1));
+  A.ok(C.gravarSave(f, S(3))); A.equal(fs.readFileSync(f + '.corrompido', 'utf8'), '{x');
+});
 test('janela cabe na area util em todas as resolucoes e densidades', () => {
   for (const [w, h] of [[1280, 720], [1366, 768], [1600, 900], [1920, 1080], [2560, 1440], [3840, 2160]]) for (const f of [1, 1.25, 1.5, 2])
     for (const t of C.OPCOES.tamanho) {
