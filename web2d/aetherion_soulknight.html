@@ -477,8 +477,8 @@ function playerDie(){if(G.over||G.dying)return;G.dying={t:0};shake(8);save();sfx
 function nearestEnemy(maxd=170){let b=null,bd=maxd;for(const e of ents.en){if(e.dead||e.sp)continue;const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){bd=d;b=e}}return b}
 function fire(){
  if(toolInHand()){if(treeNear())return false;unequipTool()}
- const id=curW(),w=WD_[id];if(!usavel(id)){avisaClasse('ARMA DE OUTRA CLASSE');return false}if(P.en<w.cost){if(!G.msg||G.msg.t<.1)G.msg={s:'SEM ENERGIA',t:1};return false}
- P.en-=w.cost;P.cd=w.cd;audWeapon(id,w);P.swing=.2;P.swDir*=-1;const a=P.aim,px=P.x+Math.cos(a)*8,py=P.y-7+Math.sin(a)*4,d=wdmg(id)*bonusOculto();
+ const id=curW(),w=WD_[id];if(!usavel(id)){avisaClasse('ARMA DE OUTRA CLASSE');return false}const custoArma=id==='fogo'?0:w.cost;if(P.en<custoArma){if(!G.msg||G.msg.t<.1)G.msg={s:'SEM ENERGIA',t:1};return false}
+ P.en-=custoArma;P.cd=w.cd;audWeapon(id,w);P.swing=.2;P.swDir*=-1;const a=P.aim,px=P.x+Math.cos(a)*8,py=P.y-7+Math.sin(a)*4,d=wdmg(id)*bonusOculto();
  if(w.type==='melee'){
   fxPlay('arco_espada',P.x+Math.cos(a)*10,P.y-6+Math.sin(a)*10,a,.26,w.cat==='adaga'?24:40);
   ents.fx.push({k:'slash',x:P.x,y:P.y-6,a,arc:w.arc,r:w.range,t:.2,max:.2,col:(w.elem==='ice'?'#7dd3fc':w.trail)||(id==='espada'?'#ff9a3a':'#ffb43a'),sw:P.swDir});sfx('hit');
