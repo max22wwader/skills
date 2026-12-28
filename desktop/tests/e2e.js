@@ -43,6 +43,10 @@ const vigia = setTimeout(() => { console.error('tempo esgotado'); process.exit(1
 
   await tecla('Enter'); await p.waitForFunction(() => G.scene === 'play' && !G.fade); let x0 = await ev(() => P.x);
   await p.keyboard.down('d'); await dorme(600); await p.keyboard.up('d'); A.ok(await ev(x => Math.abs(P.x - x) > 5, x0)); ok('iniciar partida e mover pelo teclado'); await foto('vila');
+  // som de verdade saindo do misturador do jogo (a maquina de teste pode nao ter alto-falante)
+  const som = await ev(async () => { const n = AC.createAnalyser(), d = new Float32Array(n.fftSize); AB.master.connect(n); let pico = 0;
+    for (let i = 0; i < 60 && pico < .001; i++) { sfx('hit'); await new Promise(r => setTimeout(r, 50)); n.getFloatTimeDomainData(d); for (const v of d) pico = Math.max(pico, Math.abs(v)); } AB.master.disconnect(n); return { estado: AC.state, pico }; });
+  A.ok(som.estado === 'running' && som.pico >= .001, JSON.stringify(som)); ok('audio toca (pico ' + som.pico.toFixed(3) + ')');
   await tecla('Escape'); A.ok(await ev(() => G.paused)); await dorme(200); await foto('pausa');
   const cl = await ev(() => { const r = cv.getBoundingClientRect(); return { x: r.left + (W / 2 + 119) / W * r.width, y: r.top + 71 / H * r.height }; });
   await p.mouse.click(cl.x, cl.y); await dorme(250); A.ok(await ev(() => __painel.on)); ok('pausa e clique do mouse nos botoes');
