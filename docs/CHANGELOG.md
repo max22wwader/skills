@@ -7,6 +7,9 @@ Não registrar credenciais ou informações secretas.
 - web2d/personagens_corpo.js: corpo do Tecedor refeito (parado, andar, magia, dash e ataque) a partir das folhas do autor; tira passa de 10 para 11 quadros (`n:11`). Corrige capuz e tronco transparentes. Capuz e tronco das poses de ataque 1, 2 e 4 e do dash foram passados do verde para o tom escuro da mesma folha.
 - web2d/aetherion_soulknight.html: `persFr` aceita `n` por personagem (padrão 10); golpe do Tecedor usa os quadros 7 a 10 e magia os quadros 3 a 5. Só visual: dano, energia e recarga iguais.
 - web2d/aetherion_soulknight.html: pulo do Tecedor usa o quadro parado (0); o quadro 6 fica só para o dash. Demais classes sem mudança.
+- web2d/personagens_corpo_por.js: corpo do Portador refeito a partir das 4 grades do autor (14 quadros, `n:14`, células de 240 px): parado, andar, golpe, magia, dash e pulo. Corrige elmo, ombro e botas transparentes e o andar que usava poses de espada erguida.
+- web2d/aetherion_soulknight.html: `PERS_AN` aceita `pulo` (quadro próprio do pulo); golpe do Portador usa os quadros 5 a 8 e magia os quadros 9 a 11. Só visual.
+- Verificado: com energia 0, a Espada de Fogo golpeia; lança de gelo e cajado do Tecedor são bloqueados.
 - Verificado no navegador: golpe, magia, dash, andar e parado (Tecedor, Portador e Vigia) sem erros; `npm test`, etapa46_salvar_regressao e etapa47_inventario_regressao passam. Regressão completa não executada.
 
 ## 2026-12-26
