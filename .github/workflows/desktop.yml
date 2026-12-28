@@ -1,14 +1,31 @@
 name: Desktop Windows
+# Publicacao automatica, autorizada pelo dono do projeto: um merge na main com `version` nova em desktop/package.json
+# cria a tag e a Release depois que todos os testes passam. Versao ja publicada: nao faz nada.
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     tags: ['v*']
   pull_request:
     paths: ['desktop/**', 'web2d/**', '.github/workflows/desktop.yml']
 permissions:
   contents: read
 jobs:
+  versao:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      testar: ${{ steps.v.outputs.testar }}
+      publicar: ${{ steps.v.outputs.publicar }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash desktop/scripts/versao.sh >> "$GITHUB_OUTPUT"
   windows:
+    needs: versao
+    if: needs.versao.outputs.testar == 'true'
     runs-on: windows-latest
     timeout-minutes: 30
     defaults:
@@ -26,8 +43,8 @@ jobs:
       - name: Compilar
         shell: pwsh
         env: # assinatura so nas versoes publicadas e so se houver um certificado legitimo nos Secrets
-          CERT: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.WIN_CSC_LINK || '' }}
-          SENHA: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.WIN_CSC_KEY_PASSWORD || '' }}
+          CERT: ${{ needs.versao.outputs.publicar == 'true' && secrets.WIN_CSC_LINK || '' }}
+          SENHA: ${{ needs.versao.outputs.publicar == 'true' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
         run: |
           if ($env:CERT) { $env:WIN_CSC_LINK = $env:CERT; $env:WIN_CSC_KEY_PASSWORD = $env:SENHA }
           npm run dist; if ($LASTEXITCODE) { exit 1 }
@@ -85,27 +102,22 @@ jobs:
         shell: powershell
         run: C:\teste\${{ matrix.teste }}.ps1
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, limpo]
+    if: needs.versao.outputs.publicar == 'true'
+    needs: [versao, windows, limpo]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: desktop/scripts
       - uses: actions/download-artifact@v4
         with:
           name: Aetherion-Windows
+          path: pacote
       - name: Publicar os arquivos testados
+        working-directory: pacote
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          F="Aetherion-Soulknight.exe Aetherion-Soulknight-Setup.exe Aetherion-Soulknight-Portable.zip LEIA-ME.txt"
-          for f in $F; do test -s "$f"; done
-          sha256sum $F | tee SHA256SUMS.txt
-          export GH_REPO="$GITHUB_REPOSITORY"
-          # a Release pode ja existir, se a tag foi criada pela pagina do GitHub
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "Aetherion Soulknight ${TAG#v}" --notes ''
-          { sed '1s/^\xEF\xBB\xBF//' LEIA-ME.txt; printf '\nSHA-256\n'; cat SHA256SUMS.txt; } > notas.txt
-          [ -n "$(gh release view "$TAG" --json body --jq .body)" ] || gh release edit "$TAG" --notes-file notas.txt
-          gh release upload "$TAG" $F SHA256SUMS.txt --clobber
+          TAG: ${{ needs.versao.outputs.tag }}
+        run: bash ../desktop/scripts/publicar.sh
