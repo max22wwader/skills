@@ -3,19 +3,20 @@ $ErrorActionPreference = 'Stop'
 . $PSScriptRoot\comum.ps1
 $so = Get-CimInstance Win32_OperatingSystem; Write-Host "sistema: $($so.Caption) $($so.Version) $($so.OSArchitecture)"
 $kit = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\makeappx.exe' | Sort-Object FullName | Select-Object -Last 1
-$pk = 'C:\pacote'; & $kit.FullName unpack /p C:\baixado\Aetherion-Soulknight-Loja.appx /d $pk /o | Out-Null; Ok ($LASTEXITCODE -eq 0) 'pacote valido'
+$pk = 'C:\pacote'; & $kit.FullName unpack /p C:\baixado\Aetherion-Loja.appx /d $pk /o | Out-Null; Ok ($LASTEXITCODE -eq 0) 'pacote valido'
 [xml]$m = Get-Content "$pk\AppxManifest.xml"; $id = $m.Package.Identity; Write-Host "pacote: $($id.Name) $($id.Version) $($id.ProcessorArchitecture)"
 Ok ($id.Version -match '^\d+\.\d+\.\d+\.0$') 'versao termina em 0, como a Loja exige'
+Ok ($m.Package.Properties.DisplayName -eq 'Aetherion: As Cinzas da Trama') 'nome na Loja'; Ok ($m.OuterXml -notmatch 'Soulknight(?!\.exe)') 'nome antigo fora do manifesto'
 $cap = @($m.Package.Capabilities.ChildNodes | ForEach-Object { $_.Name }); Ok (($cap -join ',') -eq 'runFullTrust') "permissoes pedidas: $($cap -join ', ')"
 $k = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'; $null = New-Item $k -Force; Set-ItemProperty $k AllowDevelopmentWithoutDevLicense 1 -Type DWord
 Get-Process WWAHost, UserOOBEBroker, WebExperienceHostApp, CloudExperienceHostBroker -EA SilentlyContinue | Stop-Process -Force -EA SilentlyContinue
 
 # quem ja joga a versao comum: o save dela deve ser aproveitado, sem ser alterado
 $comum = "$env:APPDATA\Aetherion\saves\save.json"; $null = New-Item -ItemType Directory (Split-Path $comum) -Force; [IO.File]::WriteAllText($comum, '{"coins":7531,"weapons":{},"_t":1000}'); $hc = (Get-FileHash $comum).Hash
-$copia = [Environment]::GetFolderPath('MyDocuments') + '\Aetherion Soulknight\save.json'
+$copia = [Environment]::GetFolderPath('MyDocuments') + '\Aetherion As Cinzas da Trama\save.json'
 function Moedas($f) { [int64]([regex]::Match([IO.File]::ReadAllText($f), '"coins":(\d+)').Groups[1].Value) }
 function Instalar { Add-AppxPackage -Register "$pk\AppxManifest.xml"; $a = Get-AppxPackage $id.Name; Ok $a "instalado: $($a.PackageFullName)"; return $a }
-function Abrir($a) { Start-Process "shell:AppsFolder\$($a.PackageFamilyName)!AetherionSoulknight"; $p = Ate 90 { Janela }; Ok $p 'abre pelo Menu Iniciar'; Start-Sleep 10; $p.Refresh(); Ok ($p.MainWindowTitle -eq $N) 'titulo correto'; return $p }
+function Abrir($a) { Start-Process "shell:AppsFolder\$($a.PackageFamilyName)!Aetherion"; $p = Ate 90 { Janela }; Ok $p 'abre pelo Menu Iniciar'; Start-Sleep 10; $p.Refresh(); Ok ($p.MainWindowTitle -eq 'Aetherion: As Cinzas da Trama') 'titulo correto'; return $p }
 function Fechar($p) { $null = $p.CloseMainWindow(); Ok (Ate 20 { -not (Get-Process $N -EA SilentlyContinue) }) 'fecha por completo' }
 $a = Instalar; $antes = @((Navs).ProcessId)
 for ($rep = 0; ; $rep++) {

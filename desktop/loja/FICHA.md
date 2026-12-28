@@ -1,10 +1,10 @@
 # Ficha para a Microsoft Store
 
-Textos prontos para copiar no Partner Center. Imagens: `captura-1.png` a `captura-6.png` (1920x1080, tiradas do jogo).
+Textos prontos para copiar no Partner Center. Imagens: `captura-1.png` a `captura-6.png` (1920x1080, tiradas do jogo). Capas: `capa-poster.png` (1440x2160), `capa-quadrada.png` (2160x2160) e `capa-fundo.png` (3840x2160, sem texto, como a Loja pede).
 
 | Campo | Resposta |
 |---|---|
-| Nome | A decidir (ver "Pendências") |
+| Nome | Aetherion: As Cinzas da Trama |
 | Tipo e categoria | Jogo; gêneros: Ação e aventura, RPG |
 | Preço | Gratuito |
 | Idioma | Português (Brasil) |
@@ -41,7 +41,5 @@ The game is a Win32 desktop application built with Electron. runFullTrust is req
 
 ## Pendências
 
-1. **Nome.** "Soul Knight" já é um jogo conhecido de outro estúdio, do mesmo gênero, o que pode gerar recusa ou reclamação. A tela inicial do jogo já diz "Aetherion: As Cinzas da Trama"; publicar com esse nome evita as duas coisas.
-2. **Direitos.** Quem publica declara ter direito sobre toda a arte e o conteúdo.
-3. **Dados da conta.** Depois de reservar o nome, o Partner Center mostra em *Identidade do produto*: `Package/Identity/Name`, `Package/Identity/Publisher` e `PublisherDisplayName`. Eles não são secretos e substituem os valores provisórios de `build.appx` em `desktop/package.json`. Sem isso o pacote é recusado.
-4. Imagens de capa com o nome: criar depois da decisão do item 1.
+1. **Direitos.** Quem publica declara ter direito sobre toda a arte e o conteúdo.
+2. **Dados da conta.** Depois de reservar o nome, o Partner Center mostra em *Identidade do produto*: `Package/Identity/Name`, `Package/Identity/Publisher` e `PublisherDisplayName`. Eles não são secretos e substituem os valores provisórios de `build.appx` em `desktop/package.json`. Sem isso o pacote é recusado.

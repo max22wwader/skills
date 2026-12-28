@@ -3,14 +3,14 @@ const { app, BaseWindow, WebContentsView, Menu, protocol, session, ipcMain, scre
 const fs = require('fs'), path = require('path');
 const C = require('./config');
 
-const NOME = 'Aetherion Soulknight';
+const LOJA = !!process.windowsStore; // instalado pela Microsoft Store
+const NOME = LOJA ? 'Aetherion: As Cinzas da Trama' : 'Aetherion Soulknight';
 const RAIZ = path.join(__dirname, '..', 'jogo');
 const ORIGEM = 'jogo://app', INICIO = ORIGEM + '/index.html';
 const ICONE = path.join(__dirname, '..', 'build', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png' };
 const CSP = `default-src 'none'; script-src 'self' ${JSON.parse(fs.readFileSync(path.join(RAIZ, 'csp.json'), 'utf8')).join(' ')}; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src data: blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 
-const LOJA = !!process.windowsStore; // instalado pela Microsoft Store
 if (!LOJA) app.setAppUserModelId('com.aetherion.jogo'); // igual ao appId do instalador: agrupa janela e atalho na barra de tarefas
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 for (const s of ['disable-component-update', 'disable-background-networking', 'disable-domain-reliability']) app.commandLine.appendSwitch(s); // jogo offline: nenhum trafego de fundo
@@ -20,7 +20,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'jogo', privileges: { standard: 
 if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), LOJA ? 'Aetherion Loja' : 'Aetherion'));
 // O Windows apaga os dados de um app da Loja ao desinstalar. Por isso ha uma copia do save em Documentos, e a primeira
 // abertura aproveita essa copia ou o save da versao comum, que so e lido.
-const COPIA = LOJA ? path.join(app.getPath('documents'), 'Aetherion Soulknight', 'save.json') : null;
+const COPIA = LOJA ? path.join(app.getPath('documents'), 'Aetherion As Cinzas da Trama', 'save.json') : null;
 const dados = app.getPath('userData');
 const ARQ = { config: path.join(dados, 'config.json'), save: path.join(dados, 'saves', 'save.json'), log: path.join(dados, 'logs', 'aetherion.log') };
 let cfg, win = null, view = null, trocando = false, saindo = false, prontoParaSair = false, quedas = 0, tGravar = null;
