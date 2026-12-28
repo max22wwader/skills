@@ -1,0 +1,22 @@
+{
+  "appId": "com.aetherion.game",
+  "appName": "Aetherion",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0d0c10"
+  },
+  "ios": {
+    "backgroundColor": "#0d0c10",
+    "contentInset": "never"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "backgroundColor": "#0d0c10",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP",
+      "launchAutoHide": true
+    }
+  }
+}

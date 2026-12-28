@@ -1,0 +1,85 @@
+{
+  "name": "aetherion",
+  "productName": "Aetherion Soulknight",
+  "version": "1.1.1",
+  "description": "Aetherion Soulknight",
+  "author": "Aetherion Soulknight",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "montar": "node scripts/montar.js",
+    "start": "npm run montar && electron .",
+    "test": "node --test tests/unit.test.js",
+    "test:e2e": "node tests/e2e.js",
+    "dist": "npm run montar && electron-builder --win nsis zip --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
+  },
+  "build": {
+    "appId": "com.aetherion.jogo",
+    "productName": "Aetherion Soulknight",
+    "copyright": "Aetherion Soulknight",
+    "directories": {
+      "buildResources": "build",
+      "output": "release"
+    },
+    "files": [
+      "src/**",
+      "jogo/**",
+      "build/icon.ico",
+      "build/icon.png",
+      "package.json"
+    ],
+    "electronLanguages": [
+      "pt-BR",
+      "en-US"
+    ],
+    "artifactName": "Aetherion-Soulknight-Portable.${ext}",
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "signtoolOptions": {
+        "signingHashAlgorithms": [
+          "sha256"
+        ],
+        "rfc3161TimeStampServer": "http://timestamp.digicert.com"
+      }
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Aetherion Soulknight",
+      "uninstallDisplayName": "Aetherion Soulknight",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/installerSidebar.bmp",
+      "include": "build/installer.nsh",
+      "installerLanguages": [
+        "pt_BR",
+        "en_US"
+      ],
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Aetherion-Soulknight-Setup.${ext}",
+      "packElevateHelper": false
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
+    }
+  }
+}

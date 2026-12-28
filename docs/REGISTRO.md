@@ -112,7 +112,7 @@ Armas listadas no código: 21 (origem `W2` ou `base`, esta última de `WD_`). Ca
 | espada_aurora | Lamina da Aurora | especial | melee | 30 | 42 | .42 | fire | 4 | - | EVOLUCAO DA ESPADA | W2 |
 | coracao | Coracao de Nyxalia | especial | orb | 20 | - | .5 | arcane | 5 | - | ARMA UNICA DA TRAMA | W2 |
 | tocha | Tocha Elemental | - | melee | 10 | 26 | .34 | fire | - | 0 | CORPO A CORPO + BRASA | base |
-| fogo | Cajado de Fogo | - | proj | 11 | - | .3 | fire | - | 0 | PROJETIL IGNEO | base |
+| fogo | Espada de Fogo | - | melee | 11 | 34 | .3 | fire | - | 0 | ATAQUE CORPO A CORPO | base |
 | vento | Orbe de Vento | - | tornado | 4 | - | .85 | wind | - | 100 | TORNADO QUE EMPURRA | base |
 | espada | Espada Longa Runica | - | melee | 19 | 36 | .5 | fire | - | 150 | ARCO DE CORTE FLAMEJANTE | base |
 | gelo | Cajado de Gelo | - | shards | 8 | - | .55 | ice | - | 120 | CRISTAIS CONGELANTES | base |

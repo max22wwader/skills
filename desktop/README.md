@@ -1,0 +1,14 @@
+# Aetherion Soulknight para Windows
+
+Instruções para o jogador: `LEIA-ME.txt`.
+
+- Controle: A ataca/interage, B esquiva, X/Y habilidades, LB troca arma, RB magia, LT/L3 poções, R3 troca magia, direcional poderes 1 a 4, Select bolsa, Start pausa.
+- Saves, configurações e log: `%APPDATA%\Aetherion` (mantidos ao desinstalar; `saves/save.json` tem cópia `.bak`).
+
+**Desenvolvedor** (Node 22): `npm ci`, `npm start`, `npm test`, `npm run test:e2e`, `npm run dist` (no Windows; gera `release/`).
+
+- `src/`: processo principal, ponte e configurações. `camada/`: scripts injetados antes e depois do jogo.
+- `scripts/montar.js`: copia o jogo de `../web2d` (fonte única, não alterada). `scripts/icone.py`: gera os ícones.
+- Nova versão: mude `version` em `package.json`. O workflow **Desktop Windows** compila e testa cada PR; uma tag `vX.Y.Z` publica a Release com os arquivos testados.
+- O pacote sempre é montado de `web2d/` na hora. O código após a versão, nas opções (F10), é a impressão digital do jogo, conferida pelos testes.
+- Segurança, assinatura digital e auditoria: `SEGURANCA.md`.

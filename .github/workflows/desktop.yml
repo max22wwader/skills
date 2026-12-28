@@ -1,0 +1,109 @@
+name: Desktop Windows
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: ['desktop/**', 'web2d/**', '.github/workflows/desktop.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Compilar
+        shell: pwsh
+        env: # assinatura so nas versoes publicadas e so se houver um certificado legitimo nos Secrets
+          CERT: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.WIN_CSC_LINK || '' }}
+          SENHA: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.WIN_CSC_KEY_PASSWORD || '' }}
+        run: |
+          if ($env:CERT) { $env:WIN_CSC_LINK = $env:CERT; $env:WIN_CSC_KEY_PASSWORD = $env:SENHA }
+          npm run dist; if ($LASTEXITCODE) { exit 1 }
+          foreach ($f in 'release/Aetherion-Soulknight-Setup.exe', 'release/win-unpacked/Aetherion Soulknight.exe') {
+            $a = Get-AuthenticodeSignature $f; Write-Host "assinatura de ${f}: $($a.Status) $($a.SignerCertificate.Subject)"
+            if ($env:CERT -and ($a.Status -ne 'Valid' -or -not $a.TimeStamperCertificate)) { throw "assinatura invalida ou sem carimbo de tempo: $f" }
+          }
+          if (Test-Path release/win-unpacked/resources/elevate.exe) { throw 'elevate.exe nao deveria estar no pacote' }
+      - run: Copy-Item LEIA-ME.txt release/
+        shell: pwsh
+      - name: Assistente de instalacao
+        run: ./tests/instalador.ps1 -Parte assistente
+        shell: pwsh
+      - name: Instalar, abrir, testar e desinstalar
+        run: ./tests/instalador.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aetherion-Windows
+          path: |
+            desktop/release/Aetherion-Soulknight-Setup.exe
+            desktop/release/Aetherion-Soulknight-Portable.zip
+            desktop/release/LEIA-ME.txt
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teste-limpo
+          path: desktop/tests/limpo.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fotos-teste
+          path: desktop/release/fotos
+  limpo:
+    needs: windows
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Aetherion-Windows
+          path: C:\baixado
+      - uses: actions/download-artifact@v4
+        with:
+          name: teste-limpo
+          path: C:\teste
+      - name: Instalar, atualizar, atacar e desinstalar sem internet
+        shell: powershell
+        run: C:\teste\limpo.ps1
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, limpo]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Aetherion-Windows
+      - name: Publicar os arquivos testados
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          F="Aetherion-Soulknight-Setup.exe Aetherion-Soulknight-Portable.zip LEIA-ME.txt"
+          for f in $F; do test -s "$f"; done
+          sha256sum $F | tee SHA256SUMS.txt
+          export GH_REPO="$GITHUB_REPOSITORY"
+          # a Release pode ja existir, se a tag foi criada pela pagina do GitHub
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "Aetherion Soulknight ${TAG#v}" --notes ''
+          { sed '1s/^\xEF\xBB\xBF//' LEIA-ME.txt; printf '\nSHA-256\n'; cat SHA256SUMS.txt; } > notas.txt
+          [ -n "$(gh release view "$TAG" --json body --jq .body)" ] || gh release edit "$TAG" --notes-file notas.txt
+          gh release upload "$TAG" $F SHA256SUMS.txt --clobber
