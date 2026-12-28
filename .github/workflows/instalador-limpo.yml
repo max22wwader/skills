@@ -1,0 +1,82 @@
+name: Instalador em Windows limpo
+# Usa somente o .exe final (o da Release, se ja publicada), sem o codigo do projeto e sem ferramentas de desenvolvimento.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/instalador-limpo.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  TAG: v1.1.0
+  APROVADO: '52196084782' # execucao aprovada do commit a855cba
+jobs:
+  limpo:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - id: rel
+        name: Baixar da Release, sem login
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory C:\baixado | Out-Null
+          $u = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:TAG/Aetherion-Soulknight-Setup.exe"
+          curl.exe -sfL -o C:\baixado\Aetherion-Soulknight-Setup.exe $u
+          $ok = $LASTEXITCODE -eq 0; Write-Host "origem Release: $ok"; "ok=$ok" >> $env:GITHUB_OUTPUT; exit 0
+      - if: steps.rel.outputs.ok != 'True'
+        uses: actions/download-artifact@v4
+        with:
+          name: Aetherion-Windows
+          path: C:\baixado
+          run-id: ${{ env.APROVADO }}
+          github-token: ${{ github.token }}
+      - name: Instalar e jogar sem internet
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Ok($c, $n) { if (-not $c) { throw "FALHOU: $n" }; Write-Host "ok - $n" }
+          function Ate($s, $f) { for ($i = 0; $i -lt $s * 4; $i++) { $r = & $f; if ($r) { return $r }; Start-Sleep -Milliseconds 250 }; return $null }
+          $N = 'Aetherion Soulknight'
+          function Janela { Get-Process $N -EA SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
+          $nav = 'msedge', 'chrome', 'firefox', 'iexplore'
+          function Navs { @(Get-Process $nav -EA SilentlyContinue).Count }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Foto($n) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $p = New-Object Drawing.Bitmap $i, 640, ([int](640 * $b.Height / $b.Width)); $m = New-Object IO.MemoryStream; $p.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg); Write-Host "FOTO:${n}:$([Convert]::ToBase64String($m.ToArray()))" }
+
+          # so o instalador, sozinho numa pasta
+          New-Item -ItemType Directory C:\so-o-exe | Out-Null; Copy-Item C:\baixado\Aetherion-Soulknight-Setup.exe C:\so-o-exe; Remove-Item C:\baixado -Recurse -Force
+          $setup = 'C:\so-o-exe\Aetherion-Soulknight-Setup.exe'
+          Write-Host "arquivo: $((Get-Item $setup).Length) bytes  sha256 $((Get-FileHash $setup).Hash.ToLower())"
+          Ok (-not (Get-ChildItem $env:GITHUB_WORKSPACE -Force)) 'codigo do projeto ausente'
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+          foreach ($d in 'C:\Program Files\nodejs', 'C:\hostedtoolcache\windows\node') { if (Test-Path $d) { Rename-Item $d "$(Split-Path $d -Leaf)-fora" } }
+          foreach ($c in 'node', 'npm', 'git', 'python', 'php') { Ok (-not (Get-Command $c -EA SilentlyContinue)) "sem $c" }
+          Ok (-not (Test-Path C:\xampp\apache)) 'sem XAMPP'
+
+          $rotas = @(Get-NetRoute -DestinationPrefix '0.0.0.0/0', '::/0' -EA SilentlyContinue)
+          try {
+            $rotas | Remove-NetRoute -Confirm:$false
+            $t = New-Object Net.Sockets.TcpClient; $on = $false; try { $on = $t.ConnectAsync('140.82.112.3', 443).Wait(3000) } catch {}
+            Ok (-not $on) 'maquina inteira sem internet'
+            Start-Process $setup '/S /currentuser' -Wait; Ok $true 'instala sem internet'
+            $desk = [Environment]::GetFolderPath('Desktop') + "\$N.lnk"; $menu = [Environment]::GetFolderPath('Programs') + "\$N.lnk"
+            $sh = New-Object -ComObject WScript.Shell; $exe = $sh.CreateShortcut($desk).TargetPath
+            Ok ((Test-Path $exe) -and $sh.CreateShortcut($menu).TargetPath -eq $exe) "atalhos apontam para $exe"
+            $v = (Get-Item $exe).VersionInfo; Ok ($v.ProductName -eq $N -and $v.FileVersion -like '1.1.0*') "versao $($v.FileVersion)"
+            $antes = Navs; $save = "$env:APPDATA\Aetherion\saves\save.json"
+            foreach ($l in $desk, $menu) {
+              Start-Process $l; $p = Ate 60 { Janela }; Ok $p "abre por $l"; Start-Sleep 6; $p.Refresh(); Ok ($p.MainWindowTitle -eq $N) 'titulo correto'
+              $null = $sh.AppActivate($p.Id); Start-Sleep 1; if ($l -eq $desk) { Foto 'menu' }
+              [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 4; Foto $(if ($l -eq $desk) { 'jogo1' } else { 'jogo2' })
+              Ok ((Navs) -le $antes) 'nenhum navegador aberto'
+              $ids = @((Get-Process $N).Id); Ok (-not (Get-NetTCPConnection -State Listen -EA SilentlyContinue | Where-Object { $ids -contains $_.OwningProcess })) 'nenhum servidor local'
+              $null = $p.CloseMainWindow(); Ok (Ate 15 { -not (Get-Process $N -EA SilentlyContinue) }) 'fecha por completo'
+              Ok ((Test-Path $save) -and (Get-Item $save).Length -gt 50) "save gravado: $((Get-Item $save).Length) bytes"
+            }
+            $cfg = "$env:APPDATA\Aetherion\config.json"; $h = (Get-FileHash $save).Hash + (Get-FileHash $cfg).Hash
+            Start-Process $setup '/S /currentuser' -Wait
+            Ok ((Test-Path $exe) -and $h -eq (Get-FileHash $save).Hash + (Get-FileHash $cfg).Hash) 'instalar por cima preserva save e configuracoes'
+          } finally {
+            foreach ($r in $rotas) { New-NetRoute -DestinationPrefix $r.DestinationPrefix -InterfaceIndex $r.InterfaceIndex -NextHop $r.NextHop -RouteMetric $r.RouteMetric -PolicyStore ActiveStore -EA SilentlyContinue | Out-Null }
+          }
+          Write-Host 'INSTALADOR LIMPO APROVADO'
