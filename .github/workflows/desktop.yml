@@ -65,4 +65,7 @@ jobs:
           F="Aetherion-Soulknight-Setup.exe Aetherion-Soulknight-Portable.zip LEIA-ME.txt"
           for f in $F; do test -s "$f"; done
           sha256sum $F | tee SHA256SUMS.txt
-          gh release create "$TAG" $F SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Aetherion Soulknight ${TAG#v}" --notes-file LEIA-ME.txt
+          export GH_REPO="$GITHUB_REPOSITORY"
+          # a Release pode ja existir, se a tag foi criada pela pagina do GitHub
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "Aetherion Soulknight ${TAG#v}" --notes-file LEIA-ME.txt
+          gh release upload "$TAG" $F SHA256SUMS.txt --clobber
