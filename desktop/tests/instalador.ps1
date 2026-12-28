@@ -50,6 +50,13 @@ function IconeIgual($arq, $nome) {
 IconeIgual $exe 'icone-exe'; IconeIgual $setup 'icone-instalador'
 
 $p = Abrir $desk 'win-atalho'
+# icone que a janela entrega a barra de tarefas (WM_GETICON grande)
+$hi = [U]::SendMessage($p.MainWindowHandle, 0x7F, [IntPtr]1, [IntPtr]::Zero); Ok ($hi -ne [IntPtr]::Zero) 'a janela define icone proprio'
+$bj = [Drawing.Icon]::FromHandle($hi).ToBitmap(); $br = (New-Object Drawing.Icon "$raiz\build\icon.ico", $bj.Width, $bj.Height).ToBitmap(); $dif = 0
+for ($x = 0; $x -lt $bj.Width; $x++) { for ($y = 0; $y -lt $bj.Height; $y++) { $q = $bj.GetPixel($x, $y); $w = $br.GetPixel($x, $y); if ([Math]::Abs($q.R - $w.R) + [Math]::Abs($q.G - $w.G) + [Math]::Abs($q.B - $w.B) -gt 24) { $dif++ } } }
+Ok ($dif -lt $bj.Width * $bj.Height * .05) "icone da janela na barra de tarefas e o do jogo ($dif pixels diferentes de $($bj.Width * $bj.Height))"
+$tb = [Windows.Forms.Screen]::PrimaryScreen; $alt = $tb.Bounds.Height - $tb.WorkingArea.Height
+if ($alt -gt 0) { $im = New-Object Drawing.Bitmap $tb.Bounds.Width, $alt; [Drawing.Graphics]::FromImage($im).CopyFromScreen(0, $tb.WorkingArea.Height, 0, 0, $im.Size); $ms = New-Object IO.MemoryStream; $im.Save($ms, [Drawing.Imaging.ImageFormat]::Png); Write-Host "BARRA:$([Convert]::ToBase64String($ms.ToArray()))" }
 $null = [U]::ShowWindow($p.MainWindowHandle, 6); Start-Sleep 1; Ok ([U]::IsIconic($p.MainWindowHandle)) 'minimiza'
 Start-Process $desk; Ok (Ate 15 { -not [U]::IsIconic($p.MainWindowHandle) }) 'abrir de novo restaura a mesma janela'
 Fechar $p
