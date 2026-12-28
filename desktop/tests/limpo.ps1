@@ -56,19 +56,24 @@ foreach ($d in 'C:\Program Files\nodejs', 'C:\hostedtoolcache\windows\node') { i
 foreach ($c in 'node', 'npm', 'git', 'python', 'php') { Ok (-not (Get-Command $c -EA SilentlyContinue)) "sem $c" }
 Ok (-not (Test-Path C:\xampp\apache)) 'sem XAMPP'
 
+$antesS = Sistema
+# o observador precisa mesmo enxergar: o instalador 1.1.0 abre PowerShell ou cmd e serve de controle
+$f = Rodar $velho 'instalador 1.1.0'; Ok ($f -match 'powershell|cmd') 'controle: o teste detecta comandos ocultos do instalador antigo'
+$exeV = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop') + "\$N.lnk").TargetPath
+Start-Process $exeV; $p = Ate 90 { Janela }; Ok $p 'versao 1.1.0 abre'; Start-Sleep 10; $null = $p.CloseMainWindow(); Ok (Ate 20 { -not (Get-Process $N -EA SilentlyContinue) }) 'versao 1.1.0 fecha'
+$sv = "$env:APPDATA\Aetherion\saves\save.json"; $hv = (Get-FileHash $sv).Hash
+$null = Rodar $setup 'atualizacao 1.1.0 -> nova (usa o desinstalador antigo)'
+Ok ($hv -eq (Get-FileHash $sv).Hash) 'atualizar a partir da 1.1.0 preserva o save'
+
+function Religar { foreach ($r in $rotas) { New-NetRoute -DestinationPrefix $r.DestinationPrefix -InterfaceIndex $r.InterfaceIndex -NextHop $r.NextHop -RouteMetric $r.RouteMetric -PolicyStore ActiveStore -EA SilentlyContinue | Out-Null } }
+# sem rede por pouco tempo: o GitHub cancela a maquina que some por minutos
 $rotas = @(Get-NetRoute -DestinationPrefix '0.0.0.0/0', '::/0' -EA SilentlyContinue)
 try {
   $rotas | Remove-NetRoute -Confirm:$false
   $t = New-Object Net.Sockets.TcpClient; $on = $false; try { $on = $t.ConnectAsync('140.82.112.3', 443).Wait(3000) } catch {}
   Ok (-not $on) 'maquina inteira sem internet'
-  $antesS = Sistema
-  # o observador precisa mesmo enxergar: o instalador 1.1.0 abre PowerShell ou cmd e serve de controle
-  $f = Rodar $velho 'instalador 1.1.0'; Ok ($f -match 'powershell|cmd') 'controle: o teste detecta comandos ocultos do instalador antigo'
-  $exeV = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop') + "\$N.lnk").TargetPath
-  Start-Process $exeV; $p = Ate 90 { Janela }; Ok $p 'versao 1.1.0 abre'; Start-Sleep 10; $null = $p.CloseMainWindow(); Ok (Ate 20 { -not (Get-Process $N -EA SilentlyContinue) }) 'versao 1.1.0 fecha'
-  $sv = "$env:APPDATA\Aetherion\saves\save.json"; $hv = (Get-FileHash $sv).Hash
-  $null = Rodar $setup 'atualizacao 1.1.0 -> nova (usa o desinstalador antigo)'
-  Ok ($hv -eq (Get-FileHash $sv).Hash) 'atualizar a partir da 1.1.0 preserva o save'
+  $f = Rodar $setup 'instalador novo, sem internet'
+  Ok (-not ($f -match 'powershell|cmd|taskkill|tasklist|elevate|reg\.exe|sc\.exe|schtasks|netsh')) 'instalador e desinstalador novos nao abrem comandos ocultos'
   $desk = [Environment]::GetFolderPath('Desktop') + "\$N.lnk"; $menu = [Environment]::GetFolderPath('Programs') + "\$N.lnk"
   $sh = New-Object -ComObject WScript.Shell; $exe = $sh.CreateShortcut($desk).TargetPath
   Ok ((Test-Path $exe) -and $sh.CreateShortcut($menu).TargetPath -eq $exe) "atalhos apontam para $exe"
@@ -97,10 +102,10 @@ try {
     $ids = @((Get-Process $N).Id); Ok (-not (Get-NetTCPConnection -State Listen -EA SilentlyContinue | Where-Object { $ids -contains $_.OwningProcess })) 'nenhum servidor local'
     $null = $p.CloseMainWindow(); Ok (Ate 15 { -not (Get-Process $N -EA SilentlyContinue) }) 'fecha por completo'
     Ok ((Test-Path $save) -and (Get-Item $save).Length -gt 50) "save gravado: $((Get-Item $save).Length) bytes"
+    if ($l -eq $desk) { Religar; Write-Host 'ok - partida completa sem internet; rede religada' }
   }
   $cfg = "$env:APPDATA\Aetherion\config.json"; $h = (Get-FileHash $save).Hash + (Get-FileHash $cfg).Hash
-  $f = Rodar $setup 'instalador novo sobre ele mesmo'
-  Ok (-not ($f -match 'powershell|cmd|taskkill|tasklist|elevate|reg\.exe|sc\.exe|schtasks|netsh')) 'instalador e desinstalador novos nao abrem comandos ocultos'
+  $null = Rodar $setup 'instalar por cima'
   Ok ((Test-Path $exe) -and $h -eq (Get-FileHash $save).Hash + (Get-FileHash $cfg).Hash) 'instalar por cima preserva save e configuracoes'
 
   # com o jogo aberto: nao mata o processo nem estraga a instalacao
@@ -126,6 +131,6 @@ try {
   $q = Start-Process $ruim '/S /currentuser' -PassThru; $null = $q.WaitForExit(30000); if (-not $q.HasExited) { $q.Kill() }
   Ok (-not (Test-Path $exe)) 'instalador corrompido e recusado'
 } finally {
-  foreach ($r in $rotas) { New-NetRoute -DestinationPrefix $r.DestinationPrefix -InterfaceIndex $r.InterfaceIndex -NextHop $r.NextHop -RouteMetric $r.RouteMetric -PolicyStore ActiveStore -EA SilentlyContinue | Out-Null }
+  Religar
 }
 Write-Host 'INSTALADOR LIMPO APROVADO'
