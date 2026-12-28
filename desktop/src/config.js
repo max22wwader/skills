@@ -74,6 +74,10 @@ function lerSave(arq) {
   return null;
 }
 
+function saveMaisNovo(arqs) {
+  return arqs.map(lerSave).filter(Boolean).sort((a, b) => (JSON.parse(b)._t || 0) - (JSON.parse(a)._t || 0))[0] || null;
+}
+
 // Tamanho do conteudo (em DIP) para um monitor. `area` = area util, `fator` = densidade de pixels.
 function tamanhoJanela(tamanho, area, fator = 1) {
   const maxW = area.width - 16, maxH = area.height - 48; // bordas e barra de titulo
@@ -99,4 +103,4 @@ function resolverArquivo(raiz, pathname) {
   return alvo.startsWith(path.resolve(raiz) + path.sep) ? alvo : null;
 }
 
-module.exports = { OPCOES, PADRAO, validar, gravarAtomico, lerConfig, saveValido, gravarSave, copiaDiaria, lerSave, tamanhoJanela, resolucoesPara, visivel, resolverArquivo };
+module.exports = { OPCOES, PADRAO, validar, gravarAtomico, lerConfig, saveValido, gravarSave, copiaDiaria, lerSave, saveMaisNovo, tamanhoJanela, resolucoesPara, visivel, resolverArquivo };

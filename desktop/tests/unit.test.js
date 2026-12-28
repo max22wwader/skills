@@ -50,3 +50,10 @@ test('caminhos nao escapam da pasta do jogo', () => {
   for (const p of ['/..%5c..%5cwin.ini', '/C:%5cx', '/%00', '/%zz', '/']) A.equal(C.resolverArquivo(r, p), null);
   A.ok(C.resolverArquivo(r, '/%2e%2e/%2e%2e/etc/passwd').startsWith(r));
 });
+test('loja: entre a copia em Documentos e o save da versao comum, vale o mais novo', () => {
+  const a = path.join(tmp(), 'a.json'), b = path.join(tmp(), 'b.json'), T = (c, t) => JSON.stringify({ coins: c, weapons: {}, _t: t });
+  A.equal(C.saveMaisNovo([a, b]), null);
+  C.gravarSave(b, T(2, 20)); A.equal(C.saveMaisNovo([a, b]), T(2, 20));
+  C.gravarSave(a, T(1, 30)); A.equal(C.saveMaisNovo([a, b]), T(1, 30));
+  fs.writeFileSync(a, 'lixo'); A.equal(C.saveMaisNovo([a, b]), T(2, 20));
+});

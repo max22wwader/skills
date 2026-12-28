@@ -10,13 +10,17 @@ const ICONE = path.join(__dirname, '..', 'build', process.platform === 'win32' ?
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png' };
 const CSP = `default-src 'none'; script-src 'self' ${JSON.parse(fs.readFileSync(path.join(RAIZ, 'csp.json'), 'utf8')).join(' ')}; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src data: blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 
-app.setAppUserModelId('com.aetherion.jogo'); // igual ao appId do instalador: agrupa janela e atalho na barra de tarefas
+const LOJA = !!process.windowsStore; // instalado pela Microsoft Store
+if (!LOJA) app.setAppUserModelId('com.aetherion.jogo'); // igual ao appId do instalador: agrupa janela e atalho na barra de tarefas
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 for (const s of ['disable-component-update', 'disable-background-networking', 'disable-domain-reliability']) app.commandLine.appendSwitch(s); // jogo offline: nenhum trafego de fundo
 protocol.registerSchemesAsPrivileged([{ scheme: 'jogo', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 // pasta fixa, independente do nome comercial: os saves sobrevivem a mudancas de nome
-if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), 'Aetherion'));
+if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), LOJA ? 'Aetherion Loja' : 'Aetherion'));
+// O Windows apaga os dados de um app da Loja ao desinstalar. Por isso ha uma copia do save em Documentos, e a primeira
+// abertura aproveita essa copia ou o save da versao comum, que so e lido.
+const COPIA = LOJA ? path.join(app.getPath('documents'), 'Aetherion Soulknight', 'save.json') : null;
 const dados = app.getPath('userData');
 const ARQ = { config: path.join(dados, 'config.json'), save: path.join(dados, 'saves', 'save.json'), log: path.join(dados, 'logs', 'aetherion.log') };
 let cfg, win = null, view = null, trocando = false, saindo = false, prontoParaSair = false, quedas = 0, tGravar = null;
@@ -119,11 +123,11 @@ function sair() {
 const doJogo = e => !!e.senderFrame && !!view && e.senderFrame === view.webContents.mainFrame && e.senderFrame.url.startsWith(ORIGEM + '/');
 function ligarIpc() {
   ipcMain.on('estado', e => { e.returnValue = doJogo(e) ? estado() : null; });
-  ipcMain.on('save:ler', e => { e.returnValue = doJogo(e) ? C.lerSave(ARQ.save) : null; });
-  ipcMain.on('save:gravar', (e, t) => { if (doJogo(e)) try { if (!C.gravarSave(ARQ.save, t)) registrar('save recusado (formato invalido)'); } catch (x) { registrar('save', x); } });
+  ipcMain.on('save:ler', e => { e.returnValue = doJogo(e) ? C.lerSave(ARQ.save) || (LOJA ? C.saveMaisNovo([COPIA, path.join(app.getPath('appData'), 'Aetherion', 'saves', 'save.json')]) : null) : null; });
+  ipcMain.on('save:gravar', (e, t) => { if (doJogo(e)) try { if (!C.gravarSave(ARQ.save, t)) registrar('save recusado (formato invalido)'); else if (COPIA) C.gravarSave(COPIA, t); } catch (x) { registrar('save', x); } });
   ipcMain.handle('definir', (e, p) => doJogo(e) ? definir(p) : null);
   ipcMain.on('sair', e => { if (doJogo(e)) sair(); });
-  ipcMain.on('pasta', e => { if (doJogo(e)) { fs.mkdirSync(path.dirname(ARQ.save), { recursive: true }); shell.openPath(path.dirname(ARQ.save)); } });
+  ipcMain.on('pasta', e => { if (doJogo(e)) { const d = path.dirname(COPIA || ARQ.save); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); } });
 }
 async function servir(req) {
   const u = new URL(req.url), arq = u.host === 'app' ? C.resolverArquivo(RAIZ, u.pathname) : null, tipo = arq && MIME[path.extname(arq)];
