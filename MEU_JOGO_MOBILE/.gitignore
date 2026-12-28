@@ -1,0 +1,12 @@
+node_modules/
+www/
+build/
+android/app/build/
+android/.gradle/
+android/local.properties
+android/app/src/main/assets/public/
+ios/App/App/public/
+ios/App/Pods/
+ios/App/App/Pods/
+*.apk
+*.aab

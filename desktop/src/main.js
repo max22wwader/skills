@@ -3,7 +3,7 @@ const { app, BaseWindow, WebContentsView, Menu, protocol, session, ipcMain, scre
 const fs = require('fs'), path = require('path');
 const C = require('./config');
 
-const NOME = 'Aetherion: As Cinzas da Trama';
+const NOME = 'Aetherion Soulknight';
 const RAIZ = path.join(__dirname, '..', 'jogo');
 const ORIGEM = 'jogo://app', INICIO = ORIGEM + '/index.html';
 const ICONE = path.join(__dirname, '..', 'build', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
@@ -15,6 +15,8 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 for (const s of ['disable-component-update', 'disable-background-networking', 'disable-domain-reliability']) app.commandLine.appendSwitch(s); // jogo offline: nenhum trafego de fundo
 protocol.registerSchemesAsPrivileged([{ scheme: 'jogo', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
+// pasta fixa, independente do nome comercial: os saves sobrevivem a mudancas de nome
+if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), 'Aetherion'));
 const dados = app.getPath('userData');
 const ARQ = { config: path.join(dados, 'config.json'), save: path.join(dados, 'saves', 'save.json'), log: path.join(dados, 'logs', 'aetherion.log') };
 let cfg, win = null, view = null, trocando = false, saindo = false, prontoParaSair = false, quedas = 0, tGravar = null;
@@ -125,7 +127,7 @@ function ligarIpc() {
 async function servir(req) {
   const u = new URL(req.url), arq = u.host === 'app' ? C.resolverArquivo(RAIZ, u.pathname) : null, tipo = arq && MIME[path.extname(arq)];
   if (!tipo) return new Response('', { status: 404 });
-  try { return new Response(await fs.promises.readFile(arq), { headers: { 'Content-Type': tipo, 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff' } }); }
+  try { return new Response(await fs.promises.readFile(arq), { headers: { 'Content-Type': tipo, 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' } }); }
   catch (e) { registrar('arquivo', u.pathname, e); return new Response('', { status: 404 }); }
 }
 function criarView() {
@@ -153,6 +155,7 @@ else {
   app.whenReady().then(() => {
     cfg = C.lerConfig(ARQ.config);
     Menu.setApplicationMenu(null);
+    session.defaultSession.setSpellCheckerDictionaryDownloadURL(ORIGEM + '/nada/'); // sem download de dicionarios
     session.defaultSession.setSpellCheckerEnabled(false);
     session.defaultSession.setPermissionRequestHandler((w, p, ok) => ok(false));
     session.defaultSession.setPermissionCheckHandler(() => false);

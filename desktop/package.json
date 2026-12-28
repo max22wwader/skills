@@ -1,9 +1,9 @@
 {
   "name": "aetherion",
-  "productName": "Aetherion",
-  "version": "1.0.0",
-  "description": "Aetherion: As Cinzas da Trama",
-  "author": "Aetherion",
+  "productName": "Aetherion Soulknight",
+  "version": "1.1.0",
+  "description": "Aetherion Soulknight",
+  "author": "Aetherion Soulknight",
   "private": true,
   "main": "src/main.js",
   "scripts": {
@@ -20,8 +20,8 @@
   },
   "build": {
     "appId": "com.aetherion.jogo",
-    "productName": "Aetherion",
-    "copyright": "Aetherion: As Cinzas da Trama",
+    "productName": "Aetherion Soulknight",
+    "copyright": "Aetherion Soulknight",
     "directories": {
       "buildResources": "build",
       "output": "release"
@@ -37,7 +37,7 @@
       "pt-BR",
       "en-US"
     ],
-    "artifactName": "${productName}-${version}-Portatil.${ext}",
+    "artifactName": "Aetherion-Soulknight-Portable.${ext}",
     "win": {
       "icon": "build/icon.ico",
       "target": [
@@ -51,8 +51,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Aetherion - As Cinzas da Trama",
-      "uninstallDisplayName": "Aetherion: As Cinzas da Trama",
+      "shortcutName": "Aetherion Soulknight",
+      "uninstallDisplayName": "Aetherion Soulknight",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico",
@@ -64,7 +64,7 @@
         "en_US"
       ],
       "deleteAppDataOnUninstall": false,
-      "artifactName": "${productName}-Setup-${version}.${ext}"
+      "artifactName": "Aetherion-Soulknight-Setup.${ext}"
     },
     "electronFuses": {
       "runAsNode": false,

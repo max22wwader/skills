@@ -1,9 +1,7 @@
-# Aetherion para Windows
+# Aetherion Soulknight para Windows
 
-**Jogador:** execute `Aetherion-Setup-<versão>.exe` e clique no ícone, ou extraia o `.zip` portátil e abra `Aetherion.exe`. Windows 10/11 de 64 bits; não precisa de internet nem de outros programas.
-Como o instalador não tem assinatura digital, o SmartScreen pode avisar: *Mais informações > Executar assim mesmo*.
+Instruções para o jogador: `LEIA-ME.txt`.
 
-- **F11** ou **Alt+Enter**: tela cheia. **F10**: opções (vídeo, FPS, teclas, controle).
 - Controle: A ataca/interage, B esquiva, X/Y habilidades, LB troca arma, RB magia, LT/L3 poções, R3 troca magia, direcional poderes 1 a 4, Select bolsa, Start pausa.
 - Saves, configurações e log: `%APPDATA%\Aetherion` (mantidos ao desinstalar; `saves/save.json` tem cópia `.bak`).
 
@@ -11,4 +9,5 @@ Como o instalador não tem assinatura digital, o SmartScreen pode avisar: *Mais 
 
 - `src/`: processo principal, ponte e configurações. `camada/`: scripts injetados antes e depois do jogo.
 - `scripts/montar.js`: copia o jogo de `../web2d` (fonte única, não alterada). `scripts/icone.py`: gera os ícones.
-- Nova versão: mude `version` em `package.json`. O workflow **Desktop Windows** compila, testa e publica os artefatos.
+- Nova versão: mude `version` em `package.json`. O workflow **Desktop Windows** compila e testa cada PR; uma tag `vX.Y.Z` publica a Release com os arquivos testados.
+- O pacote sempre é montado de `web2d/` na hora. O código após a versão, nas opções (F10), é a impressão digital do jogo, conferida pelos testes.

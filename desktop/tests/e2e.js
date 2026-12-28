@@ -13,13 +13,15 @@ async function abre() {
   const fim = new Promise(r => proc.on('exit', r)); let nav, pag;
   for (let i = 0; i < 120 && !pag; i++) { try { nav = nav || await chromium.connectOverCDP('http://127.0.0.1:' + p); pag = nav.contexts()[0].pages().find(x => x.url().startsWith('jogo://')); } catch {} if (!pag) await dorme(500); }
   A.ok(pag, 'a janela do jogo nao abriu');
-  const erros = [], rede = []; pag.on('pageerror', e => erros.push(e.message)); pag.on('request', r => { if (!/^(jogo|data|blob):/.test(r.url())) rede.push(r.url()); });
+  const erros = [], rede = []; pag.on('console', m => { if (m.type() === 'error') erros.push(m.text()); }); pag.on('pageerror', e => erros.push(e.message)); pag.on('request', r => { if (!/^(jogo|data|blob):/.test(r.url())) rede.push(r.url()); });
   await pag.waitForFunction(() => window.__painel && SAVE_READY && G.t > .5, null, { timeout: 60000 });
   return { proc, fim, nav, pag, erros, rede, ms: Date.now() - t0 };
 }
 async function fecha(j) {
   await j.pag.evaluate(() => { setTimeout(() => window.close(), 50); }); const r = await Promise.race([j.fim, dorme(12000).then(() => 'travou')]); A.notEqual(r, 'travou', 'o app nao encerrou');
 }
+const web = path.resolve(__dirname, '../../web2d'), lerWeb = a => fs.readFileSync(path.join(web, a)), artes = [...lerWeb('aetherion_soulknight.html').toString().matchAll(/<script src="([^"]+)">/g)].map(m => m[1]);
+const digital = () => { const h = require('crypto').createHash('sha256'); for (const a of ['aetherion_soulknight.html', ...artes]) h.update(lerWeb(a)); return h.digest('hex'); };
 const passos = []; const ok = n => { passos.push(n); console.log('ok -', n); };
 const vigia = setTimeout(() => { console.error('tempo esgotado'); process.exit(1); }, 300000);
 
@@ -28,6 +30,10 @@ const vigia = setTimeout(() => { console.error('tempo esgotado'); process.exit(1
   const tecla = async k => { await p.keyboard.down(k); await dorme(70); await p.keyboard.up(k); await dorme(130); };
   await ev(() => desktop.definir({ pausarSemFoco: false }).then(c => { DK.cfg = c; })); // o foco e instavel em maquina de CI
   ok('inicia e carrega o jogo (' + j.ms + ' ms)');
+  A.equal(await ev(() => BUILD), digital(), 'o aplicativo carrega um jogo diferente de web2d');
+  if (process.argv[2]) { const asar = require('@electron/asar'), pac = path.join(path.dirname(exe), 'resources', 'app.asar'); for (const a of artes) A.ok(asar.extractFile(pac, path.join('jogo', a)).equals(lerWeb(a)), 'arquivo antigo no pacote: ' + a); }
+  A.deepEqual(await ev(() => ['gelo', 'espada_obscura', 'cetro_aurora', 'adaga_vazio'].filter(k => !GOLPE_TAB[k])), []);
+  A.equal(await ev(() => [DANO_ARMA, DANO_FOGO, LOOT.monstro, LOOT.bau].join()), '0.7,0.75,0.01,0.25'); ok('versao atual do jogo no aplicativo (' + artes.length + ' arquivos de arte, build ' + digital().slice(0, 7) + ')');
   A.deepEqual(await ev(() => [typeof require, typeof process, isSecureContext]), ['undefined', 'undefined', true]); ok('pagina isolada do Node');
   await p.waitForFunction(() => Object.values(CASA).every(c => c.ok) && Object.values(cenArt).every(c => c.ok), null, { timeout: 60000 }); ok('arte carregada');
   await dorme(500); await foto('menu');
@@ -38,17 +44,18 @@ const vigia = setTimeout(() => { console.error('tempo esgotado'); process.exit(1
   await tecla('Enter'); await p.waitForFunction(() => G.scene === 'play' && !G.fade); let x0 = await ev(() => P.x);
   await p.keyboard.down('d'); await dorme(600); await p.keyboard.up('d'); A.ok(await ev(x => Math.abs(P.x - x) > 5, x0)); ok('iniciar partida e mover pelo teclado'); await foto('vila');
   await tecla('Escape'); A.ok(await ev(() => G.paused)); await dorme(200); await foto('pausa');
-  const cl = await ev(() => { const r = cv.getBoundingClientRect(); return { x: r.left + 205 / W * r.width, y: r.top + 234 / H * r.height }; });
+  const cl = await ev(() => { const r = cv.getBoundingClientRect(); return { x: r.left + (W / 2 + 119) / W * r.width, y: r.top + 71 / H * r.height }; });
   await p.mouse.click(cl.x, cl.y); await dorme(250); A.ok(await ev(() => __painel.on)); ok('pausa e clique do mouse nos botoes');
   await tecla('Escape'); await tecla('Escape'); A.ok(!await ev(() => G.paused));
 
   await ev(() => { window.marca = 42; });
-  const modo = async m => { await ev(m => desktop.definir({ modo: m }).then(c => { DK.cfg = c; }), m); await dorme(1500); return ev(() => ({ w: innerWidth, h: innerHeight, sw: screen.width, sh: screen.height, marca: window.marca, cena: G.scene, cv: cv.getBoundingClientRect().toJSON() })); };
-  const dentro = r => A.ok(r.cv.left >= -1 && r.cv.top >= -1 && r.cv.right <= r.w + 1 && r.cv.bottom <= r.h + 1 && Math.abs(r.cv.width / r.cv.height - 16 / 9) < .02, 'jogo cortado ou deformado: ' + JSON.stringify(r));
+  const modo = async m => { await ev(m => desktop.definir({ modo: m }).then(c => { DK.cfg = c; }), m); await dorme(1500); return ev(() => ({ w: innerWidth, h: innerHeight, sw: screen.width, sh: screen.height, marca: window.marca, cena: G.scene, cv: cv.getBoundingClientRect().toJSON(), prop: CW / CH })); };
+  const dentro = r => A.ok(r.cv.left >= -1 && r.cv.top >= -1 && r.cv.right <= r.w + 1 && r.cv.bottom <= r.h + 1 && Math.abs(r.cv.width / r.cv.height - r.prop) < .02, 'jogo cortado ou deformado: ' + JSON.stringify(r));
   for (const m of ['semBordas', 'telaCheia', 'janela']) {
     const r = await modo(m); console.log('  ', m, r.w + 'x' + r.h, 'tela', r.sw + 'x' + r.sh); A.equal(r.marca, 42, 'a partida foi perdida'); A.equal(r.cena, 'play'); dentro(r);
     if (m !== 'janela') { A.ok(Math.abs(r.w - r.sw) <= 2 && Math.abs(r.h - r.sh) <= 2, m + ' nao cobre a tela'); await foto(m); }
   } ok('sem bordas, tela cheia e janela sem perder a partida');
+  for (const e of ['proporcional', 'preencher']) { await ev(e => desktop.definir({ escala: e }).then(c => { DK.cfg = c; fit(); }), e); dentro(await modo('janela')); } ok('escalas 16:9 e preencher');
   await tecla('F11'); await dorme(1200); A.equal(await ev(() => DK.cfg.modo), 'telaCheia'); await tecla('F11'); await dorme(1200); A.equal(await ev(() => DK.cfg.modo), 'janela'); ok('F11 alterna tela cheia');
 
   await ev(() => desktop.definir({ teclas: { KeyG: 'KeyU' } }).then(c => { DK.cfg = c; }));
@@ -59,6 +66,9 @@ const vigia = setTimeout(() => { console.error('tempo esgotado'); process.exit(1
   await ev(() => { pg.buttons[9].pressed = true; }); await dorme(150); await ev(() => { pg.buttons[9].pressed = false; }); A.ok(await ev(() => G.paused)); await dorme(100);
   await ev(() => { pg.buttons[1].pressed = true; }); await dorme(150); await ev(() => { pg.buttons[1].pressed = false; }); A.ok(!await ev(() => G.paused)); ok('controle (simulado): analogico, Start e B');
 
+  // cada classe entra na masmorra e golpeia com as armas dela
+  const golpes = await ev(async () => { const espera = ms => new Promise(r => setTimeout(r, ms)), r = []; for (let c = 0; c < 6; c++) { SAVE.unl[c] = 1; SAVE.skin = c; startRun(0); for (let i = 0; i < 100 && !(G.world === 'dungeon' && !G.fade); i++) await espera(50); P.inv = 1e9; G.paused = false; const n = Math.min(owned().length, 3); for (let a = 0; a < n; a++) { P.cur = a; K.KeyJ = true; await espera(350); K.KeyJ = false; } r.push(c + ':' + owned().slice(0, n).join('+')); } return r; });
+  console.log('  ', golpes.join(' ')); A.equal(golpes.length, 6); await foto('masmorra'); ok('seis classes golpeiam na masmorra');
   const media = lim => ev(l => new Promise(r => { DK.cfg.fps = l; let n = 0; const t0 = performance.now(), f = DK.antesDoQuadro; DK.antesDoQuadro = t => { n++; f(t); if (performance.now() - t0 > 2000) { DK.antesDoQuadro = f; r(n / 2); } }; }), lim);
   const f30 = await media(30), f0 = await media(0); console.log('   FPS: limite 30 =', f30, '| vsync =', f0); A.ok(f30 <= 33 && f30 > 8); ok('limite de FPS');
   if (process.platform === 'win32' || !process.argv[2]) {

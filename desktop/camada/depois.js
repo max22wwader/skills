@@ -2,20 +2,28 @@
 // Roda DEPOIS do jogo: escala, foco, save em arquivo, controle de videogame e painel de opcoes.
 // Usa as funcoes e a arte do proprio jogo (btn, frame, txt) para manter a identidade visual.
 {
-  const aplicaCfg = c => { if (!c) return; DK.cfg = c; G.showFps = c.mostrarFps; ajusta(); };
+  const aplicaCfg = c => { if (!c) return; DK.cfg = c; G.showFps = c.mostrarFps; fit(); };
   const muda = p => desktop.definir(p).then(aplicaCfg);
 
   /* ---- escala ---- */
-  const ajusta = () => {
-    const d = devicePixelRatio || 1; let s = Math.min(innerWidth * d / CW, innerHeight * d / CH);
-    if (DK.cfg.escala === 'inteira' && s >= 1) s = Math.floor(s);
-    cv.style.width = Math.floor(CW * s) / d + 'px'; cv.style.height = Math.floor(CH * s) / d + 'px';
-    cv.style.imageRendering = DK.cfg.filtro === 'suave' ? 'auto' : 'pixelated';
+  // o fit() do jogo ja preenche a janela sem esticar; as outras escalas travam a area visivel em 16:9
+  const fitJogo = fit;
+  fit = () => {
+    fitJogo();
+    if (DK.cfg.escala !== 'preencher') {
+      CW = CW0; CH = CH0; W = CW / SC; H = CH / SC; CVW = CW / VS; CVH = CH / VS; HUW = CW / 2; HUH = CH / 2; HS = W / HUW;
+      const bw = Math.round(CW * QF), bh = Math.round(CH * QF); if (cv.width !== bw) cv.width = bw; if (cv.height !== bh) cv.height = bh;
+      const d = devicePixelRatio || 1; let s = Math.min(innerWidth * d / CW, innerHeight * d / CH); if (DK.cfg.escala === 'inteira' && s >= 1) s = Math.floor(s);
+      cv.style.width = Math.floor(CW * s) / d + 'px'; cv.style.height = Math.floor(CH * s) / d + 'px';
+    }
+    ctx.imageSmoothingEnabled = false; cv.style.imageRendering = DK.cfg.filtro === 'suave' ? 'auto' : 'pixelated';
   };
-  addEventListener('resize', ajusta);
+  addEventListener('resize', () => fit());
+  // com limite de 30 FPS o intervalo longo e escolha do jogador, nao lentidao: a qualidade AUTO nao deve cair
+  const qA = qualAuto; qualAuto = gap => { if (DK.cfg.fps !== 30) qA(gap); };
 
   /* ---- foco e save ---- */
-  const jogando = () => G.scene === 'play' && !G.modal && !G.dlg && !G.over && !G.dying && !G.fade;
+  const jogando = () => !G.hudEdit && G.scene === 'play' && !G.modal && !G.dlg && !G.over && !G.dying && !G.fade;
   desktop.aoFoco(f => { if (!f && DK.cfg.pausarSemFoco && jogando() && !G.paused) { G.paused = true; G.pm = 0; } });
   DK.telaCheia = () => muda({ modo: DK.cfg.modo === 'telaCheia' ? 'janela' : 'telaCheia' });
   let ultimo = 0;
@@ -45,7 +53,8 @@
     return [
       lista('MODO DE TELA', 'modo', ['janela', 'semBordas', 'telaCheia'], v => ({ janela: 'JANELA', semBordas: 'SEM BORDAS', telaCheia: 'TELA CHEIA' })[v]),
       lista('TAMANHO DA JANELA', 'tamanho', ['auto', ...c.resolucoes], v => v === 'auto' ? 'AUTOMATICO' : v.toUpperCase(), c.modo !== 'janela'),
-      lista('ESCALA', 'escala', ['proporcional', 'inteira'], v => v.toUpperCase()),
+      lista('ESCALA', 'escala', ['preencher', 'proporcional', 'inteira'], v => ({ preencher: 'PREENCHER', proporcional: '16:9', inteira: '16:9 INTEIRA' })[v]),
+      { rot: 'QUALIDADE GRAFICA', val: QNOME[qualAtual()], ir: () => qualCiclo() },
       lista('FILTRO', 'filtro', ['nitido', 'suave'], v => v.toUpperCase()),
       lista('LIMITE DE FPS', 'fps', [0, 30, 60, 120], v => v ? String(v) : 'VSYNC'),
       lista('MOSTRAR FPS', 'mostrarFps', [false, true], simNao),
@@ -65,19 +74,19 @@
     else { if (d) pn.sel = pn.sel >= col ? pn.sel - col : Math.min(n - 1, pn.sel + col); if (ok) captura(ACOES[pn.sel][0]); }
   }
   function desenhaPainel() {
-    ctx.fillStyle = 'rgba(8,6,14,.9)'; ctx.fillRect(0, 0, W, H); const x = 50, y = 14, w = 380, h = 242; frame(x, y, w, h);
+    ctx.fillStyle = 'rgba(8,6,14,.9)'; ctx.fillRect(0, 0, W, H); const w = 380, h = 242, x = Math.round((W - w) / 2), y = 14; frame(x, y, w, h);
     btn(x + 12, y + 8, 110, 16, 'VIDEO E JOGO', () => { pn.aba = 0; pn.sel = 0; }, 1, pn.aba ? '#8F7440' : '#ffd76a');
     btn(x + 128, y + 8, 110, 16, 'TECLAS', () => { pn.aba = 1; pn.sel = 0; }, 1, pn.aba ? '#ffd76a' : '#8F7440');
     btn(x + w - 26, y + 8, 16, 16, 'X', fecha, 1, '#c0392b');
     if (!pn.aba) {
       linhas().forEach((l, i) => {
-        const ry = y + 34 + i * 20, s = i === pn.sel; if (s) { ctx.fillStyle = 'rgba(224,159,62,.16)'; ctx.fillRect(x + 8, ry - 2, w - 16, 18); }
+        const ry = y + 31 + i * 18, s = i === pn.sel; if (s) { ctx.fillStyle = 'rgba(224,159,62,.16)'; ctx.fillRect(x + 8, ry - 1, w - 16, 16); }
         txt(l.rot, x + 14, ry + 5, l.off ? '#6b6470' : s ? '#ffd76a' : '#e0d8c8'); const bx = x + 200;
         if (l.off) { txt('SO NO MODO JANELA', bx + 82, ry + 5, '#6b6470', 1, 'c'); return; }
         btn(bx, ry, 16, 14, '<', () => { pn.sel = i; l.ir(-1); }); btn(bx + 148, ry, 16, 14, '>', () => { pn.sel = i; l.ir(1); }); txt(l.val, bx + 82, ry + 5, '#fff', 1, 'c');
       });
       btn(x + 14, y + 200, 110, 16, 'PASTA DE SAVES', () => desktop.pasta()); btn(x + 132, y + 200, 110, 16, 'AUDIO', () => { fecha(); G.audioMenu = true; });
-      txt('F11: TELA CHEIA   F10: OPCOES   VERSAO ' + DK.cfg.versao, x + w / 2, y + 226, '#8F7440', 1, 'c');
+      txt('F11: TELA CHEIA   F10: OPCOES   VERSAO ' + DK.cfg.versao + ' - ' + BUILD.slice(0, 7), x + w / 2, y + 226, '#8F7440', 1, 'c');
     } else {
       ACOES.forEach(([a, rot], i) => {
         const cx = x + 12 + (i >= 12 ? 182 : 0), ry = y + 31 + (i % 12) * 15, s = i === pn.sel; txt(rot, cx, ry + 4, s ? '#ffd76a' : '#e0d8c8');
@@ -91,9 +100,9 @@
   const abrivel = () => !G.audioMenu && !G.quit && !G.fade;
   const uM = updMenu, dM = drawMenu, uP = updPlay, dP = drawPauseMenu;
   updMenu = dt => { if (pn.on) return teclasPainel(); if (KP.F10 && abrivel()) return abre(); uM(dt); };
-  drawMenu = () => { if (pn.on) { drawMenuBg(); return desenhaPainel(); } dM(); if (abrivel()) btn(404, 46, 70, 16, 'OPCOES', abre); };
-  updPlay = dt => { if (pn.on && G.paused) return teclasPainel(); if (KP.F10 && abrivel() && jogando()) { G.paused = true; G.pm = 0; return abre(); } uP(dt); };
-  drawPauseMenu = () => { if (pn.on) return desenhaPainel(); dP(); if (!G.audioMenu) { btn(176, 226, 62, 16, 'OPCOES', abre); btn(242, 226, 62, 16, 'SAIR', () => desktop.sair(), 1, '#c0392b'); } };
+  drawMenu = () => { if (pn.on) { drawMenuBg(); return desenhaPainel(); } dM(); if (!abrivel()) return; if (VBG.menu) { const s = menuLayout().sair; btn(s.x, s.y + s.h + 4, s.w, 16, 'OPCOES', abre); } else btn(W - 76, 232, 70, 14, 'OPCOES', abre); };
+  updPlay = dt => { if (pn.on && G.paused) return teclasPainel(); if (KP.F10 && G.paused && !G.hudEdit && abrivel()) return abre(); if (KP.F10 && abrivel() && jogando()) { G.paused = true; G.pm = 0; return abre(); } uP(dt); };
+  drawPauseMenu = () => { if (pn.on) return desenhaPainel(); dP(); if (!G.audioMenu) { btn(W / 2 + 88, 62, 62, 18, 'OPCOES', abre); btn(W / 2 + 88, 86, 62, 18, 'SAIR', () => desktop.sair(), 1, '#c0392b'); } };
 
   /* ---- controle de videogame (layout padrao) ---- */
   // A atacar/interagir/confirmar  B esquiva/voltar  X,Y habilidades  LB trocar arma  RB magia  LT,L3 pocoes  RT atacar

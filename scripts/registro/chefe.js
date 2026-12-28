@@ -36,7 +36,7 @@ function one(src, re, nome) {
   const [flStT] = one(U, /pat==='flames'\)\{e\.stT=([\d.]+)/, 'duração chamas');
   const [flR] = one(U, /k:'tele',x:px,y:py,r:(\d+)/, 'raio marca chamas');
   const [fireLife] = one(F, /k:'fire',x:f\.x,y:f\.y,r:f\.r\*\.9,life:([\d.]+)/, 'vida fogo');
-  const [expR] = one(F, /<f\.r\+(\d+)\)hurtP\(2\)/, 'raio explosão');
+  const [expR] = one(F, /<f\.r\+(\d+)\)hurtP\(2,f\)/, 'raio explosão');
   const [lanDmg] = one(c.bs, /dmg:(\d)/, 'dano dos tiros');
   const [fireTk] = one(H, /h\.tk=([\d.]+);hurtP\(1\)/, 'intervalo fogo');
   const [chTele] = one(U, /tele:([\d.]+),reach:150/, 'telegrafia correntes');
@@ -51,7 +51,7 @@ function one(src, re, nome) {
   const [brSpd] = one(U, /bossShot\(cx,cy,e\.ang\+i\/n\*6\.283,(\d+)/, 'velocidade rajada');
   const [lpDur] = one(U, /pat==='leap'\)\{e\.stT=([\d.]+)/, 'duração salto');
   const [lpAir] = one(U, /if\(e\.stT<([\d.]+)\)e\.air=true/, 'início do voo');
-  const [lpRad, lpDmg] = one(U, /Math\.hypot\(P\.x-e\.x,P\.y-e\.y\)<(\d+)\+5\)hurtP\((\d)\)/, 'pouso salto');
+  const [lpRad, lpDmg] = one(U, /Math\.hypot\(P\.x-e\.x,P\.y-e\.y\)<(\d+)\+5\)hurtP\((\d),/, 'pouso salto');
   const [lpTele, lpT] = one(U, /k:'tele',x:e\.lx,y:e\.ly,r:(\d+),t:([\d.]+)/, 'telegrafia salto');
   const [entN1, entN2] = one(U, /const n=ph===1\?(\d):(\d);/, 'invocações');
   const [entGap, entSpd] = one(U, /bossWave\(e\.x,e\.y,rnd\(\)\*6\.283,([\d.]+),(\d+)\)/, 'onda de entrada');

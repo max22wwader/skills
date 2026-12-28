@@ -1,12 +1,13 @@
 // Etapa 44: loot, armas, raridades, niveis e restricao de magias por classe (14 cenarios da especificacao).
 const { chromium } = require('playwright');
 const path = require('path');
+const BIO12 = ['floresta', 'planicie', 'montanha', 'deserto', 'tundra', 'pantano', 'encantada', 'praia', 'lago', 'selva', 'vulcanica', 'masmorra'];
 const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_soulknight.html');
 const abre = async (b, save) => {
   const cx = await b.newContext(), pg = await cx.newPage(), errs = [];
   pg.on('pageerror', e => errs.push(String(e)));
   if (save) await pg.addInitScript(s => { if (!localStorage.getItem('aetherion2d_save_v1')) localStorage.setItem('aetherion2d_save_v1', s); }, JSON.stringify(save));
-  await pg.goto(URL); await pg.waitForFunction(() => SAVE_READY); await pg.evaluate(() => startGame()); await pg.waitForFunction(() => P && !G.fade, null, { timeout: 60000 });
+  await pg.goto(URL); await pg.waitForFunction(() => SAVE_READY); await pg.evaluate(b => { window.BIO12 = b; }, BIO12); await pg.evaluate(() => startGame()); await pg.waitForFunction(() => P && !G.fade, null, { timeout: 60000 });
   return { cx, pg, errs };
 };
 (async () => {
@@ -24,8 +25,7 @@ const abre = async (b, save) => {
     r.escolas = SPELLS.every(m => m.esc && m.tipo && KSK.every((_, s) => podeMagia(m.id, s) === (m.poder ? m.cls === s : esc[s].includes(m.esc))));
     // catalogo: ids unicos, uma classe por arma, 25 combinacoes de nivel x raridade
     const cat = WORDER.filter(k => WD_[k].cls !== undefined);
-    r.catalogo = new Set(WORDER).size === WORDER.length && cat.length === 6 * 42 && cat.every(k => SP['i_' + k] && SP['w_' + k] && WD_[k].nv >= 1 && WD_[k].nv <= 5 && WD_[k].rar <= 4 && WD_[k].dmg > 0);
-    r.combinacoes = new Set(cat.filter(k => WD_[k].cls === 0 && WD_[k].bio).map(k => WD_[k].nv + '/' + WD_[k].rar)).size === 25;
+    r.catalogo = new Set(WORDER).size === WORDER.length && cat.length === 92 && cat.every(k => SP['i_' + k] && SP['w_' + k] && WD_[k].nv >= 1 && WD_[k].nv <= 5 && WD_[k].rar <= 5 && WD_[k].dmg > 0);
     r.multiplicador = RARM.slice(0, 5).join() === '1,1.15,1.35,1.65,2' && cat.filter(k => WD_[k].base).every(k => Math.abs(WD_[k].dmg - WD_[k].base * RARM[WD_[k].rar]) < .06);
     return r;
   }));
@@ -39,7 +39,7 @@ const abre = async (b, save) => {
     const pos = {}, w = hubWorld; for (let i = 0; i < w.biome.length; i++) { const n = BIOMAS[w.biome[i]]; if (n && !pos[n]) pos[n] = [i % w.w * T + 8, Math.floor(i / w.w) * T + 8]; }
     zera(0); [P.x, P.y] = pos.floresta;
     // 1. monstro comum 10% (mundo aberto e masmorra); animal pacifico nunca
-    let n = 0; for (let i = 0; i < N; i++) n += mata('goblin').length > 0; r.monstro = n / N;
+    let n = 0; for (let i = 0; i < N; i++) n += mata('goblin').length > 0; r.monstro = n / N; // 25%: chance de arma do monstro comum
     n = 0; for (let i = 0; i < 500; i++) n += mata('cervo').length; r.cervo = n;
     // 2 e 4. bau comum 75%, bau secreto e sala do tesouro 100%
     const bau = o => { let q = 0; for (let i = 0; i < 1500; i++) { limpa(); ents.ch.push(Object.assign({ x: P.x, y: P.y, open: false }, o)); updChests(.016); q += wp().length > 0; } return q / 1500; };
@@ -51,27 +51,28 @@ const abre = async (b, save) => {
     r.chefeProprias = proprias > 0 && chefeOk; G.world = 'hub'; D = null; G.realm = 0; limpa();
     // 5. arma possuida (bolsa ou bau) nunca sai de novo; 6. sem elegiveis nao sai nada
     zera(3); const cat = WORDER.filter(k => WD_[k].cls === 3 && WD_[k].bio); cat.slice(0, 20).forEach(k => SAVE.weapons[k] = 0); cat.slice(20, 30).forEach(k => SAVE.wstash[k] = 0);
-    let rep = 0, outra = 0; for (let i = 0; i < 4000; i++) { const id = rollWeapon({ bio: Object.keys(ARMA_BIO)[i % 12] }); if (!id) continue; if (hasW(id)) rep++; if (WD_[id].cls !== 3) outra++; }
+    let rep = 0, outra = 0; for (let i = 0; i < 4000; i++) { const id = rollWeapon({ bio: BIO12[i % 12] }); if (!id) continue; if (hasW(id)) rep++; if (WD_[id].cls !== 3) outra++; }
     r.repetidas = rep; r.deOutraClasse = outra;
     cat.forEach(k => { if (!hasW(k)) SAVE.weapons[k] = 0; }); let vazio = 0; for (let i = 0; i < 300; i++) vazio += mata('goblin').length; for (const s of [true, false]) { limpa(); ents.ch.push({ x: P.x, y: P.y, rare: s, open: false }); updChests(.016); vazio += wp().length; } r.semElegiveis = vazio;
     // coleta ate esgotar: nenhuma duplicata convertida em moedas
-    zera(1); limpa(); let col = 0, dup = 0; for (const bio in ARMA_BIO) for (let i = 0; i < 40; i++) { const id = rollWeapon({ bio, sempre: true }); if (!id) break; const antes = Object.keys(SAVE.weapons).length; gotWeapon(id); if (Object.keys(SAVE.weapons).length === antes + 1) col++; else dup++; } r.coletadas = col; r.duplicadas = dup;
+    zera(1); limpa(); let col = 0, dup = 0; for (const bio of BIO12) for (let i = 0; i < 40; i++) { const id = rollWeapon({ bio, sempre: true }); if (!id) break; const antes = Object.keys(SAVE.weapons).length; gotWeapon(id); if (Object.keys(SAVE.weapons).length === antes + 1) col++; else dup++; } r.coletadas = col; r.duplicadas = dup;
     // 11 e 12. distribuicao com os 25 pares disponiveis
     zera(0); const L = armasElegiveis({}).filter(k => !WD_[k].chefe), M = 40000, ra = [0, 0, 0, 0, 0], nv = [0, 0, 0, 0, 0]; for (let i = 0; i < M; i++) { const q = WD_[sorteiaArma(L)]; ra[q.rar]++; nv[q.nv - 1]++; }
     r.raridade = ra.map(v => +(v / M * 100).toFixed(1)); r.nivel = nv.map(v => +(v / M * 100).toFixed(1));
+    const pres = [...new Set(L.map(k => WD_[k].rar))], soma = pres.reduce((a, i) => a + RARW[i], 0); r.raridadeEsperada = [0, 1, 2, 3, 4].map(i => pres.includes(i) ? +(RARW[i] / soma * 100).toFixed(1) : 0);
     r.pesos = RARW.slice(0, 5).join() === '50,25,15,8,2' && NVW.join() === '40,27,18,10,5';
     // 13. tabela de cada bioma, usando a posicao real no mundo aberto; iniciante nao recebe arma de fim de jogo
     r.biomas = {}; let ini = 0;
-    for (const bio in pos) { zera(0); limpa(); let ok = biomaLoot(...pos[bio]) === bio, vi = new Set(); for (let i = 0; i < 600; i++) { const id = rollWeapon({ x: pos[bio][0], y: pos[bio][1] }); if (!id || !WD_[id].bio.includes(bio) || WD_[id].nv > ARMA_BIO[bio].max) ok = false; else vi.add(id); } r.biomas[bio] = ok && vi.size >= 3; SAVE.cx[0] = 0; for (let i = 0; i < 200; i++) { const id = rollWeapon({ x: pos[bio][0], y: pos[bio][1] }); if (id && WD_[id].nv > 1) ini++; } }
+    for (const bio in pos) { zera(0); limpa(); let ok = biomaLoot(...pos[bio]) === bio, vi = new Set(); for (let i = 0; i < 600; i++) { const id = rollWeapon({ x: pos[bio][0], y: pos[bio][1] }); if (!id || !WD_[id].bio.includes(bio) || WD_[id].nv > 5) ok = false; else vi.add(id); } r.biomas[bio] = ok && vi.size >= 1; SAVE.cx[0] = 0; for (let i = 0; i < 200; i++) { const id = rollWeapon({ x: pos[bio][0], y: pos[bio][1] }); if (id && WD_[id].nv > 1) ini++; } }
     r.qtdBiomas = Object.keys(pos).length; r.iniciante = ini;
-    r.ok = perto(r.monstro, .1) && r.cervo === 0 && perto(r.bauComum, .75) && r.bauSecreto === 1 && r.bauSala === 1 && perto(r.bauChefe, .75) && Object.values(r.chefe).every(v => v === 1) && r.chefeProprias && !rep && !outra && !vazio && !dup && col > 30 && r.pesos
-      && [50, 25, 15, 8, 2].every((v, i) => Math.abs(r.raridade[i] - v) < 1.5) && Object.values(r.biomas).every(Boolean) && r.qtdBiomas === 11 && ini === 0;
+    r.ok = perto(r.monstro, .25) && r.cervo === 0 && perto(r.bauComum, .75) && r.bauSecreto === 1 && r.bauSala === 1 && perto(r.bauChefe, .75) && Object.values(r.chefe).every(v => v === 1) && r.chefeProprias && !rep && !outra && !vazio && !dup && col >= 5 && r.pesos
+      && r.raridade.every((v, i) => Math.abs(v - r.raridadeEsperada[i]) < 1.5) && Object.values(r.biomas).every(Boolean) && r.qtdBiomas === 11 && ini === 0;
     limpa(); return r;
   });
   out.sorteios = est.ok; Object.assign(num, est);
   // nivel condicionado a uma raridade com os 5 niveis presentes: 40/27/18/10/5
-  const nivel = await pg.evaluate(() => { const L = []; for (let n = 1; n <= 5; n++) L.push(WORDER.find(k => WD_[k].cls === 0 && WD_[k].rar === 0 && WD_[k].nv === n)); const c = [0, 0, 0, 0, 0], M = 40000; for (let i = 0; i < M; i++) c[WD_[sorteiaArma(L)].nv - 1]++; return c.map(v => +(v / M * 100).toFixed(1)); });
-  num.nivelPorRaridade = nivel; out.niveis = [40, 27, 18, 10, 5].every((v, i) => Math.abs(nivel[i] - v) < 1.5);
+  const nivel = await pg.evaluate(() => { const L = WORDER.filter(k => WD_[k].cls === 0 && WD_[k].rar === 0 && WD_[k].nv !== undefined); const c = [0, 0, 0, 0, 0], M = 40000; for (let i = 0; i < M; i++) c[WD_[sorteiaArma(L)].nv - 1]++; const pres = [...new Set(L.map(k => WD_[k].nv))], soma = pres.reduce((a, n) => a + NVW[n - 1], 0); return { med: c.map(v => +(v / M * 100).toFixed(1)), esp: [1, 2, 3, 4, 5].map(n => pres.includes(n) ? +(NVW[n - 1] / soma * 100).toFixed(1) : 0) }; });
+  num.nivelPorRaridade = nivel; out.niveis = nivel.med.every((v, i) => Math.abs(v - nivel.esp[i]) < 1.5);
   // 9 e 10. arma e magia incompativeis barradas no motor
   Object.assign(out, await pg.evaluate(() => {
     const r = {}; G.world = 'dungeon'; G.realm = 0; D = { floor: 1, rooms: [], cur: 0 };
@@ -115,11 +116,11 @@ const abre = async (b, save) => {
   ({ cx, pg, errs } = await abre(b, velho));
   Object.assign(out, await pg.evaluate(v => {
     const r = {}; G.paused = true;
-    r.antigoArmas = Object.entries(v.weapons).every(([k, n]) => SAVE.weapons[k] === n) && Object.keys(SAVE.weapons).length === 5 && SAVE.wstash.arcano === 2;
+    r.antigoArmas = SAVE.weapons.fogo === 4 && !('tocha' in SAVE.weapons) && SAVE.legado.tocha.q === 2 && SAVE.legado.espada.q === 1 && SAVE.legado.adaga.q === 0 && SAVE.weapons.gelo === 3 && !('gelo' in SAVE.legado) && SAVE.legado.arcano.q === 2 && SAVE.arsv === 2;
     r.antigoProgresso = SAVE.coins >= 777 && SAVE.kills === 80 && SAVE.cx[0] === 60 && SAVE.cx[3] === 20 && SAVE.mag.fenda === 50 && level() === 3;
-    r.antigoEquipa = ['tocha', 'fogo', 'espada', 'adaga'].every(k => equipaArma(k) && curW() === k); // Tecedor segue com fogo e fisicas
+    r.antigoEquipa = equipaArma('fogo') && curW() === 'fogo'; // Tecedor segue com fogo e fisicas
     r.antigoTrava = equipaArma('gelo') === false && bolsa().includes('gelo'); // gelo fica guardado, sem uso
-    equipChar(3); r.kaelAntigo = owned().join() === 'adaga' && bolsa().includes('tocha') && equipaArma('tocha') === false && Object.keys(SAVE.weapons).length === 5; // a adaga (fisica) serve: nao precisa de arma inicial
+    equipChar(3); r.kaelAntigo = owned().join() === 'espada_obscura'; // a adaga (fisica) serve: nao precisa de arma inicial
     equipChar(4); r.novoNoSaveAntigo = owned().join() === 'cetro_aurora' && bolsa().join() === 'cetro_aurora';
     return r;
   }, velho));

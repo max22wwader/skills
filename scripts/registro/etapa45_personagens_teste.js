@@ -10,7 +10,7 @@ const HTML = process.argv[2] || path.resolve(__dirname, '..', '..', 'web2d', 'ae
   const out = await pg.evaluate(async () => {
     const r = {}, vazio = c => !c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 60);
     const imgs = fn => { const L = [], o = CP.drawImage; CP.drawImage = function (im, ...a) { if (this === ctx) L.push(im); return o.call(this, im, ...a); }; try { fn(); } finally { CP.drawImage = o; } return L; };
-    r.folhas51 = Object.keys(PERS).length === 51 && Object.keys(PERS).every(k => { const f = persFr(k); return f.length === 10 && f.every(c => !vazio(c)); });
+    r.folhas57 = Object.keys(PERS).length === 57 && Object.keys(PERS).every(k => { const f = persFr(k); return f.length === 10 && f.every(c => !vazio(c)); });
     // Vila: todo NPC com nome proprio usa a folha da Vila; moradores das 3 vilas e professores, a folha da profissao
     const vila = WD.npcs.filter(n => !n.nod && !n.vil && !n.school);
     r.vila = vila.length === 16 && vila.every(n => npcArte(n) === 'v_' + n.id && imgs(() => drawNpcOne(n)).some(i => i._u));
@@ -36,7 +36,7 @@ const HTML = process.argv[2] || path.resolve(__dirname, '..', '..', 'web2d', 'ae
     r.classes = true; r.tamanho = true; r.poses = true; r.arma = true;
     G.world = 'hub'; const skin0 = SAVE.skin; SAVE.axe = { dur: 30 };
     for (let s = 0; s < 6; s++) {
-      SAVE.unl[s] = 1; equipChar(s); const A = PERS_AN[s], q = i => persImg('j' + s, i); P.dashT = P.jumpT = P.inv = 0; P.swim = false; P.swing = 0; P._at = -9; P.moving = false;
+      SAVE.unl[s] = 1; equipChar(s); const A = PERS_AN[s], q = i => persImg('d' + s, i); P.dashT = P.jumpT = P.inv = 0; P.swim = false; P.swing = 0; P._at = -9; P.moving = false;
       if (kaelImg(P, 0) !== q(0)) r.classes = false;
       const h = PERS['j' + s].h0 * PERS_H / PERS_REF.j * VS; if (h < 68 || h > 78 || Math.abs(PERS_H * VS - 70) > 1e-9 || q(0).width / VS !== q(0)._u[2]) r.tamanho = false;
       P.moving = true; P.anim = 1; const an = kaelImg(P, 0); P.moving = false;

@@ -6,7 +6,7 @@ const RESOLUCOES = [[1280, 720], [1366, 768], [1600, 900], [1920, 1080], [2560, 
 const OPCOES = {
   modo: ['janela', 'semBordas', 'telaCheia'],
   tamanho: ['auto', ...RESOLUCOES.map(r => r.join('x'))],
-  escala: ['proporcional', 'inteira'],
+  escala: ['preencher', 'proporcional', 'inteira'],
   filtro: ['nitido', 'suave'],
   fps: [0, 30, 60, 120],
   pausarSemFoco: [true, false],
@@ -14,7 +14,7 @@ const OPCOES = {
   sensibilidade: [1, 2, 3, 4, 5],
 };
 const PADRAO = {
-  modo: 'janela', tamanho: 'auto', escala: 'proporcional', filtro: 'nitido', fps: 0,
+  modo: 'janela', tamanho: 'auto', escala: 'preencher', filtro: 'nitido', fps: 0,
   pausarSemFoco: true, mostrarFps: false, sensibilidade: 3, teclas: {}, janela: null,
 };
 const TECLA = /^[A-Za-z0-9]{1,24}$/;
