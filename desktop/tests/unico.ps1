@@ -22,12 +22,14 @@ function Frente($p) {
   return $w
 }
 
-# save criado pela versao 1.1.2 instalada, com um valor marcado
+# save com valor marcado: a 1.1.2, em perfil novo, le o arquivo e passa a guarda-lo no armazenamento interno, que e o que vale para o jogo
+function Moedas { [int64]([regex]::Match([IO.File]::ReadAllText($save), '"coins":(\d+)').Groups[1].Value) }
+Ok (-not (Test-Path "$env:APPDATA\Aetherion")) 'perfil novo'; $null = New-Item -ItemType Directory (Split-Path $save); [IO.File]::WriteAllText($save, '{"coins":7531,"weapons":{}}')
 Start-Process C:\anterior.exe '/S /currentuser' -Wait; $exeV = (New-Object -ComObject WScript.Shell).CreateShortcut("$desk\$N.lnk").TargetPath
 Start-Process $exeV; $p = Ate 90 { Janela }; Ok $p 'versao 1.1.2 abre'; Start-Sleep 10; $null = $p.CloseMainWindow(); Ok (Ate 20 { -not (Get-Process $N -EA SilentlyContinue) }) 'versao 1.1.2 fecha'
 Start-Process (Join-Path (Split-Path $exeV) "Uninstall $N.exe") '/S' -Wait; Ok (Ate 60 { -not (Test-Path $exeV) }) 'versao 1.1.2 removida'
-$txt = [IO.File]::ReadAllText($save); Ok ($txt -match '"coins":\d+') 'save da 1.1.2 presente'
-[IO.File]::WriteAllText($save, ($txt -replace '"coins":\d+', '"coins":7531'))
+Ok ((Moedas) -eq 7531 -and (Get-Item $save).Length -gt 60) 'a 1.1.2 carregou e regravou o save'
+[IO.File]::WriteAllText($save, '{"coins":1,"weapons":{}}') # a copia em arquivo muda; o jogo deve continuar com o save interno
 
 $rotas = @(Get-NetRoute -DestinationPrefix '0.0.0.0/0', '::/0' -EA SilentlyContinue)
 Register-CimIndicationEvent -Query 'SELECT * FROM Win32_ProcessStartTrace' -SourceIdentifier Proc | Out-Null
@@ -56,12 +58,12 @@ try {
   Start-Sleep 3; Ok (@(Get-Process $N | Where-Object { $_.MainWindowHandle -ne 0 })[0].Id -eq $p.Id) 'o jogo aberto continua o mesmo'
 
   $null = $p.CloseMainWindow(); Ok (Fechado) 'fecha por completo'; Ok (-not (Test-Path $tmp)) 'apaga os arquivos temporarios'
-  $g = [int64]([regex]::Match([IO.File]::ReadAllText($save), '"coins":(\d+)').Groups[1].Value); Ok ($g -ge 7531) "save da 1.1.2 continua valendo (moedas $g)"
+  $g = Moedas; Ok ($g -ge 7531) "save da 1.1.2 continua valendo (moedas $g)"
 
   # queda no meio: sobra de arquivos nao impede a proxima vez
   $h = (Get-FileHash $jogo).Hash; $p = Abrir; Lancador | Stop-Process -Force; Get-Process $N -EA SilentlyContinue | Stop-Process -Force; Start-Sleep 2; Ok (Test-Path $tmp) 'queda simulada deixou sobras'
   $p = Abrir; $null = $p.CloseMainWindow(); Ok (Fechado) 'reabre depois da queda e fecha'; Ok (-not (Test-Path $tmp)) 'sobras apagadas'
-  $g2 = [int64]([regex]::Match([IO.File]::ReadAllText($save), '"coins":(\d+)').Groups[1].Value); Ok ($g2 -ge 7531) 'save intacto depois da queda'
+  $g2 = Moedas; Ok ($g2 -ge 7531) 'save intacto depois da queda'
   Ok ($h -eq (Get-FileHash $jogo).Hash) 'o arquivo do jogo nao se altera'
 
   $dep = Sistema; foreach ($k in $antesS.Keys) {
