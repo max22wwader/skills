@@ -3442,7 +3442,7 @@ const skArte=sk=>VIS['skin_'+sk]?null:persFr('j'+sk);
 function jogArte(p){const sk=SAVE.skin;if(!skArte(sk))return null;const A=PERS_AN[sk];
  if(p.swing>(p._sw||0)+.01){p._at=G.t;p._am=p.magT>0&&G.t-p.magT<.05}p._sw=p.swing;
  const q=p._am?A.mag:A.atq,k=(G.t-(p._at===undefined?-9:p._at))/.34;let i=0;
- if(p.swing>0&&GVIS[curW()]&&!(sk===0&&p._am))i=sk===0?[7,8,9,10][Math.min(3,Math.floor((1-p.swing/.2)*4))]:sk===1&&window.CORPO_POR?A.atq[Math.min(A.atq.length-1,Math.floor((1-p.swing/.2)*A.atq.length))]:sk===2&&window.CORPO_VIG&&curW()==='gelo'?[1,2,3,4,5,6,7,8][Math.min(7,Math.floor((1-p.swing/.2)*8))]:A.anda[0];else if(k>=0&&k<1)i=q[Math.floor(k*q.length)];else if(p.dashT>0||p.jumpT>0)i=A.imp;else if(p.moving)i=A.anda[Math.floor(p.anim)%A.anda.length];
+ if(p.swing>0&&GVIS[curW()]&&!(sk===0&&p._am))i=sk===0?[7,8,9,10][Math.min(3,Math.floor((1-p.swing/.2)*4))]:sk===1&&window.CORPO_POR?A.atq[Math.min(A.atq.length-1,Math.floor((1-p.swing/.2)*A.atq.length))]:sk===2&&window.CORPO_VIG&&curW()==='gelo'?[1,2,3,4,5,6,7,8][Math.min(7,Math.floor((1-p.swing/.2)*8))]:A.anda[0];else if(k>=0&&k<1)i=q[Math.floor(k*q.length)];else if(p.dashT>0||p.jumpT>0)i=sk===0&&!(p.dashT>0)?0:A.imp;else if(p.moving)i=A.anda[Math.floor(p.anim)%A.anda.length];
  return persImg('d'+sk,i)}
 const pjU=im=>im._u||[-9,-20,im.width,im.height];
 // desenha o jogador (ou uma copia tingida dele) com o pe na origem
