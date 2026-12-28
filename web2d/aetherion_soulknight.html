@@ -3434,7 +3434,7 @@ const PERS_AN=[ // por classe: andar, golpe, magia, impulso (rolar/pular)
  {anda:[1,2,3,2],atq:[4,5,6],mag:[6,7],imp:3},{anda:[1,2,3,2],atq:[4,5,6],mag:[4,5,6],imp:3},{anda:[1,2,3,2],atq:[6,7],mag:[3,4,5],imp:3}];
 function persFr(k){return PERS[k]?sheetFrames('ps_'+k,10):null}
 // copia no tamanho exato da tela (1 px da copia = 1 px fisico), para o zoom nao serrilhar o rosto; _u = retangulo em unidades a partir do pe
-function persImg(k,i){const fr=persFr(k);if(!fr)return null;const c=fr[i];if(c._q)return c._q;
+function persImg(k,i){const fr=persFr(k);if(!fr||!fr.length)return null;i=Math.max(0,Math.min(i|0,fr.length-1));const c=fr[i];if(!c)return null;if(c._q)return c._q;
  const e=PERS_H/(PERS[k].ref||PERS_REF[k[0]==='j'||k[0]==='d'?'j':'n']),o=document.createElement('canvas');o.width=Math.max(1,Math.round(c.width*e*VS));o.height=Math.max(1,Math.round(c.height*e*VS));
  const g=o.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(c,0,0,o.width,o.height);
  const w=o.width/VS,h=o.height/VS;o._u=[-w/2,-h+PERS[k].pe*e,w,h];return c._q=o}
