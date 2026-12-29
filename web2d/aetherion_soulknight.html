@@ -1544,6 +1544,11 @@ function menuPedestal(){const m=menuMap(),sc=m.dh/270;
  g.addColorStop(0,'rgba(12,8,20,.92)');g.addColorStop(.6,'rgba(12,8,20,.7)');g.addColorStop(1,'rgba(12,8,20,0)');
  ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,a.body*.95,0,6.283);ctx.fill();ctx.restore();
  const p=clampN((G.t-MPED.t0)/.18,0,1),cur=menuSel();
+ // o Tecedor e escuro: luz suave atras dele (acompanha o fade da troca)
+ const luz=cur===0?p:MPED.prev===0?1-p:0;
+ if(luz>0){ctx.save();ctx.globalAlpha=luz;ctx.translate(a.x,a.y-a.body*.52);ctx.scale(.72,1);const l=ctx.createRadialGradient(0,0,0,0,0,a.body*.8);
+  l.addColorStop(0,'rgba(214,190,226,.85)');l.addColorStop(.45,'rgba(176,146,196,.62)');l.addColorStop(1,'rgba(120,90,150,0)');
+  ctx.fillStyle=l;ctx.beginPath();ctx.arc(0,0,a.body*.8,0,6.283);ctx.fill();ctx.restore()}
  if(MPED.prev!=null&&p<1)menuDesenhaPers(MPED.prev,a,1-p,0);
  menuDesenhaPers(cur,a,p,(1-p)*4*sc);
  txtO(KSK[cur].name.split(' ')[0],a.x,a.y+.06*m.dh,'#E09F3E',1,'c')}
@@ -3430,9 +3435,9 @@ function loop(now){
 const PERS=window.PERSONAGENS||{};for(const k in PERS)sheetLoad('ps_'+k,PERS[k].src);
 const PERS_H=70/VS,PERS_REF={j:92,n:100};         // corpo de 70 px na tela (63 + 7); so desenho, colisao e alcance nao mudam
 const PERS_AN=[ // por classe: andar, golpe, magia, impulso (rolar/pular)
- {anda:[1,2,1,2],atq:[6,7],mag:[3,4,5],imp:6},{anda:[1,2,3,2],atq:[3,4,5,4],mag:[4,5],imp:3},{anda:[1,2,3,2],atq:[4,5],mag:[6,7],imp:3},
+ {anda:[1,2,1,2],atq:[9,10],mag:[3,4,5],imp:6,pulo:0},{anda:[1,2,3,4],atq:[7,8],mag:[9,10,11],imp:12,pulo:13},{anda:[1,2,3,2],atq:[4,5],mag:[6,7],imp:3},
  {anda:[1,2,3,2],atq:[4,5,6],mag:[6,7],imp:3},{anda:[1,2,3,2],atq:[4,5,6],mag:[4,5,6],imp:3},{anda:[1,2,3,2],atq:[6,7],mag:[3,4,5],imp:3}];
-function persFr(k){return PERS[k]?sheetFrames('ps_'+k,10):null}
+function persFr(k){return PERS[k]?sheetFrames('ps_'+k,PERS[k].n||10):null}
 // copia no tamanho exato da tela (1 px da copia = 1 px fisico), para o zoom nao serrilhar o rosto; _u = retangulo em unidades a partir do pe
 function persImg(k,i){const fr=persFr(k);if(!fr||!fr.length)return null;i=Math.max(0,Math.min(i|0,fr.length-1));const c=fr[i];if(!c)return null;if(c._q)return c._q;
  const e=PERS_H/(PERS[k].ref||PERS_REF[k[0]==='j'||k[0]==='d'?'j':'n']),o=document.createElement('canvas');o.width=Math.max(1,Math.round(c.width*e*VS));o.height=Math.max(1,Math.round(c.height*e*VS));
@@ -3442,7 +3447,7 @@ const skArte=sk=>VIS['skin_'+sk]?null:persFr('j'+sk);
 function jogArte(p){const sk=SAVE.skin;if(!skArte(sk))return null;const A=PERS_AN[sk];
  if(p.swing>(p._sw||0)+.01){p._at=G.t;p._am=p.magT>0&&G.t-p.magT<.05}p._sw=p.swing;
  const q=p._am?A.mag:A.atq,k=(G.t-(p._at===undefined?-9:p._at))/.34;let i=0;
- if(p.swing>0&&GVIS[curW()])i=sk===0?[0,7,8,9][Math.min(3,Math.floor((1-p.swing/.2)*4))]:sk===1&&window.CORPO_POR?A.atq[Math.min(A.atq.length-1,Math.floor((1-p.swing/.2)*A.atq.length))]:sk===2&&window.CORPO_VIG&&curW()==='gelo'?[1,2,3,4,5,6,7,8][Math.min(7,Math.floor((1-p.swing/.2)*8))]:A.anda[0];else if(k>=0&&k<1)i=q[Math.floor(k*q.length)];else if(p.dashT>0||p.jumpT>0)i=A.imp;else if(p.moving)i=A.anda[Math.floor(p.anim)%A.anda.length];
+ if(p.swing>0&&GVIS[curW()]&&!(sk<2&&p._am))i=sk<2?[[7,8,9,10],[5,6,7,8]][sk][Math.min(3,Math.floor((1-p.swing/.2)*4))]:sk===2&&window.CORPO_VIG&&curW()==='gelo'?[1,2,3,4,5,6,7,8][Math.min(7,Math.floor((1-p.swing/.2)*8))]:A.anda[0];else if(k>=0&&k<1)i=q[Math.floor(k*q.length)];else if(p.dashT>0||p.jumpT>0)i=!(p.dashT>0)&&A.pulo!==undefined?A.pulo:A.imp;else if(p.moving)i=A.anda[Math.floor(p.anim)%A.anda.length];
  return persImg(sk===2&&window.CORPO_VIG&&curW()!=='gelo'?'d2b':'d'+sk,i)}
 const pjU=im=>im._u||[-9,-20,im.width,im.height];
 // desenha o jogador (ou uma copia tingida dele) com o pe na origem
