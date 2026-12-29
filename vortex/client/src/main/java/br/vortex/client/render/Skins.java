@@ -54,7 +54,7 @@ final class Skins {
                 }
             }
             case "s_brasa" -> t.fill((x, y) -> {
-                double n = Math.abs(t.fbm(x, y, 4, 0) - .5) * 8;
+                double n = Math.abs(t.fbm(x, y, 4, 0) - .5) * 15;
                 return n < 1 ? ramp(1 - n, 0xd0420c, 0xffa726, 0xfff0a0) : ramp(t.grain(x, y, 8, 5), 0x231618, 0x34211f, 0x4a2c26);
             });
             case "s_pano" -> t.fill((x, y) -> shade(rgb(0xffffff), ((x ^ y) & 1) == 0 ? 1 : .88 + t.noise(x, y, 4, 4, 0) * .08));

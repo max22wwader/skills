@@ -15,10 +15,6 @@ public final class Shader {
     private final String name;
     private final Map<String, Integer> loc = new HashMap<>();
 
-    public Shader(String name, String... defines) {
-        this(name, name, defines);
-    }
-
     public Shader(String vert, String frag, String... defines) {
         name = vert + "/" + frag;
         id = glCreateProgram();

@@ -1,0 +1,97 @@
+package br.vortex.client.world;
+
+import br.vortex.entity.EntityType;
+import br.vortex.util.MathX;
+
+/** Entidade remota: posicao interpolada e relogios de animacao. */
+public final class ClientEntity {
+    /** O servidor envia posicoes a cada 2 ticks; o atraso cobre uma perda de ritmo. */
+    static final double SPAN = 2.4;
+
+    public final int id, data;
+    public final EntityType type;
+    public String name;
+    public double x, y, z, ox, oy, oz;
+    public float yaw, pitch, oyaw, opitch;
+    private double fx, fy, fz, tx, ty, tz;
+    private float fyaw, fpitch, tyaw, tpitch;
+    private double t = 1;
+    public int flags, held = -1, off = -1, age, hurt, swing, dead, roar, revive;
+    public int[] armor = {-1, -1, -1, -1};
+    public float hp, maxHp;
+    /** Fase e intensidade do passo. */
+    public float walk, oWalk, pace, oPace, bodyYaw, oBodyYaw;
+    public boolean local;
+
+    public ClientEntity(int id, EntityType type, double x, double y, double z, float yaw, String name, int data, float hp, float maxHp) {
+        this.id = id;
+        this.type = type;
+        this.name = name;
+        this.data = data;
+        this.hp = hp;
+        this.maxHp = maxHp;
+        this.x = ox = fx = tx = x;
+        this.y = oy = fy = ty = y;
+        this.z = oz = fz = tz = z;
+        this.yaw = oyaw = fyaw = tyaw = bodyYaw = oBodyYaw = yaw;
+    }
+
+    void target(double nx, double ny, double nz, float nyaw, float npitch) {
+        if (Math.abs(nx - x) + Math.abs(ny - y) + Math.abs(nz - z) > 10) {
+            x = ox = nx;
+            y = oy = ny;
+            z = oz = nz;
+        }
+        fx = x;
+        fy = y;
+        fz = z;
+        fyaw = yaw;
+        fpitch = pitch;
+        tx = nx;
+        ty = ny;
+        tz = nz;
+        tyaw = nyaw;
+        tpitch = npitch;
+        t = 0;
+    }
+
+    void tick() {
+        age++;
+        if (hurt > 0) hurt--;
+        if (swing > 0) swing--;
+        if (roar > 0) roar--;
+        if (revive > 0) revive--;
+        if (dead > 0) dead++;
+        ox = x;
+        oy = y;
+        oz = z;
+        oyaw = yaw;
+        opitch = pitch;
+        if (!local) {
+            t = Math.min(1, t + 1 / SPAN);
+            x = MathX.lerp(fx, tx, t);
+            y = MathX.lerp(fy, ty, t);
+            z = MathX.lerp(fz, tz, t);
+            yaw = MathX.lerpAngle(fyaw, tyaw, (float) t);
+            pitch = (float) MathX.lerp(fpitch, tpitch, t);
+        }
+        stride(Math.hypot(x - ox, z - oz));
+    }
+
+    public void stride(double d) {
+        oPace = pace;
+        oWalk = walk;
+        oBodyYaw = bodyYaw;
+        pace += (float) ((Math.min(1, d / .2) - pace) * .35);
+        walk += (float) (d * 1.9 / Math.max(.5, Math.sqrt(type.h)));
+        // o tronco acompanha a cabeca com folga
+        float gap = MathX.wrap(yaw - bodyYaw), slack = d > .02 ? 0 : 45;
+        if (Math.abs(gap) > slack) bodyYaw += (gap - Math.signum(gap) * slack) * .35f;
+    }
+
+    public double px(double a) { return MathX.lerp(ox, x, a); }
+    public double py(double a) { return MathX.lerp(oy, y, a); }
+    public double pz(double a) { return MathX.lerp(oz, z, a); }
+    public boolean flag(int f) { return (flags & f) != 0; }
+    public boolean baby() { return (flags & br.vortex.entity.Entity.F_FILHOTE) != 0; }
+}

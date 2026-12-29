@@ -1,0 +1,247 @@
+package br.vortex.client.render;
+
+import br.vortex.client.engine.Mat4;
+import br.vortex.client.engine.Mesh;
+import br.vortex.client.engine.Shader;
+import br.vortex.client.world.ClientWorld;
+import br.vortex.util.MathX;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Malhas das secoes do mundo: refaz as sujas em segundo plano e desenha as visiveis. */
+public final class Sections {
+    private static final class Col {
+        final int cx, cz;
+        final Mesh[] mesh = new Mesh[8], water = new Mesh[8];
+        final int[] split = new int[8], version = new int[8];
+        int building;
+
+        Col(int cx, int cz) {
+            this.cx = cx;
+            this.cz = cz;
+        }
+
+        void free() {
+            for (int i = 0; i < 8; i++) drop(i);
+        }
+
+        void drop(int i) {
+            if (mesh[i] != null) mesh[i].delete();
+            if (water[i] != null) water[i].delete();
+            mesh[i] = water[i] = null;
+        }
+    }
+
+    private record Built(ClientWorld w, Col col, int s, int version, int[] geo, int split, int[] water, Throwable error) {}
+    private record Job(Col c, int s, double d) {}
+
+    /** Uma secao visivel no quadro atual. */
+    private record Vis(Col c, int s, double d) {}
+
+    private final Textures tex;
+    private final Map<Long, Col> cols = new HashMap<>();
+    private final ConcurrentLinkedQueue<Built> done = new ConcurrentLinkedQueue<>();
+    private final ExecutorService pool;
+    private final int threads;
+    private final ThreadLocal<Mesher> mesher;
+    private final Mesher now;
+    private volatile boolean lush;
+    private int inFlight;
+    private ClientWorld world;
+    private final List<Vis> visible = new ArrayList<>();
+
+    public Sections(Textures t) {
+        tex = t;
+        threads = Math.clamp(Runtime.getRuntime().availableProcessors() - 1, 1, 6);
+        pool = Executors.newFixedThreadPool(threads, r -> {
+            Thread h = new Thread(r, "vortex-malha");
+            h.setDaemon(true);
+            h.setPriority(Thread.NORM_PRIORITY - 1);
+            return h;
+        });
+        mesher = ThreadLocal.withInitial(() -> new Mesher(tex));
+        now = new Mesher(t);
+    }
+
+    public void setLush(boolean v) {
+        if (v == lush) return;
+        lush = v;
+        if (world != null) for (long k : cols.keySet()) world.dirty.put(k, 255);
+    }
+
+    public void reset(ClientWorld w) {
+        for (Col c : cols.values()) c.free();
+        cols.clear();
+        world = w;
+        if (w != null) w.chunks().forEach(c -> w.dirty.put(MathX.key(c.cx, c.cz), 255));
+    }
+
+    public int pending() { return inFlight + (world == null ? 0 : world.dirty.size()); }
+    public int drawn() { return visible.size(); }
+    public int loaded() { return cols.size(); }
+
+    /** Recebe malhas prontas e agenda as sujas mais proximas. */
+    public void update(double px, double py, double pz, double budgetMs) {
+        if (world == null) return;
+        long end = System.nanoTime() + (long) (budgetMs * 1e6);
+        for (Built b; (b = done.poll()) != null; ) {
+            inFlight--;
+            b.col.building &= ~(1 << b.s);
+            if (b.error != null) throw new IllegalStateException("falha ao montar a malha", b.error);
+            if (b.w == world && cols.get(MathX.key(b.col.cx, b.col.cz)) == b.col && b.version == b.col.version[b.s]) store(b.col, b.s, b.geo, b.split, b.water);
+            if (System.nanoTime() > end) break;
+        }
+        for (Iterator<Map.Entry<Long, Col>> it = cols.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Long, Col> e = it.next();
+            if (world.chunk(e.getValue().cx, e.getValue().cz) == null) {
+                e.getValue().free();
+                world.dirty.remove(e.getKey());
+                it.remove();
+            }
+        }
+        List<Job> jobs = new ArrayList<>();
+        for (Iterator<Map.Entry<Long, Integer>> it = world.dirty.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Long, Integer> e = it.next();
+            int cx = MathX.keyX(e.getKey()), cz = MathX.keyZ(e.getKey());
+            if (world.chunk(cx, cz) == null) {
+                it.remove();
+                continue;
+            }
+            if (!world.ready(cx, cz)) continue;
+            Col c = cols.computeIfAbsent(e.getKey(), k -> new Col(cx, cz));
+            boolean rush = world.urgent.contains(e.getKey());
+            for (int s = 0; s < 8; s++) {
+                if ((e.getValue() >> s & 1) == 0) continue;
+                double dx = cx * 16 + 8 - px, dy = s * 16 + 8 - py, dz = cz * 16 + 8 - pz;
+                jobs.add(new Job(c, s, rush ? -1 : dx * dx + dy * dy * .5 + dz * dz));
+            }
+        }
+        world.urgent.clear();
+        jobs.sort((a, b) -> Double.compare(a.d, b.d));
+        int sync = 0;
+        for (Job j : jobs) {
+            long k = MathX.key(j.c.cx, j.c.cz);
+            if (j.d < 0 && sync < 6) {
+                sync++;
+                now.lush = lush;
+                now.build(world, j.c.cx, j.s, j.c.cz);
+                j.c.version[j.s]++;
+                int[] g = join(now);
+                store(j.c, j.s, g, now.solid.n / 24, now.water.copy());
+            } else {
+                if (inFlight >= threads * 6) break;
+                if ((j.c.building >> j.s & 1) != 0) continue;
+                submit(j.c, j.s);
+            }
+            int left = world.dirty.get(k) & ~(1 << j.s);
+            if (left == 0) world.dirty.remove(k);
+            else world.dirty.put(k, left);
+        }
+    }
+
+    private static int[] join(Mesher m) {
+        int[] g = java.util.Arrays.copyOf(m.solid.a, m.solid.n + m.cut.n);
+        System.arraycopy(m.cut.a, 0, g, m.solid.n, m.cut.n);
+        return g;
+    }
+
+    private void submit(Col c, int s) {
+        ClientWorld w = world;
+        int v = ++c.version[s];
+        c.building |= 1 << s;
+        inFlight++;
+        pool.execute(() -> {
+            try {
+                Mesher m = mesher.get();
+                m.lush = lush;
+                m.build(w, c.cx, s, c.cz);
+                done.add(new Built(w, c, s, v, join(m), m.solid.n / 24, m.water.copy(), null));
+            } catch (Throwable t) {
+                done.add(new Built(w, c, s, v, null, 0, null, t));
+            }
+        });
+    }
+
+    private void store(Col c, int s, int[] geo, int split, int[] wat) {
+        c.split[s] = split;
+        c.mesh[s] = put(c.mesh[s], geo);
+        c.water[s] = put(c.water[s], wat);
+    }
+
+    private static Mesh put(Mesh m, int[] d) {
+        if (d.length == 0) {
+            if (m != null) m.delete();
+            return null;
+        }
+        return (m == null ? new Mesh(Mesh.Format.BLOCO, false) : m).upload(d, d.length);
+    }
+
+    /** Escolhe o que aparece pela camera; planos em coordenadas relativas a ela. */
+    public void cull(Mat4 viewProj, double px, double py, double pz, double maxDist) {
+        visible.clear();
+        gather(visible, viewProj, px, py, pz, maxDist);
+        visible.sort((a, b) -> Double.compare(a.d, b.d));
+    }
+
+    private void gather(List<Vis> out, Mat4 vp, double px, double py, double pz, double maxDist) {
+        float[][] pl = vp.planes();
+        for (Col c : cols.values()) {
+            float x = (float) (c.cx * 16 - px), z = (float) (c.cz * 16 - pz);
+            if (Math.hypot(x + 8, z + 8) > maxDist + 12 || !Mat4.visible(pl, x - 1, (float) -py - 1, z - 1, x + 17, (float) (129 - py), z + 17)) continue;
+            for (int s = 0; s < 8; s++) {
+                if (c.mesh[s] == null && c.water[s] == null) continue;
+                float y = (float) (s * 16 - py);
+                if (Mat4.visible(pl, x - 1, y - 1, z - 1, x + 17, y + 17, z + 17)) out.add(new Vis(c, s, (x + 8) * (x + 8) + (y + 8) * (y + 8) + (z + 8) * (z + 8)));
+            }
+        }
+    }
+
+    public void draw(Shader sh, boolean cut, double px, double py, double pz) { draw(visible, sh, cut, px, py, pz); }
+
+    private static void draw(List<Vis> l, Shader sh, boolean cut, double px, double py, double pz) {
+        for (Vis v : l) {
+            Mesh m = v.c.mesh[v.s];
+            if (m == null) continue;
+            int a = cut ? v.c.split[v.s] : 0, n = cut ? m.quads() - a : v.c.split[v.s];
+            if (n == 0) continue;
+            sh.set("origin", v.c.cx * 16 - px, v.s * 16 - py, v.c.cz * 16 - pz);
+            m.draw(a, n);
+        }
+    }
+
+    public void drawWater(Shader sh, double px, double py, double pz) {
+        for (int i = visible.size() - 1; i >= 0; i--) {
+            Vis v = visible.get(i);
+            if (v.c.water[v.s] == null) continue;
+            sh.set("origin", v.c.cx * 16 - px, v.s * 16 - py, v.c.cz * 16 - pz);
+            v.c.water[v.s].draw();
+        }
+    }
+
+    public boolean hasWater() {
+        for (Vis v : visible) if (v.c.water[v.s] != null) return true;
+        return false;
+    }
+
+    /** Lista propria para o mapa de sombras, com o volume da luz. */
+    public void drawShadow(Shader solid, Shader cut, Mat4 lightVp, double px, double py, double pz, double maxDist) {
+        List<Vis> l = new ArrayList<>();
+        gather(l, lightVp, px, py, pz, maxDist);
+        solid.use();
+        draw(l, solid, false, px, py, pz);
+        cut.use();
+        draw(l, cut, true, px, py, pz);
+    }
+
+    public void close() {
+        pool.shutdownNow();
+        for (Col c : cols.values()) c.free();
+        cols.clear();
+    }
+}
