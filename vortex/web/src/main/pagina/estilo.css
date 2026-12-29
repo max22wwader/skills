@@ -1,0 +1,61 @@
+:root{--papel:#f3ead0;--ipe:#ffc93a;--mata:#0a1512;--folha:#12241e;--barro:#c0603a;--cinza:#9fb0a6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--mata);color:var(--papel);font:600 15px "Chakra Petch",ui-sans-serif,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+canvas#tela{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:var(--papel);background:#1b332b;border:1px solid #35574a;border-radius:7px;padding:10px 16px;cursor:pointer;min-height:42px}
+button:hover{background:#24443a}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ipe);outline-offset:2px}
+button.forte{background:var(--ipe);color:#1b1405;border-color:#ffe08a}button.forte:hover{background:#ffd866}
+button.perigo{background:#3a1d18;border-color:#7c3a2a}
+.oculto{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 2px #000a}
+#bussola{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(380px,58vw)}
+#bussola canvas{width:100%;height:24px;display:block;border-radius:6px;background:#0a1512a8}
+#onde{margin-top:4px;text-align:center;font-size:12px;line-height:1.4}
+#onde span{background:#0a151290;border-radius:4px;padding:1px 7px;display:inline-block}
+#mira{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%) rotate(45deg)}
+#mira:before,#mira:after{content:"";position:absolute;background:#fffc;box-shadow:0 0 2px #000}
+#mira:before{left:8px;top:2px;width:2px;height:14px}#mira:after{top:8px;left:2px;height:2px;width:14px}
+#quebra{position:absolute;left:50%;top:calc(50% + 20px);width:64px;height:5px;margin-left:-32px;background:#000a;border-radius:3px;overflow:hidden}
+#quebra i{display:block;height:100%;width:0;background:var(--ipe)}
+#base{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
+#nome{height:18px;font-size:14px;transition:opacity .4s}
+#vida{width:min(300px,60vw);height:9px;border-radius:5px;background:#000a;overflow:hidden;border:1px solid #0008}
+#vida i{display:block;height:100%;background:linear-gradient(#e8604a,#b0302a)}
+#barra{display:flex;gap:3px;padding:5px;background:#0a1512b0;border-radius:9px;pointer-events:auto}
+.vaga{position:relative;width:clamp(30px,8.4vw,46px);aspect-ratio:1;border-radius:6px;background:#12241ecc;border:2px solid transparent;padding:0;min-height:0;display:grid;place-items:center}
+.vaga.sel{border-color:var(--ipe)}.vaga canvas{width:82%;height:82%;image-rendering:pixelated}
+.vaga b{position:absolute;right:3px;bottom:0;font-size:12px}
+#mao{position:absolute;right:max(3vw,18px);bottom:-10px;width:min(26vh,190px);height:min(26vh,190px);image-rendering:pixelated;filter:drop-shadow(0 6px 10px #0008);transform-origin:80% 100%}
+#depura{position:absolute;left:10px;top:70px;font:12px/1.5 ui-monospace,monospace;background:#0a1512b0;padding:6px 9px;border-radius:6px;white-space:pre}
+#aviso{position:absolute;left:50%;top:24%;transform:translateX(-50%);font-size:17px;text-align:center;transition:opacity .5s;opacity:0;max-width:86vw}
+#aviso big{display:block;font:400 28px Bungee,"Chakra Petch",sans-serif;letter-spacing:.02em}
+#dor{position:absolute;inset:0;background:radial-gradient(transparent 45%,#b0201899);opacity:0}
+.painel{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#0a151299,#0a1512e0);padding:16px;overflow:auto}
+.painel>div{width:min(560px,100%);background:#0f1f19f2;border:1px solid #2c4a3e;border-radius:12px;padding:20px 22px}
+#menu{background:none}
+#menu.fundo{background:radial-gradient(120% 90% at 50% 0,#1d5a4a,#0a1512 70%)}
+h1{font:400 clamp(44px,12vw,76px)/1 Bungee,"Chakra Petch",sans-serif;color:var(--ipe);margin:0 0 4px;text-shadow:0 4px 0 #7a4a10}
+h2{font:400 22px Bungee,"Chakra Petch",sans-serif;margin:0 0 14px;color:var(--ipe)}
+p{margin:6px 0 14px;line-height:1.5;color:#d5dccb}small{color:var(--cinza);font-weight:600;line-height:1.5}
+label{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:9px 0}
+input[type=text],select{font:inherit;color:var(--papel);background:#0a1512;border:1px solid #35574a;border-radius:7px;padding:9px 11px;min-width:0;width:58%}
+input[type=range]{width:46%;accent-color:var(--ipe)}
+.linha{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.linha button{flex:1 1 130px}
+.mundo{display:flex;gap:8px;margin:7px 0}.mundo .abre{flex:1;text-align:left;line-height:1.35}.mundo small{display:block}
+#lista{max-height:34vh;overflow:auto}
+#bolsa .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:5px;max-height:56vh;overflow:auto;padding:2px}
+#bolsa .vaga{width:auto}
+#espera{position:absolute;left:50%;top:58%;transform:translateX(-50%);width:min(320px,70vw);text-align:center}
+#espera div{height:8px;border-radius:4px;background:#0009;overflow:hidden;margin-top:8px}#espera i{display:block;height:100%;width:0;background:var(--ipe)}
+#toque{position:absolute;inset:0}
+#toque button{position:absolute;pointer-events:auto;border-radius:50%;width:62px;height:62px;padding:0;font-size:12px;background:#0a1512a0;border-color:#f3ead055;touch-action:none}
+#toque button.ligado{background:#ffc93a55;border-color:var(--ipe)}
+#pula{right:20px;bottom:104px}#poe{right:92px;bottom:104px}#abaixa{right:20px;bottom:176px}#voa{right:92px;bottom:176px}
+#toque #abre{top:10px;right:10px;width:48px;height:48px;border-radius:9px}#toque #pausa{top:10px;left:10px;width:48px;height:48px;border-radius:9px;font-size:18px}
+#toque{padding:env(safe-area-inset-top) 0 0}
+#manche{position:absolute;left:0;top:0;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid #f3ead055;background:#0a151250}
+#manche i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#f3ead088}
+body.toque #mao{display:none}
+kbd{background:#0a1512;border:1px solid #35574a;border-radius:4px;padding:1px 6px;font:inherit;font-size:13px}
+@media (max-height:480px){#base{bottom:4px}#pula,#poe{bottom:70px}#abaixa,#voa{bottom:138px}.painel>div{padding:14px 16px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

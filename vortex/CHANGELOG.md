@@ -11,6 +11,8 @@
 
 **Corrigido:** o céu aparecia no fundo de cavernas maiores que o alcance de visão; a lista de lugares visitados crescia sem limite no arquivo do mundo.
 
+**Navegador:** versão de teste em um único arquivo HTML, com o mesmo gerador, luz, malhas, física, texturas, shaders e sons do jogo. Não traz criaturas, criação de itens, missões, correnteza nem rede.
+
 **Rede:** protocolo 4; cliente e servidor precisam ser da mesma versão.
 
 ## 0.10.0

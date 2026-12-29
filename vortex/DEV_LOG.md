@@ -26,3 +26,8 @@
 - O limite para andar continua em 30 milhões de blocos; as coordenadas de bloco no motor são `int`, com contas de borda em `long`.
 - O sorteio de crescimento, comportamento e queda de itens depende da ordem dos acontecimentos, não só da posição. O terreno depende só da semente e da posição.
 - Efeitos visuais e a escolha entre variações de um som usam sorteio próprio; não alteram o mundo.
+
+**Versão de navegador (`web`)**
+- O núcleo e parte do cliente são compilados para JavaScript pelo TeaVM; a página cuida de WebGL 2, controles, som e gravação.
+- `ParityTest` compara 99 chunks gerados pelo Java e pelo JavaScript; `RandomTest` compara a sequência de sorteio. `web/src/test/navegador/teste.js` joga a página pronta no Chromium.
+- Defeitos achados e corrigidos: enviar o vetor de blocos para a página esvaziava o chunk na oficina; morrer travava a página em um laço sem fim.

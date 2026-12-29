@@ -20,3 +20,10 @@
 - A ponta da canoa pode encostar visualmente na margem antes de o casco parar.
 - Só português.
 - Instalador sem assinatura digital.
+
+## Versão de navegador
+- É para teste: não tem criaturas, criação de itens, baús, missões, chuva, correnteza de água, crescimento de plantas nem jogo em rede.
+- No modo Explorar, qualquer bloco pode ser quebrado à mão; não há ferramentas.
+- A água só volta a encher o bloco quebrado que encosta nela; não escorre.
+- Só a dimensão principal. Coordenadas e gravação não são trocadas com o programa.
+- Conferida no Chromium, com vídeo por software. Firefox, Safari e aparelhos reais não foram testados.

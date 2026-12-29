@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<!-- Vortex. Inclui: fontes Chakra Petch (Cadson Demak) e Bungee (David Jonathan Ross), SIL Open Font License 1.1, openfontlicense.org; biblioteca de classes do TeaVM, Apache License 2.0, apache.org/licenses/LICENSE-2.0. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Vortex: versão de teste no navegador</title>
+<style>/*FONTES*//*ESTILO*/</style>
+</head>
+<body>
+<canvas id="tela" aria-label="Mundo de Vortex"></canvas>
+<div id="hud" class="oculto">
+  <div id="dor"></div>
+  <div id="bussola"><canvas width="760" height="48"></canvas><div id="onde"></div></div>
+  <div id="mira"></div>
+  <div id="quebra" class="oculto"><i></i></div>
+  <canvas id="mao" width="64" height="64"></canvas>
+  <pre id="depura" class="oculto"></pre>
+  <div id="aviso" role="status"></div>
+  <div id="espera"><span>Abrindo o mundo…</span><div><i></i></div></div>
+  <div id="toque" class="oculto">
+    <div id="manche" class="oculto"><i></i></div>
+    <button id="pausa" aria-label="Pausar">II</button><button id="abre">Bolsa</button>
+    <button id="pula">Pular</button><button id="poe">Pôr</button><button id="abaixa">Descer</button><button id="voa">Voar</button>
+  </div>
+  <div id="base"><div id="nome"></div><div id="vida"><i></i></div><div id="barra"></div></div>
+</div>
+<div id="menu" class="painel fundo"><div>
+  <h1>Vortex</h1>
+  <p>Versão de teste no navegador (@VERSAO@): o mundo, as cavernas, a luz, as texturas e os sons do jogo em Java. Criaturas, criação de itens, missões e rede ficam no programa completo.</p>
+  <div id="lista"></div>
+  <label>Semente <input id="semente" type="text" maxlength="40" placeholder="vazio = sorteada" autocomplete="off"></label>
+  <label>Modo <select id="modo"><option value="criar">Criar: voa, blocos sem fim</option><option value="explorar">Explorar: coleta e se machuca</option></select></label>
+  <div class="linha"><button id="novo" class="forte">Criar mundo</button></div>
+  <p id="falha" class="oculto"></p>
+</div></div>
+<div id="pausado" class="painel oculto"><div>
+  <h2>Pausa</h2>
+  <label>Qualidade <select id="qualidade"><option value="0">Leve</option><option value="1">Média</option><option value="2">Alta</option></select></label>
+  <label><span>Alcance: <b id="alcanceV"></b></span> <input id="alcance" type="range" min="3" max="14"></label>
+  <label><span>Sensibilidade</span> <input id="sens" type="range" min="2" max="30"></label>
+  <label><span>Volume</span> <input id="volume" type="range" min="0" max="100"></label>
+  <label><span>Hora: <b id="horaV"></b></span> <input id="hora" type="range" min="0" max="23900" step="100"></label>
+  <small id="teclas"><kbd>W A S D</kbd> andar · <kbd>Espaço</kbd> pular ou subir · <kbd>Shift</kbd> correr · <kbd>C</kbd> agachar ou descer · <kbd>F</kbd> voar · <kbd>E</kbd> bolsa · <kbd>1</kbd> a <kbd>9</kbd> ou roda: escolher · botão esquerdo quebra, direito põe, do meio copia · <kbd>F3</kbd> detalhes · <kbd>H</kbd> esconder a tela</small>
+  <div class="linha"><button id="volta" class="forte">Voltar ao jogo</button><button id="sai">Gravar e sair</button></div>
+</div></div>
+<div id="bolsa" class="painel oculto"><div>
+  <h2>Bolsa</h2><p id="bolsaDica"></p><div class="grade"></div>
+  <div class="linha"><button id="fecha" class="forte">Fechar</button></div>
+</div></div>
+<script>/*SHADERS*/</script>
+<script>function NUCLEO(exports) {/*NUCLEO*/
+}</script>
+<script>const OFICINA = /*OFICINA*/;</script>
+<script>/*JOGO*/</script>
+</body>
+</html>

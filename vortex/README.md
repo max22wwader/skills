@@ -14,6 +14,9 @@ O Java vai embutido; não é preciso instalar mais nada. O instalador não tem a
 
 Na primeira vez o jogo já traz o **Mundo de Exemplo**: uma aldeia, um terreiro com todas as estações, as luzes, um baú de equipamento e a moldura de um Redemoinho (use a Chama do baú no centro para abrir o portal).
 
+## Testar no navegador
+`gradlew :web:html` cria `build/html/vortex.html`: um arquivo só, que abre com dois cliques, sem internet, no computador ou no celular (WebGL 2). A mesma semente dá o mesmo mundo do programa. Os mundos ficam gravados no navegador e não passam de uma versão para a outra.
+
 ## O que há no mundo
 - 11 biomas inspirados no Brasil e 4 no Submundo do Braseiro.
 - 15 animais, 11 monstros, 3 chefes e 6 tipos de morador.

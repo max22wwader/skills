@@ -23,11 +23,13 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21, cache: gradle }
       - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 libopenal1
-      - run: xvfb-run -a -s "-screen 0 1280x800x24" ./gradlew test relatorio --continue --console=plain
+      - run: xvfb-run -a -s "-screen 0 1280x800x24" ./gradlew test relatorio :web:html --continue --console=plain
         env: { ALSOFT_DRIVERS: 'null' }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: vortex-relatorio, path: 'vortex/TEST_REPORT.md', retention-days: 14 }
+      - uses: actions/upload-artifact@v4
+        with: { name: vortex-html, path: 'vortex/build/html/vortex.html', retention-days: 14 }
   windows:
     runs-on: windows-2022
     timeout-minutes: 40

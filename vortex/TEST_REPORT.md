@@ -10,6 +10,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | `NetTest` | vários jogadores por TCP real, com quedas, dados inválidos e disputas |
 | `DedicatedTest` | servidor dedicado em processo separado, inclusive encerrado à força |
 | `InputTest` | teclado, mouse, controle simulado, opções e medição de cada som |
+| `RandomTest`, `ParityTest` | mundo do JavaScript comparado ao do Java, chunk por chunk |
 | `ControlTest`, `VideoTest` | jogo em janela real, com imagem lida de volta |
 
 **Ambiente:** Ubuntu 24.04 em nuvem, 4 núcleos, sem placa de vídeo (Mesa llvmpipe, OpenGL 4.5), saída de som nula, Java 21. O que esse ambiente não permite verificar está em [Limitações](docs/LIMITACOES.md).
@@ -60,23 +61,31 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 40 | Servidor dedicado | 20 | 20 | 0 | 0 |
 | 41 | Canoa e física de veículo | 23 | 23 | 0 | 0 |
 | 42 | Materiais, luz indireta e volumétrica | 20 | 20 | 0 | 0 |
+| 43 | Coordenadas globais, chunks e bússola | 31 | 31 | 0 | 0 |
+| 44 | Mundo infinito: determinismo, streaming e gravação | 31 | 31 | 0 | 0 |
+| 45 | Cavernas e camadas verticais | 33 | 33 | 0 | 0 |
+| 46 | Conversão de mundos antigos | 11 | 11 | 0 | 0 |
+| 47 | Versão de teste no navegador: mesmo mundo do Java | 0 | 0 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
 | CanoeTest | 21 | 21 | 0 | 0 |
 | ControlTest | 26 | 26 | 0 | 0 |
 | DedicatedTest | 10 | 10 | 0 | 0 |
+| InfiniteWorldTest | 106 | 106 | 0 | 0 |
 | InputTest | 250 | 250 | 0 | 0 |
 | LifeTest | 218 | 218 | 0 | 0 |
 | MaterialsTest | 9 | 9 | 0 | 0 |
 | NetTest | 88 | 88 | 0 | 0 |
+| ParityTest | 11 | 11 | 0 | 0 |
 | PlayTest | 289 | 289 | 0 | 0 |
 | ProtocolTest | 1 | 1 | 0 | 0 |
+| RandomTest | 10 | 10 | 0 | 0 |
 | SmokeTest | 1 | 1 | 0 | 0 |
 | SoakTest | 3 | 3 | 0 | 0 |
 | VideoTest | 39 | 39 | 0 | 0 |
 | WorldTest | 68 | 68 | 0 | 0 |
-| **Total** | **1023** | **1023** | **0** | **0** |
+| **Total** | **1150** | **1150** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

@@ -25,4 +25,5 @@ Nenhum arquivo foi extraído de outro jogo. Nenhum banco de sons, imagens ou mod
 | stb (truetype, image_write) | Sean Barrett | domínio público ou MIT | fontes e capturas |
 | tiny file dialogs | Guillaume Vareille | zlib | aviso de erro |
 | OpenJDK (embutido no instalador) | Oracle e comunidade | GPL 2 com exceção Classpath | execução |
+| TeaVM 0.17.1 (só na versão de navegador) | Alexey Andreev e colaboradores | Apache 2.0 | Java para JavaScript |
 | JUnit 5 (só nos testes) | JUnit Team | EPL 2.0 | testes |
