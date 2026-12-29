@@ -34,7 +34,7 @@ import java.util.List;
 import java.util.Set;
 
 /** Tudo o que um jogador pede para fazer. O cliente so sugere: alcance, tempo, custo e posse sao conferidos aqui. */
-final class Actions {
+public final class Actions {
     private static final double REACH = 6.2;
     private final GameServer server;
 
@@ -603,7 +603,7 @@ final class Actions {
     }
 
     /** Material da forja conforme o nivel do item. */
-    static ItemStack upgradeCost(ItemStack s) {
+    public static ItemStack upgradeCost(ItemStack s) {
         String[] m = {"barra_cobre", "barra_ferro", "barra_ouro", "turmalina", "rubi_brasa"};
         return s.plus() >= 5 ? null : ItemStack.of(m[s.plus()], 2 + s.plus());
     }

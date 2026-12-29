@@ -58,6 +58,17 @@ public final class Window {
     public boolean closing() { return glfwWindowShouldClose(handle); }
     public boolean minimized() { return w == 0 || h == 0; }
 
+    public boolean isFullscreen() { return full; }
+
+    private boolean hadFocus;
+
+    /** So reclama de foco perdido quem ja o teve (ambientes de teste nunca dao foco). */
+    public boolean focused() {
+        boolean f = glfwGetWindowAttrib(handle, GLFW_FOCUSED) == GLFW_TRUE;
+        hadFocus |= f;
+        return f || !hadFocus;
+    }
+
     public void fullscreen(boolean on) {
         if (on == full) return;
         full = on;

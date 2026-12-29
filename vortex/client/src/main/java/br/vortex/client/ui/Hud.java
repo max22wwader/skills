@@ -1,0 +1,310 @@
+package br.vortex.client.ui;
+
+import br.vortex.client.Game;
+import br.vortex.client.engine.Gpu;
+import br.vortex.client.input.Action;
+import br.vortex.client.world.ClientEntity;
+import br.vortex.client.world.Session;
+import br.vortex.combat.Effect;
+import br.vortex.entity.EntityType;
+import br.vortex.item.Inventory;
+import br.vortex.item.Item;
+import br.vortex.item.ItemStack;
+import br.vortex.item.Items;
+import br.vortex.net.Packets;
+import br.vortex.rpg.Quest;
+import br.vortex.util.MathX;
+import br.vortex.world.Blocks;
+import java.util.ArrayList;
+import java.util.List;
+
+/** O que aparece durante o jogo. */
+public final class Hud {
+    private final Game g;
+    private double hp = 20, xp, nameTime;
+    private Item lastItem;
+    private int lastSlot = -1;
+
+    public Hud(Game g) { this.g = g; }
+
+    public void draw(Ui u, double dt) {
+        Session s = g.session;
+        Packets.Stats st = s.stats;
+        hp += (st.hp() - hp) * Math.min(1, dt * 8);
+        double nx = st.xp() / (double) Math.max(1, st.xpNext());
+        xp += (nx < xp - .2 ? nx - xp : (nx - xp) * Math.min(1, dt * 6));
+        boolean play = g.screen == null;
+        tags(u, s);
+        if (play && g.scene.camera == 0 && !s.dead) cross(u, s);
+        if (!s.ghost()) hotbar(u, s);
+        if (s.survival()) bars(u, s, st);
+        if (!s.ghost()) level(u, st);
+        boss(u, s);
+        side(u, s);
+        toasts(u, s);
+        chat(u, s, g.screen instanceof Play.Talk);
+        if (g.noticeTime > 0) u.text(g.notice, u.w / 2, u.h * .7f, 9, Ui.alpha(Ui.PAPEL, g.noticeTime), 1);
+        if (play && g.in.held(Action.JOGADORES)) roster(u, s);
+        if (g.debug) debug(u, s);
+        if (s.reviveTime > 0) revive(u, s);
+        if (s.hurtTime > 0) {
+            int c = Ui.alpha(0xffb02018, s.hurtTime * .45);
+            u.gradient(0, 0, u.w, u.h * .22f, c, 0x00b02018);
+            u.gradient(0, u.h * .78f, u.w, u.h * .22f, 0x00b02018, c);
+        }
+    }
+
+    private void cross(Ui u, Session s) {
+        float cx = u.w / 2, cy = u.h / 2;
+        boolean hot = s.aimEntity != null;
+        int c = hot ? 0xffff9a6a : 0xe0ffffff;
+        // quatro talhos em losango
+        for (int i = 0; i < 4; i++) {
+            float dx = i == 0 ? 1 : i == 1 ? -1 : 0, dy = i == 2 ? 1 : i == 3 ? -1 : 0, r = hot ? 3.2f : 2.4f;
+            float ax = cx + dx * r, ay = cy + dy * r, bx = cx + dx * (r + 3.4f), by = cy + dy * (r + 3.4f), nx = dy * .9f, ny = dx * .9f;
+            u.tri(ax - nx * 1.6f, ay - ny * 1.6f, ax + nx * 1.6f, ay + ny * 1.6f, bx + dx, by + dy, 0x90000000);
+            u.tri(ax - nx, ay - ny, ax + nx, ay + ny, bx, by, c);
+        }
+        ItemStack h = s.held();
+        int cd = h == null ? 8 : h.item().cooldown;
+        float k = s.charge > 0 ? (float) s.charge : s.eat > 0 ? (float) s.eat : s.breaking > 0 ? (float) s.breaking : s.attackAge < cd ? s.attackAge / (float) cd : 1;
+        if (k < 1 || s.charge > 0) {
+            u.rect(cx - 9, cy + 9, 18, 2, 0xa0000000);
+            u.rect(cx - 9, cy + 9, 18 * k, 2, s.charge >= 1 ? Ui.IPE : Ui.PAPEL);
+        }
+        if (s.aimEntity != null) {
+            ClientEntity e = s.aimEntity;
+            if (e.type != EntityType.JOGADOR && e.type.cat != EntityType.Cat.CHEFE) {
+                String n = e.type.cat == EntityType.Cat.NPC && !e.name.isEmpty() ? e.name : e.type.nome;
+                u.text(n + (e.baby() ? " (filhote)" : ""), cx, 22, 9, Ui.PAPEL, 1);
+                if (e.type.cat != EntityType.Cat.NPC) meter(u, cx - 40, 34, 80, 3.5f, e.hp / Math.max(1, e.maxHp), Ui.BARRO);
+                else u.text("[" + g.in.hint(Action.USAR) + "] conversar", cx, 33, 8, Ui.IPE, 1);
+            }
+        } else if (s.aim != null && g.settings.hints && Blocks.of(s.world.get(s.aim.x(), s.aim.y(), s.aim.z())).usable)
+            u.text("[" + g.in.hint(Action.USAR) + "] " + Blocks.of(s.world.get(s.aim.x(), s.aim.y(), s.aim.z())).name, cx, cy + 16, 8, Ui.PAPEL, 1);
+    }
+
+    private static void meter(Ui u, float x, float y, float w, float h, double k, int c) {
+        u.rect(x - 1, y - 1, w + 2, h + 2, 0xd0080e0c);
+        u.rect(x, y, w, h, 0xff24332d);
+        float f = (float) (w * MathX.clamp(k, 0, 1));
+        u.gradient(x, y, f, h, c, Ui.alpha(c, 1) & 0xff000000 | (c >> 1 & 0x7f7f7f) + (c >> 2 & 0x3f3f3f));
+        u.rect(x, y, f, h * .3f, 0x40ffffff);
+    }
+
+    private void hotbar(Ui u, Session s) {
+        float z = 20, w = z * 9 + 8, x = u.w / 2 - w / 2, y = u.h - z - 5;
+        u.plate(x - 4, y - 3, w + 8, z + 6, 5, 0xb00a1512);
+        for (int i = 0; i < 9; i++) {
+            boolean sel = i == s.inv.selected;
+            float sx = x + i * (z + 1), sy = y - (sel ? 2 : 0);
+            u.plate(sx, sy, z, z, 2.4f, sel ? Ui.IPE : 0xff2c4d40);
+            u.plate(sx + 1, sy + 1, z - 2, z - 2, 2, sel ? 0xff24463a : 0xe0122620);
+            u.stack(s.inv.slots[i], sx, sy, z);
+            if (sel) u.tri(sx + z / 2 - 3, sy - 1.5f, sx + z / 2 + 3, sy - 1.5f, sx + z / 2, sy - 5, Ui.IPE);
+        }
+        ItemStack off = s.inv.offhand();
+        if (off != null) {
+            float ox = x - z - 12;
+            u.plate(ox - 2, y - 2, z + 4, z + 4, 4, 0xb00a1512);
+            u.plate(ox, y, z, z, 2, 0xe0122620);
+            u.stack(off, ox, y, z);
+        }
+        ItemStack h = s.held();
+        Item it = h == null ? null : h.item();
+        if (it != lastItem || s.inv.selected != lastSlot) {
+            lastItem = it;
+            lastSlot = s.inv.selected;
+            nameTime = 2.2;
+        }
+        nameTime -= 1 / Math.max(20, g.fps);
+        if (h != null && nameTime > 0) u.text(h.label(), u.w / 2, y - (s.survival() ? 37 : 20), 9.5f, Ui.alpha(h.plus() > 0 ? Ui.IPE : Ui.PAPEL, nameTime * 2), 1);
+    }
+
+    private void bars(Ui u, Session s, Packets.Stats st) {
+        float w = 91, cx = u.w / 2, y = u.h - 41;
+        boolean low = st.hp() < 6;
+        float shake = low && !s.dead ? (float) Math.sin(u.time * 22) * .6f : 0;
+        icon(u, "fx_coracao", cx - 97, y - 3 + shake, 10, 0xffff7a6a);
+        meter(u, cx - 85, y, w - 14, 5, hp / st.maxHp(), low ? 0xffff4a32 : 0xffd9483a);
+        u.text(String.valueOf((int) Math.ceil(st.hp())), cx - 85 + (w - 14) / 2, y - 1.8f, 7, 0xffffffff, 1);
+        if (st.armor() > 0) {
+            u.item(Items.get("escudo"), cx - 97, y - 13, 9);
+            u.text(String.valueOf(st.armor()), cx - 86, y - 13, 8, Ui.PAPEL, 0);
+        }
+        meter(u, cx - 85, y + 8, w - 14, 2.5f, st.stamina() / st.maxStamina(), st.stamina() < 12 ? Ui.BARRO : 0xffe8d06a);
+        u.item(Items.get("espiga_milho"), cx + 87, y - 3, 10);
+        meter(u, cx + 8, y, w - 14, 5, st.food() / 20, st.food() < 5 && u.time % 1 < .5 ? Ui.BARRO : 0xffe09a3a);
+        icon(u, "fx_gota", cx + 87, y + 5, 8, 0xff7ad0f0);
+        meter(u, cx + 8, y + 8, w - 14, 2.5f, st.water() / 20, st.water() < 5 && u.time % 1 < .5 ? Ui.BARRO : 0xff4ab0d8);
+        // temperatura so aparece quando incomoda
+        if (Math.abs(st.temp() - 50) > 18) {
+            boolean hot = st.temp() > 50;
+            u.text(hot ? "Calor" : "Frio", cx + 86, y - 13, 8, hot ? 0xffff9a4a : 0xff9ad8f0, 2);
+            meter(u, cx + 30, y - 9, 30, 2.5f, Math.abs(st.temp() - 50) / 50, hot ? 0xffff8a3a : 0xff7ac8f0);
+        }
+        if (st.breath() < .99) {
+            int n = (int) Math.ceil(st.breath() * 9);
+            for (int i = 0; i < n; i++) icon(u, "fx_ponto", cx - 40 + i * 9, y - 14, 8, 0xffbfeaf8);
+        }
+    }
+
+    private static void icon(Ui u, String k, float x, float y, float s, int c) { u.image(k, x, y, s, c); }
+
+    private void level(Ui u, Packets.Stats st) {
+        float w = 197, x = u.w / 2 - w / 2, y = u.h - 30.5f;
+        u.rect(x, y, w, 2.2f, 0xc0080e0c);
+        u.rect(x, y, (float) (w * MathX.clamp(xp, 0, 1)), 1.8f, 0xff7ad04a);
+        if (st.level() > 0) u.text(String.valueOf(st.level()), u.w / 2, y - 8, 9, 0xffa8f070, 1);
+        if (st.points() > 0) u.text(st.points() + (st.points() == 1 ? " ponto" : " pontos") + " de habilidade  [" + g.in.hint(Action.HABILIDADES) + "]", u.w - 8, u.h - 14, 8, Ui.IPE, 2);
+    }
+
+    private void tags(Ui u, Session s) {
+        int w = g.window.width(), h = g.window.height();
+        for (ClientEntity e : s.entities.values()) {
+            boolean who = e.type == EntityType.JOGADOR, wounded = e.type.living() && e.hp < e.maxHp - .1 && e.type.cat != EntityType.Cat.CHEFE;
+            if (!who && !wounded || e.dead > 0) continue;
+            double d = s.me.dist2(e.x, e.y, e.z);
+            if (d > (who ? 48 * 48 : 18 * 18) || who && e.flag(br.vortex.entity.Entity.F_AGACHADO) && d > 100) continue;
+            double[] p = g.scene.project(e.x, e.y + e.type.h * (e.baby() ? .55 : 1) + .35, e.z, w, h);
+            if (p == null) continue;
+            float x = (float) p[0] / u.scale, y = (float) p[1] / u.scale;
+            if (who) {
+                float tw = u.width(e.name, 9);
+                u.rect(x - tw / 2 - 3, y - 11, tw + 6, 11, 0x80081210);
+                u.text(e.name, x, y - 10.5f, 9, Ui.PAPEL, 1);
+            }
+            if (wounded) meter(u, x - 14, y + 2, 28, 2.2f, e.hp / e.maxHp, who ? 0xff7ac74f : Ui.BARRO);
+        }
+    }
+
+    private void boss(Ui u, Session s) {
+        float y = 10;
+        for (ClientEntity e : s.entities.values()) {
+            if (e.type.cat != EntityType.Cat.CHEFE || e.dead > 0 || s.me.dist2(e.x, e.y, e.z) > 60 * 60) continue;
+            u.title(e.type.nome, u.w / 2, y, 11, 0xffffd9a0, 1);
+            meter(u, u.w / 2 - 110, y + 16, 220, 5, e.hp / Math.max(1, e.maxHp), e.flag(br.vortex.entity.Entity.F_BRAVO) ? 0xffff5a2a : 0xffb83a7a);
+            y += 30;
+        }
+    }
+
+    private void side(Ui u, Session s) {
+        float y = 8;
+        if (g.settings.hints && s.quests.index() < Quest.MAIN.size() && s.survival()) {
+            Quest q = Quest.MAIN.get(s.quests.index());
+            List<String> l = u.wrap(q.text(), 8, 150);
+            float h = 25 + l.size() * 10;
+            u.plate(6, y, 168, h, 4, 0x900a1512);
+            u.rect(6, y + 4, 2, h - 8, Ui.IPE);
+            u.text(q.title(), 14, y + 4, 9.5f, Ui.IPE, 0);
+            if (q.amount() > 1) u.text(Math.min(s.quests.progress(), q.amount()) + "/" + q.amount(), 168, y + 4, 9, Ui.PAPEL, 2);
+            for (int i = 0; i < l.size(); i++) u.text(l.get(i), 14, y + 16 + i * 10, 8, 0xffd8dccc, 0);
+            y += h + 6;
+        }
+        int[] f = s.stats.effects();
+        float ex = u.w - 8, ey = 8;
+        for (int i = 0; i + 2 < f.length; i += 3) {
+            Effect e = Effect.values()[f[i]];
+            String t = e.nome + (f[i + 2] > 1 ? " " + f[i + 2] : "") + "  " + f[i + 1] / 1200 + ":" + String.format("%02d", f[i + 1] / 20 % 60);
+            float w = u.width(t, 8) + 14;
+            u.plate(ex - w, ey, w, 13, 3, 0xa00a1512);
+            u.rect(ex - w, ey + 3, 2, 7, 0xff000000 | e.color);
+            u.text(t, ex - 6, ey + 2, 8, e.good ? Ui.PAPEL : 0xffffb8a0, 2);
+            ey += 16;
+        }
+        if (s.env.event() > 0) {
+            var e = br.vortex.server.WorldEvent.values()[s.env.event()];
+            u.text(e.nome, ex, ey, 8.5f, 0xffffc07a, 2);
+        }
+    }
+
+    private void toasts(Ui u, Session s) {
+        long now = System.nanoTime();
+        s.toasts.removeIf(t -> now - t.at() > (t.kind() == 1 ? 4.2e9 : 6e9));
+        float y = 46;
+        List<Session.Toast> show = new ArrayList<>(s.toasts);
+        for (Session.Toast t : show) {
+            double age = (now - t.at()) / 1e9, life = t.kind() == 1 ? 4.2 : 6, k = Math.min(1, Math.min(age * 3, (life - age) * 2));
+            if (t.kind() == 1) {
+                // chegada a um lugar: letreiro grande
+                u.title(t.title(), u.w / 2, u.h * .2f, 20, Ui.alpha(Ui.PAPEL, k), 1);
+                float w = u.titleWidth(t.title(), 20) * .5f * (float) k;
+                u.rect(u.w / 2 - w, u.h * .2f + 25, w * 2, 1, Ui.alpha(Ui.IPE, k));
+                u.text(t.text(), u.w / 2, u.h * .2f + 30, 9, Ui.alpha(0xffd8dccc, k), 1);
+                continue;
+            }
+            float w = Math.max(130, Math.max(u.width(t.title(), 9.5f), u.width(t.text(), 8)) + 40), x = u.w - (w + 8) * (float) k;
+            u.plate(x - 1, y - 1, w + 2, 30, 5, t.kind() == 3 ? 0xffffd27a : Ui.alpha(Ui.IPE, .8));
+            u.plate(x, y, w, 28, 4.5f, 0xf010211c);
+            if (t.item() >= 0 && t.item() < Items.count()) u.item(Items.of(t.item()), x + 6, y + 5, 18);
+            else u.image("fx_estrela", x + 6, y + 5, 18, t.kind() == 2 ? 0xffa8f070 : Ui.IPE);
+            u.text(t.title(), x + 30, y + 4, 9.5f, Ui.IPE, 0);
+            u.text(t.text(), x + 30, y + 16, 8, Ui.PAPEL, 0);
+            y += 34;
+        }
+    }
+
+    private void chat(Ui u, Session s, boolean open) {
+        long now = System.nanoTime();
+        float y = u.h - 52;
+        int n = 0;
+        for (Session.Line m : s.chat) {
+            double age = (now - m.at()) / 1e9;
+            if (!open && age > 9 || ++n > (open ? 14 : 6)) break;
+            double k = open ? 1 : Math.min(1, 9 - age);
+            List<String> l = u.wrap(m.text(), 8.5f, Math.min(250, u.w * .42f));
+            for (int i = l.size() - 1; i >= 0; i--) {
+                y -= 11;
+                u.rect(6, y - 1, u.width(l.get(i), 8.5f) + 8, 11, Ui.alpha(0x90081210, k));
+                u.text(l.get(i), 10, y, 8.5f, Ui.alpha(0xff000000 | m.color(), k), 0);
+            }
+        }
+    }
+
+    private void roster(Ui u, Session s) {
+        int n = s.roster.names().length;
+        float w = 190, h = 34 + n * 13, x = u.w / 2 - w / 2, y = 30;
+        u.panel(x, y, w, h);
+        u.header(s.worldName, x, y + 9, w);
+        for (int i = 0; i < n; i++) {
+            u.text(s.roster.names()[i], x + 14, y + 27 + i * 13, 9, Ui.PAPEL, 0);
+            int p = s.roster.pings()[i];
+            u.text(p + " ms", x + w - 14, y + 27 + i * 13, 8.5f, p < 80 ? 0xff7ac74f : p < 200 ? Ui.IPE : Ui.BARRO, 2);
+        }
+    }
+
+    private void debug(Ui u, Session s) {
+        int bx = MathX.floor(s.me.x), by = MathX.floor(s.me.y), bz = MathX.floor(s.me.z);
+        long t = (long) s.time % 24000;
+        Runtime r = Runtime.getRuntime();
+        String[] l = {
+            "VORTEX " + Game.VERSION + "   " + Math.round(g.fps) + " qps   quadro " + String.format("%.1f", g.frameMs) + " ms",
+            String.format("XYZ %.2f / %.2f / %.2f   dir %.0f° %.0f°", s.me.x, s.me.y, s.me.z, s.me.yaw, s.me.pitch),
+            s.world.loaded(bx, bz) ? "Bioma " + s.world.biome(bx, bz).nome + " (" + s.world.biome(bx, bz).inspiracao + ")" : "",
+            "Luz: céu " + s.world.skyLight(bx, by + 1, bz) + "  bloco " + s.world.blockLight(bx, by + 1, bz) + "   hora " + (t / 1000 + 6) % 24 + ":" + String.format("%02d", t % 1000 * 60 / 1000),
+            "Partes " + g.renderer.sections.drawn() + "/" + g.renderer.sections.loaded() * 8 + "  fila " + g.renderer.sections.pending() + "   " + Gpu.drawCalls() + " chamadas  " + Gpu.quads() + " faces",
+            "Seres " + s.entities.size() + "  partículas " + s.particles.list.size() + "   memória " + (r.totalMemory() - r.freeMemory()) / 1048576 + "/" + r.maxMemory() / 1048576 + " MB",
+            g.server == null ? "Remoto: " + s.conn.address() : "Servidor local " + String.format("%.1f", g.server.mspt()) + " ms por ciclo"};
+        float y = 80;
+        for (String k : l) {
+            u.rect(6, y - 1, u.width(k, 8) + 8, 11, 0x90081210);
+            u.text(k, 10, y, 8, Ui.PAPEL, 0);
+            y += 11;
+        }
+    }
+
+    /** Renascimento: o item cresce no centro, sorri e se desfaz em luz. */
+    private void revive(Ui u, Session s) {
+        double k = 1 - s.reviveTime, a = Math.min(1, s.reviveTime * 3);
+        u.rect(0, 0, u.w, u.h, Ui.alpha(0xffffe9b0, Math.max(0, .5 - k * 1.6)));
+        float z = (float) (40 + 70 * Math.sin(Math.min(1, k * 2.4) * Math.PI / 2) + Math.sin(k * 40) * 3 * a);
+        float cx = u.w / 2, cy = u.h * .46f;
+        for (int i = 0; i < 16; i++) {
+            double q = i * Math.PI / 8 + k * 1.6;
+            float r = z * (.75f + i % 2 * .35f), c = (float) Math.cos(q), n = (float) Math.sin(q);
+            u.tri(cx - n * 4, cy + c * 4, cx + n * 4, cy - c * 4, cx + c * r, cy + n * r, Ui.alpha(i % 2 == 0 ? Ui.IPE : 0xffffe9b0, a * .55));
+        }
+        if (s.reviveItem >= 0 && s.reviveItem < Items.count()) u.item(Items.of(s.reviveItem), cx - z / 2, cy - z / 2, z);
+    }
+
+}

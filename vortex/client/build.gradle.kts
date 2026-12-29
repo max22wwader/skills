@@ -6,7 +6,7 @@ val natives = listOf("natives-windows", "natives-linux", "natives-macos", "nativ
 dependencies {
     implementation(project(":core"))
     implementation(platform("org.lwjgl:lwjgl-bom:$lwjgl"))
-    for (m in listOf("lwjgl", "lwjgl-glfw", "lwjgl-opengl", "lwjgl-openal", "lwjgl-stb")) {
+    for (m in listOf("lwjgl", "lwjgl-glfw", "lwjgl-opengl", "lwjgl-openal", "lwjgl-stb", "lwjgl-tinyfd")) {
         implementation("org.lwjgl:$m")
         for (n in natives) runtimeOnly("org.lwjgl:$m::$n")
     }

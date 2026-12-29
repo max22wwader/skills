@@ -240,6 +240,9 @@ public final class GameServer {
         store.writeLater(fileOf(p.name), p.save().put("chave", p.tokenHash));
     }
 
+    /** Congela o mundo enquanto o unico jogador esta no menu de pausa. */
+    public volatile boolean paused;
+
     /** Agenda uma acao para a thread do servidor. */
     public void run(Runnable r) { tasks.add(r); }
 
@@ -263,8 +266,11 @@ public final class GameServer {
         for (Runnable r = tasks.poll(); r != null; r = tasks.poll()) r.run();
         handshake();
         for (ServerPlayer p : new ArrayList<>(players.values())) network(p);
-        clock();
-        for (ServerWorld w : worlds) w.tick(deadline);
+        // pausa so vale para quem joga sozinho no proprio computador
+        if (!(paused && lan == null && players.size() <= 1)) {
+            clock();
+            for (ServerWorld w : worlds) w.tick(deadline);
+        }
         if (ticks % 2 == 0) for (ServerWorld w : worlds) syncEntities(w);
         for (ServerPlayer p : players.values()) stream(p);
         if (ticks % 100 == 0) roster();

@@ -141,6 +141,32 @@ public final class Scene {
         renderer.render(v, w, h, dt);
     }
 
+    /** Paisagem do menu, sem jogador. */
+    public void panorama(br.vortex.client.Panorama p, double dt, int w, int h) {
+        Renderer.View v = view;
+        if (serial != System.identityHashCode(p)) {
+            serial = System.identityHashCode(p);
+            renderer.sections.reset(p.world);
+            renderer.settle();
+        }
+        v.time += dt;
+        for (Batch b : new Batch[]{v.solid, v.blend, v.hand, v.shade}) b.clear();
+        v.lights.clear();
+        v.x = p.x;
+        v.y = p.y + Math.sin(v.time * .3) * .15;
+        v.z = p.z;
+        v.yaw = p.turn;
+        v.pitch = 6;
+        v.roll = v.wet = v.flash = v.hurt = v.portal = v.heat = v.sepia = v.blockExposure = 0;
+        v.fov = 68;
+        v.submerged = 0;
+        v.skyExposure = 1;
+        v.minLight = .018;
+        renderer.sky.update(p.time, 0, p.world.loaded((int) p.x, (int) p.z) ? p.world.biome(MathX.floor(p.x), MathX.floor(p.z)) : biome, false, dt);
+        renderer.sections.update(v.x, v.y, v.z, 6);
+        renderer.render(v, w, h, dt);
+    }
+
     /** Luz de quem carrega fogo, ou da propria criatura. */
     private void glowOf(ClientEntity e, double a) {
         double x = e.px(a), y = e.py(a), z = e.pz(a), yaw = Math.toRadians(e.yaw), fl = 1 + Math.sin(view.time * 11 + e.id) * .035 + Math.sin(view.time * 23.7 + e.id) * .025;

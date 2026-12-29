@@ -157,6 +157,14 @@ public final class Gpu {
         return t;
     }
 
+    /** Escreve um retangulo na textura de um canal. */
+    public static void alphaUpdate(int t, int x, int y, int w, int h, ByteBuffer data) {
+        glBindTexture(GL_TEXTURE_2D, t);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, GL_RED, GL_UNSIGNED_BYTE, data);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    }
+
     public static void deleteTexture(int t) { glDeleteTextures(t); }
 
     public static void screenshot(int w, int h, Path file) throws IOException {
