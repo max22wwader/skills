@@ -17,7 +17,7 @@ Na primeira vez o jogo já traz o **Mundo de Exemplo**: uma aldeia, um terreiro 
 ## O que há no mundo
 - 11 biomas inspirados no Brasil e 4 no Submundo do Braseiro.
 - 15 animais, 11 monstros, 3 chefes e 6 tipos de morador.
-- 166 receitas, durabilidade, reforço de equipamento, comidas e poções.
+- 166 receitas, durabilidade, reforço de equipamento, comidas e remédios.
 - Fome, sede, temperatura, fôlego, níveis, 6 habilidades, missões, 20 conquistas, comércio e eventos noturnos.
 - Seis itens que evitam a morte, entre eles o **Totem do Bebê de Batata**.
 - Lanterna, lamparina e tocha iluminam da sua mão, também na mão esquerda e nas mãos dos outros jogadores.

@@ -9,7 +9,8 @@
 ### Vortex
 1. Testar em PC com placa de vídeo real, controle físico, caixas de som e dois computadores em rede.
 2. Ouvir e ajustar os sons e as músicas.
-3. Antes de qualquer modo online: criptografia da conexão e contas.
+3. Continuar o polimento até completar o tempo pedido: mais estruturas e missões paralelas, ajuste de dificuldade com jogadores reais.
+4. Antes de qualquer modo online: criptografia da conexão e contas.
 
 ## Concluídas
 - Aplicativo desktop, ícone, instalador e testes automatizados.
