@@ -79,7 +79,8 @@ public final class PlayerController extends Body {
                 fall = 0;
             } else {
                 if (onGround && (jump || autoJump && hitWall && moving && !sneaking && clearAbove(w, wx, wz))) {
-                    vy = .415;
+                    // a gravidade ja age neste passo: sobe ate 1,27 bloco
+                    vy = .5;
                     if (running) {
                         vx += wx * .05;
                         vz += wz * .05;

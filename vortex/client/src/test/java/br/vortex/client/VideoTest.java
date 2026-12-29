@@ -1,0 +1,175 @@
+package br.vortex.client;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import br.vortex.client.engine.Gpu;
+import br.vortex.client.ui.Play;
+import br.vortex.entity.EntityType;
+import br.vortex.item.ItemStack;
+import br.vortex.net.Packets;
+import br.vortex.world.Blocks;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/** Itens 14, 35 e 36: niveis graficos, efeitos, criaturas e luz na mao, conferidos em pixels. */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class VideoTest extends Stage {
+    @ParameterizedTest
+    @CsvSource({"0,6000", "0,18000", "1,6000", "1,18000", "2,6000", "2,12200", "2,18000", "3,6000", "3,12200", "3,18000"})
+    void t35_t36_niveisGraficos(int preset, long time) throws Exception {
+        on(() -> {
+            g.server.time = time;
+            p.world.set(6, 100, 11, Blocks.AGUA);
+            p.world.set(10, 100, 12, Blocks.LANTERNA);
+            p.world.set(8, 100, 13, Blocks.TIJOLO);
+            return 0;
+        });
+        g.settings.quality.preset(preset);
+        g.settings.quality.view = 3;
+        g.applyVideo();
+        frames(8);
+        BufferedImage i = shot();
+        double l = light(i);
+        assertTrue(l > 4 && l < 235, "luz media " + l);
+        g.settings.quality.preset(0);
+        g.settings.quality.view = 3;
+        g.applyVideo();
+        frames(3);
+        if (preset > 1) assertTrue(diff(i, shot()) > .02, "o nivel nao muda a imagem");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"sombras", "agua", "nuvens", "brilho", "raios", "vento", "copas", "suavizar", "luzes", "escala"})
+    void t35_t36_cadaEfeitoDesligaSozinho(String k) throws Exception {
+        var q = g.settings.quality.preset(2);
+        q.view = 3;
+        switch (k) {
+            case "sombras" -> q.shadow = 0;
+            case "agua" -> q.water = 0;
+            case "nuvens" -> q.clouds = 0;
+            case "brilho" -> q.bloom = false;
+            case "raios" -> q.rays = false;
+            case "vento" -> q.sway = false;
+            case "copas" -> q.lush = false;
+            case "suavizar" -> q.fxaa = false;
+            case "luzes" -> q.lights = 0;
+            default -> q.scale = 50;
+        }
+        g.applyVideo();
+        frames(2);
+        assertTrue(light(shot()) > 4);
+        assertEquals(0, Gpu.error());
+        q.preset(0).view = 3;
+        g.applyVideo();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"tocha", "lanterna", "lamparina", "lamparina_vo", "tocha_ritual"})
+    void t14_luzNaMaoIluminaACena(String key) throws Exception {
+        for (int preset = 0; preset < 2; preset++) {
+            on(() -> {
+                g.server.time = 18000;
+                for (int x = 0; x <= 16; x++) for (int z = 0; z <= 16; z++) p.world.set(x, 106, z, Blocks.PEDRA);
+                p.inv.slots[0] = null;
+                p.invDirty = true;
+                return 0;
+            });
+            g.settings.quality.preset(preset).view = 3;
+            g.applyVideo();
+            g.session.me.pitch = 30;
+            frames(10);
+            double dark = light(shot());
+            on(() -> {
+                p.inv.slots[0] = ItemStack.of(key, 1);
+                p.invDirty = true;
+                return 0;
+            });
+            frames(12);
+            double lit = light(shot());
+            assertTrue(lit > dark * 1.8 && lit > dark + 6, key + " nivel " + preset + ": " + dark + " -> " + lit);
+        }
+        g.settings.quality.preset(0).view = 3;
+        g.applyVideo();
+    }
+
+    @Test
+    void t35_redimensionaETiraFoto() throws Exception {
+        for (int[] s : new int[][]{{320, 200}, {900, 300}, {200, 400}, {W, H}}) {
+            org.lwjgl.glfw.GLFW.glfwSetWindowSize(w.handle, s[0], s[1]);
+            for (int i = 0; i < 40 && (w.width() != s[0] || w.height() != s[1]); i++) {
+                org.lwjgl.glfw.GLFW.glfwPollEvents();
+                frames(1);
+            }
+            frames(2);
+            assertEquals(0, Gpu.error());
+        }
+        g.photo();
+        try (var l = Files.list(home.resolve("fotos"))) {
+            assertTrue(l.count() > 0);
+        }
+    }
+
+    // ---- criaturas e efeitos na tela
+
+    @Test
+    void t23_t25_todasAsCriaturasDesenham() throws Exception {
+        int[] base = new int[1];
+        frames(2);
+        base[0] = Gpu.quads();
+        for (EntityType t : EntityType.values()) {
+            if (!t.living() || t == EntityType.JOGADOR) continue;
+            int id = on(() -> {
+                var m = new br.vortex.entity.Mob(p.world, t);
+                m.pos(8.5, 100, 13.5);
+                p.world.spawn(m);
+                return m.id;
+            });
+            until(30, () -> g.session.entities.containsKey(id), t + " chegar ao cliente");
+            frames(2);
+            on(() -> {
+                for (var e : p.world.entities()) if (e.id == id) e.removed = true;
+                return 0;
+            });
+            until(30, () -> !g.session.entities.containsKey(id), t + " sumir");
+            assertEquals(0, Gpu.error(), t.key);
+        }
+    }
+
+    @Test
+    void t16_t17_morreERenasceNaTela() throws Exception {
+        on(() -> {
+            p.age += 1000;
+            p.effects.clear();
+            p.invuln = 0;
+            p.hurt(br.vortex.combat.DamageType.QUEDA, 500, null, 0);
+            return 0;
+        });
+        until(40, () -> g.screen instanceof Play.Death, "tela de morte");
+        assertFalse(g.session.deathCause.isBlank());
+        frames(4);
+        g.session.conn.send(new Packets.RespawnReq());
+        until(100, () -> g.screen == null && !g.session.dead, "voltar");
+        assertTrue(p.alive());
+    }
+
+    @Test
+    void t15_totemAnimaNaTela() throws Exception {
+        on(() -> {
+            p.age += 1000;
+            p.effects.clear();
+            p.invuln = 0;
+            p.inv.slots[0] = ItemStack.of("totem_batata", 1);
+            p.hurt(br.vortex.combat.DamageType.CORPO, 500, null, 0);
+            return 0;
+        });
+        until(30, () -> g.session.reviveTime > 0, "animacao");
+        frames(10);
+        assertFalse(g.session.dead);
+        assertNull(g.screen);
+    }
+}

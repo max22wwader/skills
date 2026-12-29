@@ -110,7 +110,7 @@ public final class ServerPlayer extends Living {
 
     // ---- movimento
 
-    void teleport(ServerWorld w, double nx, double ny, double nz) {
+    public void teleport(ServerWorld w, double nx, double ny, double nz) {
         if (world != w) {
             world.removePlayer(this);
             w.addPlayer(this);

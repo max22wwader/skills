@@ -1,0 +1,215 @@
+package br.vortex.client;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import br.vortex.client.input.Action;
+import br.vortex.client.ui.Menus;
+import br.vortex.client.ui.Play;
+import br.vortex.client.ui.Screen;
+import br.vortex.item.ItemStack;
+import br.vortex.net.Packets;
+import br.vortex.world.Blocks;
+import java.awt.image.BufferedImage;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/** Itens 33 e 34 e todas as telas, com o jogo de verdade rodando. */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class ControlTest extends Stage {
+    // ---- teclado e mouse
+
+    @ParameterizedTest
+    @CsvSource({"FRENTE,0,1", "TRAS,0,-1", "ESQUERDA,1,0", "DIREITA,-1,0"})
+    void t33_andaPeloTeclado(Action a, double dx, double dz) throws Exception {
+        double x = g.session.me.x, z = g.session.me.z;
+        hold(a.key, 14);
+        double mx = g.session.me.x - x, mz = g.session.me.z - z;
+        assertTrue(mx * dx + mz * dz > 1.5, a + " andou " + mx + " " + mz);
+        assertTrue(Math.abs(mx * dz) + Math.abs(mz * dx) < .1);
+        frames(6);
+        assertEquals(g.session.me.x, p.x, .1, "servidor aceitou");
+        assertEquals(g.session.me.z, p.z, .1);
+    }
+
+    @Test
+    void t33_puloCorridaAgacharEMouse() throws Exception {
+        script.tap(Action.PULAR.key);
+        double top = 0;
+        for (int i = 0; i < 10; i++) {
+            frames(1);
+            top = Math.max(top, g.session.me.y);
+        }
+        assertTrue(top > 101.1 && top < 101.4, "altura " + top);
+        frames(8);
+        in.set(Action.CORRER.key, true);
+        double z = g.session.me.z;
+        hold(Action.FRENTE.key, 10);
+        double run = g.session.me.z - z;
+        in.set(Action.CORRER.key, false);
+        frames(6);
+        in.set(Action.AGACHAR.key, true);
+        z = g.session.me.z;
+        hold(Action.TRAS.key, 10);
+        double sneak = z - g.session.me.z;
+        in.set(Action.AGACHAR.key, false);
+        assertTrue(run > 2.1 && sneak < 1 && sneak > .4, run + " " + sneak);
+        script.then(i -> {
+            i.rawDx = 100;
+            i.rawDy = 50;
+        });
+        frames(1);
+        assertEquals(13, g.session.me.yaw, .01);
+        assertEquals(6.5, g.session.me.pitch, .01);
+    }
+
+    @Test
+    void t33_quebraEConstroiComOMouse() throws Exception {
+        on(() -> {
+            p.world.set(8, 101, 10, Blocks.TERRA);
+            p.inv.slots[2] = ItemStack.of("tijolo", 3);
+            p.invDirty = true;
+            return 0;
+        });
+        frames(5);
+        g.session.me.pitch = 0;
+        in.set(Action.ATACAR.key, true);
+        until(120, () -> g.session.world.block(8, 101, 10) == Blocks.AR, "quebrar segurando o botao");
+        in.set(Action.ATACAR.key, false);
+        frames(4);
+        assertEquals(Blocks.AR, p.world.block(8, 101, 10));
+        tap(Action.SLOT3.key);
+        frames(10);
+        assertEquals(2, g.session.inv.selected);
+        g.session.me.pitch = 45;
+        frames(2);
+        tap(Action.USAR.key);
+        until(20, () -> p.inv.slots[2].count() == 2, "construir");
+        until(20, () -> g.session.inv.slots[2].count() == 2, "contagem na tela");
+        // roda do mouse
+        for (int i = 1; i <= 9; i++) {
+            script.then(q -> q.scroll = -1);
+            frames(1);
+            assertEquals((2 + i) % 9, g.session.inv.selected);
+        }
+    }
+
+    @Test
+    void t33_telasAbremEFechamPeloTeclado() throws Exception {
+        for (Object[] k : new Object[][]{{Action.INVENTARIO, Play.Bag.class}, {Action.HABILIDADES, Play.Journal.class}, {Action.CHAT, Play.Talk.class}, {Action.COMANDO, Play.Talk.class}, {Action.PAUSA, Play.Pause.class}}) {
+            tap(((Action) k[0]).key);
+            assertInstanceOf((Class<?>) k[1], g.screen);
+            frames(3);
+            tap(Action.PAUSA.key);
+            assertNull(g.screen, "Esc fecha " + k[1]);
+            frames(2);
+        }
+        tap(Action.CHAT.key);
+        frames(2);
+        for (String s : "olá!".split("")) {
+            script.then(i -> i.typed.append(s));
+            frames(1);
+        }
+        script.then(i -> {
+            i.keys.add(257);
+            i.set(257, true);
+        }).then(i -> i.set(257, false));
+        frames(6);
+        assertTrue(g.session.chat.stream().anyMatch(l -> l.text().equals("<Ana> olá!")), g.session.chat.toString());
+    }
+
+    // ---- controle
+
+    @Test
+    void t34_jogaSoComOControle() throws Exception {
+        in.padConnected = true;
+        double z = g.session.me.z;
+        in.axes[1] = -1;
+        frames(12);
+        in.axes[1] = 0;
+        assertTrue(g.session.me.z - z > 1.5);
+        assertTrue(in.usingPad);
+        in.axes[2] = 1;
+        frames(4);
+        in.axes[2] = 0;
+        assertTrue(g.session.me.yaw > 20);
+        tap(Action.PULAR.pad);
+        frames(2);
+        assertTrue(g.session.me.y > 100.3);
+        frames(12);
+        for (int i = 1; i <= 9; i++) {
+            tap(Action.PROXIMO.pad);
+            assertEquals(i % 9, g.session.inv.selected);
+        }
+        tap(Action.ANTERIOR.pad);
+        assertEquals(8, g.session.inv.selected);
+        g.session.me.yaw = 0;
+        on(() -> p.world.set(8, 101, (int) Math.floor(p.z) + 2, Blocks.TERRA));
+        frames(4);
+        int bz = (int) Math.floor(p.z) + 2;
+        g.session.me.pitch = 0;
+        in.set(Action.ATACAR.pad, true);
+        until(120, () -> g.session.world.block(8, 101, bz) == Blocks.AR, "minerar com o gatilho");
+        in.set(Action.ATACAR.pad, false);
+        frames(2);
+        // telas: abrir a mochila, mover o ponteiro com o analogico e fechar com B
+        tap(Action.INVENTARIO.pad);
+        assertInstanceOf(Play.Bag.class, g.screen);
+        double mx = in.mouseX;
+        in.axes[0] = 1;
+        frames(6);
+        in.axes[0] = 0;
+        assertTrue(in.mouseX > mx + 5, "ponteiro nao andou");
+        tap(Action.Code.pad(1));
+        assertNull(g.screen);
+        tap(Action.PAUSA.pad);
+        assertInstanceOf(Play.Pause.class, g.screen);
+        tap(Action.Code.pad(1));
+        // controle desconectado pausa
+        in.padLost = true;
+        frames(1);
+        assertInstanceOf(Play.Pause.class, g.screen);
+        in.padConnected = false;
+    }
+
+    // ---- telas
+
+    @ParameterizedTest
+    @ValueSource(strings = {"bag", "bancada", "bau", "forja", "diario", "pausa", "morte", "mercado", "conversa", "opcoes", "erro", "mundos", "criar", "rede", "creditos"})
+    void t30_t33_todaTelaDesenha(String k) throws Exception {
+        BufferedImage before = shot();
+        Screen s = switch (k) {
+            case "bag" -> new Play.Bag(-1);
+            case "bancada" -> new Play.Bag(Packets.SCR_BANCADA);
+            case "bau" -> new Play.Bag(Packets.SCR_BAU);
+            case "forja" -> new Play.Forge();
+            case "diario" -> new Play.Journal();
+            case "pausa" -> new Play.Pause();
+            case "morte" -> new Play.Death();
+            case "mercado" -> new Play.Market(new Packets.Trades(1, "Zefa", "Bom dia!", new ItemStack[]{ItemStack.of("moeda", 2), null, ItemStack.of("manga", 3)}));
+            case "conversa" -> new Play.Talk("oi");
+            case "opcoes" -> new Menus.Options(new Play.Pause());
+            case "erro" -> new Menus.Problem("Título", "Motivo", () -> { });
+            case "mundos" -> new Menus.Saves();
+            case "criar" -> new Menus.Create();
+            case "rede" -> new Menus.Network();
+            default -> new Menus.Credits();
+        };
+        if (k.equals("bau")) g.session.chest = new ItemStack[27];
+        g.open(s);
+        g.session.dead = k.equals("morte");
+        frames(3);
+        assertTrue(diff(before, shot()) > (k.equals("conversa") ? .01 : .1), "tela vazia");
+        // ponteiro por toda parte, sem clicar, em varios tamanhos de interface
+        for (int i = 0; i < 6 && g.screen == s; i++) {
+            in.mouseX = W * (i + 1) / 7.0;
+            in.mouseY = H * (6 - i) / 7.0;
+            g.settings.gui = i % 3;
+            frames(1);
+        }
+        g.settings.gui = 0;
+        g.session.dead = false;
+    }
+}

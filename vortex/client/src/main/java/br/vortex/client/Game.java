@@ -175,7 +175,7 @@ public final class Game {
             String r = s.substring(s.indexOf(']') + 1);
             s = s.substring(1, s.indexOf(']'));
             if (r.startsWith(":")) port = Integer.parseInt(r.substring(1));
-        } else if (k > 0 && s.indexOf(':') == k) {
+        } else if (k >= 0 && s.indexOf(':') == k) {
             port = Integer.parseInt(s.substring(k + 1));
             s = s.substring(0, k);
         }

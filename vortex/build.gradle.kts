@@ -24,6 +24,7 @@ subprojects {
         useJUnitPlatform()
         maxHeapSize = "2g"
         maxParallelForks = 3
+        environment("ALSOFT_DRIVERS", System.getenv("ALSOFT_DRIVERS") ?: "null")
         testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     }
 }

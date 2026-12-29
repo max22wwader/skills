@@ -25,3 +25,6 @@ tasks.register<Sync>("jars") {
     from(tasks.named("jar"), configurations.runtimeClasspath)
     into(layout.buildDirectory.dir("jars"))
 }
+
+// Cada classe abre a propria janela: objetos OpenGL nao atravessam contextos.
+tasks.withType<Test> { forkEvery = 1 }
