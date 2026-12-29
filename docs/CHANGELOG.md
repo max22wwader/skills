@@ -1,5 +1,6 @@
 # Histórico de alterações
 
+- Desktop 1.1.4: artes novas do APK Android de 29/12: corpo do Tecedor e do Portador refeitos, recortes do Cavaleiro e do Caminhante corrigidos, luz atrás do Tecedor no menu. Mantém as correções da 1.1.2. Dano, energia e itens iguais.
 - Desktop: pacote para a Microsoft Store em preparação, com o nome "Aetherion: As Cinzas da Trama" (`desktop/loja/`). Jogo sem alterações.
 - Desktop 1.1.3: `Aetherion-Soulknight.exe`, o jogo em um arquivo só, sem instalação. Jogo sem alterações.
 - Desktop 1.1.2: Vigia com lança de gelo animada em 10 quadros; armas da Sombra, do Cavaleiro e do Caminhante voltam a aparecer durante o golpe (sumiam na 1.1.1); Espada de Fogo não gasta energia. O Vigia só segura a lança quando ela está equipada.
@@ -8,6 +9,18 @@
 
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
+
+## 2026-12-28
+- web2d/personagens_corpo.js: corpo do Tecedor refeito (parado, andar, magia, dash e ataque) a partir das folhas do autor; tira passa de 10 para 11 quadros (`n:11`). Corrige capuz e tronco transparentes. Capuz e tronco das poses de ataque 1, 2 e 4 e do dash foram passados do verde para o tom escuro da mesma folha.
+- web2d/aetherion_soulknight.html: `persFr` aceita `n` por personagem (padrão 10); golpe do Tecedor usa os quadros 7 a 10 e magia os quadros 3 a 5. Só visual: dano, energia e recarga iguais.
+- web2d/aetherion_soulknight.html: pulo do Tecedor usa o quadro parado (0); o quadro 6 fica só para o dash. Demais classes sem mudança.
+- web2d/personagens_corpo_por.js: corpo do Portador refeito a partir das 4 grades do autor (14 quadros, `n:14`, células de 240 px): parado, andar, golpe, magia, dash e pulo. Corrige elmo, ombro e botas transparentes e o andar que usava poses de espada erguida.
+- web2d/aetherion_soulknight.html: `PERS_AN` aceita `pulo` (quadro próprio do pulo); golpe do Portador usa os quadros 5 a 8 e magia os quadros 9 a 11. Só visual.
+- Verificado: com energia 0, a Espada de Fogo golpeia; lança de gelo e cajado do Tecedor são bloqueados.
+- web2d/personagens.js: Cavaleiro (`d4`), fundo preto do brilho das maos virou transparencia nos quadros 4, 5, 7, 8 e 9; Vazio (`d5`), ponta do arco devolvida do quadro 7 ao 6 (celulas de 132 para 152 px). Ajuste manual: rodar `scripts/fatiar_personagens.py` de novo desfaz esta correcao.
+- web2d/personagens_corpo.js: `j0` aponta para `d0`; menu, tela de personagens, inventario, retrato do HUD, morte e ecos mostram o mesmo Tecedor da partida. A folha antiga continua em `personagens.js`.
+- web2d/aetherion_soulknight.html: `menuPedestal` desenha uma luz lilas suave atras do Tecedor, que e escuro; os outros personagens nao mudam. So visual.
+- Verificado no navegador: golpe, magia, dash, andar e parado (Tecedor, Portador e Vigia) sem erros; `npm test`, etapa46_salvar_regressao e etapa47_inventario_regressao passam. Regressão completa não executada.
 
 ## 2026-12-26
 - web2d/aetherion_soulknight.html: arma equipada desenhada na mão para sprites de arte (`drawPlayer`). Mão em (+12, -10) do pé, com deslocamento lateral em mira vertical (cima/baixo). Corrige posição que ficava acima da cabeça na masmorra.
