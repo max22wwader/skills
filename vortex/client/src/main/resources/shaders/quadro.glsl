@@ -6,6 +6,12 @@ uniform vec3 sunDir, lightDir, sunCol, ambCol, skyTop, skyHor, glowCol, fogCol;
 uniform vec4 fog; // alcance, densidade, exposicao ao ceu (-.0417 = soterrado, sem ceu nenhum), submerso
 uniform float braseiro;
 
+/** x elevado a 5 so com multiplicacoes. */
+float p5(float x) {
+    float y = x * x;
+    return y * y * x;
+}
+
 float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
     p += dot(p, p + 45.32);
@@ -23,7 +29,7 @@ float vnoise(vec2 p) {
 /** Malha de luz que a superficie ondulada projeta no fundo. */
 float caustic(vec2 p) {
     float a = 1. - abs(vnoise(p * 1.7 + time * vec2(.32, .21)) * 2. - 1.), b = 1. - abs(vnoise(p * 2.3 - time * vec2(.27, -.34)) * 2. - 1.);
-    return pow(a * b, 5.) * 3.2;
+    return p5(a * b) * 3.2;
 }
 
 /** Aneis de pingos nas pocas: inclinacao da superficie. */

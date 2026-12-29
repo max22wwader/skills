@@ -6,11 +6,11 @@ vec3 at(vec2 uv) {
     return q.xyz / q.w;
 }
 
-/** Cor refletida (rgb) e confianca (a). Passo crescente e refino no fim. */
-vec4 mirror(vec3 p, vec3 r, float st, int n) {
+/** Cor refletida (rgb) e confianca (a). Primeiro passo st, que cresce por grow; refino no fim. */
+vec4 mirror(vec3 p, vec3 r, float st, float grow, int n) {
     for (int i = 0; i < n; i++) {
         p += r * st;
-        st *= 1.22;
+        st *= grow;
         vec4 c = viewProj * vec4(p, 1.);
         if (c.w <= 0.) break;
         vec2 u = c.xy / c.w * .5 + .5;

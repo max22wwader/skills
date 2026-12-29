@@ -23,7 +23,7 @@ import br.vortex.world.World;
 public final class Scene {
     public final Renderer renderer;
     final EntityRenderer ents;
-    public final Renderer.View view = new Renderer.View();
+    public final View view = new View();
     /** 0 primeira pessoa, 1 atras, 2 de frente. */
     public int camera;
     public boolean hideHand;
@@ -54,7 +54,7 @@ public final class Scene {
     public void render(Session s, Settings o, double a, double dt, int w, int h) {
         PlayerController me = s.me;
         ClientWorld world = s.world;
-        Renderer.View v = view;
+        View v = view;
         if (serial != s.worldSerial * 31 + System.identityHashCode(s)) {
             serial = s.worldSerial * 31 + System.identityHashCode(s);
             renderer.sections.reset(world);
@@ -157,7 +157,7 @@ public final class Scene {
 
     /** Paisagem do menu, sem jogador. */
     public void panorama(br.vortex.client.Panorama p, double dt, int w, int h) {
-        Renderer.View v = view;
+        View v = view;
         if (serial != System.identityHashCode(p)) {
             serial = System.identityHashCode(p);
             renderer.sections.reset(p.world);
@@ -214,7 +214,7 @@ public final class Scene {
         light(x, y, z, 3 + m * .95, q * Math.pow(i.lr / (double) m, 1.5), q * Math.pow(i.lg / (double) m, 1.5), q * Math.pow(i.lb / (double) m, 1.5));
     }
 
-    private void light(double x, double y, double z, double r, double lr, double lg, double lb) { view.lights.add(new Renderer.Light(x, y, z, r, lr, lg, lb)); }
+    private void light(double x, double y, double z, double r, double lr, double lg, double lb) { view.lights.add(new View.Light(x, y, z, r, lr, lg, lb)); }
 
     private void particles(Particles q, World world, double a) {
         Batch b = view.blend;

@@ -470,6 +470,29 @@ class LifeTest {
     }
 
     @ParameterizedTest
+    @EnumSource(value = EntityType.class, names = {"TOCO_VIVO", "VULTO", "ESPINHACO", "LAMACENTO", "CASCA_OCA"})
+    void t24_modoTranquiloDesfazMonstros(EntityType t) {
+        Mob m = b.mob(t, 0, -6), cow = b.mob(EntityType.VACA, 5, 0);
+        s.config.difficulty = 0;
+        b.until(40, () -> m.removed, t + " sumir");
+        assertFalse(cow.removed);
+    }
+
+    /** O jogador num terraco de um bloco: quem o persegue pelo chao tem de subir ate ele. */
+    @ParameterizedTest
+    @EnumSource(value = EntityType.class, names = {"TOCO_VIVO", "VULTO", "LAMACENTO", "CASCA_OCA", "ONCA", "PANTERA", "LOBO_GUARA"})
+    void t24_criaturaSobeDegrau(EntityType t) {
+        int x = b.bx(), y = b.by(), z = b.bz();
+        Mob m = b.mob(t, 0, -3);
+        for (int dx = -7; dx <= 7; dx++) for (int dz = 0; dz <= 7; dz++) b.p.world.set(x + dx, y, z + dz, Blocks.PEDRA);
+        b.p.pos(b.p.x, y + 1, b.p.z + 2);
+        b.p.mode = GameMode.CRIATIVO;
+        m.hurt(DamageType.CORPO, 1, b.p, 0);
+        b.p.mode = GameMode.SOBREVIVENCIA;
+        b.until(600, () -> m.y > y + .9 && m.onGround, t + " subir o degrau");
+    }
+
+    @ParameterizedTest
     @EnumSource(value = EntityType.class, names = {"ONCA", "PANTERA", "LOBO_GUARA"})
     void t24_predadorCacaEAmansa(EntityType t) {
         b.p.mode = GameMode.CRIATIVO;

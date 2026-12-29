@@ -5,7 +5,7 @@ Sobrevivência, exploração, construção e RPG em um Brasil de blocos. Java 21
 ## Jogar
 
 **Windows:** baixe o artefato `vortex-windows` da última execução do fluxo *Vortex* na aba Actions do GitHub.
-- `Vortex-0.12.0.exe` instala por usuário, com atalhos e desinstalador.
+- `Vortex-0.13.0.exe` instala por usuário, com atalhos e desinstalador.
 - `Vortex-portatil.zip`: extraia e abra `Vortex.exe`.
 
 O Java vai embutido; não é preciso instalar mais nada. O instalador não tem assinatura digital, então o SmartScreen pode avisar.
@@ -15,7 +15,7 @@ O Java vai embutido; não é preciso instalar mais nada. O instalador não tem a
 Na primeira vez o jogo já traz o **Mundo de Exemplo**: uma aldeia, um terreiro com todas as estações, as luzes, um baú de equipamento e a moldura de um Redemoinho (use a Chama do baú no centro para abrir o portal).
 
 ## Testar no navegador
-`gradlew :web:html` cria `build/html/vortex.html`: um arquivo só, que abre com dois cliques, sem internet, no computador ou no celular (WebGL 2). A mesma semente dá o mesmo mundo do programa. Os mundos ficam gravados no navegador e não passam de uma versão para a outra.
+`gradlew :web:html` cria `build/html/vortex.html`: um arquivo só, que abre com dois cliques, sem internet, no computador ou no celular (WebGL 2). É o jogo para uma pessoa, com criaturas, criação de itens, comércio, missões e o Submundo; ficam de fora o mapa, o controle e a rede. A mesma semente dá o mesmo mundo do programa. Os mundos ficam gravados no navegador e não passam de uma versão para a outra.
 
 ## O que há no mundo
 - 11 biomas inspirados no Brasil e 4 no Submundo do Braseiro.

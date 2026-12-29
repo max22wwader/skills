@@ -1,6 +1,7 @@
 package br.vortex.save;
 
 import br.vortex.item.Container;
+import br.vortex.server.ServerConfig;
 import br.vortex.world.Block;
 import br.vortex.world.Blocks;
 import br.vortex.world.Chunk;
@@ -33,7 +34,7 @@ import java.util.zip.InflaterInputStream;
  * Pasta de um mundo. Cada arquivo tem CRC, e gravado em temporario e trocado de forma atomica,
  * guardando a versao anterior em .bak. Arquivo danificado e isolado como .corrompido.
  */
-public final class SaveStore implements AutoCloseable {
+public final class SaveStore implements Vault, AutoCloseable {
     private static final int DEFLATE = 0x56545831, GZIP = 0x56545832;
     public final Path dir;
     private final FileChannel lockFile;
@@ -86,7 +87,10 @@ public final class SaveStore implements AutoCloseable {
         }
     }
 
-    /** Grava em segundo plano. O Tag nao pode ser alterado depois da chamada. */
+    @Override
+    public void rules(ServerConfig c) throws IOException { c.save(dir); }
+
+    @Override
     public void writeLater(String name, Tag t) {
         pending.put(name, t);
         io.execute(() -> {
@@ -99,7 +103,7 @@ public final class SaveStore implements AutoCloseable {
         });
     }
 
-    /** Espera as gravacoes pendentes e relata a primeira falha. */
+    @Override
     public void flush() throws IOException {
         try {
             io.submit(() -> { }).get();
@@ -113,7 +117,7 @@ public final class SaveStore implements AutoCloseable {
         if (f != null) throw f;
     }
 
-    /** Falha de gravacao ainda nao relatada, ou null. */
+    @Override
     public IOException takeFailure() {
         IOException f = failure;
         failure = null;
@@ -151,7 +155,8 @@ public final class SaveStore implements AutoCloseable {
         swap(tmp, f);
     }
 
-    /** Le o arquivo ou, se estiver danificado ou ausente, a copia anterior. null se nada servir. */
+    /** Le o arquivo ou, se estiver danificado ou ausente, a copia anterior. */
+    @Override
     public Tag read(String name) {
         Tag queued = pending.get(name);
         if (queued != null) return queued;
@@ -198,8 +203,8 @@ public final class SaveStore implements AutoCloseable {
         return "dim" + dim + "/c." + cx + "." + cz + ".vxc";
     }
 
-    public boolean hasChunk(int dim, int cx, int cz) {
-        String n = chunkName(dim, cx, cz);
+    @Override
+    public boolean has(String n) {
         return pending.containsKey(n) || Files.exists(dir.resolve(n)) || Files.exists(dir.resolve(n + ".bak"));
     }
 
@@ -248,10 +253,5 @@ public final class SaveStore implements AutoCloseable {
         if (up > 0) Migration.floor(c, up);
         c.modified = true;
         return c.trim();
-    }
-
-    public Chunk readChunk(int dim, int cx, int cz) {
-        Tag t = read(chunkName(dim, cx, cz));
-        return t == null ? null : decode(t, dim, cx, cz);
     }
 }

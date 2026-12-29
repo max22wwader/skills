@@ -5,19 +5,22 @@ uniform vec3 moonDir, moonCol, cloudLit, cloudDark;
 uniform float stars, cover, moonPhase;
 uniform vec4 discs; // tamanho do sol, brilho do sol, brilho da lua, -
 
-float fbm(vec2 p) {
+/** fine: peso da oitava mais fina. Ela some de longe sem salto, dando lugar a sua media. */
+float fbm(vec2 p, float fine) {
     float s = 0., a = .5;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 3; i++) {
         s += vnoise(p) * a;
         p = p * 2.03 + 17.3;
         a *= .5;
     }
-    return s;
+    return s + (fine > 0. ? mix(.5, vnoise(p), fine) : .5) * a;
 }
 
-float dens(vec3 p, float y0, float y1) {
+float fbm(vec2 p) { return fbm(p, 1.); }
+
+float dens(vec3 p, float y0, float y1, float fine) {
     float h = (p.y - y0) / (y1 - y0);
-    float n = fbm(p.xz * .0135 + vec2(time * .011, time * .004)) + (vnoise(p.xz * .11 + p.y * .13) - .5) * .13;
+    float n = fbm(p.xz * .0135 + vec2(time * .011, time * .004), fine) + (vnoise(p.xz * .11 + p.y * .13) - .5) * .13;
     return smoothstep(0., .16, n - (1. - cover) * .78 - pow(abs(h * 2. - .75), 2.) * .13);
 }
 
@@ -70,15 +73,15 @@ void main() {
         float t0 = (y0 - camMod.y) / d.y, t1 = min((y1 - camMod.y) / d.y, t0 + 170.);
         float far = smoothstep(2300., 700., t0);
         if (far > 0.) {
-            const int N = 12;
-            float dt = (t1 - t0) / float(N), tr = 1.;
+            const int N = 10;
+            float dt = (t1 - t0) / float(N), tr = 1., fine = smoothstep(1300., 700., t0);
             float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
             vec3 acc = vec3(0.);
             for (int i = 0; i < N && tr > .03; i++) {
                 vec3 p = d * (t0 + dt * (float(i) + j)) + camMod;
-                float k = dens(p, y0, y1);
+                float k = dens(p, y0, y1, fine);
                 if (k < .01) continue;
-                float s = dens(p + lightDir * 11., y0, y1), h = (p.y - y0) / (y1 - y0);
+                float s = dens(p + lightDir * 11., y0, y1, 0.), h = (p.y - y0) / (y1 - y0);
                 vec3 l = mix(cloudDark, cloudLit, exp(-s * 1.7) * .75 + h * .25) + glowCol * pow(max(sd, 0.), 10.) * .5 * (1. - k * .6);
                 float a = 1. - exp(-k * dt * .085);
                 acc += l * a * tr;
@@ -88,8 +91,8 @@ void main() {
         }
 #else
         vec3 p = d * ((y0 - camMod.y) / d.y) + camMod;
-        float k = dens(vec3(p.x, y0 + 11., p.z), y0, y1), far = smoothstep(1800., 600., length(p - camMod));
-        c = mix(c, mix(cloudLit, cloudDark, dens(p + lightDir * 14. + vec3(0., 8., 0.), y0, y1) * .6), k * far * .9);
+        float k = dens(vec3(p.x, y0 + 11., p.z), y0, y1, 1.), far = smoothstep(1800., 600., length(p - camMod));
+        c = mix(c, mix(cloudLit, cloudDark, dens(p + lightDir * 14. + vec3(0., 8., 0.), y0, y1, 0.) * .6), k * far * .9);
 #endif
     }
 #endif

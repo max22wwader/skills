@@ -54,7 +54,7 @@ void main() {
     if (vNormal == 3) {
         vec2 g = slope(w.xz) * smoothstep(90., 12., length(vRel)) + rings(vRel.xz);
 #if WATER > 0
-        if (wet > .05) g += drops(w.xz) * wet * .6 * smoothstep(26., 8., length(vRel)) * smoothstep(.85, 1., vLight.a);
+        if (wet > .05 && dot(vRel, vRel) < 676.) g += drops(w.xz) * wet * .6 * smoothstep(26., 8., length(vRel)) * smoothstep(.85, 1., vLight.a);
 #endif
         n = normalize(vec3(-g.x, 1., -g.y));
     } else if (vNormal < 2) n = vec3(vNormal == 0 ? -1. : 1., 0., 0.);
@@ -70,7 +70,7 @@ void main() {
     float sh = smoothstep(.75, 1., vLight.a);
 #endif
     vec3 lit = ambCol * sk + sunCol * sh * .55 * max(lightDir.y, 0.) + vLight.rgb * vLight.rgb * 1.2 + minLight;
-    float fres = .025 + .975 * pow(1. - max(-dot(v, n), 0.), 5.);
+    float fres = .025 + .975 * p5(1. - max(-dot(v, n), 0.));
     vec3 r = reflect(v, n);
     if (r.y < 0. && vNormal == 3) r.y = -r.y;
     // o disco do sol fica para o brilho quebrado mais abaixo; aqui viraria uma mancha
@@ -79,8 +79,12 @@ void main() {
     vec2 uv = gl_FragCoord.xy / screen;
     // reflexo na propria tela: marcha com passo crescente e refino
     if (!below && vNormal == 3) {
-        vec4 q = mirror(vRel, r, .35, 22);
-        refl = mix(refl, q.rgb, q.a);
+        float dist = length(vRel);
+        if (dist < 75.) {
+            // 14 passos alcancam 118 blocos
+            vec4 q = mirror(vRel, r, .5, 1.38, 14);
+            refl = mix(refl, q.rgb, q.a * smoothstep(75., 60., dist));
+        }
     }
     vec2 bend = n.xz * .08 / (1. + length(vRel) * .03);
     vec2 ru = clamp(uv + (vNormal == 3 ? bend : vec2(0.)), .001, .999);

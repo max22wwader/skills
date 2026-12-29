@@ -34,8 +34,9 @@ void main() {
         vec4 o = prev * vec4(q.xyz / q.w + moved, 1.);
         vec2 vel = o.w > .05 ? (u - (o.xy / o.w * .5 + .5)) * shutter : vec2(0.);
         float m = length(vel * vec2(aspect, 1.));
-        if (m > .0012) {
-            vel *= min(1., .035 / m);
+        if (m > .0035) {
+            // entra aos poucos: sem isto o borrao surgiria de um quadro para o outro
+            vel *= min(1., .035 / m) * smoothstep(.0035, .006, m);
             float k = 1., j = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.067, .0058)))) - .5;
             for (int i = 0; i < 8; i++) {
                 vec2 p = clamp(u + vel * ((float(i) + .5 + j) / 8. - .5), 0., 1.);
@@ -54,7 +55,9 @@ void main() {
     c += texture(bloom, u).rgb * bloomK;
 #endif
 #ifdef RAYS
-    if (raysK > .01) {
+    vec2 q = (uv - sunUv) * vec2(aspect, 1.);
+    // longe do sol o peso cai abaixo de 0,4%: nada a somar
+    if (raysK > .01 && dot(q, q) < 2.2) {
         vec2 st = (sunUv - uv) / 24.;
         float s = 0., k = 1., j = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.067, .0058))));
         vec2 p = uv + st * j;
@@ -63,7 +66,6 @@ void main() {
             k *= .95;
             p += st;
         }
-        vec2 q = (uv - sunUv) * vec2(aspect, 1.);
         s /= 14.; // ao quadrado: so onde o sol passa de fato, sem lavar a tela toda
         c += raysCol * s * s * raysK * .3 * exp(-dot(q, q) * 2.6);
     }

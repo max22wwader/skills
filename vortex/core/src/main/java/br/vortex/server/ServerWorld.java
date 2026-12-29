@@ -22,6 +22,7 @@ import br.vortex.util.MathX;
 import br.vortex.world.Block;
 import br.vortex.world.Blocks;
 import br.vortex.world.Chunk;
+import br.vortex.world.Dirty;
 import br.vortex.world.Mat;
 import br.vortex.world.World;
 import java.util.ArrayList;
@@ -285,9 +286,22 @@ public final class ServerWorld extends World {
         if (c != null) c.modified = true;
     }
 
+    /** Quem monta as malhas direto deste mundo anota aqui o que mudou. */
+    public Dirty watch;
+
+    @Override
+    public void addChunk(Chunk c) {
+        super.addChunk(c);
+        if (watch != null) watch.added(this, c);
+    }
+
+    @Override
+    protected void lightChanged(int x, int y, int z) { if (watch != null) watch.touch(x, y, z); }
+
     @Override
     protected void changed(int x, int y, int z, int old, int state) {
         touch(x, z);
+        if (watch != null) watch.touch(x, y, z);
         Packets.BlockSet p = new Packets.BlockSet(x, y, z, state);
         long k = MathX.key(x >> 4, z >> 4);
         for (ServerPlayer q : players()) if (q.sent.contains(k)) q.send(p);

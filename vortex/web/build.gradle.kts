@@ -4,14 +4,66 @@ import org.teavm.gradle.api.OptimizationLevel
 
 plugins { id("org.teavm") version "0.17.1" }
 
-// O navegador usa as mesmas classes do jogo que nao dependem de OpenGL, arquivos ou rede.
-sourceSets["main"].java {
+// O navegador usa as mesmas classes do jogo que nao falam com placa de video, arquivos ou rede.
+val shared = objects.sourceDirectorySet("compartilhado", "classes do cliente").apply {
     srcDir("../client/src/main/java")
-    include("br/vortex/web/**")
-    for (c in listOf("Textures", "Px", "Mesher", "Plants", "Icons", "Skins", "Materials", "Sky", "Joins")) include("br/vortex/client/render/$c.java")
+    for (c in listOf("Textures", "Px", "Mesher", "Plants", "Icons", "Skins", "Materials", "Sky", "Joins", "Batch", "Model", "Models", "ItemModels", "EntityRenderer", "Scene", "View", "Quality")) include("br/vortex/client/render/$c.java")
     for (c in listOf("IntList", "Mat4")) include("br/vortex/client/engine/$c.java")
-    for (c in listOf("ClientWorld", "PlayerController")) include("br/vortex/client/world/$c.java")
-    for (c in listOf("Synth", "SoundForge", "Voices")) include("br/vortex/client/audio/$c.java")
+    for (c in listOf("ClientWorld", "PlayerController", "ClientEntity", "Corpse", "Particles", "Ripples", "Session", "Touch")) include("br/vortex/client/world/$c.java")
+    for (c in listOf("Synth", "SoundForge", "Voices", "Sounds")) include("br/vortex/client/audio/$c.java")
+    include("br/vortex/client/Panorama.java")
+}
+
+/** Escreve Pacotes.java: o mesmo formato de br.vortex.net.Codec, sem reflexao, que o navegador nao tem. */
+val packets = tasks.register("pacotes") {
+    val from = file("../core/src/main/java/br/vortex/net/Packets.java")
+    val out = layout.buildDirectory.dir("generated/pacotes")
+    inputs.file(from); outputs.dir(out)
+    doLast {
+        val src = from.readText()
+        val shapes = Regex("public record (\\w+)\\(([^)]*)\\) implements Packet").findAll(src).associate { m ->
+            m.groupValues[1] to m.groupValues[2].split(",").map { it.trim().split(Regex("\\s+")) }.filter { it.size == 2 }
+        }
+        val order = Regex("(\\w+)\\.class").findAll(src.substringAfter("ALL = {")).map { it.groupValues[1] }.toList()
+        check(order.toSet() == shapes.keys) { "Packets.java mudou de forma: " + (order.toSet() - shapes.keys) + (shapes.keys - order.toSet()) }
+        val put = mapOf("int" to "writeInt", "double" to "writeDouble", "float" to "writeFloat", "boolean" to "writeBoolean", "long" to "writeLong", "String" to "writeUTF")
+        val get = mapOf("int" to "in.readInt()", "double" to "in.readDouble()", "float" to "in.readFloat()", "boolean" to "in.readBoolean()", "long" to "in.readLong()", "String" to "in.readUTF()", "byte[]" to "Fields.bytes(in)",
+            "int[]" to "Fields.ints(in)", "double[]" to "Fields.doubles(in)", "String[]" to "Fields.texts(in)", "ItemStack" to "Fields.stack(in)", "ItemStack[]" to "Fields.stacks(in)")
+        val w = order.withIndex().joinToString("") { (i, n) ->
+            "            case Packets.$n v -> {\n                o.writeByte($i);\n" + shapes.getValue(n).joinToString("") { (t, f) -> "                " + (put[t]?.let { "o.$it(v.$f());" } ?: "Fields.put(o, v.$f());") + "\n" } + "            }\n"
+        }
+        val r = order.withIndex().joinToString("") { (i, n) -> "            case $i -> new Packets.$n(" + shapes.getValue(n).joinToString(", ") { get.getValue(it[0]) } + ");\n" }
+        out.get().file("br/vortex/web/Pacotes.java").asFile.apply { parentFile.mkdirs() }.writeText("""package br.vortex.web;
+
+import br.vortex.net.Packet;
+import br.vortex.net.Packets;
+import java.io.DataInput;
+import java.io.DataOutput;
+import java.io.IOException;
+
+/** Gerado de Packets.java; nao editar. */
+final class Pacotes {
+    private Pacotes() {}
+
+    static void write(DataOutput o, Packet p) throws IOException {
+        switch (p) {
+$w            default -> throw new IOException("pacote desconhecido");
+        }
+    }
+
+    static Packet read(DataInput in) throws IOException {
+        return switch (in.readUnsignedByte()) {
+$r            default -> throw new IOException("pacote desconhecido");
+        };
+    }
+}
+""")
+    }
+}
+
+sourceSets["main"].java {
+    source(shared)
+    srcDir(packets)
 }
 
 dependencies {
@@ -46,7 +98,7 @@ tasks.register("html") {
     inputs.dir(shaders); inputs.dir(fonts); inputs.dir(page); inputs.file(js); outputs.file(out)
     doLast {
         fun safe(s: String) = s.replace("</script", "<\\/script")
-        val names = listOf("quadro.glsl", "luz.glsl", "material.glsl", "tela.glsl", "bloco.vert", "bloco.frag", "agua.frag", "ceu.frag", "tela.vert", "final.frag", "sombra.vert", "sombra.frag", "reduz.frag", "amplia.frag")
+        val names = listOf("quadro.glsl", "luz.glsl", "material.glsl", "tela.glsl", "bloco.vert", "bloco.frag", "agua.frag", "ceu.frag", "tela.vert", "final.frag", "sombra.vert", "sombra.frag", "sombraser.vert", "ser.vert", "ser.frag", "reduz.frag", "amplia.frag")
         val lib = names.joinToString(",\n") { "\"$it\":" + groovy.json.JsonOutput.toJson(file("$shaders/$it").readText()) }
         val html = file("$page/index.html").readText()
             .replace("/*ESTILO*/", file("$page/estilo.css").readText())

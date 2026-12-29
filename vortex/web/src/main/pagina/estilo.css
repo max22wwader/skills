@@ -19,13 +19,37 @@ button.perigo{background:#3a1d18;border-color:#7c3a2a}
 #quebra i{display:block;height:100%;width:0;background:var(--ipe)}
 #base{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
 #nome{height:18px;font-size:14px;transition:opacity .4s}
-#vida{width:min(300px,60vw);height:9px;border-radius:5px;background:#000a;overflow:hidden;border:1px solid #0008}
-#vida i{display:block;height:100%;background:linear-gradient(#e8604a,#b0302a)}
+#medidores{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;width:min(430px,84vw)}
+.medida{position:relative;height:9px;border-radius:5px;background:#000a;border:1px solid #0008}.medida i{display:block;height:100%;border-radius:4px;width:0}
+.medida b{position:absolute;inset:-4px 0;text-align:center;font-size:12px;line-height:15px}
+#vida i{background:#d9483a}#fome i{background:#e09a3a}#sede i{background:#4ab0d8}#folego i{background:#e8d06a}#xp i{background:#7ad04a}
+#sede,#folego{height:6px}#xp{grid-column:1/3;height:5px}#xp b{color:#a8f070;top:-9px;font-size:13px}.medida.baixo{outline:2px solid #ff4a32}
+#estado{font-size:12px;height:15px}
+#alvo{position:absolute;left:50%;top:calc(50% + 30px);transform:translateX(-50%);text-align:center;font-size:13px;white-space:nowrap}#alvo i{display:block;height:4px;border-radius:2px;background:var(--barro);margin:3px auto 0}
+#chefes{position:absolute;left:50%;top:76px;transform:translateX(-50%);width:min(420px,70vw);text-align:center}#chefes i{display:block;height:7px;border-radius:4px;background:#b83a7a;margin:2px 0 6px}#chefes .bravo i{background:#ff5a2a}
+#missao{position:absolute;left:calc(10px + env(safe-area-inset-left));top:10px;width:min(250px,26vw);background:#0a1512a0;border-left:3px solid var(--ipe);border-radius:6px;padding:7px 10px;font-size:12.5px;line-height:1.4}#missao strong{display:block;color:var(--ipe);font-size:14px}
+#efeitos{position:absolute;right:12px;top:10px;text-align:right;white-space:pre;font-size:13px;line-height:1.5}
+#recados{position:absolute;right:12px;top:64px;display:grid;gap:6px;justify-items:end}
+.recado{display:flex;gap:9px;align-items:center;background:#10211cf0;border:1px solid #ffc93a99;border-radius:8px;padding:6px 12px 6px 7px;font-size:12.5px;max-width:270px}.recado strong{display:block;color:var(--ipe)}.recado .vaga,.item .vaga,.oferta .vaga{width:36px;flex:none}
+#conversa{position:absolute;left:10px;bottom:120px;font-size:13px;line-height:1.45;max-width:min(420px,40vw)}
+#fala{position:absolute;left:10px;bottom:76px;width:min(420px,80vw);margin:0;pointer-events:auto}#fala input{width:100%}
+#naMao{position:fixed;transform:translate(-50%,-50%);pointer-events:none;background:none;width:44px;z-index:5}
+#bolsa>div{width:min(940px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px}
+#bolsa section{min-width:0;display:flex;flex-direction:column}
+#mochila,#mochilaBarra,#equipo{grid-template-columns:repeat(9,minmax(0,1fr))!important}#mochilaBarra{margin-top:7px}#equipo{margin-bottom:9px}
+.vaga em{position:absolute;left:3px;top:0;font-size:11px;font-style:normal;color:var(--ipe)}.vaga i{position:absolute;left:12%;bottom:2px;height:3px;border-radius:2px}
+.vaga small{font-size:8.5px;line-height:1.1;overflow:hidden}.vaga.falta canvas{opacity:.35}.vaga.esquerda{margin-right:9px}
+#rapido.ligado{border-color:var(--ipe);background:#ffc93a33}
+#filtros{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px}#filtros input[type=text],#filtros select{flex:1 1 110px;width:auto;padding:6px 9px}#filtros label{margin:0;gap:6px;font-size:13px}
+#lado{align-content:start;grid-auto-rows:max-content;height:clamp(110px,34vh,290px)}#lado.alto{height:clamp(160px,58vh,430px)}#lado p,#lado .oferta,#lado>button:not(.vaga){grid-column:1/-1}
+.oferta{display:flex;align-items:center;gap:7px;background:#14281f;border-radius:7px;padding:5px 7px;font-size:13px}.oferta>span:not(.vaga){flex:1}.oferta button{padding:4px 10px;min-height:34px}
+#receita{border-top:1px solid #ffc93a55;margin-top:8px;padding-top:8px;min-height:128px}#receita strong{color:var(--ipe)}.custo{display:flex;gap:7px;margin:7px 0 4px}.custo .vaga{width:46px}.custo .vaga b{right:0;left:0;text-align:center;color:#a8f070;font-size:11px;text-shadow:0 1px 2px #000}.custo .vaga.pouco b{color:#ff9a80}.pede{color:#ffb8a0}
+#diarioLista{max-height:52vh;overflow:auto;margin-top:12px;display:grid;gap:5px}.item{display:flex;align-items:center;gap:9px;background:#14281f;border-radius:7px;padding:7px 11px}.item>div{flex:1}.item small{display:block}.item.vale{background:#2a4630}.item.vale strong{color:var(--ipe)}.item button{min-height:34px;padding:3px 13px}
+button:disabled{opacity:.42;cursor:default}
 #barra{display:flex;gap:3px;padding:5px;background:#0a1512b0;border-radius:9px;pointer-events:auto}
 .vaga{position:relative;width:clamp(30px,8.4vw,46px);aspect-ratio:1;border-radius:6px;background:#12241ecc;border:2px solid transparent;padding:0;min-height:0;display:grid;place-items:center}
 .vaga.sel{border-color:var(--ipe)}.vaga canvas{width:82%;height:82%;image-rendering:pixelated}
 .vaga b{position:absolute;right:3px;bottom:0;font-size:12px}
-#mao{position:absolute;right:max(3vw,18px);bottom:-10px;width:min(26vh,190px);height:min(26vh,190px);image-rendering:pixelated;filter:drop-shadow(0 6px 10px #0008);transform-origin:80% 100%}
 #depura{position:absolute;left:10px;top:70px;font:12px/1.5 ui-monospace,monospace;background:#0a1512b0;padding:6px 9px;border-radius:6px;white-space:pre}
 #aviso{position:absolute;left:50%;top:24%;transform:translateX(-50%);font-size:17px;text-align:center;transition:opacity .5s;opacity:0;max-width:86vw}
 #aviso big{display:block;font:400 28px Bungee,"Chakra Petch",sans-serif;letter-spacing:.02em}
@@ -43,19 +67,20 @@ input[type=range]{width:46%;accent-color:var(--ipe)}
 .linha{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.linha button{flex:1 1 130px}
 .mundo{display:flex;gap:8px;margin:7px 0}.mundo .abre{flex:1;text-align:left;line-height:1.35}.mundo small{display:block}
 #lista{max-height:34vh;overflow:auto}
-#bolsa .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:5px;max-height:56vh;overflow:auto;padding:2px}
-#bolsa .vaga{width:auto}
+#bolsa .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:4px;overflow:auto;padding:2px}
+#bolsa .grade .vaga{width:auto;aspect-ratio:auto;height:44px;background:#0b1814;border:1px solid #27443a}#bolsa .grade .vaga.sel{border:2px solid var(--ipe)}#bolsa .grade .vaga canvas{width:36px;height:36px}#bolsa .oferta .vaga{width:36px}
 #espera{position:absolute;left:50%;top:58%;transform:translateX(-50%);width:min(320px,70vw);text-align:center}
 #espera div{height:8px;border-radius:4px;background:#0009;overflow:hidden;margin-top:8px}#espera i{display:block;height:100%;width:0;background:var(--ipe)}
 #toque{position:absolute;inset:0}
 #toque button{position:absolute;pointer-events:auto;border-radius:50%;width:62px;height:62px;padding:0;font-size:12px;background:#0a1512a0;border-color:#f3ead055;touch-action:none}
 #toque button.ligado{background:#ffc93a55;border-color:var(--ipe)}
 #pula{right:20px;bottom:104px}#poe{right:92px;bottom:104px}#abaixa{right:20px;bottom:176px}#voa{right:92px;bottom:176px}
-#toque #abre{top:10px;right:10px;width:48px;height:48px;border-radius:9px}#toque #pausa{top:10px;left:10px;width:48px;height:48px;border-radius:9px;font-size:18px}
+#toque #abre{top:10px;right:10px;width:48px;height:48px;border-radius:9px}#toque #livro{top:66px;right:10px;width:48px;height:48px;border-radius:9px}#toque #pausa{top:10px;left:10px;width:48px;height:48px;border-radius:9px;font-size:18px}
 #toque{padding:env(safe-area-inset-top) 0 0}
 #manche{position:absolute;left:0;top:0;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid #f3ead055;background:#0a151250}
 #manche i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#f3ead088}
-body.toque #mao{display:none}
-kbd{background:#0a1512;border:1px solid #35574a;border-radius:4px;padding:1px 6px;font:inherit;font-size:13px}
-@media (max-height:480px){#base{bottom:4px}#pula,#poe{bottom:70px}#abaixa,#voa{bottom:138px}.painel>div{padding:14px 16px}}
+body.toque kbd{background:#0a1512;border:1px solid #35574a;border-radius:4px;padding:1px 6px;font:inherit;font-size:13px}
+@media (max-width:760px){#bolsa>div{grid-template-columns:minmax(0,1fr)}#missao{top:64px;width:44vw}}
+body.toque #missao{left:70px}body.toque #efeitos,body.toque #recados{right:70px}body.toque #conversa{bottom:auto;top:110px}
+@media (max-height:480px){#bolsa,#diario,#morte{padding:6px}#bolsa>div{padding:8px 12px;gap:16px}#bolsa h2{margin:0 0 4px;font-size:15px}#ficha{position:absolute;margin:0;font-size:11px;transform:translate(120px,3px)}#bolsa .grade .vaga{height:min(11.4vh,42px)}#bolsa .grade .vaga canvas{width:min(9vh,34px);height:min(9vh,34px)}#equipo{margin-bottom:4px}#mochilaBarra{margin-top:3px}#bolsaDica{display:none}#bolsa .linha{margin-top:6px}#bolsa .linha button{min-height:34px;padding:4px 10px}#lado{height:36vh}#lado.alto{height:66vh}#receita{min-height:96px;margin-top:4px;padding-top:4px}#medidores{gap:3px 10px}#missao{font-size:11px}#estado{display:none}#base{bottom:4px}#pula,#poe{bottom:70px}#abaixa,#voa{bottom:138px}.painel>div{padding:14px 16px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

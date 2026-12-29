@@ -1,134 +1,130 @@
-// Oficina: roda em outra linha de execucao. Gera, ilumina e monta malhas sem parar o desenho.
+// Oficina: roda em outra linha de execucao. E o servidor do jogo: criaturas, regras, geracao, luz e malhas.
 (function (V, post, listen) {
-  let cx = 0, cz = 0, r = 6, open = false, ring = [], ringR = -1;
-  const saved = new Map(), have = new Map(), touched = new Set();
-  const key = (x, z) => x + ',' + z;
+  const STEP = 50, key = (x, z) => x + ',' + z;
+  let r = 6, dim = 0, cx = 0, cz = 0, open = false, ring = [], ringR = -1, next = 0, turn = false;
+  const built = new Map();
 
   function spiral(n) {
     if (ringR === n) return;
     ringR = n;
     ring = [];
-    for (let x = -n - 1; x <= n + 1; x++) for (let z = -n - 1; z <= n + 1; z++) {
+    for (let x = -n; x <= n; x++) for (let z = -n; z <= n; z++) {
       const d = Math.hypot(x, z);
-      if (d <= n + 1.5) ring.push([x, z, d]);
+      if (d <= n + .5) ring.push([x, z, d]);
     }
     ring.sort((a, b) => a[2] - b[2]);
   }
 
-  function column(x, z, bits) {
-    const parts = [], move = [];
+  /** Malhas sujas da coluna e a luz que as acompanha. slice: o vetor vem ligado ao do Java, e transferi-lo o esvaziaria. */
+  function column(x, z, move) {
+    const bits = V.takeDirty(x, z), parts = [], l = V.lights(x, z).slice();
     for (let s = 0; s < 16; s++) {
       if (!(bits >> s & 1)) continue;
       const g = V.mesh(x, s, z), k = V.solidQuads(), w = V.meshWater();
       parts.push({ s, g, k, w });
       move.push(g.buffer, w.buffer);
     }
-    return [{ x, z, parts }, move];
+    move.push(l.buffer);
+    built.set(key(x, z), [x, z]);
+    return { x, z, parts, l };
   }
 
-  function flushSaves() {
-    for (const k of touched) {
-      const [x, z] = k.split(',').map(Number);
-      if (!V.has(x, z)) continue;
-      const b = V.encode(x, z);
-      saved.set(k, b);
-      post({ t: 'salva', k, b });
+  /** Leva a pagina o que o servidor mandou e o que ha para gravar, na ordem. */
+  function deliver(asked) {
+    for (let k; (k = V.nextOut());) {
+      if (k === 1) { const b = V.outBytes(); post({ t: 'p', b }, [b.buffer]); }
+      else { const [d, x, z] = V.outPlace(), b = V.outBlocks().slice(), m = V.outBiomes().slice(); post({ t: 'chunk', d, x, z, b, m }, [b.buffer, m.buffer]); }
     }
-    touched.clear();
+    const l = [], move = [];
+    for (let n; (n = V.nextFile());) { const b = V.file(n).slice(); l.push([n, b]); move.push(b.buffer); }
+    if (l.length || asked) post({ t: 'salva', l, asked }, move);
+  }
+
+  function tick() {
+    V.serverTick();
+    const [d, x, z] = V.serverPlace();
+    if (d !== dim) { dim = d; built.clear(); post({ t: 'limpa' }); }
+    cx = x; cz = z;
+    deliver(false);
+    // o que mudou perto do jogador vai de uma vez, para nao piscar
+    const cols = [], move = [];
+    for (let i = 0; i < 9 && i < ring.length && cols.length < 4; i++) {
+      const a = cx + ring[i][0], b = cz + ring[i][1];
+      if (built.has(key(a, b)) && V.isDirty(a, b) && V.ready(a, b)) cols.push(column(a, b, move));
+    }
+    if (cols.length) post({ t: 'malha', cols }, move);
+  }
+
+  function mesh() {
+    for (const [dx, dz] of ring) {
+      const x = cx + dx, z = cz + dz;
+      if (!V.isDirty(x, z) || !V.ready(x, z)) continue;
+      const move = [];
+      post({ t: 'malha', cols: [column(x, z, move)] }, move);
+      return true;
+    }
+    return false;
   }
 
   /** Um pedaco de trabalho; falso quando nao ha nada a fazer. */
   function work() {
-    for (const [dx, dz, d] of ring) {
-      const x = cx + dx, z = cz + dz;
-      if (!V.has(x, z)) {
-        const k = key(x, z);
-        V.produce(x, z, saved.get(k) || null);
-        have.set(k, [x, z]);
-        // slice: o vetor vem ligado ao do Java, e transferi-lo esvaziaria o chunk daqui
-        const b = V.blocks(x, z).slice(), m = V.biomes(x, z).slice();
-        post({ t: 'chunk', x, z, b, m }, [b.buffer, m.buffer]);
-        return true;
-      }
-      if (d <= r + .5 && V.ready(x, z)) {
-        const bits = V.takeDirty(x, z);
-        if (bits) {
-          const [c, move] = column(x, z, bits);
-          post({ t: 'malha', cols: [c] }, move);
-          return true;
-        }
-      }
-    }
-    for (const [k, [x, z]] of have) if (Math.max(Math.abs(x - cx), Math.abs(z - cz)) > r + 4) {
-      if (touched.has(k)) flushSaves();
-      V.drop(x, z);
-      have.delete(k);
+    turn = !turn;
+    if (turn ? V.job() || mesh() : mesh() || V.job()) return true;
+    for (const [k, [x, z]] of built) if (Math.hypot(x - cx, z - cz) > r + 3) {
+      built.delete(k);
+      V.forget(x, z);
       post({ t: 'solta', x, z });
       return true;
     }
     return false;
   }
 
-  let busy = false, saveAt = 0;
+  const fail = e => post({ t: 'erro', m: String(e && e.message || e) });
   const chan = new MessageChannel();
-  const wake = () => { if (!busy && open) { busy = true; chan.port2.postMessage(0); } };
-  chan.port1.onmessage = () => {
-    const end = performance.now() + 12;
-    let more = true;
+  let run = 0;
+  function loop(id) {
+    if (!open || id !== run) return;
+    let more = false;
     try {
+      let now = performance.now();
+      if (now >= next) { next = Math.max(next + STEP, now - STEP * 2); tick(); }
+      const end = Math.min(performance.now() + 12, Math.max(next, performance.now() + 3));
+      more = true;
       while (more && performance.now() < end) more = work();
-    } catch (e) {
-      post({ t: 'erro', m: String(e && e.message || e) });
-      more = false;
-    }
-    busy = false;
-    if (saveAt && performance.now() > saveAt) { saveAt = 0; flushSaves(); }
-    if (more) wake();
-  };
+    } catch (e) { fail(e); }
+    if (more) chan.port2.postMessage(id);
+    else setTimeout(loop, Math.max(0, next - performance.now()), id);
+  }
+  chan.port1.onmessage = e => loop(e.data);
 
   listen(m => {
-    if (m.t === 'abre') {
-      for (const k of have.values()) V.drop(k[0], k[1]);
-      have.clear(); saved.clear(); touched.clear();
-      for (const [k, b] of m.saved) saved.set(k, b);
-      V.openWorkshop(m.seed);
-      cx = m.cx; cz = m.cz; r = m.r;
-      spiral(r);
-      open = true;
-      post({ t: 'aberta' });
-      wake();
-    } else if (m.t === 'vista') {
-      cx = m.cx; cz = m.cz; r = m.r;
-      spiral(r);
-      wake();
-    } else if (m.t === 'troca') {
-      for (const [x, y, z, s] of m.l) {
-        V.set(x, y, z, s);
-        touched.add(key(x >> 4, z >> 4));
-      }
-      // refaz tudo o que a troca atingiu numa mensagem so, para nao piscar
-      const d = V.dirtyColumns(), cols = [], move = [];
-      for (let i = 0; i < d.length; i += 2) if (Math.max(Math.abs(d[i] - (m.l[0][0] >> 4)), Math.abs(d[i + 1] - (m.l[0][2] >> 4))) <= 1 && V.ready(d[i], d[i + 1])) {
-        const [c, b] = column(d[i], d[i + 1], V.takeDirty(d[i], d[i + 1]));
-        cols.push(c);
-        move.push(...b);
-      }
-      post({ t: 'malha', cols }, move);
-      saveAt = performance.now() + 700;
-      setTimeout(wake, 750);
-    } else if (m.t === 'grava') {
-      flushSaves();
-      post({ t: 'gravado' });
-    } else if (m.t === 'luz') {
-      const l = V.lightAt(m.x, m.y, m.z);
-      let near = l >> 12;
-      for (let y = -1; y < 3 && !near; y++) for (let a = -2; a < 3 && !near; a++) for (let b = -2; b < 3 && !near; b++) near = V.lightAt(m.x + a * 7, m.y + y * 7, m.z + b * 7) >> 12;
-      post({ t: 'luz', l, near });
-    } else if (m.t === 'som') {
-      try {
-        const a = V.sound(m.k, m.v);
-        post({ t: 'som', k: m.k, v: m.v, a }, [a.buffer]);
-      } catch (e) { post({ t: 'som', k: m.k, v: m.v, a: null }); }
-    }
+    try {
+      if (m.t === 'abre') {
+        open = false;
+        built.clear();
+        V.openWorkshop();
+        if (m.old) {
+          for (const [k, b] of m.files) { const [x, z] = k.split(',').map(Number); V.oldChunk(x, z, b); }
+          V.oldPlayer(m.seed, m.mode, m.old.time, m.old.at, m.old.home, m.old.life, m.old.items);
+        } else for (const [k, b] of m.files) V.putFile(k, b);
+        r = m.r;
+        spiral(r);
+        V.openWorld(m.seed, m.mode, m.dif, r + 2);
+        [dim, cx, cz] = V.serverPlace();
+        open = true;
+        next = performance.now();
+        post({ t: 'aberta' });
+        loop(++run);
+      } else if (m.t === 'som') {
+        let a = null;
+        try { a = V.sound(m.k, m.v); } catch { }
+        post({ t: 'som', k: m.k, v: m.v, a }, a ? [a.buffer] : []);
+      } else if (!open) return;
+      else if (m.t === 'p') V.serverReceive(m.b);
+      else if (m.t === 'vista') { r = m.r; spiral(r); }
+      else if (m.t === 'pausa') V.serverPause(m.on);
+      else if (m.t === 'grava') { V.serverSave(); deliver(true); }
+      else if (m.t === 'fecha') { V.serverSave(); deliver(true); open = false; }
+    } catch (e) { fail(e); }
   });
 })

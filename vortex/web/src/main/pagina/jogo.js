@@ -14,7 +14,7 @@ const hdr = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EX
 gl.getExtension('OES_texture_float_linear');
 
 let V;
-try { V = engine(); V.openPage(); } catch (e) { return fatal('O núcleo do jogo não abriu: ' + e.message); }
+try { V = engine(); V.openPage((k, x, y, z, vol, pitch, ui) => ui ? play(k, .6) : playAt(k, x, y, z, vol, pitch)); } catch (e) { return fatal('O núcleo do jogo não abriu: ' + e.message); }
 
 const expand = n => SHADERS[n].replace(/#include (\S+)/g, (_, f) => expand(f));
 class Shader {
@@ -139,7 +139,7 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('vortex
 const cfg = Object.assign({ q: touch ? 0 : 1, r: touch ? 5 : 8, sens: 11, vol: 70 }, store.get('cfg', {}));
 
 let S = {}, T = {}, sizeKey = '', matsOn = false;
-const QUALITY = [{ scale: .75, shadow: 0, water: 1, clouds: 1, bloom: 0, pbr: 0 }, { scale: 1, shadow: 1024, water: 1, clouds: 2, bloom: 1, pbr: 0 }, { scale: 1, shadow: 2048, water: 2, clouds: 2, bloom: 1, pbr: 1 }];
+const QUALITY = [{ scale: .75, shadow: 0, water: 1, clouds: 1, bloom: 0, pbr: 0, lights: 4, bits: 1 }, { scale: 1, shadow: 1024, water: 1, clouds: 2, bloom: 1, pbr: 0, lights: 10, bits: 2 }, { scale: 1, shadow: 2048, water: 2, clouds: 2, bloom: 1, pbr: 1, lights: 16, bits: 2 }];
 let Q;
 function applyQuality() {
   Q = QUALITY[cfg.q];
@@ -151,12 +151,13 @@ function applyQuality() {
     water: new Shader('bloco.vert', 'agua.frag', sh, 'PBR 0', 'WATER ' + Q.water), sky: new Shader('tela.vert', 'ceu.frag', 'CLOUDS ' + Q.clouds),
     fin: new Shader('tela.vert', 'final.frag', ...(Q.bloom ? ['BLOOM'] : [])),
     line: new Shader('layout(location=0) in vec3 p;uniform mat4 viewProj;uniform vec3 origin;void main(){gl_Position=viewProj*vec4(p+origin,1.);gl_Position.z-=.0004*gl_Position.w;}', 'out vec4 c;uniform vec4 cor;void main(){c=cor;}'),
-    dust: new Shader('layout(location=0) in vec4 p;layout(location=1) in vec4 q;layout(location=2) in float l;uniform mat4 viewProj;uniform vec3 ax,ay;out vec2 u;flat out int k;out float s;void main(){vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1);u=q.xy+c*.16;k=int(q.z);s=l;gl_Position=viewProj*vec4(p.xyz+(ax*(c.x-.5)+ay*(c.y-.5))*p.w,1.);}',
-      'in vec2 u;flat in int k;in float s;out vec4 c;uniform sampler2DArray tex;uniform vec3 luz;void main(){c=textureLod(tex,vec3(u,k),0.);if(c.a<.5)discard;c=vec4(pow(c.rgb,vec3(2.2))*(luz*s*s+.03),1.);}')
+    ser: new Shader('ser.vert', 'ser.frag', sh, pbr), serBlend: new Shader('ser.vert', 'ser.frag', sh, 'PBR 0', 'BLEND'), hand: new Shader('ser.vert', 'ser.frag', 'SHADOW 0', pbr, 'HAND')
   };
   if (Q.bloom) { S.down = new Shader('tela.vert', 'reduz.frag'); S.up = new Shader('tela.vert', 'amplia.frag'); }
-  if (Q.shadow) { S.shSolid = new Shader('sombra.vert', 'sombra.frag'); S.shCut = new Shader('sombra.vert', 'sombra.frag', 'CUT'); }
+  if (Q.shadow) { S.shSolid = new Shader('sombra.vert', 'sombra.frag'); S.shCut = new Shader('sombra.vert', 'sombra.frag', 'CUT'); S.shSer = new Shader('sombraser.vert', 'sombra.frag', 'CUT'); }
+  prefer();
   if (T.shadow) T.shadow.free();
+  cast = null;
   T.shadow = Q.shadow ? target(Q.shadow, Q.shadow, false, true, true) : null;
   sizeKey = '';
 }
@@ -227,6 +228,32 @@ function putMesh(cols) {
   }
 }
 
+/** Seres, itens soltos, particulas e mao: um lote refeito a cada quadro. */
+function stream() {
+  const vao = gl.createVertexArray(), b = gl.createBuffer();
+  growQuads(1);
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  for (let i = 0; i < 5; i++) gl.enableVertexAttribArray(i);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 36, 0);
+  gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 36, 12);
+  gl.vertexAttribPointer(2, 4, gl.BYTE, true, 36, 24);
+  gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, 36, 28);
+  gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, 36, 32);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, quads);
+  gl.bindVertexArray(null);
+  return { vao, b, q: 0 };
+}
+const batches = [0, 1, 2, 3].map(stream);
+function fill(i) {
+  const g = batches[i], a = V.batch(i);
+  g.q = a.length / 36;
+  if (!g.q) return;
+  growQuads(g.q);
+  gl.bindBuffer(gl.ARRAY_BUFFER, g.b);
+  gl.bufferData(gl.ARRAY_BUFFER, a, gl.STREAM_DRAW);
+}
+
 // ---------- oficina
 let worker, onWork, apart = true;
 {
@@ -240,7 +267,7 @@ let worker, onWork, apart = true;
   };
   try {
     const w = new Worker(URL.createObjectURL(new Blob([boot], { type: 'text/javascript' })));
-    await new Promise((ok, no) => { w.onerror = no; w.onmessage = e => { if (e.data.t === 'som') ok(); }; w.postMessage({ t: 'som', k: 'passa', v: 0 }); setTimeout(no, 15000); });
+    await new Promise((ok, no) => { w.onerror = no; w.onmessage = e => { if (e.data.t === 'som') ok(); }; w.postMessage({ t: 'som', k: 'passa', v: 0 }); setTimeout(no, 20000); });
     w.onmessage = e => onWork(e.data);
     w.onerror = e => { console.error('oficina', e.message, e.lineno); note('Falha ao gerar o mundo', e.message); };
     worker = w;
@@ -249,8 +276,7 @@ let worker, onWork, apart = true;
 
 // ---------- blocos e icones
 const blocks = V.blockList().map(l => { const p = l.split('|'); return { id: +p[0], key: p[1], name: p[2], shape: p[3], hard: +p[4], drop: p[5], tier: +p[6], mat: p[7], top: +p[8], side: +p[9], icon: +p[10], glow: +p[11], contact: +p[12], soft: p[13] === '1', stages: +p[14], green: [null, [.43, .71, .29], [.64, .61, .3]][p[15]] }; });
-const byKey = Object.fromEntries(blocks.map(b => [b.key, b])), fluid = b => b.shape === 'FLUID' || b.key === 'agua' || b.key === 'lava';
-const bagList = blocks.filter(b => b.icon > -2 && b.shape !== 'AIR' && !fluid(b) && b.stages === 0 && !/porta|cama|portal/.test(b.key));
+const C = JSON.parse(V.catalog()), items = C.itens;
 const icons = new Map(), pictures = new Map();
 // capim e samambaia sao cinza na textura: a cor vem do bioma
 const grey = l => V.pixels(l).every(c => c >>> 24 < 128 || Math.max(c >> 16 & 255, c >> 8 & 255, c & 255) - Math.min(c >> 16 & 255, c >> 8 & 255, c & 255) < 26);
@@ -285,7 +311,31 @@ function icon(id) {
   }
   return icons.get(id);
 }
-const paintIcon = (c, id) => { const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; if (id) g.drawImage(icon(id), 0, 0, c.width, c.height); };
+const itemIcon = id => items[id].b >= 0 ? icon(items[id].b) : picture(items[id].i);
+/** Quadro de um item: [item, quantos, desgaste, desgaste maximo, aprimoramento] ou 0. */
+function paint(cell, s, more) {
+  cell.textContent = '';
+  if (!s) { cell.title = ''; return cell; }
+  const c = el('canvas'), g = c.getContext('2d'), it = items[s[0]];
+  c.width = c.height = 64;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(itemIcon(s[0]), 0, 0, 64, 64);
+  cell.append(c);
+  if (more || s[1] > 1) { const n = el('b'); n.textContent = more || s[1]; cell.append(n); }
+  if (s[4]) { const n = el('em'); n.textContent = '+' + s[4]; cell.append(n); }
+  if (s[3] && s[2]) { const w = el('i'); w.style.width = (1 - s[2] / s[3]) * 76 + '%'; w.style.background = s[2] / s[3] > .75 ? '#e8604a' : '#7ac74f'; cell.append(w); }
+  const x = [it.n + (s[4] ? ' +' + s[4] : '')];
+  if (it.d) x.push(it.d);
+  if (it.dano) x.push('Dano ' + it.dano);
+  if (it.def) x.push('Defesa ' + it.def);
+  if (it.come) x.push('Fome +' + it.come);
+  if (it.bebe) x.push('Sede +' + it.bebe);
+  if (it.cura) x.push('Vida +' + it.cura);
+  if (s[3]) x.push('Resta ' + (s[3] - s[2]) + ' de ' + s[3]);
+  cell.title = x.join('\n');
+  cell.setAttribute('aria-label', it.n + (s[1] > 1 ? ', ' + s[1] : ''));
+  return cell;
+}
 
 // ---------- gravacao
 const db = await new Promise(ok => {
@@ -302,7 +352,15 @@ const ask = (s, mode, f) => new Promise((ok, no) => { const t = db.transaction(s
 const disk = {
   worlds: () => db ? ask('mundos', 'readonly', s => s.getAll()) : Promise.resolve([...mem.mundos.values()]),
   put: w => db ? ask('mundos', 'readwrite', s => s.put(w)) : Promise.resolve(mem.mundos.set(w.id, w)),
-  chunk: (id, k, b) => db ? ask('chunks', 'readwrite', s => s.put(b, id + '/' + k)) : Promise.resolve(mem.chunks.set(id + '/' + k, b)),
+  files(id, l) {
+    if (!db) { for (const [k, b] of l) mem.chunks.set(id + '/' + k, b); return Promise.resolve(); }
+    return ask('chunks', 'readwrite', s => { let r; for (const [k, b] of l) r = s.put(b, id + '/' + k); return r || s.count(); });
+  },
+  /** Depois de convertido, some o formato da versao sem criaturas. */
+  async clean(id, l) {
+    if (!db) { for (const k of l) mem.chunks.delete(id + '/' + k); return; }
+    if (l.length) await ask('chunks', 'readwrite', s => { let r; for (const k of l) r = s.delete(id + '/' + k); return r; });
+  },
   async chunks(id) {
     const r = IDBKeyRangeOf(id);
     if (!db) return [...mem.chunks].filter(([k]) => k.startsWith(id + '/')).map(([k, b]) => [k.slice(id.length + 1), b]);
@@ -319,7 +377,7 @@ const IDBKeyRangeOf = id => db ? IDBKeyRange.bound(id + '/', id + '0', false, tr
 
 // ---------- som
 let ac = null, master, loops = {};
-const sounds = new Map(), waiting = new Map(), VARIANTS = k => /^(passo|bate)_/.test(k) ? 4 : /^quebra_/.test(k) ? 3 : 1;
+const sounds = new Map(), waiting = new Map(), VARIANTS = k => V.variants(k);
 function wakeAudio() {
   if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); volume(); } catch { ac = null; } }
   if (ac && ac.state === 'suspended') ac.resume();
@@ -341,18 +399,27 @@ function gotSound(m) {
   waiting.delete(m.k + m.v);
   if (f && b) f(b);
 }
-function play(k, vol = 1, pitch = 1) {
-  if (!ac) return;
+function play(k, vol = 1, pitch = 1, side = 0) {
+  if (!ac || !playing && !W) return;
   fetchSound(k, Math.floor(Math.random() * VARIANTS(k)), b => {
     const s = ac.createBufferSource(), g = ac.createGain();
-    s.buffer = b; s.playbackRate.value = pitch * (.95 + Math.random() * .1); g.gain.value = vol;
-    s.connect(g).connect(master); s.start();
+    s.buffer = b; s.playbackRate.value = clamp(pitch, .5, 2); g.gain.value = vol;
+    let out = s.connect(g);
+    if (side && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = side; out = out.connect(p); }
+    out.connect(master); s.start();
   });
 }
+/** Som no mundo: some com a distancia e vem do lado certo. */
+function playAt(k, x, y, z, vol, pitch) {
+  const dx = x - ear[0], dy = y - ear[1], dz = z - ear[2], d = Math.hypot(dx, dy, dz), f = Math.max(0, 1 - d / (18 + 26 * Math.max(0, vol - .4))), g = f * f * Math.min(1, vol);
+  if (g < .004) return;
+  play(k, g, pitch, d < 1.2 ? 0 : clamp((dx * ear[3] + dz * ear[5]) / d * .8, -1, 1));
+}
+let ear = [0, 0, 0, 1, 0, 0];
 function ambience(want) {
   if (!ac) return;
-  for (const k of ['amb_dia', 'amb_noite', 'amb_caverna']) {
-    const t = want === k ? .3 : 0;
+  for (const k of ['amb_dia', 'amb_noite', 'amb_caverna', 'amb_chuva', 'amb_braseiro']) {
+    const t = want[k] || 0;
     if (loops[k]) loops[k].gain.setTargetAtTime(t, ac.currentTime, 1.5);
     else if (t) fetchSound(k, 0, b => {
       if (loops[k]) return;
@@ -364,9 +431,10 @@ function ambience(want) {
 }
 
 // ---------- estado
-let W = null, playing = false, open = false, loadedAt = 0, time = 0, yaw = 0, pitch = 0, slot = 0, bar = [], life = 20, air = 0, hurt = 0, restAt = 0, light = 0xf000, dark = false, exposure = 1, buried = 0, loadedR = 40, fps = 60, shown = true, debug = false;
-let aim = null, breaking = null, swing = 0, stepAcc = 0, parts = [], hold = { hit: false, put: false }, putAt = 0, clock = 0, wade = false;
-const keys = new Set();
+// W e o mundo aberto; P guarda o ultimo retrato do jogador, B a mochila e I as barras e avisos que vem do nucleo.
+let W = null, playing = false, open = false, yaw = 0, pitch = 0, exposure = 1, loadedR = 40, fps = 60, shown = true, debug = false, clock = 0, fresh = false;
+let P = null, B = { vagas: [], cursor: 0, sel: 0, bau: [] }, I = null, bagText = '', stateText = '';
+const hold = { hit: false, put: false, hitNow: false, putNow: false, tap: 0, copy: false }, keys = new Set();
 let noteT;
 function note(big, small = '') {
   const a = $('aviso');
@@ -376,45 +444,30 @@ function note(big, small = '') {
   clearTimeout(noteT);
   noteT = setTimeout(() => a.style.opacity = 0, 3200);
 }
+const send = () => { const b = V.sent(); if (b) worker.postMessage({ t: 'p', b }, apart ? [b.buffer] : undefined); };
 onWork = m => {
   if (m.t === 'som') return gotSound(m);
   if (!W) return;
-  if (m.t === 'chunk') V.install(m.x, m.z, m.b, m.m);
-  else if (m.t === 'malha') putMesh(m.cols);
+  if (m.t === 'p') {
+    // o servidor pode virar o jogador (teletransporte, canoa): o olhar volta de la
+    V.look(yaw, pitch);
+    V.receive(m.b);
+    P = V.me(); yaw = P[3]; pitch = P[4];
+    fresh = true;
+  } else if (m.t === 'chunk') V.chunk(m.d, m.x, m.z, m.b, m.m);
+  else if (m.t === 'malha') { putMesh(m.cols); for (const c of m.cols) V.light(c.x, c.z, c.l); }
   else if (m.t === 'solta') dropColumn(key(m.x, m.z));
-  else if (m.t === 'salva') disk.chunk(W.id, m.k, m.b).catch(() => note('Não foi possível gravar', 'O navegador recusou o espaço em disco.'));
-  else if (m.t === 'gravado') { if (W.done) W.done(); }
-  else if (m.t === 'luz') { light = m.l & 0xffff; dark = !m.near; }
-  else if (m.t === 'erro') { console.error('oficina', m.m); note('Falha ao gerar o mundo', m.m); }
+  else if (m.t === 'limpa') { for (const k of [...sections.keys()]) dropColumn(k); }
+  else if (m.t === 'salva') {
+    const w = W, end = () => { if (m.asked && w.done) w.done(); };
+    disk.files(w.id, m.l).then(async () => {
+      if (w.old && m.l.length) { const o = w.old; delete w.old; w.v = 2; await disk.put(plain(w)); await disk.clean(w.id, o); }
+    }).catch(() => note('Não foi possível gravar', 'O navegador recusou o espaço em disco.')).then(end);
+  } else if (m.t === 'erro') { console.error('oficina', m.m); note('Falha no mundo', m.m); }
 };
 
-function drawBar() {
-  const h = $('barra');
-  h.innerHTML = '';
-  bar.forEach((s, i) => {
-    const b = el('button', 'vaga' + (i === slot ? ' sel' : '')), c = el('canvas');
-    c.width = c.height = 64;
-    paintIcon(c, s && s.id);
-    b.append(c);
-    b.setAttribute('aria-label', s ? blocks[s.id].name : 'vaga ' + (i + 1));
-    if (s && W.mode === 'explorar') { const n = el('b'); n.textContent = s.n; b.append(n); }
-    b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); choose(i); };
-    h.append(b);
-  });
-  paintIcon($('mao'), bar[slot] && bar[slot].id);
-}
-let nameT;
-function choose(i) {
-  slot = (i + 9) % 9;
-  drawBar();
-  $('nome').textContent = bar[slot] ? blocks[bar[slot].id].name : '';
-  $('nome').style.opacity = 1;
-  clearTimeout(nameT);
-  nameT = setTimeout(() => $('nome').style.opacity = 0, 1800);
-}
-const held = () => bar[slot] && bar[slot].id;
-
 // ---------- mundos
+const DIFF = ['Pacífico', 'Fácil', 'Normal', 'Difícil'];
 async function listWorlds() {
   const l = $('lista');
   l.innerHTML = '';
@@ -423,7 +476,7 @@ async function listWorlds() {
   for (const w of ws.sort((a, b) => b.at - a.at)) {
     const r = el('div', 'mundo'), a = el('button', 'abre'), d = el('button', 'perigo'), s = el('small');
     a.textContent = 'Semente ' + w.seed;
-    s.textContent = (w.mode === 'criar' ? 'Criar' : 'Explorar') + ', ' + new Date(w.at).toLocaleString('pt-BR');
+    s.textContent = (w.mode === 'criar' ? 'Criar' : 'Sobreviver, ' + DIFF[w.dif ?? 2].toLowerCase()) + ', ' + new Date(w.at).toLocaleString('pt-BR');
     a.append(s);
     a.onclick = () => enter(w);
     d.textContent = 'Apagar';
@@ -433,101 +486,283 @@ async function listWorlds() {
     l.append(r);
   }
 }
-$('novo').onclick = () => {
-  const seed = $('semente').value.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]);
-  const s = V.spawn(seed), mode = $('modo').value;
-  const kit = ['terra', 'pedra', 'tabuas_ipe', 'tijolo', 'vidro', 'tocha', 'areia'].filter(k => byKey[k]).map(k => byKey[k].id);
-  for (const b of bagList) if (kit.length < 9 && !kit.includes(b.id) && /tabua|tronco|lanterna|tijolo|folha/.test(b.key)) kit.push(b.id);
-  enter({ id: 'm' + Date.now().toString(36), seed, mode, at: Date.now(), time: 2500, x: s[0] + .5, y: s[1], z: s[2] + .5, yaw: Math.atan2(-(s[3] - s[0]), s[4] - s[2]) * 180 / Math.PI, pitch: 4, home: [s[0] + .5, s[1], s[2] + .5], life: 20, fresh: true,
-    bar: mode === 'criar' ? kit.slice(0, 9).map(id => ({ id, n: 1 })) : Array(9).fill(null), bag: [] });
-};
+$('modo').onchange = () => $('rotuloDif').classList.toggle('oculto', $('modo').value === 'criar');
+$('novo').onclick = () => enter({ id: 'm' + Date.now().toString(36), v: 2, seed: $('semente').value.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]), mode: $('modo').value, dif: +$('dificuldade').value, at: Date.now() });
 async function enter(w) {
   wakeAudio();
   $('menu').classList.add('oculto');
   $('hud').classList.remove('oculto');
   $('espera').classList.remove('oculto');
   W = w;
-  let saved = [];
-  try { saved = await disk.chunks(w.id); await disk.put(plain()); } catch { }
+  let files = [], old = null;
+  try { files = await disk.chunks(w.id); } catch { }
+  if (w.v !== 2) {
+    // mundo da versao sem criaturas: blocos, posicao e o que se carregava continuam valendo
+    const name = s => s && blocks[s.id] ? blocks[s.id].key + ':' + (w.mode === 'criar' ? 64 : s.n) : '';
+    old = { time: w.time, at: [w.x, w.y, w.z, w.yaw, w.pitch], home: w.home, life: w.life ?? 20, items: [...Array(9)].map((_, i) => name(w.bar[i])).concat((w.bag || []).map(name)) };
+    w.old = files.map(f => f[0]);
+  }
+  try { await disk.put(plain(w)); } catch { }
   for (const k of [...sections.keys()]) dropColumn(k);
-  V.resetPage();
-  V.place(w.x, w.y, w.z, w.yaw, w.pitch);
-  V.fly(!!w.flying && w.mode === 'criar');
-  yaw = w.yaw; pitch = w.pitch; time = w.time; life = w.life ?? 20; bar = w.bar.slice(); while (bar.length < 9) bar.push(null);
-  parts = []; breaking = null; loadedR = 30; exposure = 1; air = 0; hurt = 0; acc = 0;
-  playing = true; open = false; paused = false;
-  const cx = Math.floor(w.x) >> 4, cz = Math.floor(w.z) >> 4;
-  lastC = key(cx, cz);
-  worker.postMessage({ t: 'abre', seed: w.seed, saved, cx, cz, r: cfg.r });
-  choose(0);
+  V.enter();
+  prefer();
+  P = V.me(); I = null; bagText = stateText = '';
+  exposure = 1; loadedR = 30; acc = 0;
+  playing = true; open = false; paused = false; clock = 0;
+  worker.postMessage({ t: 'abre', seed: w.seed, mode: w.mode === 'criar' ? 1 : 0, dif: w.dif ?? 2, files, old, r: cfg.r });
   document.body.classList.toggle('toque', touch);
   $('toque').classList.toggle('oculto', !touch);
-  $('voa').classList.toggle('oculto', w.mode !== 'criar');
-  $('vida').classList.toggle('oculto', w.mode === 'criar');
 }
-function plain() {
-  const s = open ? V.state(1) : null;
-  const o = { ...W, at: Date.now(), time, yaw, pitch, life, bar };
-  delete o.done;
-  if (s) { o.x = s[0]; o.y = s[1]; o.z = s[2]; o.flying = !!s[5]; delete o.fresh; }
-  return o;
-}
-const saveAll = async () => { if (!W || !open) return; try { await disk.put(plain()); } catch { } worker.postMessage({ t: 'grava' }); };
-addEventListener('visibilitychange', () => { if (document.hidden) { saveAll(); if (open) pause(true); } });
+const plain = w => { const o = { ...w, at: Date.now() }; delete o.done; delete o.old; return o; };
+const saveAll = () => { if (W && open) worker.postMessage({ t: 'grava' }); };
+addEventListener('visibilitychange', () => { if (document.hidden && open) { saveAll(); if (!screen) pause(true); } });
 addEventListener('pagehide', saveAll);
-setInterval(() => { if (open && !paused) saveAll(); }, 8000);
+setInterval(() => { if (open && !paused) saveAll(); }, 12000);
+/** Opcoes que o nucleo consulta. */
+function prefer() { if (W) { V.prefer(touch, Q.bits); V.setView(cfg.r); } }
+
+async function leave() {
+  const w = W;
+  if (!w) return;
+  if (open) await new Promise(ok => { w.done = ok; worker.postMessage({ t: 'fecha' }); setTimeout(ok, 4000); });
+  try { await disk.put(plain(w)); } catch { }
+  playing = open = paused = false; W = null;
+  ambience({});
+  if (screen) close(true);
+  for (const i of ['pausado', 'morte', 'hud']) $(i).classList.add('oculto');
+  $('menu').classList.remove('oculto');
+  listWorlds();
+}
 
 // ---------- menus
-let paused = false, bagOpen = false;
+let paused = false, screen = null, stateAt = 0;
+const free = () => { keys.clear(); hold.hit = hold.put = false; if (document.pointerLockElement) document.exitPointerLock(); };
 function pause(on) {
-  if (!playing || bagOpen && on) return;
+  if (!playing || screen && on) return;
   paused = on;
+  worker.postMessage({ t: 'pausa', on });
   $('pausado').classList.toggle('oculto', !on);
-  if (on) { keys.clear(); hold.hit = hold.put = false; if (document.pointerLockElement) document.exitPointerLock(); $('hora').value = time % 24000; hourText(); saveAll(); }
+  if (on) { free(); $('hora').value = I ? I.hora % 24000 : 0; hourText(); saveAll(); }
 }
-function bag(on) {
-  if (!playing || !open) return;
-  bagOpen = on;
-  $('bolsa').classList.toggle('oculto', !on);
-  if (!on) return;
-  keys.clear(); hold.hit = hold.put = false;
-  if (document.pointerLockElement) document.exitPointerLock();
-  const g = $('bolsa').querySelector('.grade'), free = W.mode === 'criar', all = free ? bagList.map(b => ({ id: b.id })) : W.bag;
-  $('bolsaDica').textContent = free ? 'Toque num bloco para colocá-lo na vaga escolhida.' : all.length ? 'Toque para trocar com a vaga escolhida.' : 'O que não couber na barra vem para cá. Quebre blocos para juntar.';
-  g.innerHTML = '';
-  all.forEach((s, i) => {
-    const b = el('button', 'vaga'), c = el('canvas');
-    c.width = c.height = 64; paintIcon(c, s.id); b.append(c); b.title = blocks[s.id].name; b.setAttribute('aria-label', b.title);
-    if (!free) { const n = el('b'); n.textContent = s.n; b.append(n); }
-    b.onclick = () => {
-      play('item', .5);
-      if (free) bar[slot] = { id: s.id, n: 1 };
-      else { const o = bar[slot]; bar[slot] = s; if (o) W.bag[i] = o; else W.bag.splice(i, 1); }
-      choose(slot);
-      if (free) bag(false), lock(); else bag(true);
-    };
-    g.append(b);
-  });
-}
-const hourText = () => { const t = (time / 1000 + 6) % 24; $('horaV').textContent = String(Math.floor(t)).padStart(2, '0') + ':' + String(Math.floor(t % 1 * 60)).padStart(2, '0'); };
+const hourText = () => { const t = ($('hora').value / 1000 + 6) % 24; $('horaV').textContent = String(Math.floor(t)).padStart(2, '0') + ':' + String(Math.floor(t % 1 * 60)).padStart(2, '0'); };
 $('volta').onclick = () => { pause(false); lock(); };
-$('fecha').onclick = () => { bag(false); lock(); };
-$('sai').onclick = async () => {
-  const w = W;
-  if (open) { try { await disk.put(plain()); } catch { } await new Promise(ok => { w.done = ok; worker.postMessage({ t: 'grava' }); setTimeout(ok, 2500); }); }
-  playing = open = paused = false; W = null;
-  ambience('');
-  $('pausado').classList.add('oculto'); $('hud').classList.add('oculto'); $('menu').classList.remove('oculto');
-  listWorlds();
-};
+$('sai').onclick = $('desiste').onclick = leave;
+$('renasce').onclick = () => { V.respawn(); send(); lock(); };
 const saveCfg = () => store.set('cfg', cfg);
 $('qualidade').value = cfg.q; $('alcance').value = cfg.r; $('sens').value = cfg.sens; $('volume').value = cfg.vol; $('alcanceV').textContent = cfg.r;
 $('qualidade').onchange = e => { cfg.q = +e.target.value; saveCfg(); applyQuality(); };
-$('alcance').oninput = e => { cfg.r = +e.target.value; $('alcanceV').textContent = cfg.r; saveCfg(); lastC = ''; };
+$('alcance').oninput = e => { cfg.r = +e.target.value; $('alcanceV').textContent = cfg.r; saveCfg(); };
+$('alcance').onchange = () => { prefer(); send(); worker.postMessage({ t: 'vista', r: cfg.r }); };
 $('sens').oninput = e => { cfg.sens = +e.target.value; saveCfg(); };
 $('volume').oninput = e => { cfg.vol = +e.target.value; saveCfg(); volume(); };
-$('hora').oninput = e => { time = Math.floor(time / 24000) * 24000 + +e.target.value; hourText(); };
-if (touch) $('teclas').textContent = 'Esquerda da tela: andar. Direita: arraste para olhar, toque para quebrar (segure no modo explorar). Pôr coloca o bloco escolhido.';
+$('hora').oninput = hourText;
+$('hora').onchange = e => { V.say('/hora ' + e.target.value); send(); };
+if (touch) $('teclas').textContent = 'Esquerda da tela: andar. Direita: arraste para olhar, toque para bater, segure para quebrar. Usar põe blocos, come, abre baús e oficinas e conversa.';
+
+// ---------- telas: mochila, criacao, bau, forja, mercado e diario
+const COINS = items.findIndex(t => t.k === 'moeda'), STATIONS = { 1: 'bancada', 2: 'fornalha', 3: 'altar' }, SCR = { BAU: 0, FORJA: 4, MERCADO: 9 };
+const simple = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), names = items.map(t => simple(t.n));
+const count = id => B.vagas.reduce((n, s, i) => n + (s && i < 36 && s[0] === id ? s[1] : 0), 0), creative = () => I && I.modo === 1;
+let recipe = -1, forgeSlot = -1, tab = 0, quick = false;
+for (const [i, c] of C.categorias.entries()) { const o = el('option'); o.value = i; o.textContent = c; $('categoria').append(o); }
+
+/** k: tela do servidor (bau, bancada...), 'bolsa' ou 'diario'. */
+function show(k, data) {
+  if (!playing || !open || paused || I && I.morto) return;
+  if (screen) close(true);
+  screen = { k, data };
+  free();
+  if (k === 'diario') { $('diario').classList.remove('oculto'); return journal(); }
+  recipe = forgeSlot = -1; quick = false;
+  $('busca').value = ''; $('categoria').value = -1; $('possiveis').checked = false; $('rapido').classList.remove('ligado');
+  $('bolsa').classList.remove('oculto');
+  const cat = k === 'bolsa' && creative(), craft = k === 'bolsa' && !cat || !!STATIONS[k];
+  $('ladoTitulo').textContent = cat ? 'Tudo' : k === 'bolsa' ? 'Criar itens' : data.t;
+  $('filtros').classList.toggle('oculto', !craft && !cat);
+  for (const i of ['categoria', 'rotuloPossiveis']) $(i).classList.toggle('oculto', cat);
+  $('receita').classList.toggle('oculto', !craft);
+  $('lado').classList.toggle('alto', !craft);
+  $('lado').scrollTop = 0; $('lado').dataset.k = '';
+  bagText = '';
+  refresh();
+}
+function close(quiet) {
+  if (!screen) return;
+  if (screen.k !== 'diario') { V.closeScreen(); send(); }
+  screen = null;
+  $('bolsa').classList.add('oculto'); $('diario').classList.add('oculto'); $('naMao').classList.add('oculto');
+  if (!quiet) lock();
+}
+const slotOf = (area, i, ghost) => { const b = el('button', 'vaga'); b.dataset.a = area; b.dataset.s = i; if (ghost) b.dataset.g = ghost; return b; };
+{
+  const e = $('equipo'), m = $('mochila'), b = $('mochilaBarra');
+  ['Cabeça', 'Peito', 'Pernas', 'Pés', 'Mão esquerda'].forEach((n, i) => e.append(slotOf(0, 36 + i, n)));
+  for (let i = 9; i < 36; i++) m.append(slotOf(0, i));
+  for (let i = 0; i < 9; i++) b.append(slotOf(0, i));
+}
+const near = r => !r.o || screen && r.o === STATIONS[screen.k], able = r => near(r) && I.nivel >= r.nv && r.e.every(s => count(s[0]) >= s[1]);
+const rank = r => creative() ? 0 : able(r) ? 0 : near(r) ? 1 : 2;
+
+/** Refaz g so se k mudou: trocar um botao entre apertar e soltar faria o clique se perder. */
+const stale = (g, k) => { if (g.dataset.k === k && g.childElementCount) return false; g.dataset.k = k; g.textContent = ''; return true; };
+
+/** Redesenha a tela aberta; chamado quando a mochila ou o estado mudam. */
+function refresh() {
+  if (!screen || screen.k === 'diario' || !I) return;
+  const k = screen.k;
+  for (const b of $('bolsa').querySelectorAll('.vaga[data-a="0"]')) {
+    const i = +b.dataset.s, s = B.vagas[i];
+    paint(b, s);
+    if (!s && b.dataset.g) { const g = el('small'); g.textContent = b.dataset.g; b.append(g); b.setAttribute('aria-label', b.dataset.g + ', vazio'); }
+    b.classList.toggle('sel', k === SCR.FORJA ? i === forgeSlot : i === B.sel);
+  }
+  $('ficha').textContent = `Nível ${I.nivel} · Defesa ${I.defesa} · Vida ${Math.ceil(I.hp)}/${Math.round(I.hpMax)}`;
+  const held = B.cursor;
+  $('naMao').classList.toggle('oculto', !held);
+  if (held) paint($('naMao'), held);
+  $('bolsaDica').textContent = held ? 'Escolha onde pôr ' + items[held[0]].n + '. Fora do quadro, larga no chão.' : touch ? 'Toque pega e põe. Mover rápido leva direto para o outro lado.' : 'Clique pega, botão direito pega metade, Shift move rápido.';
+  const g = $('lado');
+  if (k === SCR.BAU) {
+    if (g.childElementCount !== B.bau.length || !g.firstChild || g.firstChild.dataset.a !== '1') { g.textContent = ''; B.bau.forEach((_, i) => g.append(slotOf(1, i))); }
+    B.bau.forEach((s, i) => paint(g.children[i], s));
+  } else if (k === SCR.FORJA) forge(g);
+  else if (k === SCR.MERCADO) market(g);
+  else if (k === 'bolsa' && creative()) catalog(g);
+  else { recipes(g); detail(); }
+}
+function catalog(g) {
+  const q = simple($('busca').value), k = 'c' + q;
+  if (!stale(g, k)) return;
+  items.forEach((t, i) => { if (!t.cat || !names[i].includes(q)) return; const b = paint(el('button', 'vaga'), [i, 1, 0, 0, 0]); b.dataset.t = i; g.append(b); });
+}
+function recipes(g) {
+  const q = simple($('busca').value), c = +$('categoria').value, only = $('possiveis').checked, here = STATIONS[screen.k];
+  const l = C.receitas.filter(r => (c < 0 || r.c === c) && names[r.s[0]].includes(q) && (!here || r.o === here)).map(r => [r, rank(r)]).filter(([, n]) => !only || !n).sort((a, b) => a[1] - b[1]);
+  const k = 'r' + l.map(([r, n]) => r.id + '.' + n).join() + '|' + recipe;
+  if (!stale(g, k)) return;
+  if (!l.length) { const p = el('p'); p.textContent = 'Nada por aqui.'; g.append(p); }
+  for (const [r, n] of l) { const b = paint(el('button', 'vaga' + (n ? ' falta' : '') + (r.id === recipe ? ' sel' : '')), r.s); b.dataset.r = r.id; g.append(b); }
+}
+function detail() {
+  const d = $('receita'), r = C.receitas.find(r => r.id === recipe);
+  if (!stale(d, r ? JSON.stringify([r.id, screen.k, I.nivel >= r.nv, I.modo, r.e.map(s => count(s[0]))]) : 'nada')) return;
+  if (!r) { const p = el('p'); p.textContent = 'Escolha uma receita. Apagada: falta material, nível ou oficina.'; d.append(p); return; }
+  const h = el('strong'), l = el('div', 'custo');
+  h.textContent = items[r.s[0]].n + (r.s[1] > 1 ? ' x' + r.s[1] : '');
+  for (const s of r.e) { const has = count(s[0]), b = paint(el('span', 'vaga' + (has < s[1] && !creative() ? ' pouco' : '')), [s[0], 1, 0, 0, 0], has + '/' + s[1]); l.append(b); }
+  d.append(h, l);
+  const st = r.o && items.find(t => t.k === r.o), why = !near(r) ? 'Use: ' + (st ? st.n : r.o) : I.nivel < r.nv && !creative() ? 'Pede nível ' + r.nv : '';
+  if (why) { const p = el('p', 'pede'); p.textContent = why; d.append(p); return; }
+  const max = creative() ? 64 : Math.min(...r.e.map(s => Math.floor(count(s[0]) / s[1]))), w = el('div', 'linha');
+  for (const n of max > 1 ? [1, Math.min(max, 10), ...(max > 10 ? [max] : [])] : [1]) {
+    const b = el('button', n === 1 ? 'forte' : '');
+    b.textContent = n === 1 ? 'Fazer' : n === max && max > 10 ? 'Tudo' : 'Fazer ' + n; b.disabled = max < 1; b.dataset.n = n;
+    b.onclick = () => { V.craft(r.id, n); send(); play('fabrica', .6); };
+    w.append(b);
+  }
+  d.append(w);
+}
+function forge(g) {
+  const s = B.vagas[forgeSlot], c = forgeSlot < 0 ? [] : V.forge(forgeSlot), p = el('p');
+  if (!stale(g, JSON.stringify([forgeSlot, s, c, c.length && count(c[0]), I.nivel, I.modo]))) return;
+  if (!s || !s[3]) { p.textContent = 'Escolha na mochila uma ferramenta, arma ou armadura para aprimorar. Cada nível dá mais dano ou defesa e a deixa nova.'; g.append(p); return; }
+  g.append(paint(el('span', 'vaga'), s));
+  p.textContent = items[s[0]].n + (s[4] ? ' +' + s[4] : '');
+  g.append(p);
+  if (!c.length) { p.textContent += ': já está no auge.'; return; }
+  const has = count(c[0]), b = el('button', 'forte'), q = el('p');
+  q.textContent = `${items[c[0]].n}: ${has}/${c[1]} · Nível ${I.nivel}/${c[2]}`;
+  b.textContent = 'Aprimorar para +' + (s[4] + 1);
+  b.disabled = !creative() && (has < c[1] || I.nivel < c[2]);
+  b.onclick = () => { V.upgrade(forgeSlot); send(); };
+  g.append(q, b);
+}
+function market(g) {
+  const d = screen.data, p = el('p'), m = el('p');
+  if (!stale(g, JSON.stringify([d.npc, B.vagas.slice(0, 36)]))) return;
+  p.textContent = '“' + d.x + '”';
+  g.append(p);
+  for (let i = 0; i + 2 < d.of.length; i += 3) {
+    const [a, b, o] = d.of.slice(i, i + 3), r = el('div', 'oferta'), t = el('span'), k = el('button');
+    r.append(paint(el('span', 'vaga'), a));
+    if (b) r.append(paint(el('span', 'vaga'), b));
+    r.append('→', paint(el('span', 'vaga'), o));
+    t.textContent = items[o[0]].n;
+    k.textContent = 'Trocar';
+    k.disabled = count(a[0]) < a[1] || b && count(b[0]) < b[1];
+    k.onclick = () => { V.trade(d.npc, i / 3); send(); };
+    r.append(t, k);
+    g.append(r);
+  }
+  m.textContent = d.of.length ? 'Suas moedas: ' + count(COINS) : 'Hoje só conversa.';
+  g.append(m);
+}
+function journal() {
+  const g = $('diarioLista');
+  $('diarioTopo').textContent = `Nível ${I.nivel} · Experiência ${I.xp}/${I.xpProx} · ${I.pontos} pontos livres`;
+  if (!stale(g, JSON.stringify([tab, I.hab, I.pontos, I.missao, I.feito, I.conq]))) return;
+  $('diario').querySelectorAll('[data-aba]').forEach(b => b.classList.toggle('forte', +b.dataset.aba === tab));
+  const line = (t, x, on) => { const d = el('div', 'item' + (on ? ' vale' : '')), s = el('div'), b = el('strong'), p = el('small'); b.textContent = t; p.textContent = x; s.append(b, p); d.append(s); g.append(d); return d; };
+  if (tab === 0) C.habilidades.forEach((h, i) => {
+    const v = I.hab[i] || 0, d = line(h.n + '  ' + '●'.repeat(v) + '○'.repeat(h.max - v), h.d, v), b = el('button');
+    b.textContent = '+'; b.setAttribute('aria-label', 'Melhorar ' + h.n); b.disabled = !I.pontos || v >= h.max;
+    b.onclick = () => { V.skillUp(i); send(); play('nivel', .6); };
+    d.append(b);
+  });
+  else if (tab === 1) {
+    C.missoes.forEach((q, i) => {
+      if (i > I.missao + 1) return;
+      const d = line(i > I.missao ? '???' : q.t, i > I.missao ? 'Conclua a missão atual para descobrir.' : q.x, i === I.missao);
+      if (i < I.missao) { const s = el('span'); s.textContent = 'Feita'; d.append(s); }
+      else if (i === I.missao) { const s = el('span'); s.textContent = Math.min(I.feito, q.n) + '/' + q.n; d.append(s, ...q.p.map(r => paint(el('span', 'vaga'), r))); }
+    });
+    if (I.missao >= C.missoes.length) line('Fim', 'Todas as missões principais foram cumpridas.', true);
+    else g.children[I.missao].scrollIntoView({ block: 'center' });
+  } else C.conquistas.forEach((a, i) => line(a.n, a.d, I.conq >> i & 1));
+}
+$('diario').querySelectorAll('[data-aba]').forEach(b => b.onclick = () => { tab = +b.dataset.aba; journal(); });
+$('fecha').onclick = $('fechaDiario').onclick = () => close();
+$('rapido').onclick = () => { quick = !quick; $('rapido').classList.toggle('ligado', quick); };
+for (const i of ['busca', 'categoria', 'possiveis']) $(i).oninput = () => refresh();
+$('bolsa').addEventListener('contextmenu', e => e.preventDefault());
+$('bolsa').addEventListener('pointermove', e => { $('naMao').style.left = e.clientX + 'px'; $('naMao').style.top = e.clientY + 'px'; });
+$('bolsa').addEventListener('pointerdown', e => {
+  $('naMao').style.left = e.clientX + 'px'; $('naMao').style.top = e.clientY + 'px';
+  if (e.target === $('bolsa')) { if (B.cursor) { V.toss(true); send(); } return; }
+  const b = e.target.closest('button.vaga');
+  if (!b || e.button > 1 && e.button !== 2) return;
+  const d = b.dataset;
+  // numa lista que rola, o dedo pode estar so rolando: ali vale o clique completo
+  if (d.a === undefined) return;
+  e.preventDefault();
+  slotClick(d, e.button === 2 ? 1 : 0, e.shiftKey || quick);
+});
+$('bolsa').addEventListener('click', e => {
+  const b = e.target.closest('button.vaga');
+  if (!b) return;
+  if (b.dataset.r !== undefined) { recipe = +b.dataset.r; play('passa', .5); refresh(); }
+  else if (b.dataset.t !== undefined) { V.creativeTake(+b.dataset.t); send(); play('item', .5); }
+  // teclado: Enter e Espaco chegam aqui sem ponteiro
+  else if (e.detail === 0 && b.dataset.a !== undefined) slotClick(b.dataset, 0, e.shiftKey || quick);
+});
+function slotClick(d, button, fast) {
+  if (screen.k === SCR.FORJA && !B.cursor && button === 0 && !fast) { const s = B.vagas[+d.s]; if (s && s[3]) { forgeSlot = +d.s; refresh(); return; } }
+  V.click(+d.a, +d.s, button, fast); send();
+  play('item', .5);
+}
+
+// ---------- conversa
+let talking = false;
+function talk(first) {
+  if (!open || paused || screen) return;
+  talking = true;
+  free();
+  $('fala').classList.remove('oculto');
+  $('falaTexto').value = first;
+  $('falaTexto').focus();
+}
+function hush(back) { talking = false; $('fala').classList.add('oculto'); $('falaTexto').blur(); if (back) lock(); }
+$('fala').onsubmit = e => { e.preventDefault(); const t = $('falaTexto').value.trim().slice(0, 200); if (t) { V.say(t); send(); } hush(true); };
 
 // ---------- controles
 let locked = false, noLock = false, drag = null;
@@ -536,31 +771,32 @@ function lock() {
   try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch { noLock = true; }
 }
 document.addEventListener('pointerlockerror', () => { if (!noLock && document.hasFocus()) { noLock = true; note('Arraste para olhar', 'Este navegador não prende o ponteiro aqui: arraste com o botão, clique para quebrar.'); } });
-document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === canvas; if (was && !locked && !bagOpen && !paused && open) pause(true); });
+document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === canvas; if (locked && !ready()) document.exitPointerLock(); else if (was && !locked && ready()) pause(true); });
 const turn = (dx, dy, k = 1) => { yaw += dx * cfg.sens * .0125 * k; pitch = clamp(pitch + dy * cfg.sens * .0125 * k, -89.9, 89.9); };
 document.addEventListener('mousemove', e => { if (locked) turn(e.movementX, e.movementY); });
-const ready = () => open && !paused && !bagOpen;
+const ready = () => open && !paused && !screen && !talking && !(I && I.morto);
 const STICK = { id: null, x: 0, y: 0, side: 0, ahead: 0 }, look = { id: null };
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
   wakeAudio();
+  if (talking) hush(false);
   if (!ready()) return;
   if (e.pointerType === 'touch' || touch) {
     try { canvas.setPointerCapture(e.pointerId); } catch { }
     if (e.clientX < innerWidth * .42 && STICK.id === null) {
       Object.assign(STICK, { id: e.pointerId, x: e.clientX, y: e.clientY, side: 0, ahead: 0 });
       const m = $('manche'); m.classList.remove('oculto'); m.style.left = e.clientX + 'px'; m.style.top = e.clientY + 'px'; m.firstChild.style.transform = '';
-    } else if (look.id === null) Object.assign(look, { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), far: 0 });
+    } else if (look.id === null) Object.assign(look, { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, far: 0 });
     return;
   }
   if (!locked && !noLock) { lock(); return; }
-  if (noLock) { drag = { x: e.clientX, y: e.clientY, far: 0, b: e.button, t: performance.now() }; canvas.setPointerCapture(e.pointerId); return; }
+  if (noLock) { drag = { x: e.clientX, y: e.clientY, far: 0, b: e.button, t: e.timeStamp }; canvas.setPointerCapture(e.pointerId); return; }
   press(e.button);
 });
 function press(b) {
-  if (b === 0) { hold.hit = true; swing = 1; }
-  else if (b === 2) { hold.put = true; putAt = 0; }
-  else if (b === 1) copy();
+  if (b === 0) hold.hit = hold.hitNow = true;
+  else if (b === 2) hold.put = hold.putNow = true;
+  else if (b === 1) hold.copy = true;
 }
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId === STICK.id) {
@@ -580,173 +816,143 @@ canvas.addEventListener('pointermove', e => {
 const lift = e => {
   if (e.pointerId === STICK.id) { STICK.id = null; STICK.side = STICK.ahead = 0; STICK.run = false; $('manche').classList.add('oculto'); }
   else if (e.pointerId === look.id) {
-    if (look.far < 12 && performance.now() - look.t < 280 && ready()) { swing = 1; hold.tap = true; }
+    if (look.far < 12 && e.timeStamp - look.t < 280 && ready()) hold.hitNow = true;
     look.id = null; hold.hit = false;
   } else if (drag) {
-    if (drag.far < 6 && ready()) { if (drag.b === 2) { hold.put = true; putAt = 0; setTimeout(() => hold.put = false, 60); } else if (drag.b === 1) copy(); else hold.tap = true; swing = 1; }
-    drag = null; hold.hit = false;
+    if (drag.far < 6 && ready() && e.timeStamp - drag.t < 280) { if (drag.b === 2) hold.putNow = true; else if (drag.b === 1) hold.copy = true; else hold.hitNow = true; }
+    drag = null; hold.hit = hold.put = false;
   }
 };
 canvas.addEventListener('pointerup', lift);
 canvas.addEventListener('pointercancel', lift);
 addEventListener('pointerup', e => { if (!touch && !drag) hold.hit = hold.put = false; });
-addEventListener('wheel', e => { if (ready() && e.deltaY) choose(slot + Math.sign(e.deltaY)); }, { passive: true });
+const choose = i => { V.select((i + 9) % 9); fresh = true; };
+addEventListener('wheel', e => { if (ready() && e.deltaY) choose(B.sel + Math.sign(e.deltaY)); }, { passive: true });
 const button = (id, down, up) => { const b = $(id); b.onpointerdown = e => { e.preventDefault(); wakeAudio(); b.classList.add('ligado'); down(); }; b.onpointerup = b.onpointercancel = b.onpointerleave = () => { b.classList.remove('ligado'); if (up) up(); }; };
 button('pula', () => keys.add('Space'), () => keys.delete('Space'));
 button('abaixa', () => keys.add('KeyC'), () => keys.delete('KeyC'));
-button('poe', () => { hold.put = true; putAt = 0; }, () => hold.put = false);
+button('poe', () => { hold.put = hold.putNow = true; }, () => hold.put = false);
 button('voa', () => toggleFly());
-$('pausa').onclick = () => pause(true); $('abre').onclick = () => bag(true);
-const toggleFly = () => { if (W && W.mode === 'criar' && open) { const f = !V.state(1)[5]; V.fly(f); note(f ? 'Voando' : 'Andando'); } };
-let lastSpace = 0;
+$('pausa').onclick = () => pause(true); $('abre').onclick = () => show('bolsa'); $('livro').onclick = () => show('diario');
+const toggleFly = () => { if (open && creative()) { const f = !V.me()[6]; V.fly(f); note(f ? 'Voando' : 'Andando'); } };
 addEventListener('keydown', e => {
-  if (!playing || e.target.matches && e.target.matches('input,select')) return;
-  if (['Space', 'F3', 'Tab', 'ArrowUp', 'ArrowDown'].includes(e.code) || /^Digit|^Key/.test(e.code) && !e.ctrlKey && !e.metaKey) e.preventDefault();
+  const typing = e.target.matches && e.target.matches('input,select');
+  if (!playing) return;
+  if (e.code === 'Escape') { if (talking) hush(true); else if (screen) close(); else if (paused) { pause(false); lock(); } else if (!(I && I.morto)) pause(true); return; }
+  if (typing) return;
+  if (['Space', 'F3', 'Tab', 'ArrowUp', 'ArrowDown', 'Slash'].includes(e.code) && !screen && !paused || /^Digit|^Key/.test(e.code) && !e.ctrlKey && !e.metaKey) e.preventDefault();
   if (e.repeat) return;
-  if (e.code === 'Escape') { if (bagOpen) { bag(false); lock(); } else if (paused) { pause(false); lock(); } else pause(true); return; }
-  if (e.code === 'KeyE') { if (paused) return; if (bagOpen) { bag(false); lock(); } else bag(true); return; }
+  if (e.code === 'KeyE' || e.code === 'KeyK') { const k = e.code === 'KeyE' ? 'bolsa' : 'diario'; if (screen) close(); else show(k); return; }
   if (!ready()) return;
   keys.add(e.code);
-  if (e.code === 'KeyF') toggleFly();
+  if (e.code === 'KeyF') { if (creative()) toggleFly(); else { V.swapHands(); send(); } }
+  else if (e.code === 'KeyQ') { V.toss(e.ctrlKey); send(); }
+  else if (e.code === 'KeyT') talk('');
+  else if (e.code === 'Slash') talk('/');
   else if (e.code === 'F3') { debug = !debug; $('depura').classList.toggle('oculto', !debug); }
-  else if (e.code === 'KeyH') { shown = !shown; $('hud').style.opacity = shown ? 1 : 0; }
-  else if (e.code === 'Space') { const n = performance.now(); if (n - lastSpace < 280) toggleFly(); lastSpace = n; }
+  else if (e.code === 'KeyH') { shown = !shown; $('hud').style.opacity = shown ? 1 : 0; V.hideHand(!shown); }
   else if (/^Digit[1-9]$/.test(e.code)) choose(+e.code[5] - 1);
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); hold.hit = hold.put = false; });
 
-// ---------- acoes
-function change(list) {
-  const done = list.filter(([x, y, z, s]) => V.set(x, y, z, s));
-  if (done.length) worker.postMessage({ t: 'troca', l: done });
-  return done.length > 0;
-}
-const at = (x, y, z) => blocks[V.get(x, y, z) >>> META];
-let META = 0;
-{ const s = V.fit(1, 0, 0, 0, 0, 1, 0, 0), one = blocks[2]; for (META = 0; META < 12 && (V.fit(2, 0, 0, 0, 0, 1, 0, 0) >>> META) !== one.id; META++); if (s >>> META !== 1) META = 4; }
-const AR = 0, SEA = 64;
-function give(id, n = 1) {
-  if (W.mode === 'criar') return;
-  let s = bar.find(s => s && s.id === id) || W.bag.find(s => s.id === id);
-  if (s) s.n += n;
-  else { const i = bar.indexOf(null); if (i >= 0) bar[i] = { id, n }; else W.bag.push({ id, n }); }
-  drawBar();
-}
-function crumble(b, x, y, z, n) {
-  const l = b.side >= 0 ? b.side : b.top;
-  for (let i = 0; i < n && parts.length < 300; i++) parts.push({ x: x + Math.random(), y: y + Math.random(), z: z + Math.random(), vx: (Math.random() - .5) * 3.4, vy: Math.random() * 3.6, vz: (Math.random() - .5) * 3.4, s: .07 + Math.random() * .09, t: .5 + Math.random() * .5, u: Math.random() * .8, v: Math.random() * .8, l });
-}
-function smash(x, y, z) {
-  const b = at(x, y, z), out = [];
-  // so quem encosta na agua do mar volta a encher; nao ha correnteza nesta versao
-  const wet = (a, c, d) => at(a, c, d).key === 'agua';
-  const fill = wet(x, y + 1, z) || y < SEA && (wet(x + 1, y, z) || wet(x - 1, y, z) || wet(x, y, z + 1) || wet(x, y, z - 1));
-  out.push([x, y, z, fill ? byKey.agua.id << META : AR]);
-  crumble(b, x, y, z, 22);
-  play('quebra_' + b.mat, .8);
-  give((byKey[b.drop] && byKey[b.drop].icon > -2 ? byKey[b.drop] : b).id);
-  for (let h = y + 1, up; h < 256 && (up = at(x, h, z)); h++) {
-    if (up.shape === 'CROSS' || /^(tocha|cacto|cana)/.test(up.key)) { out.push([x, h, z, AR]); crumble(up, x, h, z, 6); give(up.icon > -2 && up.stages === 0 ? up.id : b.id, up.icon > -2 && up.stages === 0 ? 1 : 0); }
-    else if (/^(areia|cascalho)/.test(up.key) && up.shape === 'CUBE' && !fill) {
-      let f = h - 1 - (out.length - 1);
-      while (f > 0 && (at(x, f - 1, z).shape === 'AIR' || at(x, f - 1, z).soft)) f--;
-      out.push([x, h, z, AR]); out.push([x, f + (h - y - 1), z, V.get(x, h, z)]);
-    } else break;
-  }
-  change(out);
-}
-function copy() {
-  if (!aim) return;
-  const b = at(aim[0], aim[1], aim[2]), i = bar.findIndex(s => s && s.id === b.id);
-  if (i >= 0) return choose(i);
-  if (W.mode === 'criar' && b.icon > -2) { bar[slot] = { id: b.id, n: 1 }; choose(slot); }
-}
-function put() {
-  const s = bar[slot];
-  if (!aim || !s) return;
-  let [x, y, z, nx, ny, nz] = aim;
-  if (!at(x, y, z).soft) { x += nx; y += ny; z += nz; }
-  const o = at(x, y, z);
-  if (y < 0 || y > 255 || !(o.shape === 'AIR' || o.soft || fluid(o))) return;
-  const st = V.fit(s.id, x, y, z, nx, ny, nz, yaw);
-  if (st < 0) { note('Precisa de apoio'); putAt = performance.now() + 700; return; }
-  if (V.blocked(x, y, z, st)) return;
-  if (!change([[x, y, z, st]])) return;
-  swing = 1;
-  play('coloca_' + blocks[s.id].mat, .8);
-  if (W.mode === 'explorar' && --s.n <= 0) { bar[slot] = null; const i = W.bag.findIndex(b => b.id === s.id); if (i >= 0) bar[slot] = W.bag.splice(i, 1)[0]; }
-  if (W.mode === 'explorar') drawBar();
-}
-/** Sobe o jogador ate um vao de dois blocos, caso haja arvore ou construcao no lugar. */
-function rise() {
-  const s = V.state(1), x = Math.floor(s[0]), z = Math.floor(s[2]);
-  let y = Math.floor(s[1]);
-  if (V.loaded(x, z)) while (y < 254 && (at(x, y, z).shape === 'CUBE' || at(x, y + 1, z).shape === 'CUBE')) y++;
-  V.place(s[0], y, s[2], yaw, pitch);
-  return y;
-}
-function wound(n, why) {
-  if (W.mode === 'criar' || n <= 0) return;
-  life -= n; hurt = 1; restAt = clock + 6;
-  play('jogador_dano', .7);
-  if (life > 0) return;
-  life = 20; air = 0;
-  V.place(W.home[0], W.home[1], W.home[2], yaw, pitch);
-  rise();
-  note('Você caiu', why + '. De volta ao ponto de partida, com tudo o que carregava.');
-}
-
 // ---------- passo de 20 por segundo
-let acc = 0, lastC = '';
+let acc = 0;
 function tick() {
   const k = c => keys.has(c) ? 1 : 0, act = ready();
-  const s0 = V.state(1), px = Math.floor(s0[0]), pz = Math.floor(s0[2]);
-  if (!V.loaded(px, pz)) return;
-  const side = act ? k('KeyD') - k('KeyA') + k('ArrowRight') - k('ArrowLeft') + STICK.side : 0, ahead = act ? k('KeyW') - k('KeyS') + k('ArrowUp') - k('ArrowDown') + STICK.ahead : 0;
+  if (look.id !== null && look.far < 12 && performance.now() - look.t > 280 && !hold.hit) press(0);
+  if (drag && drag.b !== 1 && drag.far < 6 && performance.now() - drag.t > 280 && !(drag.b ? hold.put : hold.hit)) press(drag.b);
+  const side = k('KeyD') - k('KeyA') + k('ArrowRight') - k('ArrowLeft') + STICK.side, ahead = k('KeyW') - k('KeyS') + k('ArrowUp') - k('ArrowDown') + STICK.ahead;
+  const bits = k('Space') | (k('KeyC') | k('ControlLeft')) << 1 | (k('ShiftLeft') || k('ShiftRight') || STICK.run ? 4 : 0) | (hold.hit || hold.hitNow ? 8 : 0) | (hold.hitNow ? 16 : 0) | (hold.put || hold.putNow ? 32 : 0) | (hold.putNow ? 64 : 0) | (hold.copy ? 128 : 0);
   V.look(yaw, pitch);
-  V.step(clamp(side, -1, 1), clamp(ahead, -1, 1), act && !!k('Space'), act && !!(k('KeyC') || k('ControlLeft')), act && !!(k('ShiftLeft') || k('ShiftRight') || STICK.run), W.mode === 'criar', touch);
-  const s = V.state(1);
-  time++; clock += .05;
-  if (s[1] < -20) { V.place(W.home[0], W.home[1], W.home[2], yaw, pitch); return; }
-  if (s[4] && !s[5]) {
-    stepAcc += Math.hypot(s[0] - s0[0], s[2] - s0[2]);
-    if (stepAcc > 2.1) { stepAcc = 0; const g = at(Math.floor(s[0]), Math.floor(s[1] - .1), Math.floor(s[2])); if (g.shape !== 'AIR') play((s[6] ? 'agua' : 'passo_' + g.mat), .35); }
-  }
-  if (s[7] > .6) { const g = at(Math.floor(s[0]), Math.floor(s[1] - .1), Math.floor(s[2])); if (g.shape !== 'AIR') play('passo_' + g.mat, .7); if (s[7] > 3.5 && !s[5]) wound(Math.floor(s[7] - 3), 'A queda foi alta demais'); }
-  if (!!s[6] !== wade) { wade = !!s[6]; if (wade) play('mergulho', .5); }
-  if (W.mode === 'explorar') {
-    if (s[9] === 1) { air += .05; if (air > 14) { air = 13; wound(2, 'Faltou ar'); } } else air = Math.max(0, air - .2);
-    if (s[12] && Math.floor(clock * 2) !== Math.floor((clock - .05) * 2)) wound(3, 'A lava queima');
-    if (clock > restAt && life < 20) life = Math.min(20, life + .05);
-  }
-  // quebra
-  if (look.id !== null && look.far < 12 && performance.now() - look.t > 280) hold.hit = true;
-  if (drag && drag.b === 0 && drag.far < 6 && performance.now() - drag.t > 280) hold.hit = true;
-  if (act && (hold.hit || hold.tap) && aim) {
-    const [x, y, z] = aim, id = x + ',' + y + ',' + z, b = at(x, y, z), free = W.mode === 'criar';
-    if (!breaking || breaking.id !== id) breaking = { id, p: 0, t: 0 };
-    swing = Math.max(swing, .55);
-    if (free) { if (hold.tap || clock > (hold.next || 0) && breaking.t++ >= 0) { hold.next = clock + .22; if (y > 0) smash(x, y, z); breaking = null; } }
-    else if (b.hard >= 0) {
-      breaking.p += .05 / Math.max(.05, b.hard * .75);
-      if (breaking.t++ % 5 === 0) { play('bate_' + b.mat, .5); crumble(b, x + aim[3] * .5, y + aim[4] * .5, z + aim[5] * .5, 2); }
-      if (breaking.p >= 1 || b.hard === 0) { smash(x, y, z); breaking = null; }
-    }
-  } else breaking = null;
-  hold.tap = false;
-  if (act && hold.put && performance.now() > putAt) { putAt = performance.now() + 220; put(); }
-  for (const p of parts) {
-    p.vy -= .9; p.t -= .05;
-    const nx = p.x + p.vx * .05, ny = p.y + p.vy * .05, nz = p.z + p.vz * .05, g = at(Math.floor(nx), Math.floor(ny), Math.floor(nz));
-    if (g && g.shape === 'CUBE') { p.vx *= .5; p.vz *= .5; p.vy = 0; } else { p.x = nx; p.y = ny; p.z = nz; }
-  }
-  parts = parts.filter(p => p.t > 0);
+  V.tick(act, clamp(side, -1, 1), clamp(ahead, -1, 1), bits);
+  hold.hitNow = hold.putNow = hold.copy = false;
+  clock += .05;
 }
 
-// ---------- quadro
+// ---------- tela de jogo
 const compass = $('bussola').querySelector('canvas').getContext('2d');
-function drawHud(s, dt) {
+let nameT, lastHeld = '', shownBar = '';
+function drawBar() {
+  const k = JSON.stringify([B.vagas.slice(0, 9), B.sel, B.vagas[40]]);
+  if (k === shownBar) return;
+  shownBar = k;
+  const h = $('barra');
+  h.innerHTML = '';
+  for (const i of [40, 0, 1, 2, 3, 4, 5, 6, 7, 8]) {
+    if (i === 40 && !B.vagas[40]) continue;
+    const b = paint(el('button', 'vaga' + (i === B.sel ? ' sel' : '') + (i === 40 ? ' esquerda' : '')), B.vagas[i]);
+    if (!B.vagas[i]) b.setAttribute('aria-label', 'vaga ' + (i + 1));
+    if (i < 9) b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); choose(i); };
+    h.append(b);
+  }
+  const s = B.vagas[B.sel], t = B.sel + '|' + (s ? s[0] : '');
+  if (t === lastHeld) return;
+  lastHeld = t;
+  $('nome').textContent = s ? items[s[0]].n + (s[4] ? ' +' + s[4] : '') : '';
+  $('nome').style.opacity = 1;
+  clearTimeout(nameT);
+  nameT = setTimeout(() => $('nome').style.opacity = 0, 1800);
+}
+/** Le do nucleo o que mudou desde o ultimo quadro. */
+function sync(now) {
+  if (fresh) {
+    const t = V.bag();
+    if (t !== bagText) { bagText = t; B = JSON.parse(t); drawBar(); if (I) refresh(); }
+  }
+  if (fresh && screen || now > stateAt) {
+    stateAt = now + 120;
+    const t = V.status(), was = I;
+    if (t !== stateText) {
+      stateText = t; I = JSON.parse(t);
+      const j = i => i && JSON.stringify([i.nivel, i.pontos, i.xp, i.missao, i.feito, i.conq, i.defesa, Math.ceil(i.hp), i.modo]);
+      if (!was || was.morto !== I.morto) { if (I.morto && screen) close(true); if (I.morto) { free(); if (talking) hush(false); } $('morte').classList.toggle('oculto', !I.morto); $('causa').textContent = I.causa; }
+      if (screen && j(was) !== j(I)) { if (screen.k === 'diario') journal(); else refresh(); }
+      vitals();
+    }
+    for (const a of JSON.parse(V.toasts())) toast(a);
+  }
+  const o = V.screen();
+  if (o) { const d = JSON.parse(o); show(d.k, d); }
+  fresh = false;
+  if (I && I.fim && open) { const f = I.fim; leave().then(() => { $('falha').textContent = f; $('falha').classList.remove('oculto'); }); }
+}
+function toast(a) {
+  if (a.k === 1) return note(a.t, a.x);
+  const d = el('div', 'recado'), t = el('div'), b = el('strong');
+  if (a.i >= 0 && items[a.i]) d.append(paint(el('span', 'vaga'), [a.i, 1, 0, 0, 0]));
+  b.textContent = a.t; t.append(b, a.x); d.append(t);
+  $('recados').append(d);
+  while ($('recados').childElementCount > 4) $('recados').firstChild.remove();
+  setTimeout(() => d.remove(), 6000);
+}
+const meter = (id, v, low) => { const m = $(id); m.firstElementChild.style.width = clamp(v, 0, 1) * 100 + '%'; m.classList.toggle('baixo', !!low); };
+function vitals() {
+  const alive = I.modo === 0 || I.modo === 2;
+  $('medidores').classList.toggle('oculto', !alive);
+  $('voa').classList.toggle('oculto', !creative());
+  if (alive) {
+    meter('vida', I.hp / I.hpMax, I.hp < 6); $('vida').lastElementChild.textContent = Math.ceil(I.hp);
+    meter('fome', I.fome / 20, I.fome < 5); meter('sede', I.sede / 20, I.sede < 5); meter('folego', I.folego);
+    meter('xp', I.xp / I.xpProx); $('xp').lastElementChild.textContent = I.nivel || '';
+    $('estado').textContent = [I.defesa ? 'Defesa ' + I.defesa : '', Math.abs(I.temp - 50) > 18 ? I.temp > 50 ? 'Calor' : 'Frio' : '', I.ar < .99 ? 'Ar ' + Math.ceil(I.ar * 100) + '%' : ''].filter(Boolean).join(' · ');
+  }
+  const a = I.alvo, t = $('alvo');
+  t.classList.toggle('oculto', !a);
+  if (a) { t.firstElementChild.textContent = a.n + (a.usa ? ' · ' + (touch ? 'Usar' : 'botão direito') + ' para ' + a.usa : ''); t.lastElementChild.style.width = a.hp >= 0 ? clamp(a.hp, 0, 1) * 90 + 'px' : 0; }
+  $('chefes').textContent = '';
+  for (const c of I.chefes) { const d = el('div', c.bravo ? 'bravo' : ''), i = el('i'); d.append(c.n, i); i.style.width = clamp(c.hp, 0, 1) * 100 + '%'; $('chefes').append(d); }
+  const q = alive && C.missoes[I.missao];
+  $('missao').classList.toggle('oculto', !q);
+  if (q) { $('missao').textContent = ''; const b = el('strong'); b.textContent = q.t + (q.n > 1 ? '  ' + Math.min(I.feito, q.n) + '/' + q.n : ''); $('missao').append(b, q.x); }
+  const f = [];
+  for (let i = 0; i + 2 < I.efeitos.length; i += 3) { const e = C.efeitos[I.efeitos[i]], s = Math.floor(I.efeitos[i + 1] / 20); f.push(e.n + (I.efeitos[i + 2] > 1 ? ' ' + I.efeitos[i + 2] : '') + ' ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')); }
+  if (I.evento) f.push(C.eventos[I.evento]);
+  $('efeitos').textContent = f.join('\n');
+  $('conversa').textContent = '';
+  for (const l of I.conversa.filter(l => l.s < 9).slice(0, 6).reverse()) { const d = el('div'); d.textContent = l.t; d.style.color = '#' + (l.c & 0xffffff).toString(16).padStart(6, '0'); $('conversa').append(d); }
+}
+function drawHud(c) {
   const w = 760, a = ((yaw % 360) + 360) % 360;
   compass.clearRect(0, 0, w, 48);
   compass.textAlign = 'center'; compass.textBaseline = 'middle';
@@ -760,46 +966,39 @@ function drawHud(s, dt) {
     else compass.fillRect(x - 1, 18, 2, 12);
   }
   compass.globalAlpha = 1; compass.fillStyle = '#ffc93a'; compass.fillRect(w / 2 - 1.5, 40, 3, 8);
-  const x = Math.floor(s[0]), y = Math.floor(s[1]), z = Math.floor(s[2]);
-  const text = `X ${x}  Y ${y}  Z ${z} · ${V.layer(clamp(y, 0, 255))} · ${V.biome(x, z)}`;
+  const text = V.place();
   if (text !== drawHud.last) { drawHud.last = text; $('onde').innerHTML = ''; const e = el('span'); e.textContent = text; $('onde').append(e); }
-  $('vida').firstChild.style.width = life * 5 + '%';
-  $('dor').style.opacity = hurt = Math.max(0, hurt - dt * 1.6);
-  $('quebra').classList.toggle('oculto', !breaking || W.mode === 'criar');
-  if (breaking) $('quebra').firstChild.style.width = clamp(breaking.p, 0, 1) * 100 + '%';
-  swing = Math.max(0, swing - dt * 4.5);
-  const v = Math.hypot(s[10], s[11]) * (s[4] ? 1 : 0), b = Math.sin(clock * 9 + acc) * Math.min(1, v * 6) * 7, k = Math.sin(swing * Math.PI);
-  $('mao').style.transform = `translate(${-k * 34 + b}px,${k * 14 + Math.abs(b)}px) rotate(${-k * 38 - 6}deg)`;
-  if (debug) $('depura').textContent = `${Math.round(fps)} quadros/s\nchunk ${x >> 4} ${z >> 4}  (${x & 15} ${z & 15})\nseções ${drawn}/${total}  colunas ${sections.size}\nluz do céu ${light >> 12}\nsemente ${W.seed}\n${apart ? 'geração em paralelo' : 'geração na própria página'}` + (aim ? `\nmira ${at(aim[0], aim[1], aim[2]).name}` : '');
+  const e = V.effort();
+  $('quebra').classList.toggle('oculto', e >= 1 || creative());
+  $('quebra').firstChild.style.width = clamp(e, 0, 1) * 100 + '%';
+  if (debug) $('depura').textContent = `${Math.round(fps)} quadros/s\nseções ${drawn}/${total}  colunas ${sections.size}\nseres ${P[10]}  faces de seres ${batches[0].q}\nluz do céu ${V.lightHere() >> 12 & 15}\nsemente ${W.seed}\n${apart ? 'servidor em paralelo' : 'servidor na própria página'}`;
 }
-let drawn = 0, total = 0, meshBuf = gl.createBuffer(), boxVao = gl.createVertexArray(), dustVao = gl.createVertexArray();
+let drawn = 0, total = 0;
+const boxVao = gl.createVertexArray();
 {
   const e = -.003, f = 1.003, c = [[e, e, e], [f, e, e], [f, e, f], [e, e, f], [e, f, e], [f, f, e], [f, f, f], [e, f, f]], l = [0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7];
   gl.bindVertexArray(boxVao);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(l.flatMap(i => c[i])), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-  gl.bindVertexArray(dustVao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, meshBuf);
-  [[0, 4, 0], [1, 4, 16], [2, 1, 32]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 36, o); gl.vertexAttribDivisor(i, 1); });
   gl.bindVertexArray(null);
 }
+// ultimo mapa de sombras: serve a dois quadros, deslocado pelo quanto a camera andou
+let cast = null;
 const mod = v => v - Math.floor(v / 1024) * 1024;
 
-function render(ex, ey, ez, s, dt) {
-  resize();
-  const sub = s[9], sk = V.sky(time + acc * 20, 0, Math.floor(ex), Math.floor(ez), dt), v3 = i => sk.subarray(i, i + 3);
-  const skyExp = (light >> 12) / 15, L = (l, i) => (l >> i & 15) / 15, blockExp = Math.max(L(light, 0), L(light, 4), L(light, 8));
-  buried += ((skyExp < .02 && dark ? 1 : 0) - buried) * Math.min(1, dt * 1.5);
-  const a = yaw * Math.PI / 180, p = pitch * Math.PI / 180, f = [-Math.sin(a) * Math.cos(p), -Math.sin(p), Math.cos(a) * Math.cos(p)], r = [-Math.cos(a), 0, -Math.sin(a)], u = cross(r, f);
+function render(c, dt) {
+  const ex = c[0], ey = c[1], ez = c[2], r = [c[3], c[4], c[5]], u = [c[6], c[7], c[8]], f = [c[9], c[10], c[11]], fov = c[12] * Math.PI / 180, sub = c[13], wet = c[14], skyExp = c[17], buried = c[18], blockExp = c[19], time = c[26] % 3600, bras = c[27] === 1;
+  const sk = V.sky(), v3 = i => sk.subarray(i, i + 3), lamps = V.near(Q.lights), nl = lamps.length / 8;
   const view = new Float32Array([r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, 0, 0, 0, 1]);
+  for (let i = 0; i < 4; i++) fill(i);
   // a neblina acompanha o que ja foi montado
   let near = cfg.r * 16;
   const pcx = Math.floor(ex) >> 4, pcz = Math.floor(ez) >> 4;
   for (let x = -cfg.r; x <= cfg.r; x++) for (let z = -cfg.r; z <= cfg.r; z++) { const d = Math.hypot(x, z); if (d < cfg.r && !sections.has(key(pcx + x, pcz + z))) near = Math.min(near, (d - 1) * 16); }
   near = Math.max(28, near);
   loadedR += (near - loadedR) * Math.min(1, dt * (near < loadedR ? 6 : 1.5));
-  const reach = Math.min(cfg.r * 16, loadedR), asp = T.scene.w / T.scene.h, fov = (asp < 1 ? 82 : 72) * Math.PI / 180;
+  const reach = Math.min(cfg.r * 16, loadedR), asp = T.scene.w / T.scene.h;
   const vp = M.mul(M.persp(fov, asp, .06, reach + 260), view), inv = M.inv(vp);
   const planes = [0, 1, 2, 3].map(i => { const g = i & 1 ? -1 : 1, o = i >> 1, q = [0, 1, 2, 3].map(c => vp[c * 4 + 3] + g * vp[c * 4 + o]); return q; });
   const vis = [], all = [];
@@ -819,7 +1018,14 @@ function render(ex, ey, ez, s, dt) {
   let sm = null;
   gl.disable(gl.BLEND);
   gl.enable(gl.DEPTH_TEST);
-  if (Q.shadow) {
+  const reuse = Q.shadow && cast && !cast.used && cast.radius === radius && Math.hypot(ex - cast.x, ey - cast.y, ez - cast.z) < 2;
+  if (reuse) {
+    cast.used = true;
+    const o = cast.sm, d = [ex - cast.x, ey - cast.y, ez - cast.z];
+    sm = new Float32Array(o);
+    for (let i = 0; i < 3; i++) sm[12 + i] += o[i] * d[0] + o[4 + i] * d[1] + o[8 + i] * d[2];
+    bindTex(1, T.shadow.depth);
+  } else if (Q.shadow) {
     const l = v3(3), n = norm([-l[0], -l[1], -l[2]]), sx = norm(cross(n, [0, 0, 1])), sy = cross(sx, n);
     sm = new Float32Array([sx[0] / radius, sy[0] / radius, n[0] / 230, 0, sx[1] / radius, sy[1] / radius, n[1] / 230, 0, sx[2] / radius, sy[2] / radius, n[2] / 230, 0, 0, 0, 0, 1]);
     bindTex(1, null);
@@ -830,20 +1036,24 @@ function render(ex, ey, ez, s, dt) {
       gl.disable(gl.CULL_FACE);
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1.6, 2);
-      const cast = all.filter(q => q.g && Math.hypot(sm[0] * (q.ox + 8) + sm[4] * (q.oy + 8) + sm[8] * (q.oz + 8), sm[1] * (q.ox + 8) + sm[5] * (q.oy + 8) + sm[9] * (q.oz + 8)) < 1.25);
+      const near = all.filter(q => q.g && Math.hypot(sm[0] * (q.ox + 8) + sm[4] * (q.oy + 8) + sm[8] * (q.oz + 8), sm[1] * (q.ox + 8) + sm[5] * (q.oy + 8) + sm[9] * (q.oz + 8)) < 1.25);
       S.shSolid.use().set('shadowMat', sm).set('tex', 0);
-      for (const q of cast) if (q.k) { S.shSolid.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, 0, q.k); }
+      for (const q of near) if (q.k) { S.shSolid.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, 0, q.k); }
       S.shCut.use().set('shadowMat', sm).set('tex', 0);
-      for (const q of cast) if (q.g.q > q.k) { S.shCut.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, q.k, q.g.q - q.k); }
+      for (const q of near) if (q.g.q > q.k) { S.shCut.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, q.k, q.g.q - q.k); }
+      S.shSer.use().set('shadowMat', sm).set('tex', 0);
+      for (const i of [0, 3]) if (batches[i].q) drawGeo(batches[i], 0, batches[i].q);
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
     bindTex(1, T.shadow.depth);
+    cast = { sm, radius, x: ex, y: ey, z: ez, used: false };
   }
-  const fogE = skyExp - buried * .0417, fogK = sub ? [reach, sub === 2 ? 1.6 : .055, fogE, 1] : [reach, sk[36], fogE, 0], wk = .12 + skyExp * sk[35] * .9;
-  const fogC = sub === 2 ? [1.6, .4, .04] : sub ? [.02 * wk, .17 * wk, .24 * wk] : v3(21);
+  const fogE = skyExp - buried * .0417, fogK = sub ? [reach, sub === 2 ? 1.6 : .07, fogE, 1] : [reach, sk[36], fogE, 0], wk = .12 + skyExp * sk[35] * .9;
+  const fogC = sub === 2 ? [1.6, .4, .04] : sub ? [16, 8, 0].map(b => ((c[25] >> b & 255) / 255) ** 2.2 * wk) : v3(21);
   const frame = q => {
-    q.use().set('viewProj', vp).set('invViewProj', inv).set('time', (time + acc * 20) / 20 % 3600).set('wind', .8).set('camMod', mod(ex), ey, mod(ez)).set('sunDir', v3(0)).set('lightDir', v3(3)).set('sunCol', v3(6)).set('ambCol', v3(9)).set('skyTop', v3(12)).set('skyHor', v3(15)).set('glowCol', v3(18));
-    q.set('braseiro', 0).set('fogCol', fogC).set('fog', fogK).set('tex', 0).set('mat', 4).set('wet', 0).set('minLight', .012).set('flash', 0).set('nl', 0);
+    q.use().set('viewProj', vp).set('invViewProj', inv).set('time', time).set('wind', c[16]).set('camMod', mod(ex), ey, mod(ez)).set('sunDir', v3(0)).set('lightDir', v3(3)).set('sunCol', v3(6)).set('ambCol', v3(9)).set('skyTop', v3(12)).set('skyHor', v3(15)).set('glowCol', v3(18));
+    q.set('braseiro', bras ? 1 : 0).set('fogCol', fogC).set('fog', fogK).set('tex', 0).set('mat', 4).set('wet', wet).set('minLight', c[24]).set('flash', c[15]).set('nl', nl);
+    if (nl) q.set('lp', lamps.subarray(0, nl * 4)).set('lc', lamps.subarray(nl * 4));
     if (sm) q.set('shadowMap', 1).set('shadowMat', sm).set('shadowInfo', radius * 2 * .15 / Q.shadow, 1 / Q.shadow);
     return q;
   };
@@ -856,19 +1066,10 @@ function render(ex, ey, ez, s, dt) {
   gl.disable(gl.CULL_FACE);
   frame(S.cut).set('swayOn', 1).set('lavaLayer', -1);
   for (const q of vis) if (q.g && q.g.q > q.k) { S.cut.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, q.k, q.g.q - q.k); }
-  if (parts.length) {
-    const b = new Float32Array(parts.length * 9);
-    parts.forEach((p, i) => b.set([p.x - ex, p.y - ey, p.z - ez, p.s * Math.min(1, p.t * 4), p.u, p.v, p.l, 0, Math.max(skyExp, blockExp)], i * 9));
-    gl.bindBuffer(gl.ARRAY_BUFFER, meshBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, b, gl.DYNAMIC_DRAW);
-    const su = v3(6), am = v3(9);
-    S.dust.use().set('viewProj', vp).set('ax', r).set('ay', u).set('tex', 0).set('luz', [0, 1, 2].map(i => su[i] * .45 * skyExp + am[i] + blockExp * .5));
-    gl.bindVertexArray(dustVao);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, parts.length);
-  }
+  if (batches[0].q) { frame(S.ser); drawGeo(batches[0], 0, batches[0].q); }
   gl.depthMask(false);
   gl.depthFunc(gl.LEQUAL);
-  frame(S.sky).set('moonDir', -sk[0], -sk[1], -sk[2]).set('moonCol', v3(24)).set('cloudLit', v3(27)).set('cloudDark', v3(30)).set('stars', sk[33]).set('cover', .42).set('moonPhase', sk[37]).set('discs', .99965, sk[38], sk[34], 0);
+  frame(S.sky).set('moonDir', -sk[0], -sk[1], -sk[2]).set('moonCol', v3(24)).set('cloudLit', v3(27)).set('cloudDark', v3(30)).set('stars', sk[33]).set('cover', clamp(.42 + wet * .5, 0, 1)).set('moonPhase', sk[37]).set('discs', .99965, sk[38], sk[34], 0);
   full();
   const wv = vis.filter(q => q.w);
   if (wv.length) {
@@ -883,11 +1084,20 @@ function render(ex, ey, ez, s, dt) {
     gl.depthMask(true);
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-    frame(S.water).set('swayOn', 1).set('sceneCol', 2).set('sceneDepth', 3).set('screen', T.scene.w, T.scene.h);
+    frame(S.water).set('rip', V.ripples()).set('swayOn', 1).set('sceneCol', 2).set('sceneDepth', 3).set('screen', T.scene.w, T.scene.h);
     for (const q of wv.reverse()) { S.water.set('origin', q.ox, q.oy, q.oz); drawGeo(q.w, 0, q.w.q); }
     gl.disable(gl.BLEND);
   }
-  if (aim && shown) {
+  if (batches[1].q) {
+    gl.depthMask(false);
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+    frame(S.serBlend);
+    drawGeo(batches[1], 0, batches[1].q);
+    gl.disable(gl.BLEND);
+  }
+  const aim = V.aim();
+  if (aim.length && shown) {
     gl.depthMask(false);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -895,6 +1105,14 @@ function render(ex, ey, ez, s, dt) {
     gl.bindVertexArray(boxVao);
     gl.drawArrays(gl.LINES, 0, 24);
     gl.disable(gl.BLEND);
+  }
+  if (batches[2].q) {
+    // a mao usa uma fatia propria da profundidade: nao entra nas paredes
+    gl.depthRange(0, .01);
+    gl.depthMask(true);
+    frame(S.hand).set('model', M.mul(M.persp(c[28] * Math.PI / 180, asp, .02, 10), view));
+    drawGeo(batches[2], 0, batches[2].q);
+    gl.depthRange(0, 1);
   }
   // pos-processamento
   gl.disable(gl.DEPTH_TEST);
@@ -907,55 +1125,57 @@ function render(ex, ey, ez, s, dt) {
     for (let i = T.mips.length - 1; i > 0; i--) { const o = T.mips[i]; T.mips[i - 1].bind(); bindTex(2, o.color); S.up.set('px', 1 / o.w, 1 / o.h); full(); }
     gl.disable(gl.BLEND);
   }
-  const lit = Math.max(skyExp * (.12 + .88 * sk[35]), blockExp * .55), want = 1.7 - .98 * clamp(lit, 0, 1);
+  const lit = Math.max(skyExp * (bras ? .55 : .12 + .88 * sk[35]), blockExp * .55), want = 1.7 - .98 * clamp(lit, 0, 1);
   exposure += (want - exposure) * (1 - Math.exp(-dt * 1.6));
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(0, 0, canvas.width, canvas.height);
   bindTex(2, T.scene.color);
   if (T.mips.length) bindTex(3, T.mips[0].color);
-  S.fin.use().set('scene', 2).set('bloom', 3).set('exposure', exposure).set('bloomK', .1).set('time', time / 20 % 3600).set('hurt', 0).set('under', sub === 1 ? 1 : 0).set('portal', 0).set('heat', 0).set('sepia', 0).set('aspect', asp);
+  S.fin.use().set('scene', 2).set('bloom', 3).set('exposure', exposure).set('bloomK', .1).set('time', time).set('hurt', c[20]).set('under', sub === 1 ? 1 : 0).set('portal', c[22]).set('heat', c[21]).set('sepia', c[23]).set('aspect', asp);
   full();
 }
 
 const lava = V.layerOf('lava');
-let last = performance.now(), lightAt = 0;
+let last = performance.now(), ambAt = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   const real = (now - last) / 1000, dt = Math.min(.1, Math.max(.0001, real));
   last = now;
   if (!playing) return;
   fps += (1 / dt - fps) * .05;
-  if (!open) {
-    let s = V.state(1), n = 0;
-    const cx = Math.floor(s[0]) >> 4, cz = Math.floor(s[2]) >> 4;
-    for (let x = -1; x < 2; x++) for (let z = -1; z < 2; z++) if (sections.has(key(cx + x, cz + z))) n++;
-    $('espera').querySelector('i').style.width = n / 9 * 100 + '%';
-    if (n < 9) return;
-    if (W.fresh) {
-      W.home = [s[0], rise(), s[2]];
-    }
-    open = true;
-    $('espera').classList.add('oculto');
-    note(V.biome(Math.floor(s[0]), Math.floor(s[2])), touch ? '' : 'Clique para olhar em volta');
-  }
   if (!paused) {
     acc += dt;
     let n = 0;
     while (acc >= .05) { acc -= .05; if (n++ < 5) tick(); }
   }
-  const s = V.state(clamp(acc / .05, 0, 1)), ex = s[0], ey = s[1] + s[3], ez = s[2];
-  const c = key(Math.floor(ex) >> 4, Math.floor(ez) >> 4);
-  if (c !== lastC) { lastC = c; worker.postMessage({ t: 'vista', cx: Math.floor(ex) >> 4, cz: Math.floor(ez) >> 4, r: cfg.r }); }
-  if (now > lightAt) {
-    lightAt = now + 250;
-    worker.postMessage({ t: 'luz', x: Math.floor(ex), y: Math.floor(ey), z: Math.floor(ez) });
-    const t = time % 24000;
-    ambience(light >> 12 < 4 ? 'amb_caverna' : t > 13000 && t < 23000 ? 'amb_noite' : 'amb_dia');
+  send();
+  P = V.me();
+  sync(now);
+  if (!playing) return;
+  if (!open) {
+    let n = 0;
+    const cx = Math.floor(P[0]) >> 4, cz = Math.floor(P[2]) >> 4;
+    for (let x = -1; x < 2; x++) for (let z = -1; z < 2; z++) if (sections.has(key(cx + x, cz + z))) n++;
+    $('espera').querySelector('i').style.width = n / 9 * 100 + '%';
+    if (n < 9 || !P[8] || !I) return;
+    open = true;
+    $('espera').classList.add('oculto');
+    if (!touch && !locked) note('Pronto', 'Clique para olhar em volta');
   }
-  const a = yaw * Math.PI / 180, p = pitch * Math.PI / 180, h = V.aim(ex, ey, ez, -Math.sin(a) * Math.cos(p), -Math.sin(p), Math.cos(a) * Math.cos(p), W.mode === 'criar' ? 6.5 : 5);
-  aim = h.length ? h : null;
-  render(ex, ey, ez, s, dt);
-  drawHud(s, dt);
+  resize();
+  V.look(yaw, pitch);
+  const c = V.frame(clamp(acc / .05, 0, 1), dt, T.scene.w, T.scene.h);
+  ear = [c[0], c[1], c[2], c[3], c[4], c[5]];
+  if (now > ambAt) {
+    ambAt = now + 250;
+    const t = I.hora % 24000, night = t > 13000 && t < 23000, out = c[17], w = {};
+    if (c[27] === 1) w.amb_braseiro = .3;
+    else if (c[18] > .5) w.amb_caverna = .3;
+    else { w[night ? 'amb_noite' : 'amb_dia'] = .3 * out * (1 - c[14] * .7); w.amb_chuva = .5 * c[14] * Math.max(.2, out); }
+    ambience(w);
+  }
+  render(c, dt);
+  drawHud(c);
 }
 try {
   texArray(0, i => V.pixels(i), halfTex);
@@ -966,7 +1186,10 @@ try {
 gl.clearColor(0, 0, 0, 1);
 if (!db) note('Sem gravação neste navegador', 'O mundo some ao fechar a página.');
 await listWorlds();
-// para testes automaticos: leitura do estado e atalhos que o jogador tambem alcanca pelos menus
-window.VORTEX = { V, info: () => ({ open, pos: open || playing ? [...V.state(1)] : null, sections: sections.size, total, drawn, fps, life, aim: aim && [...aim], bar, mode: W && W.mode, err: gl.getError(), apart, db: !!db, light }), go: (x, y, z) => { V.place(x, y, z, yaw, pitch); }, look: (a, b) => { yaw = a; pitch = b; }, time: t => time = t, at: (x, y, z) => at(x, y, z).key };
+// para testes automaticos: leitura do estado e comandos que o jogador tambem pode digitar na conversa
+window.VORTEX = {
+  V, info: () => ({ open, pos: playing ? [...V.me()] : null, sections: sections.size, total, drawn, fps, life: I && I.hp, state: I, bag: B, bar: B.vagas.slice(0, 9).map(s => s && { k: items[s[0]].k, n: s[1] }), aim: playing && V.aim().length ? [...V.aim()] : null, beings: playing ? V.beings().map(l => { const p = l.split('|'); return { id: +p[0], k: p[1], x: +p[2], y: +p[3], z: +p[4], hp: +p[5], d: +p[6], dead: +p[7] }; }) : [], quads: batches.map(b => b.q), screen: screen && screen.k, mode: W && W.mode, err: gl.getError(), apart, db: !!db }),
+  items: C.itens, recipes: C.receitas, look: (a, b) => { yaw = a; pitch = b; }, say: t => { V.say(t); send(); }, at: (x, y, z) => blocks[V.blockId(V.get(x, y, z))].key
+};
 requestAnimationFrame(loop);
 })();

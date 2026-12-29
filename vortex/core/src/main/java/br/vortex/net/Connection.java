@@ -1,11 +1,15 @@
 package br.vortex.net;
 
+import br.vortex.world.Chunk;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /** Ponta de um canal ordenado e confiavel. O modo solo usa um par em memoria; a LAN usa TCP. */
 public interface Connection {
     void send(Packet p);
+
+    /** Envia um chunk inteiro. Quem partilha a memoria com o servidor pode dispensar a compressao. */
+    default void chunk(int dim, Chunk c) { send(new Packets.ChunkData(dim, c.cx, c.cz, ChunkCodec.encode(c))); }
 
     /** Proximo pacote recebido ou null. Nunca bloqueia. */
     Packet poll();

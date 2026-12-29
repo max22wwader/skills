@@ -1,0 +1,321 @@
+package br.vortex.web;
+
+import br.vortex.client.Settings;
+import br.vortex.client.audio.Sounds;
+import br.vortex.client.render.Renderer;
+import br.vortex.client.render.Scene;
+import br.vortex.client.render.Textures;
+import br.vortex.client.render.View;
+import br.vortex.client.world.ClientEntity;
+import br.vortex.client.world.Session;
+import br.vortex.combat.Effect;
+import br.vortex.entity.Entity;
+import br.vortex.entity.EntityType;
+import br.vortex.item.Inventory;
+import br.vortex.item.Item;
+import br.vortex.item.ItemStack;
+import br.vortex.item.Items;
+import br.vortex.item.Recipe;
+import br.vortex.item.Recipes;
+import br.vortex.net.Connection;
+import br.vortex.net.Packet;
+import br.vortex.net.Packets;
+import br.vortex.rpg.Achievement;
+import br.vortex.rpg.Quest;
+import br.vortex.rpg.Skill;
+import br.vortex.server.Actions;
+import br.vortex.server.WorldEvent;
+import br.vortex.util.MathX;
+import br.vortex.world.Block;
+import br.vortex.world.Blocks;
+import br.vortex.world.Chunk;
+import br.vortex.world.Layer;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+
+/** O jogador na pagina: a mesma sessao e a mesma cena do programa, ligadas a oficina por mensagens. */
+final class Guest {
+    /** Fio ate a oficina. */
+    private static final class Line implements Connection {
+        final ArrayDeque<Packet> in = new ArrayDeque<>();
+        private final ByteArrayOutputStream raw = new ByteArrayOutputStream(256);
+        private final DataOutputStream buf = new DataOutputStream(raw);
+        private String why;
+
+        @Override
+        public void send(Packet p) {
+            try {
+                Pacotes.write(buf, p);
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        byte[] take() {
+            if (raw.size() == 0) return null;
+            byte[] b = raw.toByteArray();
+            raw.reset();
+            return b;
+        }
+
+        @Override
+        public Packet poll() { return in.poll(); }
+
+        @Override
+        public boolean open() { return why == null; }
+
+        @Override
+        public void close(String r) { if (why == null) why = r; }
+
+        @Override
+        public String reason() { return why; }
+
+        @Override
+        public String address() { return "oficina"; }
+    }
+
+    final Scene scene;
+    final Settings settings = new Settings();
+    final Session.Controls keys = new Session.Controls();
+    private final Sounds sounds;
+    private Line line;
+    Session s;
+
+    Guest(Textures t, Sounds sounds) {
+        scene = new Scene(new Renderer(t));
+        this.sounds = sounds;
+    }
+
+    void enter() {
+        line = new Line();
+        s = new Session(line, sounds);
+        scene.forget();
+    }
+
+    void receive(byte[] b) throws IOException {
+        DataInputStream in = new DataInputStream(new ByteArrayInputStream(b));
+        while (in.available() > 0) line.in.add(Pacotes.read(in));
+        s.receive(1e9);
+    }
+
+    void light(int cx, int cz, short[] l) {
+        Chunk c = s.world.chunk(cx, cz);
+        if (c != null) c.light = l;
+    }
+
+    byte[] sent() { return line.take(); }
+
+    void tick(boolean act) {
+        s.tick(act ? keys : new Session.Controls());
+        keys.attackHit = keys.useHit = keys.pick = false;
+        // so o renderizador do programa consome estas listas
+        s.world.dirty.clear();
+        s.world.urgent.clear();
+        s.world.mapped.clear();
+    }
+
+    // ---- quadro
+
+    private final double[] cam = new double[40];
+
+    /** Monta o quadro e devolve camera, clima e olhos na ordem lida por jogo.js. */
+    double[] frame(double a, double dt, int w, int h) {
+        scene.render(s, settings, a, dt, w, h);
+        View v = scene.view;
+        Renderer r = scene.renderer;
+        int n = 0;
+        for (double q : new double[]{v.x, v.y, v.z}) cam[n++] = q;
+        for (float[] q : new float[][]{r.right, r.up, r.forward}) for (float c : q) cam[n++] = c;
+        for (double q : new double[]{v.fov, v.submerged, v.wet, v.flash, v.wind, v.skyExposure, v.buried, v.blockExposure, v.hurt, v.heat, v.portal, v.sepia, v.minLight, v.waterTint, v.time, s.world.dim, v.handFov}) cam[n++] = q;
+        return cam;
+    }
+
+    /** Luzes proximas: x,y,z relativos, raio, cor e um zero. */
+    float[] lights(int max) {
+        View v = scene.view;
+        List<View.Light> l = new ArrayList<>(v.lights);
+        l.sort((a, b) -> Double.compare(rank(a, v), rank(b, v)));
+        int n = Math.min(max, l.size());
+        float[] o = new float[n * 8];
+        for (int i = 0; i < n; i++) {
+            View.Light q = l.get(i);
+            double[] f = {q.x() - v.x, q.y() - v.y, q.z() - v.z, q.radius(), q.r(), q.g(), q.b(), 0};
+            for (int k = 0; k < 8; k++) o[(k < 4 ? i * 4 : n * 4 + i * 4 - 4) + k] = (float) f[k];
+        }
+        return o;
+    }
+
+    private static double rank(View.Light l, View v) { return Math.hypot(Math.hypot(l.x() - v.x, l.y() - v.y), l.z() - v.z) - l.radius(); }
+
+    // ---- telas, em JSON
+
+    private static final class Json {
+        final StringBuilder b = new StringBuilder();
+
+        Json raw(String s) {
+            b.append(s);
+            return this;
+        }
+
+        Json key(String k) {
+            char c = b.isEmpty() ? '{' : b.charAt(b.length() - 1);
+            if (c != '{' && c != '[') b.append(',');
+            b.append('"').append(k).append("\":");
+            return this;
+        }
+
+        Json text(String s) {
+            b.append('"');
+            for (int i = 0; i < s.length(); i++) {
+                char c = s.charAt(i);
+                if (c == '"' || c == '\\') b.append('\\').append(c);
+                else b.append(c < ' ' ? ' ' : c);
+            }
+            b.append('"');
+            return this;
+        }
+
+        Json put(String k, String v) { return key(k).text(v == null ? "" : v); }
+
+        Json put(String k, double v) {
+            key(k);
+            if (v == (long) v) b.append((long) v);
+            else b.append((float) v);
+            return this;
+        }
+
+        Json put(String k, boolean v) { return key(k).raw(v ? "true" : "false"); }
+
+        Json put(String k, int[] v) {
+            key(k).raw("[");
+            for (int i = 0; i < v.length; i++) b.append(i == 0 ? "" : ",").append(v[i]);
+            return raw("]");
+        }
+
+        Json next() {
+            char c = b.charAt(b.length() - 1);
+            if (c != '[' && c != '{') b.append(',');
+            return this;
+        }
+
+        /** Pilha: [item, quantos, desgaste, desgaste maximo, aprimoramento] ou 0. */
+        Json stack(ItemStack s) {
+            if (s == null) return raw("0");
+            b.append('[').append(s.item().id).append(',').append(s.count()).append(',').append(s.wear()).append(',').append(s.maxWear()).append(',').append(s.plus()).append(']');
+            return this;
+        }
+
+        Json put(String k, ItemStack[] v) {
+            key(k).raw("[");
+            for (int i = 0; i < v.length; i++) {
+                if (i > 0) b.append(',');
+                stack(v[i]);
+            }
+            return raw("]");
+        }
+    }
+
+    /** O que nao muda durante o jogo: itens, receitas, missoes e nomes. */
+    static String catalog(Textures tex) {
+        Json j = new Json().raw("{").key("itens").raw("[");
+        for (int i = 0; i < Items.count(); i++) {
+            Item t = Items.of(i);
+            Block k = t.block;
+            j.next().raw("{").put("k", t.key).put("n", t.name).put("d", t.desc).put("i", tex.icon[i]).put("b", k == null ? -1 : k.id).put("dur", t.durability).put("max", t.maxStack).put("dano", t.kind == Item.Kind.ARMA || t.kind == Item.Kind.FERRAMENTA ? t.damage : 0)
+                    .put("def", t.armor).put("come", t.food).put("bebe", t.water).put("cura", t.heal).put("cat", !(t.key.equals("ar") || k == Blocks.PORTAL || k != null && k.fluid())).raw("}");
+        }
+        j.raw("]").key("receitas").raw("[");
+        for (Recipe r : Recipes.all()) j.next().raw("{").put("id", r.id()).put("c", Recipes.CATEGORIES.indexOf(r.category())).put("o", r.station() == null ? "" : r.station().key).put("nv", r.level()).key("s").stack(r.out()).put("e", r.in()).raw("}");
+        j.raw("]").key("categorias").raw("[");
+        for (String c : Recipes.CATEGORIES) j.next().text(c);
+        j.raw("]").key("missoes").raw("[");
+        for (Quest q : Quest.MAIN) j.next().raw("{").put("t", q.title()).put("x", q.text()).put("n", q.amount()).put("p", q.reward()).raw("}");
+        j.raw("]").key("habilidades").raw("[");
+        for (Skill k : Skill.values()) j.next().raw("{").put("n", k.nome).put("d", k.desc).put("max", Skill.MAX).raw("}");
+        j.raw("]").key("conquistas").raw("[");
+        for (Achievement a : Achievement.values()) j.next().raw("{").put("n", a.nome).put("d", a.desc).raw("}");
+        j.raw("]").key("efeitos").raw("[");
+        for (Effect e : Effect.values()) j.next().raw("{").put("n", e.nome).put("c", e.color).put("bom", e.good).raw("}");
+        j.raw("]").key("eventos").raw("[");
+        for (WorldEvent e : WorldEvent.values()) j.next().text(e.nome);
+        return j.raw("]}").b.toString();
+    }
+
+    /** Mochila, cursor e bau aberto. */
+    String bag() {
+        return new Json().raw("{").put("vagas", s.inv.slots).key("cursor").stack(s.cursor).put("sel", s.inv.selected).put("bau", s.chest).raw("}").b.toString();
+    }
+
+    /** Barras, alvo, missao, avisos e telas que o servidor mandou abrir. */
+    String status() {
+        Packets.Stats t = s.stats;
+        Json j = new Json().raw("{").put("hp", t.hp()).put("hpMax", t.maxHp()).put("fome", t.food()).put("sede", t.water()).put("folego", t.stamina() / t.maxStamina()).put("temp", t.temp()).put("ar", t.breath()).put("xp", t.xp()).put("xpProx", t.xpNext()).put("nivel", t.level())
+                .put("pontos", t.points()).put("defesa", t.armor()).put("hab", t.skills()).put("efeitos", t.effects()).put("modo", s.mode.ordinal()).put("morto", s.dead).put("causa", s.deathCause).put("missao", s.quests.index()).put("feito", s.quests.progress())
+                .put("conq", s.quests.achievements()).put("clima", s.env.weather()).put("evento", s.env.event()).put("hora", s.time).put("montado", s.mount != 0).put("dim", s.world.dim).put("fim", s.kick != null ? s.kick : line.open() ? "" : line.reason());
+        ClientEntity e = s.aimEntity;
+        if (e != null) being(j.key("alvo"), e);
+        else if (s.aim != null) {
+            Block b = s.world.block(s.aim.x(), s.aim.y(), s.aim.z());
+            if (b.usable) j.key("alvo").raw("{").put("n", b.name).put("usa", "usar").raw("}");
+        }
+        j.key("chefes").raw("[");
+        for (ClientEntity c : s.entities.values()) if (c.type.cat == EntityType.Cat.CHEFE && c.dead == 0 && s.me.dist2(c.x, c.y, c.z) < 3600) being(j.next(), c);
+        j.raw("]").key("conversa").raw("[");
+        long now = System.nanoTime();
+        int n = 0;
+        for (Session.Line l : s.chat) {
+            if (++n > 30) break;
+            j.next().raw("{").put("t", l.text()).put("c", l.color()).put("s", (int) ((now - l.at()) / 1e9)).raw("}");
+        }
+        return j.raw("]}").b.toString();
+    }
+
+    private static void being(Json j, ClientEntity e) {
+        boolean npc = e.type.cat == EntityType.Cat.NPC, canoe = e.type == EntityType.CANOA;
+        j.raw("{").put("n", (npc && !e.name.isEmpty() ? e.name : e.type.nome) + (e.baby() ? " (filhote)" : "")).put("hp", canoe || npc ? -1 : e.hp / Math.max(1, e.maxHp)).put("usa", canoe ? "embarcar" : npc ? "conversar" : "").put("bravo", e.flag(Entity.F_BRAVO)).raw("}");
+    }
+
+    /** Avisos novos desde a ultima leitura. */
+    String toasts() {
+        Json j = new Json().raw("[");
+        for (Session.Toast t : s.toasts) j.next().raw("{").put("k", t.kind()).put("t", t.title()).put("x", t.text()).put("i", t.item()).raw("}");
+        s.toasts.clear();
+        return j.raw("]").b.toString();
+    }
+
+    /** Tela pedida pelo servidor, uma vez so: tipo, titulo e, no mercado, as ofertas. Vazio se nenhuma. */
+    String screen() {
+        String o = "";
+        if (s.open != null && !s.dead) o = new Json().raw("{").put("k", s.open.kind()).put("t", s.open.title()).raw("}").b.toString();
+        else if (s.trades != null && !s.dead) o = new Json().raw("{").put("k", 9).put("t", s.trades.name()).put("x", s.trades.line()).put("npc", s.trades.npc()).put("of", s.trades.offers()).raw("}").b.toString();
+        s.open = null;
+        s.trades = null;
+        return o;
+    }
+
+    /** Custo de aprimorar o que esta na vaga: item, quantos, nivel pedido; vazio se nao da. */
+    int[] forge(int slot) {
+        ItemStack k = slot < 0 || slot >= Inventory.MAIN ? null : s.inv.slots[slot];
+        if (k == null || k.item().durability == 0 || k.plus() >= 5) return new int[0];
+        ItemStack c = Actions.upgradeCost(k);
+        return new int[]{c.item().id, c.count(), 2 + k.plus() * 2};
+    }
+
+    /** O item da mao, as rachaduras e o arco: preparo de 0 a 1. */
+    double effort() {
+        ItemStack h = s.held();
+        int cd = h == null ? 8 : h.item().cooldown;
+        return s.charge > 0 ? s.charge : s.eat > 0 ? s.eat : s.breaking > 0 ? s.breaking : s.attackAge < cd ? s.attackAge / (double) cd : 1;
+    }
+
+    String place() {
+        int x = MathX.floor(s.me.x), y = MathX.floor(s.me.y), z = MathX.floor(s.me.z);
+        return "X " + x + "  Y " + y + "  Z " + z + " · " + (s.world.dim == 0 ? Layer.of(MathX.clamp(y, 0, 255)).nome : "Braseiro") + (s.world.loaded(x, z) ? " · " + s.world.biome(x, z).nome : "");
+    }
+}

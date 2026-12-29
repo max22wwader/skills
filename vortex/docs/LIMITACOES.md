@@ -25,8 +25,9 @@
 - Instalador sem assinatura digital.
 
 ## Versão de navegador
-- É para teste: não tem criaturas, criação de itens, baús, missões, chuva, correnteza de água, crescimento de plantas nem jogo em rede.
-- No modo Explorar, qualquer bloco pode ser quebrado à mão; não há ferramentas.
-- A água só volta a encher o bloco quebrado que encosta nela; não escorre.
-- Só a dimensão principal. Coordenadas e gravação não são trocadas com o programa.
-- Conferida no Chromium, com vídeo por software. Firefox, Safari e aparelhos reais não foram testados.
+- Uma pessoa só: sem rede, sem controle e sem mapa.
+- Mundos não são trocados com o programa.
+- Três níveis de imagem, sem os recursos mais pesados do programa: luz rebatida, relevo profundo, feixes de luz e desfoque de movimento.
+- A sombra das criaturas pode atrasar um quadro.
+- Fora da aba ativa o jogo pausa.
+- Conferida só no Chromium, com vídeo por software. Firefox, Safari, aparelhos reais e placa de vídeo real não foram testados.

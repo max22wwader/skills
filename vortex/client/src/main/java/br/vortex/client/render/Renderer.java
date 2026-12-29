@@ -2,34 +2,17 @@ package br.vortex.client.render;
 
 import br.vortex.client.engine.Gpu;
 import br.vortex.client.engine.Mat4;
+import br.vortex.client.engine.Mesh;
 import br.vortex.client.engine.Shader;
 import br.vortex.client.engine.Target;
 import br.vortex.util.MathX;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Monta o quadro 3D: sombras, cena opaca, agua, transparencias e pos-processamento. */
 public final class Renderer {
-    /** Luz pontual em coordenadas do mundo. */
-    public record Light(double x, double y, double z, double radius, double r, double g, double b) {}
-
-    /** Tudo o que varia por quadro. */
-    public static final class View {
-        public double x, y, z, yaw, pitch, roll, fov = 75, time;
-        public double wind = 1, wet, flash, skyExposure = 1, buried, blockExposure, hurt, portal, heat, sepia, minLight = .018;
-        /** 0 ar, 1 agua, 2 lava. */
-        public int submerged;
-        public int waterTint = 0x2a7596;
-        /** Aneis na agua: ver Ripples.pack. */
-        public float[] ripples = new float[br.vortex.client.world.Ripples.MAX * 4];
-        public final List<Light> lights = new ArrayList<>();
-        public final Batch solid = new Batch(), blend = new Batch(), hand = new Batch();
-        /** So projeta sombra (o proprio corpo em primeira pessoa). */
-        public final Batch shade = new Batch();
-        /** Matriz de projecao propria da mao: nao entra em paredes. */
-        public double handFov = 62;
-    }
-
     public final Textures tex;
     public final Sections sections;
     public final Sky sky = new Sky();
@@ -110,9 +93,14 @@ public final class Renderer {
         for (int i = 0; i < mips.length; i++) mips[i] = new Target(sw >> i + 1, sh >> i + 1, true, false, false);
     }
 
+    private final Map<Batch, Mesh> meshes = new IdentityHashMap<>();
+
+    /** Envia o lote e desenha. */
+    private void draw(Batch b) { if (!b.empty()) meshes.computeIfAbsent(b, k -> new Mesh(Mesh.Format.SER, true)).upload(b.data()).draw(); }
+
     private double reach() { return Math.min(q.view * 16.0, loaded); }
 
-    private Shader frame(Shader s, View v, Mat4 vp, Mat4 inv, Mat4 shadowMat, double radius, List<Light> near) {
+    private Shader frame(Shader s, View v, Mat4 vp, Mat4 inv, Mat4 shadowMat, double radius, List<View.Light> near) {
         s.use().set("viewProj", vp).set("invViewProj", inv).set("time", v.time % 3600).set("wind", v.wind).set("camMod", mod(v.x), v.y, mod(v.z));
         s.set("sunDir", sky.sunDir).set("lightDir", sky.lightDir).set("sunCol", sky.sun).set("ambCol", sky.amb).set("skyTop", sky.top).set("skyHor", sky.hor).set("glowCol", sky.glow);
         s.set("braseiro", sky.braseiro ? 1. : 0.);
@@ -125,14 +113,14 @@ public final class Renderer {
         if (shadow != null) s.set("shadowMap", 1).set("shadowMat", shadowMat).set("shadowInfo", radius * 2 * .15 / q.shadow, 1.0 / q.shadow);
         float[] a = new float[near.size() * 4], b = new float[near.size() * 4];
         for (int i = 0; i < near.size(); i++) {
-            Light l = near.get(i);
-            a[i * 4] = (float) (l.x - v.x);
-            a[i * 4 + 1] = (float) (l.y - v.y);
-            a[i * 4 + 2] = (float) (l.z - v.z);
-            a[i * 4 + 3] = (float) l.radius;
-            b[i * 4] = (float) l.r;
-            b[i * 4 + 1] = (float) l.g;
-            b[i * 4 + 2] = (float) l.b;
+            View.Light l = near.get(i);
+            a[i * 4] = (float) (l.x() - v.x);
+            a[i * 4 + 1] = (float) (l.y() - v.y);
+            a[i * 4 + 2] = (float) (l.z() - v.z);
+            a[i * 4 + 3] = (float) l.radius();
+            b[i * 4] = (float) l.r();
+            b[i * 4 + 1] = (float) l.g();
+            b[i * 4 + 2] = (float) l.b();
         }
         return s.vec4s("lp", a).vec4s("lc", b).set("nl", near.size());
     }
@@ -141,21 +129,7 @@ public final class Renderer {
     private static double mod(double v) { return v - Math.floor(v / 1024) * 1024; }
 
     /** Eixos da camera; chamado antes de preencher os lotes, que usam esses eixos nos sprites. */
-    public void camera(View v) {
-        double a = Math.toRadians(v.yaw), p = Math.toRadians(v.pitch), r = Math.toRadians(v.roll);
-        double fx = -Math.sin(a) * Math.cos(p), fy = -Math.sin(p), fz = Math.cos(a) * Math.cos(p);
-        double rx = -Math.cos(a), rz = -Math.sin(a), ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
-        double c = Math.cos(r), s = Math.sin(r);
-        forward[0] = (float) fx;
-        forward[1] = (float) fy;
-        forward[2] = (float) fz;
-        right[0] = (float) (rx * c + ux * s);
-        right[1] = (float) (uy * s);
-        right[2] = (float) (rz * c + uz * s);
-        up[0] = (float) (ux * c - rx * s);
-        up[1] = (float) (uy * c);
-        up[2] = (float) (uz * c - rz * s);
-    }
+    public void camera(View v) { v.axes(right, up, forward); }
 
     private Mat4 viewMatrix() {
         Mat4 m = new Mat4();
@@ -182,7 +156,7 @@ public final class Renderer {
         double far = reach() + 260;
         Mat4 view = viewMatrix(), vp = Mat4.mul(Mat4.perspective(Math.toRadians(v.fov), (double) w / h, .06, far), view), inv = vp.inverse();
         viewProj = vp;
-        List<Light> near = new ArrayList<>(v.lights);
+        List<View.Light> near = new ArrayList<>(v.lights);
         near.sort((a, b) -> Double.compare(rank(a, v), rank(b, v)));
         while (near.size() > Math.min(16, q.lights)) near.removeLast();
         sections.cull(vp, v.x, v.y, v.z, reach());
@@ -204,8 +178,8 @@ public final class Renderer {
                 shCut.use().set("shadowMat", sm).set("tex", 0);
                 sections.drawShadow(shSolid, shCut, sm, v.x, v.y, v.z, radius);
                 shSer.use().set("shadowMat", sm).set("tex", 0);
-                v.solid.draw();
-                v.shade.draw();
+                draw(v.solid);
+                draw(v.shade);
                 uploaded = true;
                 Gpu.offset(0, 0);
             }
@@ -225,8 +199,8 @@ public final class Renderer {
         sections.draw(cut, true, v.x, v.y, v.z);
         if (!v.solid.empty()) {
             frame(ser, v, vp, inv, sm, radius, near);
-            if (uploaded) v.solid.again();
-            else v.solid.draw();
+            if (uploaded) meshes.get(v.solid).draw();
+            else draw(v.solid);
         }
         scene.writeNormals(false);
         // ceu por ultimo: so pinta onde nada foi desenhado
@@ -265,7 +239,7 @@ public final class Renderer {
             Gpu.depth(true, false);
             Gpu.blend(Gpu.Blend.ALFA);
             frame(serBlend, v, vp, inv, sm, radius, near);
-            v.blend.draw();
+            draw(v.blend);
         }
         if (dust != null && v.submerged == 0 && (sky.braseiro || v.wet < .3 && sky.day > .2 && v.skyExposure > .02)) {
             Gpu.depth(true, false);
@@ -289,7 +263,7 @@ public final class Renderer {
             Gpu.blend(Gpu.Blend.NENHUM);
             // vertices da mao ja estao no espaco da camera, alinhados aos eixos do mundo
             frame(hand, v, vp, inv, sm, radius, near).set("model", Mat4.mul(Mat4.perspective(Math.toRadians(v.handFov), (double) w / h, .02, 10), view));
-            v.hand.draw();
+            draw(v.hand);
             Gpu.depthRange(0, 1);
         }
         post(v, w, h, vp, inv, dt);
@@ -299,7 +273,7 @@ public final class Renderer {
         lastZ = v.z;
     }
 
-    private static double rank(Light l, View v) { return Math.hypot(Math.hypot(l.x - v.x, l.y - v.y), l.z - v.z) - l.radius; }
+    private static double rank(View.Light l, View v) { return Math.hypot(Math.hypot(l.x() - v.x, l.y() - v.y), l.z() - v.z) - l.radius(); }
 
     private void post(View v, int w, int h, Mat4 vp, Mat4 inv, double dt) {
         Gpu.depth(false, false);

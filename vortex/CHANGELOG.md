@@ -1,5 +1,12 @@
 # Mudanças
 
+## 0.13.0
+**Navegador:** o arquivo HTML agora traz o jogo para uma pessoa: criaturas, combate, criação de itens nas estações, baús, forja, comércio, missões, habilidades, conquistas, eventos, clima, plantas que crescem e o Submundo do Braseiro. Mundos da versão HTML anterior abrem e são convertidos.
+
+**Desempenho:** nuvens, água e chuva com menos trabalho por pixel, com imagem equivalente; raios de sol e desfoque só são calculados onde aparecem. Na página, o mapa de sombras serve a dois quadros.
+
+**Corrigido:** criaturas não conseguiam subir um degrau de um bloco e ficavam pulando no lugar, então monstros agora alcançam o jogador em terreno acidentado; o modo tranquilo não desfazia os monstros que já existiam; capim e flores não impedem mais de mirar quem está atrás; viajar por comando depois de morrer escondia a tela de renascer.
+
 ## 0.12.0
 **Mapa:** tecla M abre o mapa do que já foi visto, com zoom e arraste; minimapa redondo ou quadrado; marcos com nome e cor, mostrados na bússola e na tela; marca automática da última queda; no subsolo, o minimapa mostra só a caverna ligada a você. Fica gravado por mundo ou por servidor.
 

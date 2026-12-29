@@ -44,8 +44,9 @@
 44 Mundo infinito: determinismo, streaming e gravação
 45 Cavernas e camadas verticais
 46 Conversão de mundos antigos
-47 Versão de teste no navegador: mesmo mundo do Java
+47 Versão de navegador: mesmo mundo do Java
 48 Mapa, minimapa e marcos
 49 Organização da tela de jogo
 50 Texturas que emendam entre blocos
 51 Física visual
+53 Versão de navegador: servidor, criaturas, criação e gravação

@@ -2,13 +2,11 @@ package br.vortex.client.render;
 
 import br.vortex.client.engine.IntList;
 import br.vortex.client.engine.Mat4;
-import br.vortex.client.engine.Mesh;
 
 /** Acumula quadrilateros com normal, cor e luz; ja transformados para o espaco da camera. */
 public final class Batch {
     public static final int SOFT = 64, HOT = 90, GLOW = 127;
     private final IntList l = new IntList(1 << 14);
-    private Mesh mesh;
     /** Estado aplicado aos proximos quads. */
     public int color = -1, light = 0xff000000, glow;
 
@@ -87,14 +85,8 @@ public final class Batch {
         vert(x - ax + bx, y - ay + by, z - az + bz, 0, 0, layer, n);
     }
 
-    public void draw() {
-        if (l.n == 0) return;
-        if (mesh == null) mesh = new Mesh(Mesh.Format.SER, true);
-        mesh.upload(l).draw();
-    }
-
-    /** Desenha de novo o que ja foi enviado neste quadro. */
-    public void again() { if (mesh != null && l.n > 0) mesh.draw(); }
+    /** Vertices acumulados, 9 inteiros cada. Valem ate o proximo clear(). */
+    public IntList data() { return l; }
 
     public int quads() { return l.n / 36; }
 }

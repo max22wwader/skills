@@ -88,7 +88,7 @@ void main() {
     if (gloss > .01) {
         pool = smoothstep(.45, .7, vnoise(w.xz * .35)) * gloss;
 #if PBR > 0
-        vec2 g = drops(w.xz) * wet * smoothstep(24., 8., dist) * .35;
+        vec2 g = dist < 24. ? drops(w.xz) * wet * smoothstep(24., 8., dist) * .35 : vec2(0.);
         n = normalize(mix(n, normalize(face + vec3(g.x, 0., g.y)), pool));
         mRough = mix(mRough, .06, pool);
         mMetal *= 1. - pool;
@@ -101,7 +101,7 @@ void main() {
     float fres = .08 + .6 * pow(1. - max(-dot(v, n), 0.), 4.), seen = pool * fres;
     if (pool > .01) c = mix(c, sky(reflect(v, n)), seen);
 #if PBR > 0
-    seen = max(seen, pow(1. - mRough, 2.) * (mMetal > .5 ? .5 : .04 + .7 * pow(1. - max(-dot(v, n), 0.), 5.)) * (1. - vGlow));
+    seen = max(seen, pow(1. - mRough, 2.) * (mMetal > .5 ? .5 : .04 + .7 * p5(1. - max(-dot(v, n), 0.))) * (1. - vGlow));
 #endif
     gbuf = vec4(n * .5 + .5, seen);
     color = vec4(applyFog(c, vRel), mSun);

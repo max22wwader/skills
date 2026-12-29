@@ -1,5 +1,30 @@
 # Diário de desenvolvimento
 
+## 2026-12-29: jogo completo no navegador e shaders mais leves (0.13.0)
+
+**Como funciona:** o mesmo `GameServer` do programa roda em segundo plano na página; a tela usa a mesma `Session` e a mesma `Scene`. Os dois conversam com os pacotes do jogo. Para isso o núcleo ganhou três separações: `Vault` (onde gravar), `Door` (quem entra) e `Dirty` (o que redesenhar).
+
+**Defeito antigo achado pelos testes da página:** o salto das criaturas subia 0,93 bloco. Passou a 1,11.
+
+**Shaders, medidos na página em 960x540 com vídeo por software, mesmo quadro, em ms:**
+
+| Passe | Antes | Depois |
+|---|---|---|
+| Céu com nuvens | 174 | 143 |
+| Água | 126 | 110 |
+| Mapa de sombras, média por quadro | 323 | 159 |
+| Quadro no lago | 823 | 621 |
+| Quadro olhando o céu | 532 | 365 |
+
+Em placa de vídeo real a proporção será outra; não foi medida.
+
+**Decisões sobre as sugestões recebidas**
+- Nuvens com 8 passos deixavam um pontilhado nas bordas: ficou em 10, com a oitava fina sumindo aos poucos na distância.
+- Reflexo com 12 passos e fator 1,38 alcançaria 43 blocos em vez de 125: ficou em 14 passos com passo inicial maior, 118 blocos. Some entre 60 e 75 blocos da câmera.
+- Trocar `pow(x, 5)` por multiplicações não deu ganho mensurável aqui; foi mantido por não alterar a imagem.
+- `shadow()` já calculava o ângulo uma vez e já saía cedo fora do alcance.
+- `RAYS` e `BLUR` existem só no programa; a página nunca os usou.
+
 ## 2026-12-29: mapa, tela editável, emendas e física visual (0.12.0)
 **Pedido:** a fila de `TASKS.md`. Os arquivos recebidos serviram de referência de função; nada foi copiado nem executado.
 

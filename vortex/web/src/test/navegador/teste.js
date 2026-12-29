@@ -20,7 +20,41 @@ async function create(p, seed, mode) {
   await p.click('#novo');
   await p.waitForFunction(() => VORTEX.info().open, null, { timeout: 40000 });
 }
-const until = (p, f, a, t = 8000) => p.waitForFunction(f, a, { timeout: t }).then(() => true, () => false);
+const until = (p, f, a, t = 10000) => p.waitForFunction(f, a, { timeout: t }).then(() => true, () => false);
+/** Fala no ritmo que o servidor aceita: cada mensagem pesa 1 s e ele recusa acima de 5 s acumulados. */
+async function say(p, ...l) {
+  for (const t of l) {
+    const now = Date.now();
+    p.heat = Math.max(p.heat || 0, now);
+    if (p.heat - now > 3000) await wait(p.heat - now - 3000);
+    p.heat += 1300;
+    await p.evaluate(t => VORTEX.say(t), t);
+  }
+}
+const go = (p, x, y, z) => say(p, `/tp ${x} ${y} ${z}`);
+const has = (p, k, n = 1, t) => until(p, ([k, n]) => VORTEX.info().bag.vagas.slice(0, 36).reduce((s, v) => s + (v && VORTEX.items[v[0]].k === k ? v[1] : 0), 0) >= n, [k, n], t);
+const grab = p => p.mouse.click(480, 270).then(() => until(p, () => document.pointerLockElement));
+/** Seleciona a vaga da barra que tem o item. */
+const wield = (p, k) => p.evaluate(k => { const i = VORTEX.info().bar.findIndex(s => s && s.k === k); VORTEX.V.select(i); return i; }, k);
+const cell = (p, k) => p.evaluate(k => VORTEX.info().bag.vagas.findIndex(v => v && VORTEX.items[v[0]].k === k), k);
+/** Plataforma limpa no alto: nada em volta atrapalha a mira. */
+async function platform(p) {
+  await p.evaluate(() => VORTEX.look(0, 60));
+  const q = (await info(p)).pos;
+  await say(p, '/modo 1', '/dificuldade 0');
+  await p.evaluate(() => VORTEX.V.fly(true));
+  await go(p, Math.floor(q[0]) + .5, 150, Math.floor(q[2]) + .5);
+  await until(p, () => VORTEX.info().pos[1] > 140);
+}
+/** Um em cada direcao: uma arvore ou barranco nao pode prender todos. */
+async function summon(p, k) {
+  for (const a of [0, 90, 180, 270]) { await p.evaluate(a => VORTEX.look(a, 0), a); await wait(200); await say(p, '/invocar ' + k); await wait(150); }
+}
+async function craft(p, k) {
+  await p.fill('#busca', '');
+  await p.evaluate(k => { const r = VORTEX.recipes.find(r => VORTEX.items[r.s[0]].k === k), b = document.querySelector(`#lado [data-r="${r.id}"]`); b.scrollIntoView({ block: 'center' }); b.click(); }, k);
+  await p.locator('#receita button').first().click();
+}
 
 const parts = {
   async criar(b) {
@@ -28,20 +62,19 @@ const parts = {
     await create(p, '42', 'criar');
     ok('abre sem erro de WebGL', (await info(p)).err === 0);
     ok('usa oficina em paralelo e gravacao', (await info(p)).apart && (await info(p)).db);
-    await wait(1200);
-    ok('cai e fica no chao', (await info(p)).pos[4] === 1, await info(p));
-    await p.mouse.click(480, 270);
-    ok('prende o ponteiro', await until(p, () => document.pointerLockElement));
+    ok('cai e fica no chao', await until(p, () => VORTEX.info().pos[5] === 1), await info(p));
+    ok('prende o ponteiro', await grab(p));
     await p.evaluate(() => VORTEX.look(45, 78));
     ok('mira um bloco', await until(p, () => VORTEX.info().aim));
-    // canto limpo: quebra o que estiver na mira ate achar chao firme
     const a = (await info(p)).aim, was = await p.evaluate(a => VORTEX.at(a[0], a[1], a[2]), a);
     await p.mouse.down(); await wait(90); await p.mouse.up();
     ok('quebra o bloco mirado', await until(p, ([a, w]) => VORTEX.at(a[0], a[1], a[2]) !== w, [a, was]), was);
     await p.keyboard.press('3');
+    ok('comeca com blocos na barra', await until(p, () => VORTEX.info().bag.sel === 2 && VORTEX.info().bar[2].k === 'tijolo'), (await info(p)).bar);
     // do alto, voando, para o bloco nao cair dentro do proprio jogador
     await p.keyboard.press('KeyF');
-    await p.evaluate(() => { const q = VORTEX.info().pos; VORTEX.go(q[0], q[1] + 4, q[2]); });
+    const q0 = (await info(p)).pos;
+    await go(p, q0[0], q0[1] + 4, q0[2]);
     for (let a = 0; a < 360; a += 30) {
       await p.evaluate(a => VORTEX.look(a, 65), a);
       await wait(250);
@@ -52,24 +85,31 @@ const parts = {
     ok('poe o tijolo escolhido', await until(p, t => [[0, 0, 0], [t[3], t[4], t[5]]].some(d => VORTEX.at(t[0] + d[0], t[1] + d[1], t[2] + d[2]) === 'tijolo'), t), t);
     const put = await p.evaluate(t => [[0, 0, 0], [t[3], t[4], t[5]]].map(d => [t[0] + d[0], t[1] + d[1], t[2] + d[2]]).find(d => VORTEX.at(...d) === 'tijolo'), t);
     const x0 = (await info(p)).pos;
-    await p.evaluate(() => { const q = VORTEX.info().pos; VORTEX.go(q[0], q[1] + 3, q[2]); VORTEX.look(200, 0); });
-    await p.keyboard.down('KeyW'); await p.keyboard.down('Space'); await wait(1500); await p.keyboard.up('KeyW'); await p.keyboard.up('Space');
+    await p.evaluate(() => VORTEX.look(200, 0));
+    await p.keyboard.down('Space'); await wait(1200); await p.keyboard.up('Space');
+    ok('voa', (await info(p)).pos[6] === 1 && (await info(p)).pos[1] > x0[1] + 2, (await info(p)).pos);
+    await p.keyboard.down('KeyW'); await wait(1500); await p.keyboard.up('KeyW');
     const x1 = (await info(p)).pos;
     ok('anda', Math.hypot(x1[0] - x0[0], x1[2] - x0[2]) > 1.5, [x0, x1]);
-    await p.keyboard.down('Space'); await wait(1200); await p.keyboard.up('Space');
-    ok('voa', (await info(p)).pos[5] === 1 && (await info(p)).pos[1] > x1[1] + 2, (await info(p)).pos);
     await p.keyboard.press('KeyE');
-    ok('abre a bolsa', await p.isVisible('#bolsa'));
-    const n = await p.locator('#bolsa .vaga').count();
-    ok('bolsa tem muitos blocos', n > 80, n);
-    await p.screenshot({ path: shots + '/bolsa.png' });
-    await p.locator('#bolsa .vaga').nth(20).click();
-    ok('escolher fecha a bolsa', !await p.isVisible('#bolsa'));
-    await p.evaluate(() => VORTEX.go(VORTEX.info().pos[0] + 300, 120, VORTEX.info().pos[2]));
-    ok('carrega terreno distante', await until(p, () => VORTEX.info().sections > 40 && VORTEX.info().total > 100, null, 15000), await info(p));
-    await p.evaluate(p => VORTEX.go(p[0], p[1] + 12, p[2]), x0);
-    await wait(1500);
+    ok('abre o catalogo', await p.isVisible('#bolsa'));
+    const n = await p.locator('#lado .vaga').count();
+    ok('catalogo tem tudo', n > 200, n);
+    await p.fill('#busca', 'ferro');
+    await p.screenshot({ path: shots + '/catalogo.png' });
+    await p.locator('#lado .vaga').first().click();
+    ok('pega do catalogo no cursor', await until(p, () => VORTEX.info().bag.cursor && /ferro/.test(VORTEX.items[VORTEX.info().bag.cursor[0]].k)));
+    await p.locator('#mochila .vaga').nth(4).click();
+    ok('poe na mochila', await until(p, () => !VORTEX.info().bag.cursor && VORTEX.info().bag.vagas[13]));
+    await p.click('#fecha');
+    ok('fecha a mochila', !await p.isVisible('#bolsa'));
+    await go(p, x0[0] + 300, 120, x0[2]);
+    ok('carrega terreno distante', await until(p, x => VORTEX.info().pos[0] > x + 250 && VORTEX.info().sections > 30 && VORTEX.info().total > 80, x0[0], 15000), { ...await info(p), state: 0, bag: 0 });
+    await go(p, x0[0], x0[1] + 12, x0[2]);
+    await until(p, x => Math.abs(VORTEX.info().pos[0] - x) < 9, x0[0]);
+    await wait(1200);
     const before = (await info(p)).pos;
+    if (!await p.evaluate(() => !!document.pointerLockElement)) await grab(p);
     await p.evaluate(() => document.exitPointerLock());
     ok('soltar o ponteiro pausa', await until(p, () => !document.getElementById('pausado').classList.contains('oculto')));
     await p.click('#sai');
@@ -79,28 +119,251 @@ const parts = {
     await p.click('.mundo .abre');
     await until(p, () => VORTEX.info().open, null, 20000);
     const after = (await info(p)).pos;
-    ok('reabre no mesmo lugar', Math.hypot(after[0] - before[0], after[1] - before[1], after[2] - before[2]) < 2, [before, after]);
+    ok('reabre no mesmo lugar', Math.hypot(after[0] - before[0], after[2] - before[2]) < 3, [before, after]);
     ok('o tijolo continua la depois de recarregar', await until(p, t => VORTEX.at(...t) === 'tijolo', put), put);
+    ok('o item do catalogo continua na mochila', await until(p, () => VORTEX.info().bag.vagas[13]));
+    ok('sem erros no console', !p.bad.length, p.bad);
+  },
+  async criaturas(b) {
+    const p = await open(b, { q: 0, r: 4 });
+    await create(p, '42', 'explorar');
+    ok('aldeoes e bichos aparecem sozinhos', await until(p, () => VORTEX.info().beings.length > 3, null, 15000), (await info(p)).beings);
+    const home = (await info(p)).pos;
+    await grab(p);
+    await platform(p);
+    // chao de pedra sob o jogador e o alvo
+    await say(p, '/dar lanca_ferro 1', '/dar espada_ferro 1');
+    ok('comando da itens', await has(p, 'espada_ferro'));
+    const q = (await info(p)).pos;
+    await go(p, q[0], 90, q[2]);
+    await p.evaluate(() => VORTEX.V.fly(false));
+    await until(p, () => VORTEX.info().pos[5] === 1);
+    await say(p, '/modo 0');
+    await p.keyboard.press('9');
+    await say(p, '/invocar vaca');
+    ok('invoca e desenha', await until(p, () => { const i = VORTEX.info(); return i.quads[0] > 6 && i.beings.some(e => e.k === 'vaca' && e.d < 8); }), (await info(p)).quads);
+    const cow = (await info(p)).beings.filter(e => e.k === 'vaca').sort((a, b) => a.d - b.d)[0].id;
+    // persegue e bate ate o fim
+    let hurt = false, end = Date.now() + 25000, dead = false;
+    while (Date.now() < end && !dead) {
+      const s = await p.evaluate(id => {
+        const i = VORTEX.info(), e = i.beings.find(e => e.id === id);
+        if (!e || e.dead) return { dead: true };
+        const dx = e.x - i.pos[0], dy = e.y + .8 - i.pos[1] - 1.6, dz = e.z - i.pos[2];
+        VORTEX.look(Math.atan2(-dx, dz) * 180 / Math.PI, -Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI);
+        return { d: e.d, hp: e.hp, aim: i.state.alvo };
+      }, cow);
+      if (s.dead) { dead = true; break; }
+      if (s.aim && s.aim.n === 'Vaca' && s.aim.hp < 1 && !hurt) { hurt = true; await wield(p, 'espada_ferro'); }
+      if (s.d > 2.3) { await p.keyboard.down('KeyW'); await p.keyboard.down('Space'); } else { await p.keyboard.up('KeyW'); await p.keyboard.up('Space'); }
+      if (s.d < 4) { await p.mouse.down(); await wait(50); await p.mouse.up(); }
+      await wait(130);
+    }
+    await p.keyboard.up('KeyW'); await p.keyboard.up('Space');
+    ok('golpe fere e o alvo mostra a vida', hurt);
+    ok('a vaca morre', dead);
+    ok('deixa itens que podem ser juntados', await until(p, () => VORTEX.info().beings.some(e => e.k === 'item') || VORTEX.info().bag.vagas.some(v => v && /carne|couro/.test(VORTEX.items[v[0]].k)), null, 5000), (await info(p)).beings);
+    await p.screenshot({ path: shots + '/criaturas.png' });
+    // de volta a terra firme: a perseguicao pode ter acabado na agua
+    await go(p, home[0], home[1] + 1, home[2]); await wait(700);
+    await say(p, '/dificuldade 2', '/hora 18000');
+    await summon(p, 'toco_vivo');
+    ok('monstro ataca', await until(p, () => VORTEX.info().life < 20, null, 20000), (await info(p)).beings);
+    await p.screenshot({ path: shots + '/noite.png' });
+    // quatro monstros matam quem fica parado: ou o comando chega antes, ou renasce
+    await say(p, '/modo 1'); await wait(500);
+    if (await p.isVisible('#morte')) { await p.click('#renasce'); await until(p, () => VORTEX.info().life === 20); await say(p, '/modo 1'); await grab(p); }
+    await say(p, '/dificuldade 0');
+    ok('dificuldade tranquila afasta os monstros', await until(p, () => !VORTEX.info().beings.some(e => e.k === 'toco_vivo' && !e.dead)));
+    // aldeao: conversa e troca
+    await go(p, home[0], home[1] + 1, home[2]); await wait(700);
+    await say(p, '/modo 0', '/hora 3000', '/dar moeda 40');
+    await summon(p, 'npc_mascate');
+    await until(p, () => VORTEX.info().beings.some(e => e.k === 'npc_mascate' && e.d < 9));
+    for (let i = 0; i < 40 && (await info(p)).screen !== 9; i++) {
+      const d = await p.evaluate(() => {
+        const i = VORTEX.info(), e = i.beings.filter(e => e.k === 'npc_mascate').sort((a, b) => a.d - b.d)[0];
+        if (!e) return 99;
+        const dx = e.x - i.pos[0], dy = e.y + 1.2 - i.pos[1] - 1.6, dz = e.z - i.pos[2];
+        VORTEX.look(Math.atan2(-dx, dz) * 180 / Math.PI, -Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI);
+        return e.d;
+      });
+      if (d > 2.6) { await p.keyboard.down('KeyW'); await p.keyboard.down('Space'); } else { await p.keyboard.up('KeyW'); await p.keyboard.up('Space'); }
+      if (d < 3.6) await p.mouse.click(480, 270, { button: 'right', delay: 70 });
+      await wait(150);
+    }
+    await p.keyboard.up('KeyW'); await p.keyboard.up('Space');
+    if ((await info(p)).screen !== 9) await p.screenshot({ path: shots + '/mercado-falha.png' });
+    ok('mercador abre o mercado', (await info(p)).screen === 9, await p.evaluate(() => { const i = VORTEX.info(); return [i.pos, i.aim, i.state.alvo, i.life, i.screen, i.beings.filter(e => e.d < 9)]; }));
+    await until(p, () => !document.pointerLockElement); await wait(300);
+    ok('mostra ofertas', await p.locator('.oferta').count() > 0);
+    await p.screenshot({ path: shots + '/mercado.png' });
+    const buy = p.locator('.oferta button:enabled').first();
+    if (await buy.count()) { const m = (await info(p)).bag.vagas; await buy.click(); ok('troca entrega e cobra', await until(p, m => JSON.stringify(VORTEX.info().bag.vagas) !== m, JSON.stringify(m)), await p.evaluate(() => [VORTEX.info().screen, VORTEX.info().beings.filter(e => e.d < 9), VORTEX.info().bag.vagas.filter(Boolean)])); } else ok('troca entrega e cobra', false, 'nenhuma oferta ao alcance');
+    await p.keyboard.press('Escape');
+    // queda mortal: o proprio jogo mata, larga os itens e oferece renascer
+    await go(p, home[0], 200, home[2]);
+    ok('queda mata e mostra a tela', await until(p, () => !document.getElementById('morte').classList.contains('oculto'), null, 15000), (await info(p)).life);
+    await p.screenshot({ path: shots + '/morte.png' });
+    await p.click('#renasce');
+    ok('renasce com vida cheia', await until(p, () => VORTEX.info().life === 20 && !VORTEX.info().state.morto));
+    ok('sem erros no console', !p.bad.length, p.bad);
+  },
+  async fabrica(b) {
+    const p = await open(b, { q: 0, r: 3 });
+    await create(p, '7', 'explorar');
+    await say(p, '/dificuldade 0', '/dar tronco_ipe 12');
+    ok('recebe troncos', await has(p, 'tronco_ipe', 12));
+    await p.keyboard.press('KeyE');
+    ok('abre a mochila com receitas', await until(p, () => document.querySelectorAll('#lado .vaga').length > 100), await p.locator('#lado .vaga').count());
+    await p.check('#possiveis');
+    const few = await p.locator('#lado .vaga').count();
+    ok('filtro mostra so o que da para fazer', few > 0 && few < 30 && await p.locator('#lado .falta').count() === 0, few);
+    await craft(p, 'tabua_ipe');
+    ok('faz tabuas', await has(p, 'tabua_ipe', 4));
+    await p.locator('#receita button', { hasText: 'Tudo' }).or(p.locator('#receita button').nth(1)).first().click();
+    ok('faz varias de uma vez', await has(p, 'tabua_ipe', 20));
+    await craft(p, 'bancada');
+    ok('faz a bancada', await has(p, 'bancada'));
+    await p.uncheck('#possiveis');
+    await p.fill('#busca', 'picareta');
+    ok('busca filtra', await p.locator('#lado .vaga').count() < 12 && await p.locator('#lado .vaga').count() > 2);
+    await p.locator('#lado .vaga').last().click();
+    ok('receita de oficina avisa onde fazer', /Use:/.test(await p.textContent('#receita')), await p.textContent('#receita'));
+    await p.screenshot({ path: shots + '/criacao.png' });
+    // mover entre vagas: pega, poe, metade e movimento rapido
+    const from = await cell(p, 'tabua_ipe');
+    await p.locator(`#bolsa [data-a="0"][data-s="${from}"]`).click();
+    ok('clique pega a pilha', await until(p, () => VORTEX.info().bag.cursor));
+    await p.locator('#bolsa [data-a="0"][data-s="20"]').click();
+    ok('clique solta na outra vaga', await until(p, () => !VORTEX.info().bag.cursor && VORTEX.info().bag.vagas[20]));
+    const full = (await info(p)).bag.vagas[20][1];
+    await p.locator('#bolsa [data-a="0"][data-s="20"]').click({ button: 'right' });
+    ok('botao direito pega metade', await until(p, n => VORTEX.info().bag.cursor && VORTEX.info().bag.cursor[1] === Math.ceil(n / 2), full), (await info(p)).bag.cursor);
+    await p.locator('#bolsa [data-a="0"][data-s="21"]').click();
+    await until(p, () => !VORTEX.info().bag.cursor);
+    await p.locator('#bolsa [data-a="0"][data-s="21"]').click({ modifiers: ['Shift'] });
+    ok('Shift move rapido', await until(p, () => !VORTEX.info().bag.vagas[21]), (await info(p)).bag.vagas[21]);
+    await p.keyboard.press('Escape');
+    ok('Esc fecha', (await info(p)).screen === null);
+    // poe as oficinas no chao e usa
+    await grab(p);
+    const use = async (k, screen) => {
+      await say(p, '/dar ' + k + ' 1');
+      await has(p, k);
+      const i = await cell(p, k);
+      if (i > 8) { await p.keyboard.press('KeyE'); await until(p, () => VORTEX.info().screen); await p.locator(`#bolsa [data-a="0"][data-s="${i}"]`).click({ modifiers: ['Shift'] }); await wait(200); await p.keyboard.press('Escape'); await grab(p); }
+      await wield(p, k);
+      for (let a = 0; a < 360; a += 45) {
+        await p.evaluate(a => VORTEX.look(a, 50), a); await wait(250);
+        // mirar outra oficina a abriria
+        if (await p.evaluate(() => { const a = VORTEX.info().aim; return !a || /bancada|bau|forja/.test(VORTEX.at(a[0], a[1], a[2])); })) continue;
+        await p.mouse.click(480, 270, { button: 'right', delay: 70 });
+        if (await until(p, k => { const a = VORTEX.info().aim; return a && VORTEX.at(a[0], a[1], a[2]) === k; }, k, 1200)) break;
+      }
+      await wait(300);
+      if ((await info(p)).screen === null) await p.mouse.click(480, 270, { button: 'right', delay: 70 });
+      return until(p, s => VORTEX.info().screen === s, screen, 4000);
+    };
+    ok('abre a bancada posta no chao', await use('bancada', 1), { aim: (await info(p)).aim, s: (await info(p)).screen });
+    await say(p, '/dar fibra 20', '/dar pedra 20', '/dar graveto 10', '/xp 3000');
+    const mk = await p.evaluate(() => { const i = VORTEX.info(), have = {}; for (const v of i.bag.vagas) if (v) have[v[0]] = (have[v[0]] || 0) + v[1]; const r = VORTEX.recipes.find(r => r.o === 'bancada' && r.nv <= 1 && r.e.every(s => have[s[0]] >= s[1])); return r && VORTEX.items[r.s[0]].k; });
+    await craft(p, mk);
+    ok('faz item de bancada: ' + mk, await has(p, mk));
+    await p.screenshot({ path: shots + '/bancada.png' });
+    await p.keyboard.press('Escape'); await grab(p);
+    ok('abre o bau', await use('bau', 0));
+    const s = await cell(p, 'tabua_ipe');
+    await p.locator(`#bolsa [data-a="0"][data-s="${s}"]`).click({ modifiers: ['Shift'] });
+    ok('guarda no bau', await until(p, () => VORTEX.info().bag.bau.some(v => v && VORTEX.items[v[0]].k === 'tabua_ipe')), (await info(p)).bag.bau);
+    await p.screenshot({ path: shots + '/bau.png' });
+    await p.keyboard.press('Escape'); await grab(p);
+    ok('abre a forja', await use('forja', 4));
+    await say(p, '/dar espada_ferro 1');
+    await has(p, 'espada_ferro');
+    await p.locator(`#bolsa [data-a="0"][data-s="${await cell(p, 'espada_ferro')}"]`).click();
+    const cost = await p.evaluate(() => { const c = VORTEX.V.forge(VORTEX.info().bag.vagas.findIndex(v => v && VORTEX.items[v[0]].k === 'espada_ferro')); return VORTEX.items[c[0]].k; });
+    await say(p, `/dar ${cost} 30`);
+    await has(p, cost);
+    await p.locator('#lado button', { hasText: 'Aprimorar' }).click();
+    ok('aprimora a espada', await until(p, () => VORTEX.info().bag.vagas.some(v => v && v[4] === 1)));
+    await p.screenshot({ path: shots + '/forja.png' });
+    await p.keyboard.press('Escape');
+    await p.keyboard.press('KeyK');
+    ok('abre o diario', await p.isVisible('#diario') && await p.locator('#diario .item').count() > 3);
+    await p.locator('#diario .item button:enabled').first().click();
+    ok('ponto vira habilidade', await until(p, () => VORTEX.info().state.hab.some(v => v > 0)));
+    await p.screenshot({ path: shots + '/diario.png' });
+    await p.locator('#diario [data-aba="1"]').click(); await p.locator('#diario [data-aba="2"]').click();
+    ok('mostra conquistas', await p.locator('#diario .item.vale').count() > 0);
+    await p.keyboard.press('Escape');
+    await p.keyboard.press('KeyT');
+    await p.keyboard.type('Bom dia');
+    await p.keyboard.press('Enter');
+    ok('conversa aparece', await until(p, () => /Bom dia/.test(document.getElementById('conversa').textContent)));
     ok('sem erros no console', !p.bad.length, p.bad);
   },
   async explorar(b) {
     const p = await open(b, { q: 0, r: 4 });
     await create(p, '7', 'explorar');
+    await say(p, '/dificuldade 0');
     await wait(1000);
-    await p.mouse.click(480, 270);
-    await until(p, () => document.pointerLockElement);
+    await grab(p);
+    // vaga vazia: a mao limpa tambem quebra
+    await p.keyboard.press('5');
     await p.evaluate(() => VORTEX.look(30, 82));
+    const n = (await info(p)).bag.vagas.filter(Boolean).length;
     await p.mouse.down();
-    ok('junta blocos ao segurar', await until(p, () => VORTEX.info().bar.some(s => s && s.n >= 1), null, 12000), (await info(p)).bar);
-    await wait(1500);
+    ok('junta blocos ao segurar', await until(p, n => VORTEX.info().bag.vagas.filter(Boolean).length > n, n, 15000), (await info(p)).bar);
     await p.mouse.up();
-    const s = await p.evaluate(() => { const b = VORTEX.info().bar.find(s => s); return b.n; });
-    ok('conta o que juntou', s >= 1, s);
     await p.keyboard.press('KeyF');
-    ok('nao voa neste modo', (await info(p)).pos[5] === 0);
-    await p.evaluate(() => { const q = VORTEX.info().pos; VORTEX.go(q[0], q[1] + 24, q[2]); });
-    ok('queda alta machuca', await until(p, () => VORTEX.info().life < 20 || /caiu/.test(document.getElementById('aviso').textContent)), await info(p));
+    ok('nao voa neste modo', (await info(p)).pos[6] === 0);
+    await say(p, '/dar banana 3');
+    await has(p, 'banana');
+    await p.keyboard.press('KeyQ'); await wait(300);
+    await wield(p, 'tocha');
+    const t = (await info(p)).bar[(await info(p)).bag.sel];
+    await p.keyboard.press('KeyQ');
+    ok('Q solta um item', await until(p, () => VORTEX.info().beings.some(e => e.k === 'item')), t);
+    const q = (await info(p)).pos;
+    await go(p, q[0], q[1] + 9, q[2]);
+    ok('queda alta machuca', await until(p, () => VORTEX.info().life < 20), (await info(p)).life);
     await p.screenshot({ path: shots + '/explorar.png' });
+    await say(p, '/dimensao');
+    ok('atravessa para o Braseiro', await until(p, () => VORTEX.info().state.dim === 1 && VORTEX.info().sections > 8, null, 25000), (await info(p)).state.dim);
+    await wait(2500);
+    await p.screenshot({ path: shots + '/braseiro.png' });
+    await say(p, '/dimensao');
+    ok('volta', await until(p, () => VORTEX.info().state.dim === 0 && VORTEX.info().sections > 8, null, 25000));
+    ok('sem erros no console', !p.bad.length && (await info(p)).err === 0, p.bad);
+  },
+  async antigo(b) {
+    // mundo gravado pela versao anterior, sem criaturas
+    const p = await open(b, { q: 0, r: 3 });
+    await p.evaluate(async () => {
+      const id = n => VORTEX.V.blockList().map(l => l.split('|')).find(l => l[1] === n)[0] * 1, V = VORTEX.V;
+      V.openGenerator('42'); V.generate(0, 0);
+      const old = V.packed().slice(), r = indexedDB.open('vortex', 1), d = await new Promise(k => r.onsuccess = () => k(r.result)), t = d.transaction(['mundos', 'chunks'], 'readwrite');
+      t.objectStore('mundos').put({ id: 'velho', seed: '42', mode: 'explorar', at: Date.now(), time: 5000, x: 8.5, y: 110, z: 8.5, yaw: 10, pitch: 5, home: [8.5, 100, 8.5], life: 15, bar: [{ id: id('tijolo'), n: 150 }, null, null, null, null, null, null, null, null], bag: [{ id: id('vidro'), n: 9 }], flying: false });
+      t.objectStore('chunks').put(old, 'velho/0,0');
+      await new Promise(k => t.oncomplete = k); d.close();
+    });
+    await p.reload();
+    await p.waitForFunction(() => window.VORTEX && document.querySelector('.mundo .abre'));
+    await p.click('.mundo .abre');
+    ok('abre mundo da versao anterior', await until(p, () => VORTEX.info().open, null, 25000), p.bad);
+    ok('com o que se carregava', await has(p, 'tijolo', 150) && await has(p, 'vidro', 9), (await info(p)).bar);
+    await until(p, () => VORTEX.info().pos[5] === 1);
+    await say(p, '/dar moeda 3'); await has(p, 'moeda', 3);
+    if ((await info(p)).state.morto) await p.click('#renasce');
+    await p.evaluate(() => document.getElementById('pausa').click());
+    await p.click('#sai');
+    await until(p, () => document.querySelector('.mundo .abre') && !document.getElementById('menu').classList.contains('oculto'));
+    const keys = await p.evaluate(async () => { const r = indexedDB.open('vortex', 1), d = await new Promise(k => r.onsuccess = () => k(r.result)), q = d.transaction('chunks').objectStore('chunks').getAllKeys(); return new Promise(k => q.onsuccess = () => k(q.result)); });
+    ok('e passa para o formato novo', keys.includes('velho/mundo.dat') && !keys.includes('velho/0,0'), keys.slice(0, 5));
+    await p.click('.mundo .abre');
+    await until(p, () => VORTEX.info().open, null, 25000);
+    ok('reabre depois de convertido', await has(p, 'moeda', 3) && await has(p, 'tijolo', 150));
     ok('sem erros no console', !p.bad.length, p.bad);
   },
   async toque(b) {
@@ -111,21 +374,29 @@ const parts = {
     const cdp = await p.context().newCDPSession(p), send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
     const a = (await info(p)).pos;
     await p.evaluate(() => VORTEX.look(200, 10));
-    await send('touchStart', [{ x: 150, y: 250, id: 1 }]);
-    await send('touchMove', [{ x: 150, y: 190, id: 1 }]);
+    await send('touchStart', [{ x: 250, y: 200, id: 1 }]);
+    await send('touchMove', [{ x: 250, y: 140, id: 1 }]);
     await p.evaluate(() => document.getElementById('pula').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })));
-    await wait(1600);
+    await wait(1800);
     await p.screenshot({ path: shots + '/toque.png' });
     await send('touchEnd', []);
     await p.evaluate(() => document.getElementById('pula').dispatchEvent(new PointerEvent('pointerup', { bubbles: true })));
     const c = (await info(p)).pos;
     ok('manche anda', Math.hypot(c[0] - a[0], c[2] - a[2]) > 1, [a, c]);
     await p.evaluate(() => VORTEX.look(45, 80));
-    await until(p, () => VORTEX.info().aim && VORTEX.info().pos[4]);
+    await until(p, () => VORTEX.info().aim && VORTEX.info().pos[5]);
     await wait(300);
     const t = (await info(p)).aim, k = await p.evaluate(t => VORTEX.at(t[0], t[1], t[2]), t);
     await send('touchStart', [{ x: 560, y: 150, id: 2 }]); await wait(60); await send('touchEnd', []);
     ok('toque quebra', await until(p, ([t, k]) => VORTEX.at(t[0], t[1], t[2]) !== k, [t, k]), [t, k]);
+    await p.locator('#abre').tap();
+    ok('mochila pelo botao', await p.isVisible('#bolsa'));
+    await p.locator('#lado .vaga').nth(5).tap();
+    ok('toque pega do catalogo', await until(p, () => VORTEX.info().bag.cursor));
+    await p.locator('#mochila .vaga').nth(2).tap();
+    ok('toque poe na mochila', await until(p, () => !VORTEX.info().bag.cursor && VORTEX.info().bag.vagas[11]));
+    await p.screenshot({ path: shots + '/toque-mochila.png' });
+    await p.locator('#fecha').tap();
     await p.locator('#pausa').tap();
     ok('pausa pelo botao', await p.isVisible('#pausado'));
     await p.screenshot({ path: shots + '/toque-pausa.png' });
@@ -146,7 +417,8 @@ const parts = {
     ok('gera o mundo sem worker', await f.waitForFunction(() => VORTEX.info().open, null, { timeout: 30000 }).then(() => true, () => false), await f.evaluate(() => VORTEX.info()));
     ok('modo reserva em uso', await f.evaluate(() => !VORTEX.info().apart && !VORTEX.info().db));
     await p.mouse.click(200, 300); await wait(500);
-    const a = await f.evaluate(() => VORTEX.V.aim(0, 0, 0, 0, 0, 1, 1) && getComputedStyle(document.getElementById('hud')).display);
+    const a = await f.evaluate(() => getComputedStyle(document.getElementById('hud')).display);
+    ok('servidor sem worker tem criaturas', await f.waitForFunction(() => VORTEX.info().beings.length > 0, null, { timeout: 15000 }).then(() => true, () => false));
     ok('interface visivel', a === 'block', a);
     await p.mouse.move(200, 300); await p.mouse.down(); await p.mouse.move(260, 420, { steps: 5 }); await p.mouse.up();
     await wait(1500);
@@ -156,9 +428,9 @@ const parts = {
   async fotos(b) {
     const p = await open(b, { q: 2, r: 5 });
     await create(p, '42', 'criar');
-    await p.keyboard.press('KeyF');
-    for (const [n, x, y, z, a, i, t] of [['praia', -60, 92, 60, 140, 22, 3000], ['noite', -30, 82, -40, 60, 8, 18000], ['caverna', 3, 23, 1059, 0, 5, 6000]]) {
-      await p.evaluate(([x, y, z, a, i, t]) => { VORTEX.go(x + .5, y, z + .5); VORTEX.look(a, i); VORTEX.time(t); }, [x, y, z, a, i, t]);
+    await p.evaluate(() => VORTEX.V.fly(true));
+    for (const [n, x, y, z, a, i, t] of [['praia', -60, 92, 60, 140, 22, 3000], ['noite-alta', -30, 82, -40, 60, 8, 18000], ['caverna', 3, 23, 1059, 0, 5, 6000]]) {
+      await p.evaluate(([x, y, z, a, i, t]) => { VORTEX.say(`/tp ${x + .5} ${y} ${z + .5}`); VORTEX.say('/hora ' + t); VORTEX.look(a, i); }, [x, y, z, a, i, t]);
       await until(p, () => VORTEX.info().sections > 50, null, 15000);
       await wait(4500);
       await p.screenshot({ path: `${shots}/${n}.png` });

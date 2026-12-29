@@ -2,6 +2,8 @@
 
 ```
 client ──► core ◄── server
+  ▲          ▲
+  └── web ───┘
 ```
 
 | Módulo | Conteúdo | Depende de |
@@ -9,6 +11,7 @@ client ──► core ◄── server
 | `core` | mundo, geração, itens, entidades, regras, rede, salvamento e o servidor do jogo | só do Java |
 | `client` | janela, vídeo, som, entrada e interface | `core`, LWJGL |
 | `server` | servidor dedicado e gerador do mundo de exemplo | `core` |
+| `web` | o jogo em um arquivo HTML: `core` e parte de `client` compilados para JavaScript | `core`, fontes de `client`, TeaVM |
 
 ## Onde fica cada parte
 | Assunto | Lugar |
@@ -28,10 +31,11 @@ client ──► core ◄── server
 | Teclado, mouse, controle | `client/input` |
 | Menus, HUD, inventário | `client/ui` |
 | Mundo visto pelo cliente, movimento, partículas | `client/world` |
+| Página: servidor em segundo plano (`Host`), jogador (`Guest`), tela (`jogo.js`) | `web` |
 | Mapa gravado, minimapa, caverna ao redor | `client/map` |
 
 ## Regras de projeto
-- **O servidor sempre manda.** Jogar sozinho usa o mesmo servidor, no mesmo processo, ligado por `Connection.pair()`. Rede local e servidor dedicado usam `TcpConnection`. Há um só caminho de código.
+- **O servidor sempre manda.** Jogar sozinho usa o mesmo servidor, no mesmo processo, ligado por `Connection.pair()`. Rede local e servidor dedicado usam `TcpConnection`. Há um só caminho de código. No navegador o servidor roda em um Web Worker e os pacotes passam como bytes.
 - **Uma linha de execução é dona do mundo.** O servidor roda a 20 ciclos por segundo. Geração e gravação ocorrem em outras linhas e voltam por fila (`server.run`).
 - **O cliente pede, o servidor decide.** O movimento é previsto no cliente e conferido no servidor por um orçamento de distância. Quebra, alcance, dano e inventário são validados. Itens têm uma única cópia, a do servidor.
 - **Só o pacote `engine` conhece OpenGL.** Um teste impede exceções.

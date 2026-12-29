@@ -102,7 +102,7 @@ final class Commands {
                     String k = q.name.toLowerCase(Locale.ROOT);
                     if (q.op) s.config.ops.add(k);
                     else s.config.ops.remove(k);
-                    s.config.save(s.store.dir);
+                    s.store.rules(s.config);
                     q.send(new br.vortex.net.Packets.Mode(q.mode.ordinal(), q.op));
                     p.message(q.name + (q.op ? " agora é operador." : " não é mais operador."), OK);
                 }
@@ -110,7 +110,7 @@ final class Commands {
                 case "banir" -> {
                     ServerPlayer q = need(a[1]);
                     s.config.banned.add(q.name.toLowerCase(Locale.ROOT));
-                    s.config.save(s.store.dir);
+                    s.store.rules(s.config);
                     s.kick(q, "Você foi banido.");
                 }
                 case "salvar" -> {
@@ -127,6 +127,7 @@ final class Commands {
     }
 
     private static void go(ServerPlayer p, ServerWorld w, double x, double y, double z) {
+        if (!p.alive()) throw new IllegalArgumentException("renasça antes de viajar");
         w.requireAround(MathX.floor(x), MathX.floor(z), 1);
         p.teleport(w, x, y, z);
     }

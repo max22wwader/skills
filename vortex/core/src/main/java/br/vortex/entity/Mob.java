@@ -606,7 +606,8 @@ public final class Mob extends Living {
                 }
             }
             if (hitWall) {
-                if (onGround) vy = .44;
+                // sobe 1,1 bloco: com menos que isto um degrau inteiro prende a criatura
+                if (onGround) vy = .48;
                 stuckTicks++;
                 if (stuckTicks > 12 && path == null) {
                     path = Pathfinder.find(world, this, gx, gy, gz, target != null ? 350 : 120);
@@ -731,6 +732,12 @@ public final class Mob extends Living {
 
     private void despawn() {
         if (persistent || owner != null) return;
+        // no modo tranquilo os monstros que ja existiam se desfazem
+        if (type.monster() && type.cat != Cat.CHEFE && world.server.config.difficulty == 0) {
+            world.fx(Fx.FUMACA, x, y + h / 2, z, 0);
+            removed = true;
+            return;
+        }
         double bd = 1e18;
         for (ServerPlayer p : world.players()) bd = Math.min(bd, dist2(p));
         if (bd > 96 * 96) removed = true;

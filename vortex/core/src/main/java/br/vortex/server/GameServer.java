@@ -12,7 +12,6 @@ import br.vortex.item.Inventory;
 import br.vortex.item.ItemStack;
 import br.vortex.item.Items;
 import br.vortex.item.Loot;
-import br.vortex.net.ChunkCodec;
 import br.vortex.net.Connection;
 import br.vortex.net.Fx;
 import br.vortex.net.Packet;
@@ -22,6 +21,7 @@ import br.vortex.rpg.Quest;
 import br.vortex.save.Migration;
 import br.vortex.save.SaveStore;
 import br.vortex.save.Tag;
+import br.vortex.save.Vault;
 import br.vortex.util.Hash;
 import br.vortex.util.MathX;
 import br.vortex.world.Biome;
@@ -29,15 +29,13 @@ import br.vortex.world.Chunk;
 import br.vortex.world.World;
 import java.io.IOException;
 import java.nio.file.Path;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -51,13 +49,14 @@ public final class GameServer {
     private static final long STEP = 1_000_000_000L / TPS;
 
     public final ServerConfig config;
-    public final SaveStore store;
-    final ExecutorService workers;
+    public final Vault store;
+    final Executor workers;
+    private final Runnable rest;
+    /** Ausente quando so ha o jogador local. */
+    private Door door;
     private final ServerWorld[] worlds = new ServerWorld[2];
     private final Map<String, ServerPlayer> players = new LinkedHashMap<>();
-    private final ConcurrentLinkedQueue<Pending> joining = new ConcurrentLinkedQueue<>();
     private final ConcurrentLinkedQueue<Runnable> tasks = new ConcurrentLinkedQueue<>();
-    private final List<Pending> handshakes = new ArrayList<>();
     private final AtomicInteger ids = new AtomicInteger(1);
     final Actions actions = new Actions(this);
     private final Commands commands = new Commands(this);
@@ -74,37 +73,46 @@ public final class GameServer {
     private long ticks;
     private volatile double mspt;
 
-    /** Conexao ainda sem jogador. hello e nonce so existem depois da apresentacao. */
-    private static final class Pending {
-        final Connection c;
-        final long since;
-        Packets.Hello hello;
-        byte[] nonce;
-
-        Pending(Connection c, long since) {
-            this.c = c;
-            this.since = since;
-        }
+    public GameServer(ServerConfig config, Path dir) throws IOException {
+        this(config, folder(dir), pool());
     }
 
-    private final java.security.SecureRandom dice = new java.security.SecureRandom();
-
-    public GameServer(ServerConfig config, Path dir) throws IOException {
-        this.config = config;
-        store = new SaveStore(dir);
+    private static SaveStore folder(Path dir) throws IOException {
+        SaveStore s = new SaveStore(dir);
         Loot.configure(dir.resolve("drops.properties"));
-        Tag t = store.read("mundo.dat");
-        boolean old = t != null && t.i("versao", 1) < Migration.VERSION;
-        if (old) Migration.backup(dir);
-        if (t != null) time = t.l("hora", 1000);
-        if (config.seed == 0) config.seed = t != null ? t.l("semente", 1) : Hash.seedFromText("");
-        config.save(dir);
-        workers = Executors.newFixedThreadPool(Math.clamp(Runtime.getRuntime().availableProcessors() - 2, 1, 6), r -> {
+        Tag t = s.read("mundo.dat");
+        if (t != null && t.i("versao", 1) < Migration.VERSION) Migration.backup(dir);
+        return s;
+    }
+
+    private static ExecutorService pool() {
+        return Executors.newFixedThreadPool(Math.clamp(Runtime.getRuntime().availableProcessors() - 2, 1, 6), r -> {
             Thread w = new Thread(r, "vortex-gerador");
             w.setDaemon(true);
             w.setPriority(Thread.NORM_PRIORITY - 1);
             return w;
         });
+    }
+
+    private GameServer(ServerConfig config, SaveStore dir, ExecutorService pool) throws IOException {
+        this(config, dir, pool, pool::shutdownNow);
+        door = new Door(this);
+    }
+
+    /**
+     * Servidor sem pasta, rede nem linhas de execucao proprias: quem o cria chama tick() e deixa entrar com enter().
+     * workers recebe o trabalho pesado de gerar chunks; rest e chamado ao encerrar.
+     */
+    public GameServer(ServerConfig config, Vault vault, Executor workers, Runnable rest) throws IOException {
+        this.config = config;
+        this.workers = workers;
+        this.rest = rest;
+        store = vault;
+        Tag t = store.read("mundo.dat");
+        boolean old = t != null && t.i("versao", 1) < Migration.VERSION;
+        if (t != null) time = t.l("hora", 1000);
+        if (config.seed == 0) config.seed = t != null ? t.l("semente", 1) : Hash.seedFromText("");
+        store.rules(config);
         for (int d = 0; d < 2; d++) {
             worlds[d] = new ServerWorld(this, d);
             worlds[d].loadState(store.read("dim" + d + "/estado.dat"));
@@ -231,7 +239,7 @@ public final class GameServer {
             savePlayer(p);
             refuse(p.conn, "O anfitrião encerrou o mundo. Seu personagem ficou salvo.");
         }
-        workers.shutdownNow();
+        rest.run();
         try {
             saveAll();
             store.flush();
@@ -274,7 +282,10 @@ public final class GameServer {
 
     public boolean lanOpen() { return lan != null; }
 
-    public void connect(Connection c) { joining.add(new Pending(c, System.nanoTime())); }
+    public void connect(Connection c) { door.knock(c); }
+
+    /** Entrada direta do dono do mundo, sem conferir identidade. So para o servidor sem rede. */
+    public void enter(Connection c, String name, int view) { join(c, name, view, "local"); }
 
     // ---- tick
 
@@ -282,7 +293,7 @@ public final class GameServer {
         long t0 = System.nanoTime(), deadline = t0 + STEP / 2;
         ticks++;
         for (Runnable r = tasks.poll(); r != null; r = tasks.poll()) r.run();
-        handshake();
+        if (door != null) door.run();
         for (ServerPlayer p : new ArrayList<>(players.values())) network(p);
         // pausa so vale para quem joga sozinho no proprio computador
         if (!(paused && lan == null && players.size() <= 1)) {
@@ -300,57 +311,18 @@ public final class GameServer {
         mspt = mspt * .95 + (System.nanoTime() - t0) / 1e6 * .05;
     }
 
-    private void handshake() {
-        for (Pending p = joining.poll(); p != null; p = joining.poll()) handshakes.add(p);
-        handshakes.removeIf(h -> {
-            Packet p = h.c.poll();
-            if (p == null) {
-                if (System.nanoTime() - h.since > 10_000_000_000L) h.c.close("Tempo esgotado.");
-                return !h.c.open();
-            }
-            if (h.hello == null && p instanceof Packets.Hello m) {
-                if (m.protocol() != Packets.PROTOCOL) {
-                    refuse(h.c, "Versão diferente do jogo. Use a mesma versão do anfitrião.");
-                    return true;
-                }
-                h.hello = m;
-                h.nonce = new byte[32];
-                dice.nextBytes(h.nonce);
-                h.c.send(new Packets.Challenge(h.nonce));
-                return false;
-            }
-            if (h.hello != null && p instanceof Packets.Proof m) {
-                if (br.vortex.net.Identity.verify(h.hello.key(), h.nonce, m.signature())) join(h.c, h.hello);
-                else refuse(h.c, "Não foi possível confirmar sua identidade.");
-            } else h.c.close("Apresentação inválida.");
-            return true;
-        });
-    }
-
-    private static void refuse(Connection c, String why) {
+    static void refuse(Connection c, String why) {
         c.send(new Packets.Kick(why));
         c.close(why);
     }
 
-    static String hash(byte[] key) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(key));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private void join(Connection c, Packets.Hello m) {
-        String name = m.name().trim();
-        if (!name.matches("[\\p{L}\\p{N}_-]{2,16}")) {
-            refuse(c, "Nome inválido: use de 2 a 16 letras, números, _ ou -.");
-            return;
-        }
+    /** O nome ja vem conferido; th identifica o dono dele neste mundo. */
+    void join(Connection c, String asked, int view, String th) {
+        String name = asked.trim();
         if (config.banned.contains(name.toLowerCase(java.util.Locale.ROOT))) {
             refuse(c, "Você foi banido deste mundo.");
             return;
         }
-        String th = hash(m.key());
         ServerPlayer old = player(name);
         if (old != null) {
             if (!old.tokenHash.equals(th)) {
@@ -372,8 +344,8 @@ public final class GameServer {
         }
         ServerPlayer p = new ServerPlayer(this, worlds[0], name, c);
         p.tokenHash = th;
-        p.view = MathX.clamp(m.view(), 2, config.viewDistance);
-        boolean local = c instanceof Connection.Local;
+        p.view = MathX.clamp(view, 2, config.viewDistance);
+        boolean local = door == null || c instanceof Connection.Local;
         p.op = local || config.ops.contains(name.toLowerCase(java.util.Locale.ROOT));
         ServerWorld w = worlds[0];
         if (t != null) {
@@ -666,7 +638,7 @@ public final class GameServer {
                 p.world.request(x, z);
                 if (++asked > 24) break;
             } else if (sent < 5) {
-                p.send(new Packets.ChunkData(p.world.dim, x, z, ChunkCodec.encode(c)));
+                p.conn.chunk(p.world.dim, c);
                 p.sent.add(k);
                 sent++;
             } else break;

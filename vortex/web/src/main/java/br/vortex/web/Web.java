@@ -1,124 +1,160 @@
 package br.vortex.web;
 
 import br.vortex.client.audio.SoundForge;
+import br.vortex.client.audio.Sounds;
 import br.vortex.client.render.Mesher;
 import br.vortex.client.render.Sky;
 import br.vortex.client.render.Textures;
-import br.vortex.client.world.ClientWorld;
-import br.vortex.client.world.PlayerController;
+import br.vortex.client.world.ClientEntity;
+import br.vortex.client.world.Session;
 import br.vortex.gen.Generator;
-import br.vortex.gen.OverworldGen;
-import br.vortex.gen.Sites;
 import br.vortex.item.Item;
 import br.vortex.item.Items;
 import br.vortex.net.ChunkCodec;
+import br.vortex.net.Packet;
+import br.vortex.net.Packets;
 import br.vortex.util.Hash;
 import br.vortex.util.MathX;
-import br.vortex.world.Biome;
 import br.vortex.world.Block;
 import br.vortex.world.Blocks;
 import br.vortex.world.Chunk;
-import br.vortex.world.Layer;
 import br.vortex.world.Shape;
 import br.vortex.world.World;
 import br.vortex.world.coords.WorldCoords;
 import java.io.IOException;
-import org.teavm.jso.JSBody;
+import java.util.ArrayList;
+import java.util.List;
 import org.teavm.jso.JSExport;
+import org.teavm.jso.JSFunctor;
 import org.teavm.jso.typedarrays.Float32Array;
+import org.teavm.jso.typedarrays.Float64Array;
 import org.teavm.jso.typedarrays.Int16Array;
 import org.teavm.jso.typedarrays.Int32Array;
 import org.teavm.jso.typedarrays.Int8Array;
 
 /**
- * Ponte entre o nucleo do jogo e a pagina. O mesmo codigo roda em dois lugares: na oficina (worker), que
- * gera, ilumina e monta malhas, e na pagina, que so guarda os blocos para fisica e mira.
+ * Ponte entre o nucleo do jogo e a pagina. O mesmo codigo roda em dois lugares: na oficina (worker), onde
+ * ficam o servidor do jogo, a luz e as malhas, e na pagina, onde fica a sessao do jogador.
  */
 public final class Web {
     private Web() {}
 
     private static Textures tex;
     private static Mesher mesher;
-    private static Generator gen;
-    /** O mundo em uso; na oficina e o mesmo objeto que full. */
-    private static World world;
-    private static ClientWorld full;
-    private static final PlayerController me = new PlayerController();
-    private static final Sky sky = new Sky();
-    private static int[] split = new int[2];
-
-    /** Mundo da pagina: sem luz propria, que vem pronta da oficina. */
-    private static final class Shell extends World {
-        Shell() { super(0); }
-
-        @Override
-        protected boolean lights() { return false; }
-    }
+    private static Host host;
+    private static Guest guest;
+    private static int[] split = new int[1];
 
     public static void main(String[] a) {}
 
-    // ---- oficina
+    // ---- oficina: servidor do jogo, luz e malhas
 
+    /** Prepara uma oficina vazia; depois vem os arquivos do mundo e openWorld. */
     @JSExport
-    public static void openWorkshop(String seed) {
-        gen = Generator.of(0, Hash.seedFromText(seed));
-        world = full = new ClientWorld(0);
-        tex = new Textures();
-        mesher = new Mesher(tex);
+    public static void openWorkshop() {
+        host = new Host();
+        if (tex == null) {
+            tex = new Textures();
+            mesher = new Mesher(tex);
+        }
     }
 
     @JSExport
-    public static boolean has(int cx, int cz) { return world.chunk(cx, cz) != null; }
+    public static void putFile(String name, Int8Array b) { host.files.all.put(name, b.copyToJavaArray()); }
 
     @JSExport
-    public static boolean ready(int cx, int cz) { return full.ready(cx, cz); }
+    public static void openWorld(String seed, int mode, int difficulty, int view) throws IOException { host.open(seed, mode, difficulty, view); }
 
-    /** Instala um chunk, gravado ou gerado. */
+    /** Nome do proximo arquivo a guardar, ou vazio. */
     @JSExport
-    public static void produce(int cx, int cz, Int8Array saved) throws IOException {
-        Chunk c = null;
-        if (saved != null) c = ChunkCodec.decode(cx, cz, saved.copyToJavaArray());
-        world.addChunk(c != null ? c : gen.generate(cx, cz).chunk());
+    public static String nextFile() {
+        var i = host.files.fresh.iterator();
+        if (!i.hasNext()) return "";
+        String n = i.next();
+        i.remove();
+        return n;
     }
 
     @JSExport
-    public static Int16Array blocks(int cx, int cz) { return Int16Array.copyFromJavaArray(world.chunk(cx, cz).blocks); }
+    public static Int8Array file(String name) { return Int8Array.copyFromJavaArray(host.files.all.get(name)); }
 
     @JSExport
-    public static Int8Array biomes(int cx, int cz) { return Int8Array.copyFromJavaArray(world.chunk(cx, cz).biomes); }
+    public static void oldChunk(int cx, int cz, Int8Array b) throws IOException { host.oldChunk(cx, cz, b.copyToJavaArray()); }
 
     @JSExport
-    public static Int8Array encode(int cx, int cz) { return Int8Array.copyFromJavaArray(ChunkCodec.encode(world.chunk(cx, cz))); }
+    public static void oldPlayer(String seed, int mode, double time, double[] at, double[] home, double life, String[] items) { host.oldPlayer(seed, mode, time, at, home, life, items); }
 
     @JSExport
-    public static void drop(int cx, int cz) {
-        world.removeChunk(cx, cz);
-        full.dirty.remove(MathX.key(cx, cz));
+    public static void serverTick() { host.tick(); }
+
+    @JSExport
+    public static boolean job() { return host.job(); }
+
+    @JSExport
+    public static void serverPause(boolean on) { host.pause(on); }
+
+    @JSExport
+    public static void serverSave() { host.save(); }
+
+    @JSExport
+    public static void serverReceive(Int8Array b) throws IOException { host.receive(b.copyToJavaArray()); }
+
+    private static Object out;
+
+    /** Passa para a proxima mensagem do servidor: 0 nenhuma, 1 pacotes, 2 chunk. */
+    @JSExport
+    public static int nextOut() {
+        out = host.next();
+        return out == null ? 0 : out instanceof byte[] ? 1 : 2;
+    }
+
+    @JSExport
+    public static Int8Array outBytes() { return Int8Array.copyFromJavaArray((byte[]) out); }
+
+    private static Chunk outChunk() { return (Chunk) ((Object[]) out)[1]; }
+
+    @JSExport
+    public static Int32Array outPlace() { return Int32Array.copyFromJavaArray(new int[]{(Integer) ((Object[]) out)[0], outChunk().cx, outChunk().cz}); }
+
+    @JSExport
+    public static Int16Array outBlocks() { return Int16Array.copyFromJavaArray(outChunk().blocks); }
+
+    @JSExport
+    public static Int8Array outBiomes() { return Int8Array.copyFromJavaArray(outChunk().biomes); }
+
+    /** Dimensao e chunk em que o servidor tem o jogador. */
+    @JSExport
+    public static Int32Array serverPlace() { return Int32Array.copyFromJavaArray(host.place()); }
+
+    @JSExport
+    public static boolean isDirty(int cx, int cz) { return host.dirty().columns.containsKey(MathX.key(cx, cz)); }
+
+    /** A coluna e as oito vizinhas existem? So entao luz e bordas estao certas. */
+    @JSExport
+    public static boolean ready(int cx, int cz) {
+        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if (host.world().chunk(cx + dx, cz + dz) == null) return false;
+        return true;
     }
 
     /** Secoes sujas da coluna, em bits; quem pede assume que vai refaze-las. */
     @JSExport
     public static int takeDirty(int cx, int cz) {
-        Integer d = full.dirty.remove(MathX.key(cx, cz));
+        Integer d = host.dirty().columns.remove(MathX.key(cx, cz));
         return d == null ? 0 : d;
     }
 
-    /** Colunas com malha vencida, como pares x,z. */
+    /** A pagina jogou fora a malha desta coluna: ela tera de ser refeita inteira. */
     @JSExport
-    public static Int32Array dirtyColumns() {
-        int[] o = new int[full.dirty.size() * 2];
-        int n = 0;
-        for (long k : full.dirty.keySet()) {
-            o[n++] = MathX.keyX(k);
-            o[n++] = MathX.keyZ(k);
-        }
-        return Int32Array.copyFromJavaArray(o);
+    public static void forget(int cx, int cz) {
+        Chunk c = host.world().chunk(cx, cz);
+        if (c != null) host.dirty().column(c);
+        else host.dirty().columns.remove(MathX.key(cx, cz));
     }
 
     /** Vertices da secao: solidos seguidos dos recortados. solidQuads() diz onde muda. */
     @JSExport
     public static Int32Array mesh(int cx, int sy, int cz) {
-        mesher.build(world, cx, sy, cz);
+        mesher.build(host.world(), cx, sy, cz);
         split[0] = mesher.solid.n / 24;
         int[] g = java.util.Arrays.copyOf(mesher.solid.a, mesher.solid.n + mesher.cut.n);
         System.arraycopy(mesher.cut.a, 0, g, mesher.solid.n, mesher.cut.n);
@@ -132,104 +168,189 @@ public final class Web {
     public static Int32Array meshWater() { return Int32Array.copyFromJavaArray(mesher.water.copy()); }
 
     @JSExport
-    public static int lightAt(int x, int y, int z) { return world.light(x, y, z); }
+    public static Int16Array lights(int cx, int cz) { return Int16Array.copyFromJavaArray(host.world().chunk(cx, cz).light); }
 
-    // ---- pagina
+    // ---- pagina: a sessao do jogador
+
+    @JSFunctor
+    public interface Player extends org.teavm.jso.JSObject { void play(String key, double x, double y, double z, double volume, double pitch, boolean ui); }
 
     @JSExport
-    public static void openPage() {
-        world = new Shell();
+    public static void openPage(Player p) {
         tex = new Textures();
+        guest = new Guest(tex, new Sounds() {
+            @Override
+            public void play(String key, double x, double y, double z, double volume, double pitch) { p.play(key, x, y, z, volume, pitch, false); }
+
+            @Override
+            public void ui(String key) { p.play(key, 0, 0, 0, 1, 1, true); }
+        });
     }
 
     @JSExport
-    public static void resetPage() { world = new Shell(); }
+    public static void enter() { guest.enter(); }
 
     @JSExport
-    public static void install(int cx, int cz, Int16Array blocks, Int8Array biomes) { world.addChunk(new Chunk(cx, cz, blocks.copyToJavaArray(), biomes.copyToJavaArray())); }
+    public static void receive(Int8Array b) throws IOException { guest.receive(b.copyToJavaArray()); }
 
     @JSExport
-    public static boolean set(int x, int y, int z, int state) { return world.set(x, y, z, state); }
+    public static void chunk(int dim, int cx, int cz, Int16Array blocks, Int8Array biomes) { guest.s.chunk(dim, new Chunk(cx, cz, blocks.copyToJavaArray(), biomes.copyToJavaArray())); }
 
     @JSExport
-    public static int get(int x, int y, int z) { return world.get(x, y, z); }
+    public static void light(int cx, int cz, Int16Array l) { guest.light(cx, cz, l.copyToJavaArray()); }
 
+    /** Pacotes a mandar para a oficina, ou null. */
     @JSExport
-    public static boolean loaded(int x, int z) { return world.loaded(x, z); }
-
-    @JSExport
-    public static int ground(int x, int z) { return world.ground(x, z); }
-
-    /** Bloco mirado: x,y,z, normal e ponto; vazio se nada. */
-    @JSExport
-    public static Int32Array aim(double x, double y, double z, double dx, double dy, double dz, double max) {
-        World.Hit h = world.raycast(x, y, z, dx, dy, dz, max, false);
-        return Int32Array.copyFromJavaArray(h == null ? new int[0] : new int[]{h.x(), h.y(), h.z(), h.nx(), h.ny(), h.nz()});
+    public static Int8Array sent() {
+        byte[] b = guest.sent();
+        return b == null ? null : Int8Array.copyFromJavaArray(b);
     }
 
+    /** Botoes, em bits: 1 pular, 2 agachar, 4 correr, 8 atacar, 16 atacou agora, 32 usar, 64 usou agora, 128 copiar. */
     @JSExport
-    public static void place(double x, double y, double z, double yaw, double pitch) { me.place(x, y, z, (float) yaw, (float) pitch); }
+    public static void tick(boolean act, double side, double ahead, int b) {
+        Session.Controls c = guest.keys;
+        c.side = side;
+        c.ahead = ahead;
+        c.jump = (b & 1) != 0;
+        c.sneak = (b & 2) != 0;
+        c.run = (b & 4) != 0;
+        c.attack = (b & 8) != 0;
+        c.attackHit = (b & 16) != 0;
+        c.use = (b & 32) != 0;
+        c.useHit = (b & 64) != 0;
+        c.pick = (b & 128) != 0;
+        guest.tick(act);
+    }
 
     @JSExport
     public static void look(double yaw, double pitch) {
-        me.yaw = (float) yaw;
-        me.pitch = (float) pitch;
+        guest.s.me.yaw = MathX.wrap((float) yaw);
+        guest.s.me.pitch = (float) MathX.clamp(pitch, -89.9, 89.9);
     }
 
     @JSExport
-    public static void step(double side, double ahead, boolean jump, boolean sneak, boolean run, boolean mayFly, boolean autoJump) { me.tick(world, side, ahead, jump, sneak, run, false, mayFly, true, autoJump); }
-
-    @JSExport
-    public static void fly(boolean on) { me.flying = on; }
-
-    /** x,y,z interpolados, altura dos olhos, no chao, voando, na agua, queda ao pousar, passos, submerso, vx, vz, na lava. */
-    @JSExport
-    public static Float64 state(double a) {
-        return pack(me.px(a), me.py(a), me.pz(a), me.peye(a), me.onGround ? 1 : 0, me.flying ? 1 : 0, me.inWater ? 1 : 0, me.landed, me.stepped, me.submerged(world, a), me.vx, me.vz, me.inLava ? 1 : 0);
-    }
-
-    /** Vetor de numeros do lado da pagina, sem arredondar a posicao. */
-    public interface Float64 extends org.teavm.jso.JSObject {}
-
-    @JSBody(params = {"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"}, script = "return [a,b,c,d,e,f,g,h,i,j,k,l,m];")
-    private static native Float64 pack(double a, double b, double c, double d, double e, double f, double g, double h, double i, double j, double k, double l, double m);
-
-    /** Bloco cabe sem prender o jogador? */
-    @JSExport
-    public static boolean blocked(int x, int y, int z, int state) {
-        double r = .3;
-        for (float[] b : Blocks.of(state).collision(Blocks.meta(state), 0))
-            if (me.x + r > x + b[0] && me.x - r < x + b[3] && me.y + 1.8 > y + b[1] && me.y < y + b[4] && me.z + r > z + b[2] && me.z - r < z + b[5]) return true;
-        return false;
-    }
-
-    /** Estado com o lado certo para o bloco posto na face (nx,ny,nz), ou -1 se ali nao cabe. */
-    @JSExport
-    public static int fit(int id, int x, int y, int z, int nx, int ny, int nz, double yaw) {
-        Block b = Blocks.of(id);
-        int meta = 0, dir = new int[]{2, 3, 0, 1}[Math.floorMod(Math.round((float) yaw / 90), 4)];
-        if (b == Blocks.TOCHA || b == Blocks.TOCHA_RITUAL || b == Blocks.ESCADA_MAO) {
-            meta = nz == 1 ? 1 : nz == -1 ? 2 : nx == 1 ? 3 : nx == -1 ? 4 : 0;
-            if (!(meta == 0 ? b != Blocks.ESCADA_MAO && world.block(x, y - 1, z).solid : world.block(x - nx, y, z - nz).opaque)) return -1;
-        } else if (b.key.startsWith("laje")) meta = ny == -1 ? 1 : 0;
-        else if (b.key.startsWith("degrau")) meta = dir;
-        if (b.needsGround && !world.block(x, y - 1, z).solid) return -1;
-        return Blocks.state(b, meta);
+    public static void prefer(boolean autoJump, int particles) {
+        guest.s.autoJump = autoJump;
+        guest.s.particles.amount = particles;
+        guest.scene.renderer.q.particles = particles;
     }
 
     @JSExport
-    public static String biome(int x, int z) { return world.loaded(x, z) ? world.biome(x, z).nome : ""; }
+    public static void fly(boolean on) { if (guest.s.creative() || guest.s.ghost()) guest.s.me.flying = on; }
 
     @JSExport
-    public static String layer(int y) { return Layer.of(y).nome; }
+    public static void hideHand(boolean on) { guest.scene.hideHand = on; }
+
+    @JSExport
+    public static void setView(int chunks) {
+        guest.scene.renderer.q.view = chunks;
+        guest.s.conn.send(new Packets.View(chunks + 2));
+    }
+
+    @JSExport
+    public static Float64Array frame(double a, double dt, int w, int h) { return Float64Array.copyFromJavaArray(guest.frame(a, dt, w, h)); }
+
+    /** Vertices do quadro: 0 opacos, 1 transparentes, 2 mao, 3 so sombra. */
+    @JSExport
+    public static Int32Array batch(int i) {
+        var v = guest.scene.view;
+        return Int32Array.copyFromJavaArray((i == 0 ? v.solid : i == 1 ? v.blend : i == 2 ? v.hand : v.shade).data().copy());
+    }
+
+    @JSExport
+    public static Float32Array near(int max) { return Float32Array.copyFromJavaArray(guest.lights(max)); }
+
+    @JSExport
+    public static Float32Array ripples() { return Float32Array.copyFromJavaArray(guest.scene.view.ripples); }
+
+    /** x, y, z, yaw, pitch, no chao, voando, na agua, entrou, morto, seres. */
+    @JSExport
+    public static Float64Array me() {
+        Session s = guest.s;
+        return Float64Array.copyFromJavaArray(new double[]{s.me.x, s.me.y, s.me.z, s.me.yaw, s.me.pitch, s.me.onGround ? 1 : 0, s.me.flying ? 1 : 0, s.me.inWater ? 1 : 0, s.spawned ? 1 : 0, s.dead ? 1 : 0, s.entities.size()});
+    }
+
+    @JSExport
+    public static int get(int x, int y, int z) { return guest.s.world.get(x, y, z); }
+
+    @JSExport
+    public static int blockId(int state) { return Blocks.id(state); }
+
+    @JSExport
+    public static boolean loaded(int x, int z) { return guest.s.world.loaded(x, z); }
+
+    /** Luz empacotada onde esta o jogador. */
+    @JSExport
+    public static int lightHere() { return guest.s.world.light(MathX.floor(guest.s.me.x), MathX.floor(guest.s.me.y + 1.6), MathX.floor(guest.s.me.z)); }
+
+    /** Bloco mirado: x,y,z e normal; vazio se nada. */
+    @JSExport
+    public static Int32Array aim() {
+        World.Hit h = guest.s.aim;
+        return Int32Array.copyFromJavaArray(h == null || guest.s.aimEntity != null ? new int[0] : new int[]{h.x(), h.y(), h.z(), h.nx(), h.ny(), h.nz()});
+    }
+
+    /** Seres por perto, para testes: numero, tipo, x, y, z, vida, distancia. */
+    @JSExport
+    public static String[] beings() {
+        List<String> l = new ArrayList<>();
+        for (ClientEntity e : guest.s.entities.values()) l.add(e.id + "|" + e.type.key + "|" + e.x + "|" + e.y + "|" + e.z + "|" + e.hp + "|" + Math.sqrt(guest.s.me.dist2(e.x, e.y, e.z)) + "|" + e.dead);
+        return l.toArray(new String[0]);
+    }
+
+    @JSExport
+    public static String catalog() { return Guest.catalog(tex); }
+    @JSExport
+    public static String bag() { return guest.bag(); }
+    @JSExport
+    public static String status() { return guest.status(); }
+    @JSExport
+    public static String toasts() { return guest.toasts(); }
+    @JSExport
+    public static String screen() { return guest.screen(); }
+    @JSExport
+    public static Int32Array forge(int slot) { return Int32Array.copyFromJavaArray(guest.forge(slot)); }
+    @JSExport
+    public static double effort() { return guest.effort(); }
+    @JSExport
+    public static String place() { return guest.place(); }
+
+    @JSExport
+    public static void select(int slot) { guest.s.select(slot); }
+
+    private static void send(Packet p) { guest.s.conn.send(p); }
+
+    @JSExport
+    public static void say(String t) { send(new Packets.Say(t)); }
+    @JSExport
+    public static void click(int area, int slot, int button, boolean quick) { send(new Packets.Click(area, slot, button, quick)); }
+    @JSExport
+    public static void toss(boolean all) { send(new Packets.Throw(all)); }
+    @JSExport
+    public static void swapHands() { send(new Packets.SwapHands()); }
+    @JSExport
+    public static void closeScreen() { send(new Packets.CloseScreen()); }
+    @JSExport
+    public static void craft(int recipe, int times) { send(new Packets.Craft(recipe, times)); }
+    @JSExport
+    public static void upgrade(int slot) { send(new Packets.Upgrade(slot)); }
+    @JSExport
+    public static void skillUp(int skill) { send(new Packets.SkillUp(skill)); }
+    @JSExport
+    public static void trade(int npc, int index) { send(new Packets.Trade(npc, index)); }
+    @JSExport
+    public static void creativeTake(int item) { send(new Packets.CreativeTake(item)); }
+    @JSExport
+    public static void respawn() { send(new Packets.RespawnReq()); }
 
     @JSExport
     public static String cardinal(double yaw) { return WorldCoords.cardinal(yaw); }
 
-    /** Ceu do instante: 33 numeros na ordem usada por jogo.js. */
+    /** Ceu do quadro atual: 41 numeros na ordem usada por jogo.js. */
     @JSExport
-    public static Float32Array sky(double time, double rain, int x, int z, double dt) {
-        sky.update(time, rain, world.loaded(x, z) ? world.biome(x, z) : Biome.MATA_YBYRA, false, dt);
+    public static Float32Array sky() {
+        Sky sky = guest.scene.renderer.sky;
         float[] o = new float[41];
         float[][] v = {sky.sunDir, sky.lightDir, sky.sun, sky.amb, sky.top, sky.hor, sky.glow, sky.fog, sky.moon, sky.cloudLit, sky.cloudDark};
         int n = 0;
@@ -239,7 +360,8 @@ public final class Web {
         o[n++] = sky.day;
         o[n++] = sky.density;
         o[n++] = sky.phase;
-        o[n] = sky.sunDisc;
+        o[n++] = sky.sunDisc;
+        o[n] = sky.braseiro ? 1 : 0;
         return Float32Array.copyFromJavaArray(o);
     }
 
@@ -277,20 +399,30 @@ public final class Web {
     }
 
     @JSExport
+    public static int variants(String key) { return SoundForge.variants(key); }
+
+    @JSExport
     public static Float32Array sound(String key, int variant) { return Float32Array.copyFromJavaArray(SoundForge.make(key, variant)); }
 
-    /** Terra firme perto de uma aldeia, como o jogo faz, sem gerar nada. */
+    // ---- paridade: gera chunks avulsos para comparar com o Java
+
+    private static Generator gen;
+    private static Chunk one;
+
     @JSExport
-    public static Int32Array spawn(String seed) {
-        OverworldGen g = new OverworldGen(Hash.seedFromText(seed));
-        Sites.Site v = g.sites().nearest("aldeia", 0, 0, 3);
-        int ox = v == null ? 0 : v.x() + 42, oz = v == null ? 0 : v.z() + 20;
-        for (int r = 0; r < 400; r += 4)
-            for (int a = 0; a < 16; a++) {
-                int x = ox + (int) (Math.cos(a * .3927) * r), z = oz + (int) (Math.sin(a * .3927) * r), h = g.height(x, z);
-                if (h <= World.SEA || h > World.SEA + 34 || Math.abs(g.height(x + 2, z) - h) > 1 || Math.abs(g.height(x, z + 2) - h) > 1) continue;
-                return Int32Array.copyFromJavaArray(new int[]{x, h + 1, z, v == null ? 0 : v.x(), v == null ? 0 : v.z()});
-            }
-        return Int32Array.copyFromJavaArray(new int[]{0, 100, 0, 0, 0});
+    public static void openGenerator(String seed) { gen = Generator.of(0, Hash.seedFromText(seed)); }
+
+    @JSExport
+    public static Int16Array generate(int cx, int cz) {
+        one = gen.generate(cx, cz).chunk();
+        return Int16Array.copyFromJavaArray(one.blocks);
     }
+
+    /** O chunk de generate() compactado, como a versao sem criaturas gravava. */
+    @JSExport
+    public static Int8Array packed() { return Int8Array.copyFromJavaArray(ChunkCodec.encode(one)); }
+
+    /** O chunk de generate() depois de compactado e aberto de novo. */
+    @JSExport
+    public static Int16Array again() throws IOException { return Int16Array.copyFromJavaArray(ChunkCodec.decode(one.cx, one.cz, ChunkCodec.encode(one)).blocks); }
 }

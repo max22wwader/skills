@@ -45,7 +45,7 @@ vec3 shine(vec3 n, vec3 v, vec3 l, vec3 f0) {
     vec3 h = normalize(v + l);
     float a = mRough * mRough, a2 = max(a * a, .0004), nh = max(dot(n, h), 0.), nv = max(dot(n, v), .05), d = nh * nh * (a2 - 1.) + 1., k = a * .5;
     float g = 1. / ((nl * (1. - k) + k) * (nv * (1. - k) + k));
-    return (f0 + (1. - f0) * pow(1. - max(dot(v, h), 0.), 5.)) * min(a2 / (d * d) * g * .25 * nl, 9.);
+    return (f0 + (1. - f0) * p5(1. - max(dot(v, h), 0.))) * min(a2 / (d * d) * g * .25 * nl, 9.);
 }
 #endif
 
@@ -70,7 +70,7 @@ vec3 lighting(vec3 alb, vec3 n, vec4 l, float ao, vec3 rel, float soft, float gl
     vec3 sun = sunCol * direct * sh;
 #if PBR > 0
     // contra o sol, folha e capim acendem por dentro
-    sun += sunCol * vec3(1.05, 1.1, .5) * soft * sh * pow(max(-dot(v, lightDir), 0.), 5.) * 1.1;
+    sun += sunCol * vec3(1.05, 1.1, .5) * soft * sh * p5(max(-dot(v, lightDir), 0.)) * 1.1;
     spec += sunCol * shine(n, v, lightDir, f0) * sh * (1. - soft * .7);
 #endif
     c += sun;
@@ -94,7 +94,7 @@ vec3 lighting(vec3 alb, vec3 n, vec4 l, float ao, vec3 rel, float soft, float gl
     vec3 o = alb * c;
 #if PBR > 0
     // o ceu inteiro serve de lampada para o reflexo; metal quase nao tem cor difusa
-    vec3 fr = f0 + (max(vec3(1. - mRough), f0) - f0) * pow(1. - max(dot(n, v), 0.), 5.), r = reflect(-v, n);
+    vec3 fr = f0 + (max(vec3(1. - mRough), f0) - f0) * p5(1. - max(dot(n, v), 0.)), r = reflect(-v, n);
     vec3 env = sky(vec3(r.x, abs(r.y), r.z)) * (r.y < 0. ? .35 : 1.) * sk + near * .7;
     o *= 1. - mMetal * .72;
     o += env * fr * (1. - mRough) * (1. - mRough * .5) * ao + spec;

@@ -21,17 +21,13 @@ class ParityTest {
             const fs = require('fs'), V = {};
             new Function('exports', fs.readFileSync(process.argv[2], 'utf8'))(V);
             const cx = +process.argv[3], cz = +process.argv[4];
-            V.openWorkshop('SEMENTE');
+            V.openGenerator('SEMENTE');
             let out = '';
             for (let x = cx; x < cx + 3; x++) for (let z = cz; z < cz + 3; z++) {
-              V.produce(x, z, null);
-              const b = V.blocks(x, z);
+              const b = V.generate(x, z);
               let h = 0;
               for (let i = 0; i < b.length; i++) h = Math.imul(h, 31) + b[i] | 0;
-              const e = V.encode(x, z);
-              V.drop(x, z);
-              V.produce(x, z, e);
-              const c = V.blocks(x, z);
+              const c = V.again();
               let same = b.length === c.length;
               for (let i = 0; same && i < b.length; i++) same = b[i] === c[i];
               out += h + (same ? ' ' : '! ');

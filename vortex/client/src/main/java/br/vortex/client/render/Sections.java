@@ -6,6 +6,7 @@ import br.vortex.client.engine.Shader;
 import br.vortex.client.world.ClientWorld;
 import br.vortex.util.MathX;
 import br.vortex.world.Chunk;
+import br.vortex.world.Dirty;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -83,7 +84,7 @@ public final class Sections {
         for (Col c : cols.values()) c.free();
         cols.clear();
         world = w;
-        if (w != null) w.chunks().forEach(c -> w.dirty.put(MathX.key(c.cx, c.cz), ClientWorld.sections(c)));
+        if (w != null) w.chunks().forEach(c -> w.dirty.put(MathX.key(c.cx, c.cz), Dirty.sections(c)));
     }
 
     /** Distancia ate onde o terreno em volta ja aparece sem buracos. */
@@ -131,7 +132,7 @@ public final class Sections {
                 continue;
             }
             if (!world.ready(cx, cz)) continue;
-            Col c = cols.computeIfAbsent(e.getKey(), k -> new Col(cx, cz, Chunk.ALL & ~ClientWorld.sections(world.chunk(cx, cz))));
+            Col c = cols.computeIfAbsent(e.getKey(), k -> new Col(cx, cz, Chunk.ALL & ~Dirty.sections(world.chunk(cx, cz))));
             boolean rush = world.urgent.contains(e.getKey());
             for (int s = 0; s < Chunk.SECTIONS; s++) {
                 if ((e.getValue() >> s & 1) == 0) continue;

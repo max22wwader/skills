@@ -240,7 +240,7 @@ class WorldTest {
         Bot c = Bot.join(r, "Ana");
         assertTrue(c.p.alive());
         assertEquals(42, r.config.seed, "a semente vem das regras mesmo sem mundo.dat");
-        assertTrue(r.store.lost() > 0);
+        assertTrue(((br.vortex.save.SaveStore) r.store).lost() > 0);
         r.stop();
     }
 

@@ -21,6 +21,7 @@ import br.vortex.server.GameMode;
 import br.vortex.util.MathX;
 import br.vortex.world.Block;
 import br.vortex.world.Blocks;
+import br.vortex.world.Chunk;
 import br.vortex.world.Mat;
 import br.vortex.world.World;
 import java.io.IOException;
@@ -95,13 +96,24 @@ public final class Session {
     /** Outros jogadores e o proprio, para a camera em terceira pessoa. */
     public ClientEntity self;
 
-    private final br.vortex.net.Identity who;
+    /** Assina o desafio do servidor; ausente quando ele ja conhece o jogador. */
+    private final java.util.function.UnaryOperator<byte[]> sign;
+    private boolean lit = true;
 
     public Session(Connection c, Sounds s, String name, br.vortex.net.Identity who, int view) {
         conn = c;
-        this.who = who;
+        sign = who::sign;
         sounds = s;
         c.send(new Packets.Hello(Packets.PROTOCOL, name, who.open(), view));
+    }
+
+    /** Partida cujo servidor ja conhece o jogador e manda a luz pronta: a do navegador. */
+    public Session(Connection c, Sounds s) {
+        conn = c;
+        sign = null;
+        sounds = s;
+        lit = false;
+        world = new ClientWorld(0, false);
     }
 
     public boolean open() { return conn.open(); }
@@ -130,16 +142,21 @@ public final class Session {
 
     private void newWorld(int dim) {
         crossed = portal > 0 || spawned;
-        world = new ClientWorld(dim);
+        world = new ClientWorld(dim, lit);
         worldSerial++;
         entities.clear();
         particles.list.clear();
         spawned = false;
     }
 
+    public void chunk(int dim, Chunk c) {
+        if (dim != world.dim) newWorld(dim);
+        world.addChunk(c);
+    }
+
     private void handle(Packet m) {
         switch (m) {
-            case Packets.Challenge p -> conn.send(new Packets.Proof(who.sign(p.nonce())));
+            case Packets.Challenge p -> conn.send(new Packets.Proof(sign.apply(p.nonce())));
             case Packets.Welcome p -> {
                 id = p.id();
                 worldName = p.world();
@@ -149,9 +166,8 @@ public final class Session {
             }
             case Packets.Kick p -> kick = p.reason();
             case Packets.ChunkData p -> {
-                if (p.dim() != world.dim) newWorld(p.dim());
                 try {
-                    world.addChunk(ChunkCodec.decode(p.cx(), p.cz(), p.data()));
+                    chunk(p.dim(), ChunkCodec.decode(p.cx(), p.cz(), p.data()));
                 } catch (IOException e) {
                     conn.close("Dados do mundo ilegíveis: " + e.getMessage());
                 }
@@ -605,7 +621,9 @@ public final class Session {
         double[] d = me.look();
         double ex = me.x, ey = me.y + me.eye, ez = me.z;
         aim = world.raycast(ex, ey, ez, d[0], d[1], d[2], creative() ? 6 : 5, false);
-        double best = Math.min(aim == null ? 1e9 : aim.dist(), Math.max(reach(), 3.4) + .6);
+        // capim e flores nao protegem quem esta atras deles; o servidor julga do mesmo modo
+        World.Hit wall = aim == null ? null : world.raycast(ex, ey, ez, d[0], d[1], d[2], creative() ? 6 : 5, true);
+        double best = Math.min(wall == null ? 1e9 : wall.dist(), Math.max(reach(), 3.4) + .6);
         for (ClientEntity e : entities.values()) {
             if (!e.type.living() && e.type != EntityType.CANOA || e.dead > 0 || e.id == mount) continue;
             double t = hit(e, ex, ey, ez, d);
