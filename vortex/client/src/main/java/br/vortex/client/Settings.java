@@ -16,7 +16,7 @@ import java.util.Properties;
 /** Preferencias do jogador, guardadas em opcoes.properties. */
 public final class Settings {
     public final Quality quality = new Quality().preset(2);
-    public boolean fullscreen, vsync = true, bob = true, autoJump, hints = true, shake = true, subtitles;
+    public boolean fullscreen, vsync = true, bob = true, autoJump, hints = true, compass = true, shake = true, subtitles;
     public int fps = 120, fov = 75, gui, brightness = 50;
     /** Volumes de 0 a 100. */
     public int master = 80, music = 55, effects = 85, ambient = 70;
@@ -93,6 +93,7 @@ public final class Settings {
         shake = flag(p, "tremor", true);
         autoJump = flag(p, "pulo_automatico", false);
         hints = flag(p, "dicas", true);
+        compass = flag(p, "bussola", true);
         subtitles = flag(p, "legendas", false);
         fps = num(p, "fps", 120, 20, 1000);
         fov = num(p, "campo_visao", 75, 50, 110);
@@ -134,7 +135,7 @@ public final class Settings {
         Properties p = extra;
         Quality q = quality;
         Object[] kv = {"qualidade", q.preset, "alcance", q.view, "sombras", q.shadow, "agua", q.water, "nuvens", q.clouds, "brilho_difuso", q.bloom, "raios_sol", q.rays, "vento", q.sway, "copas_cheias", q.lush,
-                "suavizar", q.fxaa, "materiais", q.materials, "luz_indireta", q.indirect, "luz_volumetrica", q.volume, "desfoque", q.blur, "luzes", q.lights, "particulas", q.particles, "escala", q.scale, "tela_cheia", fullscreen, "vsync", vsync, "balanco", bob, "tremor", shake, "pulo_automatico", autoJump, "dicas", hints,
+                "suavizar", q.fxaa, "materiais", q.materials, "luz_indireta", q.indirect, "luz_volumetrica", q.volume, "desfoque", q.blur, "luzes", q.lights, "particulas", q.particles, "escala", q.scale, "tela_cheia", fullscreen, "vsync", vsync, "balanco", bob, "tremor", shake, "pulo_automatico", autoJump, "dicas", hints, "bussola", compass,
                 "legendas", subtitles, "fps", fps, "campo_visao", fov, "tamanho_interface", gui, "brilho", brightness, "volume", master, "musica", music, "efeitos", effects, "ambiente", ambient,
                 "sensibilidade", sensitivity, "sensibilidade_controle", padSensitivity, "zona_morta", deadZone, "inverter_x", invertX, "inverter_y", invertY, "inverter_y_controle", padInvertY,
                 "nome", name, "ultimo_servidor", lastHost, "chave", identity.save()};

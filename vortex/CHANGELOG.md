@@ -1,5 +1,18 @@
 # Mudanças
 
+## 0.11.0
+**Mundo:** 256 blocos de altura, mar em 64 e seis camadas verticais, da rocha-raiz ao céu. Serras chegam a 182 na amostra medida, com vegetação de altitude.
+
+**Subsolo:** túneis, salões, fendas e entradas naturais; lagos de lava até Y 18; aquíferos selados; rocha com musgo perto da água; minérios à mostra nas paredes; minérios raros só no fundo.
+
+**Tela:** bússola com posição, chunk, camada e bioma (desliga em Opções, Jogo); a depuração mostra também a posição local.
+
+**Gravação:** chunks em GZIP com troca atômica. Mundos antigos são convertidos ao abrir, com cópia completa antes.
+
+**Corrigido:** o céu aparecia no fundo de cavernas maiores que o alcance de visão; a lista de lugares visitados crescia sem limite no arquivo do mundo.
+
+**Rede:** protocolo 4; cliente e servidor precisam ser da mesma versão.
+
 ## 0.10.0
 Atualização de realismo. Tudo escrito para o Vortex; nenhum shader de terceiros foi usado.
 

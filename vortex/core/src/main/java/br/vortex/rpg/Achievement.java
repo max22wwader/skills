@@ -18,7 +18,7 @@ public enum Achievement {
     LAVRADOR("Mão Verde", "Colha 50 plantações."),
     MASCATE("Freguês", "Negocie 10 vezes."),
     PROFUNDEZA("Fundo do Poço", "Chegue perto da Rocha-Raiz."),
-    CUME("Vento na Cara", "Suba acima de 105 blocos."),
+    CUME("Vento na Cara", "Suba acima de 150 blocos."),
     NIVEL_10("Calejado", "Alcance o nível 10."),
     LUA_BRASA("Lua de Brasa", "Sobreviva a uma Lua de Brasa.");
 

@@ -14,6 +14,8 @@ import br.vortex.item.Items;
 import br.vortex.net.Packets;
 import br.vortex.rpg.Quest;
 import br.vortex.util.MathX;
+import br.vortex.world.Layer;
+import br.vortex.world.coords.WorldCoords;
 import br.vortex.world.Blocks;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +41,7 @@ public final class Hud {
         if (!s.ghost()) hotbar(u, s);
         if (s.survival()) bars(u, s, st);
         if (!s.ghost()) level(u, st);
+        if (play && g.settings.compass) compass(u, s);
         boss(u, s);
         side(u, s);
         toasts(u, s);
@@ -82,9 +85,9 @@ public final class Hud {
             if (e.type == EntityType.CANOA) u.text("[" + g.in.hint(Action.USAR) + "] embarcar", cx, cy + 16, 8, Ui.PAPEL, 1);
             else if (e.type != EntityType.JOGADOR && e.type.cat != EntityType.Cat.CHEFE) {
                 String n = e.type.cat == EntityType.Cat.NPC && !e.name.isEmpty() ? e.name : e.type.nome;
-                u.text(n + (e.baby() ? " (filhote)" : ""), cx, 22, 9, Ui.PAPEL, 1);
-                if (e.type.cat != EntityType.Cat.NPC) meter(u, cx - 40, 34, 80, 3.5f, e.hp / Math.max(1, e.maxHp), Ui.BARRO);
-                else u.text("[" + g.in.hint(Action.USAR) + "] conversar", cx, 33, 8, Ui.IPE, 1);
+                u.text(n + (e.baby() ? " (filhote)" : ""), cx, 28, 9, Ui.PAPEL, 1);
+                if (e.type.cat != EntityType.Cat.NPC) meter(u, cx - 40, 40, 80, 3.5f, e.hp / Math.max(1, e.maxHp), Ui.BARRO);
+                else u.text("[" + g.in.hint(Action.USAR) + "] conversar", cx, 39, 8, Ui.IPE, 1);
             }
         } else if (s.aim != null && g.settings.hints && Blocks.of(s.world.get(s.aim.x(), s.aim.y(), s.aim.z())).usable)
             u.text("[" + g.in.hint(Action.USAR) + "] " + Blocks.of(s.world.get(s.aim.x(), s.aim.y(), s.aim.z())).name, cx, cy + 16, 8, Ui.PAPEL, 1);
@@ -184,8 +187,30 @@ public final class Hud {
         }
     }
 
+    /** Faixa com os pontos cardeais que desliza com o olhar, e onde se esta: posicao, chunk, camada e bioma. */
+    private void compass(Ui u, Session s) {
+        float w = 190, cx = u.w / 2, x = cx - w / 2, y = 4;
+        int bx = MathX.floor(s.me.x), by = MathX.floor(s.me.y), bz = MathX.floor(s.me.z);
+        u.plate(x, y, w, 11, 3, 0x900a1512);
+        for (int d = 0; d < 360; d += 15) {
+            double a = MathX.wrap(d - s.me.yaw);
+            if (Math.abs(a) > 84) continue;
+            float px = cx + (float) a * w / 180, k = (float) (1 - Math.abs(a) / 100);
+            if (d % 45 == 0) u.text(WorldCoords.cardinal(d), px, y + (d % 90 == 0 ? 1.5f : 2.5f), d % 90 == 0 ? 8 : 6, Ui.alpha(d == 180 ? Ui.IPE : Ui.PAPEL, k), 1);
+            else u.rect(px - .4f, y + 4, .8f, 3, Ui.alpha(Ui.PAPEL, k * .5));
+        }
+        u.rect(cx - .6f, y + 10, 1.2f, 2.5f, Ui.IPE);
+        String t = "X " + bx + "  Y " + by + "  Z " + bz + "   chunk " + WorldCoords.worldToChunk(bx) + ", " + WorldCoords.worldToChunk(bz) + "   " + layer(s, by)
+                + (s.world.loaded(bx, bz) ? "   " + s.world.biome(bx, bz).nome : "");
+        float tw = u.width(t, 7) + 10;
+        u.plate(cx - tw / 2, y + 13, tw, 9.5f, 2, 0x700a1512);
+        u.text(t, cx, y + 14.2f, 7, 0xffd8dccc, 1);
+    }
+
+    private static String layer(Session s, int y) { return s.world.dim == 0 ? Layer.of(y).nome : "Braseiro"; }
+
     private void boss(Ui u, Session s) {
-        float y = 10;
+        float y = g.settings.compass ? 28 : 10;
         for (ClientEntity e : s.entities.values()) {
             if (e.type.cat != EntityType.Cat.CHEFE || e.dead > 0 || s.me.dist2(e.x, e.y, e.z) > 60 * 60) continue;
             u.title(e.type.nome, u.w / 2, y, 11, 0xffffd9a0, 1);
@@ -286,10 +311,11 @@ public final class Hud {
         Runtime r = Runtime.getRuntime();
         String[] l = {
             "VORTEX " + Game.VERSION + "   " + Math.round(g.fps) + " qps   quadro " + String.format("%.1f", g.frameMs) + " ms",
-            String.format("XYZ %.2f / %.2f / %.2f   dir %.0f° %.0f°", s.me.x, s.me.y, s.me.z, s.me.yaw, s.me.pitch),
+            String.format("XYZ %.2f / %.2f / %.2f   dir %s %.0f° %.0f°", s.me.x, s.me.y, s.me.z, WorldCoords.cardinal(s.me.yaw), s.me.yaw, s.me.pitch),
+            "Chunk CX " + WorldCoords.worldToChunk(bx) + "  CZ " + WorldCoords.worldToChunk(bz) + "   local " + WorldCoords.worldToLocal(bx) + ", " + by + ", " + WorldCoords.worldToLocal(bz) + "   camada: " + layer(s, by),
             s.world.loaded(bx, bz) ? "Bioma " + s.world.biome(bx, bz).nome + " (" + s.world.biome(bx, bz).inspiracao + ")" : "",
             "Luz: céu " + s.world.skyLight(bx, by + 1, bz) + "  bloco " + s.world.blockLight(bx, by + 1, bz) + "   hora " + (t / 1000 + 6) % 24 + ":" + String.format("%02d", t % 1000 * 60 / 1000),
-            "Partes " + g.renderer.sections.drawn() + "/" + g.renderer.sections.loaded() * 8 + "  fila " + g.renderer.sections.pending() + "   " + Gpu.drawCalls() + " chamadas  " + Gpu.quads() + " faces",
+            "Partes " + g.renderer.sections.drawn() + "/" + g.renderer.sections.loaded() * br.vortex.world.Chunk.SECTIONS + "  fila " + g.renderer.sections.pending() + "   " + Gpu.drawCalls() + " chamadas  " + Gpu.quads() + " faces",
             "Seres " + s.entities.size() + "  partículas " + s.particles.list.size() + "   memória " + (r.totalMemory() - r.freeMemory()) / 1048576 + "/" + r.maxMemory() / 1048576 + " MB",
             g.server == null ? "Remoto: " + s.conn.address() : "Servidor local " + String.format("%.1f", g.server.mspt()) + " ms por ciclo"};
         float y = 80;

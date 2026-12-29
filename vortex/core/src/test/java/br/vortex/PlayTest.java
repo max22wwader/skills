@@ -370,7 +370,7 @@ class PlayTest {
                 put(0, 0, 2, k);
                 int x = b.bx(), z = b.bz() + 2;
                 var c = b.p.world.chunkAt(x, z);
-                var back = br.vortex.save.SaveStore.decode(br.vortex.save.SaveStore.encode(c), x >> 4, z >> 4);
+                var back = br.vortex.save.SaveStore.decode(br.vortex.save.SaveStore.encode(c), 0, x >> 4, z >> 4);
                 assertEquals(k, Blocks.of(back.get(x & 15, b.by(), z & 15)));
             }
             case OUTRO_JOGADOR_RECEBE -> {

@@ -28,7 +28,7 @@ public final class Scene {
     public int camera;
     public boolean hideHand;
     private int serial = -1;
-    private double swayX, swayY, equip = 1, bobAmp, fovNow = 75, heat, exposure = 1;
+    private double swayX, swayY, equip = 1, bobAmp, fovNow = 75, heat, exposure = 1, buried;
     private Item last;
     private Biome biome = Biome.values()[0];
     private double biomeAge;
@@ -39,6 +39,13 @@ public final class Scene {
         ents = new EntityRenderer(r.tex);
         String[] k = {"fx_ponto", "fx_ponto", "fx_brilho", "fx_fumaca", "fx_chama", "fx_coracao", "fx_estrela", "fx_gota"};
         for (int i = 0; i < 8; i++) fx[i] = r.tex.get(k[i]);
+    }
+
+    /** Ha luz do dia a alguns passos? Sem ela, o que passa do alcance de visao e escuridao, nao ceu. */
+    private static boolean daylight(World world, double x, double y, double z) {
+        for (int dy = -1; dy <= 2; dy++) for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++)
+            if (world.skyLight(MathX.floor(x) + dx * 7, MathX.floor(y) + dy * 7, MathX.floor(z) + dz * 7) > 0) return true;
+        return false;
     }
 
     public void forget() { serial = -1; }
@@ -114,6 +121,8 @@ public final class Scene {
         double k = Math.min(1, dt * 2.2), sk = world.skyLight(bx, by, bz) / 15.0;
         exposure += ((world.dim == 1 ? 1 : Math.pow(sk, 1.5)) - exposure) * k;
         v.skyExposure = exposure;
+        buried += ((exposure < .02 && world.dim == 0 && !daylight(world, v.x, v.y, v.z) ? 1 : 0) - buried) * k;
+        v.buried = buried;
         v.blockExposure += (world.blockLight(bx, by, bz) / 15.0 - v.blockExposure) * k;
         v.hurt = Math.max(s.hurtTime, s.survival() && s.stats.hp() < 6 && !s.dead ? .25 + .15 * Math.sin(v.time * 5) : 0);
         heat += ((s.stats.temp() > 75 || v.submerged == 2 ? 1 : world.dim == 1 ? .5 : 0) - heat) * k;
@@ -163,6 +172,7 @@ public final class Scene {
         v.fov = 68;
         v.submerged = 0;
         v.skyExposure = 1;
+        v.buried = 0;
         v.minLight = .018;
         renderer.sky.update(p.time, 0, p.world.loaded((int) p.x, (int) p.z) ? p.world.biome(MathX.floor(p.x), MathX.floor(p.z)) : biome, false, dt);
         renderer.sections.update(v.x, v.y, v.z, 6);

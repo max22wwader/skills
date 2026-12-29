@@ -84,6 +84,10 @@ public final class Textures {
         if (plant != null) return plant;
         switch (k) {
             case "pedra" -> stone(t, 0x6f7478, 0x7c8184, 0x888d8f, 0x959a9a);
+            case "rocha_musgo" -> {
+                stone(t, 0x5c625f, 0x686f6b, 0x747b76, 0x818883);
+                for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) if (t.fbm(x, y, 4, 9) > .5) t.set(x, y, steps(t.grain(x, y, 16, 5), 0x35552a, 0x446a30, 0x57813b));
+            }
             case "granito" -> speck(stone(t, 0x7f7d85, 0x8f8d93, 0x9f9ca0, 0xaeaaac), 0x55525c, 0xcfc8c6, 60);
             case "calcario" -> stone(t, 0xb9ae95, 0xc6bca3, 0xd2c9b1, 0xddd5bf);
             case "arenito" -> strata(t, 0xa65f3c, 0xb56d46, 0xc27b51, 0xd08c60);

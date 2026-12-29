@@ -5,6 +5,7 @@ import br.vortex.client.engine.Mesh;
 import br.vortex.client.engine.Shader;
 import br.vortex.client.world.ClientWorld;
 import br.vortex.util.MathX;
+import br.vortex.world.Chunk;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -18,19 +19,20 @@ import java.util.concurrent.Executors;
 public final class Sections {
     private static final class Col {
         final int cx, cz;
-        final Mesh[] mesh = new Mesh[8], water = new Mesh[8];
-        final int[] split = new int[8], version = new int[8];
+        final Mesh[] mesh = new Mesh[Chunk.SECTIONS], water = new Mesh[Chunk.SECTIONS];
+        final int[] split = new int[Chunk.SECTIONS], version = new int[Chunk.SECTIONS];
         int building;
-        /** Secoes montadas ao menos uma vez. */
+        /** Secoes montadas ao menos uma vez, ou que ja nasceram vazias. */
         int built;
 
-        Col(int cx, int cz) {
+        Col(int cx, int cz, int built) {
+            this.built = built;
             this.cx = cx;
             this.cz = cz;
         }
 
         void free() {
-            for (int i = 0; i < 8; i++) drop(i);
+            for (int i = 0; i < Chunk.SECTIONS; i++) drop(i);
         }
 
         void drop(int i) {
@@ -74,14 +76,14 @@ public final class Sections {
     public void setLush(boolean v) {
         if (v == lush) return;
         lush = v;
-        if (world != null) for (long k : cols.keySet()) world.dirty.put(k, 255);
+        if (world != null) for (long k : cols.keySet()) world.dirty.put(k, Chunk.ALL);
     }
 
     public void reset(ClientWorld w) {
         for (Col c : cols.values()) c.free();
         cols.clear();
         world = w;
-        if (w != null) w.chunks().forEach(c -> w.dirty.put(MathX.key(c.cx, c.cz), 255));
+        if (w != null) w.chunks().forEach(c -> w.dirty.put(MathX.key(c.cx, c.cz), ClientWorld.sections(c)));
     }
 
     /** Distancia ate onde o terreno em volta ja aparece sem buracos. */
@@ -91,7 +93,7 @@ public final class Sections {
         for (int z = -view; z <= view; z++)
             for (int x = -view; x <= view; x++) {
                 Col c = cols.get(MathX.key(cx + x, cz + z));
-                if (c != null && c.built == 255) continue;
+                if (c != null && c.built == Chunk.ALL) continue;
                 best = Math.min(best, Math.hypot((cx + x) * 16 + 8 - px, (cz + z) * 16 + 8 - pz) - 8);
             }
         return best;
@@ -129,9 +131,9 @@ public final class Sections {
                 continue;
             }
             if (!world.ready(cx, cz)) continue;
-            Col c = cols.computeIfAbsent(e.getKey(), k -> new Col(cx, cz));
+            Col c = cols.computeIfAbsent(e.getKey(), k -> new Col(cx, cz, Chunk.ALL & ~ClientWorld.sections(world.chunk(cx, cz))));
             boolean rush = world.urgent.contains(e.getKey());
-            for (int s = 0; s < 8; s++) {
+            for (int s = 0; s < Chunk.SECTIONS; s++) {
                 if ((e.getValue() >> s & 1) == 0) continue;
                 double dx = cx * 16 + 8 - px, dy = s * 16 + 8 - py, dz = cz * 16 + 8 - pz;
                 jobs.add(new Job(c, s, rush ? -1 : dx * dx + dy * dy * .5 + dz * dz));
@@ -209,8 +211,8 @@ public final class Sections {
         float[][] pl = vp.planes();
         for (Col c : cols.values()) {
             float x = (float) (c.cx * 16 - px), z = (float) (c.cz * 16 - pz);
-            if (Math.hypot(x + 8, z + 8) > maxDist + 12 || !Mat4.visible(pl, x - 1, (float) -py - 1, z - 1, x + 17, (float) (129 - py), z + 17)) continue;
-            for (int s = 0; s < 8; s++) {
+            if (Math.hypot(x + 8, z + 8) > maxDist + 12 || !Mat4.visible(pl, x - 1, (float) -py - 1, z - 1, x + 17, (float) (Chunk.H + 1 - py), z + 17)) continue;
+            for (int s = 0; s < Chunk.SECTIONS; s++) {
                 if (c.mesh[s] == null && c.water[s] == null) continue;
                 float y = (float) (s * 16 - py);
                 if (Mat4.visible(pl, x - 1, y - 1, z - 1, x + 17, y + 17, z + 17)) out.add(new Vis(c, s, (x + 8) * (x + 8) + (y + 8) * (y + 8) + (z + 8) * (z + 8)));

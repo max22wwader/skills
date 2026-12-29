@@ -51,7 +51,7 @@ public final class Portals {
         for (int bx = x - radius; bx <= x + radius; bx++)
             for (int bz = z - radius; bz <= z + radius; bz++) {
                 if (!w.loaded(bx, bz)) continue;
-                for (int y = 1; y < World.H; y++)
+                for (int y = w.chunk(bx >> 4, bz >> 4).height() - 1; y > 0; y--)
                     if (Blocks.id(w.get(bx, y, bz)) == Blocks.PORTAL.id) {
                         long d = (long) (bx - x) * (bx - x) + (long) (bz - z) * (bz - z);
                         if (d < bd) {

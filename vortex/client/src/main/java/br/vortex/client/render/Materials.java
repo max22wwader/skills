@@ -43,7 +43,7 @@ final class Materials {
             case "basalto" -> new Kind(1.6, .6, .1);
             case "lama" -> new Kind(1.3, .32, 0);
             case "argila" -> new Kind(.8, .55, 0);
-            case "telha", "tijolo", "tijolo_brasa", "pedra_lavrada", "pedra_musgo", "pedra_solta" -> new Kind(2.2, .78, .1);
+            case "telha", "tijolo", "tijolo_brasa", "pedra_lavrada", "pedra_musgo", "rocha_musgo", "pedra_solta" -> new Kind(2.2, .78, .1);
             case "caiado", "taipa" -> new Kind(1, .92, 0);
             case "areia", "cinza", "palha" -> new Kind(1.3, .95, 0);
             default -> new Kind(1.6, .88, .05);

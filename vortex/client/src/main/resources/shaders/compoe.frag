@@ -48,7 +48,7 @@ void main() {
     if (g.a > .03 && d < 50. && fog.w < .5) {
         vec3 r = reflect(p / d, n);
         vec4 m = mirror(p + n * .04, r, .2, 18);
-        c += (m.rgb - sky(vec3(r.x, abs(r.y), r.z)) * fog.z) * g.a * m.a * clear * smoothstep(50., 35., d);
+        c += (m.rgb - sky(vec3(r.x, abs(r.y), r.z)) * max(fog.z, 0.)) * g.a * m.a * clear * smoothstep(50., 35., d);
     }
     color = vec4(max(c, 0.), 1.);
 }

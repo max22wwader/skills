@@ -36,7 +36,12 @@ client ──► core ◄── server
 - **Só o pacote `engine` conhece OpenGL.** Um teste impede exceções.
 
 ## Mundo
-- Chunk de 16×128×16; cada bloco é um `short` com espécie e estado.
+- Chunk de 16×256×16 que guarda na memória só as faixas de 16 blocos em uso (`world/Chunk`); mapa por `ChunkPos`; contas de coordenadas em `long` em `world/coords`;
+- Camadas em `world/Layer`: base 0–4, profundo 5–39, intermediário 40–63, superfície 64–140, picos 141–200, céu até 255. Mar em 64.
+- Cavernas em `world/gen/CaveGenerator`: ruído 3D em malha 4×4×4 alinhada ao mundo; cada chunk calcula a mesma borda que o vizinho.
+- Gravação em `save/SaveStore`: GZIP com CRC, `.tmp` e troca atômica, `.bak` da versão anterior. Só chunks alterados vão a disco; os outros renascem da semente. `save/Migration` converte o formato 1.
+- Desenho sempre relativo à câmera: cada seção recebe `origem do chunk − câmera` em `double`, então não há tremor longe da origem.
+- Bloco: cada bloco é um `short` com espécie e estado.
 - Luz em quatro canais: céu, vermelho, verde e azul, propagada por preenchimento.
 - Duas dimensões. O Submundo do Braseiro usa escala 1:4.
 - Geração determinística pela semente: o relevo de um chunk não depende da ordem de visita. Estruturas ficam em `Sites`, uma grade que se consulta sem gerar o terreno.

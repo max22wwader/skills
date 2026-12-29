@@ -378,7 +378,8 @@ public final class Menus {
                 s.apply(g.in);
             } else if (tab == 3) binds(u, x, t, w, y + h - 34 - t);
             else {
-                s.hints = u.toggle("Dicas e missão na tela", s.hints, x + 14, t, w - 28, 20);
+                s.hints = u.toggle("Dicas e missão", s.hints, x + 14, t, half, 20);
+                s.compass = u.toggle("Bússola e posição", s.compass, r, t, half, 20);
                 s.bob = u.toggle("Balanço ao andar", s.bob, x + 14, t + 25, w - 28, 20);
                 s.shake = u.toggle("Tremor e clarões", s.shake, x + 14, t + 50, w - 28, 20);
                 s.subtitles = u.toggle("Legendas dos sons", s.subtitles, x + 14, t + 75, w - 28, 20);

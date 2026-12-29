@@ -19,6 +19,7 @@ import br.vortex.net.Packet;
 import br.vortex.net.Packets;
 import br.vortex.rpg.Achievement;
 import br.vortex.rpg.Quest;
+import br.vortex.save.Migration;
 import br.vortex.save.SaveStore;
 import br.vortex.save.Tag;
 import br.vortex.util.Hash;
@@ -93,6 +94,9 @@ public final class GameServer {
         store = new SaveStore(dir);
         Loot.configure(dir.resolve("drops.properties"));
         Tag t = store.read("mundo.dat");
+        boolean old = t != null && t.i("versao", 1) < Migration.VERSION;
+        if (old) Migration.backup(dir);
+        if (t != null) time = t.l("hora", 1000);
         if (config.seed == 0) config.seed = t != null ? t.l("semente", 1) : Hash.seedFromText("");
         config.save(dir);
         workers = Executors.newFixedThreadPool(Math.clamp(Runtime.getRuntime().availableProcessors() - 2, 1, 6), r -> {
@@ -106,11 +110,10 @@ public final class GameServer {
             worlds[d].loadState(store.read("dim" + d + "/estado.dat"));
         }
         if (t != null) {
-            time = t.l("hora", 1000);
             weather = t.i("clima", 0);
             weatherLeft = t.i("climaResta", 9000);
             event = WorldEvent.values()[t.i("evento", 0)];
-            if (t.has("sx")) spawn = new double[]{0, t.d("sx", 0), t.d("sy", 70), t.d("sz", 0)};
+            if (t.has("sx")) spawn = new double[]{0, t.d("sx", 0), t.d("sy", 70) + (old ? Migration.LIFT : 0), t.d("sz", 0)};
         }
         if (spawn == null) spawn = findSpawn();
     }
@@ -243,7 +246,7 @@ public final class GameServer {
     }
 
     public void saveAll() {
-        store.writeLater("mundo.dat", new Tag().put("versao", 1).put("semente", config.seed).put("hora", time).put("clima", weather).put("climaResta", weatherLeft)
+        store.writeLater("mundo.dat", new Tag().put("versao", Migration.VERSION).put("semente", config.seed).put("hora", time).put("clima", weather).put("climaResta", weatherLeft)
                 .put("evento", event.ordinal()).put("sx", spawn[1]).put("sy", spawn[2]).put("sz", spawn[3]).put("salvoEm", System.currentTimeMillis()));
         for (ServerWorld w : worlds) w.save();
         for (ServerPlayer p : players.values()) savePlayer(p);
@@ -374,7 +377,7 @@ public final class GameServer {
         p.op = local || config.ops.contains(name.toLowerCase(java.util.Locale.ROOT));
         ServerWorld w = worlds[0];
         if (t != null) {
-            p.load(t);
+            p.load(Migration.player(t));
             w = world(t.i("dim", 0));
             if (t.b("morto", false)) {
                 double[] s = spawnFor(p);

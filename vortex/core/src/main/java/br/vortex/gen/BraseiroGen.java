@@ -8,6 +8,7 @@ import br.vortex.util.Noise;
 import br.vortex.world.Biome;
 import br.vortex.world.Block;
 import br.vortex.world.Chunk;
+import br.vortex.world.Layer;
 import java.util.List;
 import java.util.SplittableRandom;
 
@@ -52,6 +53,7 @@ public final class BraseiroGen implements Generator {
     @Override
     public Result generate(int cx, int cz) {
         Chunk c = new Chunk(cx, cz);
+        c.reserve(111);
         Placer p = new Placer(c, seed);
         SplittableRandom r = Hash.rng(seed, cx, cz, 1);
         int bx = cx << 4, bz = cz << 4;
@@ -70,12 +72,12 @@ public final class BraseiroGen implements Generator {
                 };
                 if (h == LAVA_SEA || h == LAVA_SEA + 1) top = n > 0 ? BASALTO : BRASA_VIVA;
                 for (int y = 0; y <= Math.max(h, LAVA_SEA); y++) {
-                    Block k = y > h ? LAVA : y == 0 || y < 3 && r.nextInt(3) > y ? ROCHA_RAIZ : y == h ? top : y > h - 3 && top == CINZA ? SOLO_CINZA : y < 14 ? BASALTO : ROCHA_BRASA;
+                    Block k = y > h ? LAVA : y <= Layer.BASE.max ? ROCHA_RAIZ : y == h ? top : y > h - 3 && top == CINZA ? SOLO_CINZA : y < 14 ? BASALTO : ROCHA_BRASA;
                     if (y > 4 && y < h - 5) {
                         double a = arch.n3(gx / 34.0, y / 22.0, gz / 34.0), q = arch2.n3(gx / 34.0, y / 22.0, gz / 34.0);
                         if (a * a + q * q < .012) k = y < 12 ? LAVA : AR;
                     }
-                    if (k != AR) c.blocks[y << 8 | z << 4 | x] = (short) k.id;
+                    if (k != AR) c.set(x, y, z, k.id);
                 }
                 // arcos e ilhas suspensas
                 double w = arch.fbm2(gx / 90.0 + 300, gz / 90.0, 2);
@@ -109,7 +111,7 @@ public final class BraseiroGen implements Generator {
                 int g = p.get(gx, h, gz);
                 if (q < .035 && p.get(gx, h + 1, gz) == 0 && (g == SOLO_CINZA.id || g == CINZA.id)) p.set(gx, h + 1, gz, q < .02 ? FLOR_BRASA : ARBUSTO_SECO);
             }
-        return new Result(c, p.spawns);
+        return new Result(c.trim(), p.spawns);
     }
 
     private static void crystal(Placer p, SplittableRandom r, int x, int y, int z) {

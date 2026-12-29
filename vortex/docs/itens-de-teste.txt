@@ -40,3 +40,7 @@
 40 Servidor dedicado
 41 Canoa e física de veículo
 42 Materiais, luz indireta e volumétrica
+43 Coordenadas globais, chunks e bússola
+44 Mundo infinito: determinismo, streaming e gravação
+45 Cavernas e camadas verticais
+46 Conversão de mundos antigos

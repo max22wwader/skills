@@ -60,7 +60,7 @@ class WorldTest {
                 Chunk p = a.generate(cx, cz).chunk(), q = b.generate(cx, cz).chunk();
                 assertArrayEquals(p.blocks, q.blocks);
                 assertArrayEquals(p.biomes, q.biomes);
-                for (int k = 0; k < 256; k++) assertEquals(Blocks.ROCHA_RAIZ.id, Blocks.id(p.blocks[k]), "base sem rocha-raiz");
+                for (int k = 0; k < 5 * 256; k++) assertEquals(Blocks.ROCHA_RAIZ.id, Blocks.id(p.blocks[k]), "base sem rocha-raiz");
                 differs |= !Arrays.equals(p.blocks, o.generate(cx, cz).chunk().blocks);
             }
             assertTrue(differs, "sementes diferentes deram o mesmo mundo");

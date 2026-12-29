@@ -20,7 +20,7 @@ public final class Particles {
     }
 
     public final List<P> list = new ArrayList<>();
-    public final SplittableRandom r = new SplittableRandom();
+    public final SplittableRandom r = new SplittableRandom(0x766f72746578L);
     /** 0 a 3: escala a quantidade. */
     public int amount = 2;
     private static final int[] MAX = {250, 900, 2500, 6000};

@@ -6,7 +6,7 @@ import br.vortex.item.ItemStack;
 public final class Packets {
     private Packets() {}
 
-    public static final int PROTOCOL = 3, PORT = 27420, DISCOVERY_PORT = 27421;
+    public static final int PROTOCOL = 4, PORT = 27420, DISCOVERY_PORT = 27421;
 
     // ---- cliente -> servidor
     public record Hello(int protocol, String name, byte[] key, int view) implements Packet {}

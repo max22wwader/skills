@@ -142,7 +142,7 @@ class NetTest {
     /** O mundo continua vivo durante a comparacao: tolera poucos blocos em transito. */
     private static int diff(short[] a, short[] b) {
         int n = 0;
-        for (int i = 0; i < a.length; i++) if (a[i] != b[i]) n++;
+        for (int i = 0; i < Math.max(a.length, b.length); i++) if ((i < a.length ? a[i] : 0) != (i < b.length ? b[i] : 0)) n++;
         return n;
     }
 

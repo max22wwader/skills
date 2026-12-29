@@ -1,14 +1,15 @@
 package br.vortex.world;
 
 import br.vortex.util.MathX;
+import br.vortex.world.coords.ChunkPos;
 import java.util.Collection;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Conjunto de chunks carregados. Escrita somente pela thread dona; leitura livre para o mesher. */
 public class World implements BlockView {
-    public static final int H = Chunk.H, SEA = 50;
+    public static final int H = Chunk.H, SEA = 64;
     public final int dim;
-    private final ConcurrentHashMap<Long, Chunk> chunks = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<ChunkPos, Chunk> chunks = new ConcurrentHashMap<>();
     private final LightEngine light = new LightEngine(this);
 
     public World(int dim) {
@@ -16,7 +17,7 @@ public class World implements BlockView {
     }
 
     public Chunk chunk(int cx, int cz) {
-        return chunks.get(MathX.key(cx, cz));
+        return chunks.get(new ChunkPos(cx, cz));
     }
 
     public Chunk chunkAt(int x, int z) {
@@ -33,13 +34,13 @@ public class World implements BlockView {
 
     /** Instala o chunk e calcula a luz, inclusive a que atravessa as bordas. */
     public void addChunk(Chunk c) {
-        chunks.put(MathX.key(c.cx, c.cz), c);
-        light.chunkAdded(c);
+        chunks.put(new ChunkPos(c.cx, c.cz), c);
+        if (lights()) light.chunkAdded(c);
         c.lit = true;
     }
 
     public Chunk removeChunk(int cx, int cz) {
-        return chunks.remove(MathX.key(cx, cz));
+        return chunks.remove(new ChunkPos(cx, cz));
     }
 
     @Override
@@ -57,7 +58,7 @@ public class World implements BlockView {
         int old = c.get(x, y, z);
         if (old == state) return false;
         c.set(x, y, z, state);
-        light.blockChanged(x, y, z, Blocks.of(old), Blocks.of(state));
+        if (lights()) light.blockChanged(x, y, z, Blocks.of(old), Blocks.of(state));
         changed(x, y, z, old, state);
         return true;
     }
@@ -65,6 +66,9 @@ public class World implements BlockView {
     public boolean set(int x, int y, int z, Block b) {
         return set(x, y, z, b.id);
     }
+
+    /** Falso numa copia que so serve para fisica e mira. */
+    protected boolean lights() { return true; }
 
     protected void changed(int x, int y, int z, int old, int state) {}
 
@@ -74,7 +78,7 @@ public class World implements BlockView {
     public int light(int x, int y, int z) {
         if (y >= H) return 0xf000;
         Chunk c = y < 0 ? null : chunkAt(x, z);
-        return c == null ? 0 : c.light[Chunk.idx(x, y, z)] & 0xffff;
+        return c == null ? 0 : c.lightAt(Chunk.idx(x, y, z));
     }
 
     public int skyLight(int x, int y, int z) {
@@ -100,7 +104,7 @@ public class World implements BlockView {
     public int ground(int x, int z) {
         Chunk c = chunkAt(x, z);
         if (c == null) return -1;
-        for (int y = H - 1; y > 0; y--) {
+        for (int y = c.height() - 1; y > 0; y--) {
             Block b = Blocks.of(c.get(x, y, z));
             if (b.fluid()) return -1;
             if (b.solid && b.mat != Mat.FOLHA) return y + 1;

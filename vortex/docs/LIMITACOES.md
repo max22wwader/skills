@@ -10,7 +10,9 @@
 **Do jogo**
 - Só rede local. Servidor dedicado e reconexão existem, mas não há contas, criptografia nem travessia de roteador: não é um modo online.
 - A identidade usa assinatura digital e o segredo não sai do seu computador, mas a conexão em si não é protegida: quem controla a rede ou o mundo em que você está pode interferir naquela partida.
-- Altura do mundo: 128 blocos.
+- Altura do mundo: 256 blocos. Em X e Z o mundo é gerado sem borda até 30 milhões de blocos da origem, onde o andar é barrado; não é infinito no sentido matemático.
+- Mundos anteriores à 0.11 sobem 14 blocos ao abrir (o mar passou de 50 para 64), com cópia completa em `antes-da-0.11.zip`. Áreas já gravadas mantêm o relevo antigo; na divisa com terreno novo pode haver degraus e túneis cortados.
+- Mundo aberto na 0.11 não volta a abrir na 0.10; para voltar, use a cópia.
 - Reflexo da água usa o que está na tela; o que está fora dela reflete só o céu.
 - Terreno em blocos: as arestas são chanfradas na iluminação, sem subdividir a malha.
 - Reflexos e luz indireta usam o que está na tela; não há traçado de raios por hardware.

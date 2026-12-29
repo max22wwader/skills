@@ -25,7 +25,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.zip.CRC32;
-import java.util.zip.DeflaterOutputStream;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 import java.util.zip.InflaterInputStream;
 
 /**
@@ -33,7 +34,7 @@ import java.util.zip.InflaterInputStream;
  * guardando a versao anterior em .bak. Arquivo danificado e isolado como .corrompido.
  */
 public final class SaveStore implements AutoCloseable {
-    private static final int MAGIC = 0x56545831;
+    private static final int DEFLATE = 0x56545831, GZIP = 0x56545832;
     public final Path dir;
     private final FileChannel lockFile;
     private final FileLock lock;
@@ -133,13 +134,13 @@ public final class SaveStore implements AutoCloseable {
 
     public void write(String name, Tag t) throws IOException {
         ByteArrayOutputStream raw = new ByteArrayOutputStream();
-        try (DataOutputStream o = new DataOutputStream(new DeflaterOutputStream(raw))) {
+        try (DataOutputStream o = new DataOutputStream(new GZIPOutputStream(raw, 8192))) {
             t.write(o);
         }
         byte[] b = raw.toByteArray();
         CRC32 crc = new CRC32();
         crc.update(b);
-        ByteBuffer buf = ByteBuffer.allocate(b.length + 12).putInt(MAGIC).putInt((int) crc.getValue()).putInt(b.length).put(b).flip();
+        ByteBuffer buf = ByteBuffer.allocate(b.length + 12).putInt(GZIP).putInt((int) crc.getValue()).putInt(b.length).put(b).flip();
         Path f = dir.resolve(name), tmp = dir.resolve(name + ".tmp"), bak = dir.resolve(name + ".bak");
         Files.createDirectories(f.getParent());
         try (FileChannel c = FileChannel.open(tmp, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
@@ -168,13 +169,16 @@ public final class SaveStore implements AutoCloseable {
         if (!Files.exists(f)) return null;
         try {
             ByteBuffer b = ByteBuffer.wrap(Files.readAllBytes(f));
-            if (b.remaining() < 12 || b.getInt() != MAGIC) throw new IOException("cabecalho invalido");
+            int magic = b.remaining() < 12 ? 0 : b.getInt();
+            if (magic != GZIP && magic != DEFLATE) throw new IOException("cabecalho invalido");
             int crc = b.getInt(), n = b.getInt();
             if (n != b.remaining()) throw new IOException("arquivo truncado");
             CRC32 c = new CRC32();
             c.update(b.array(), 12, n);
             if ((int) c.getValue() != crc) throw new IOException("CRC nao confere");
-            try (DataInputStream in = new DataInputStream(new InflaterInputStream(new ByteArrayInputStream(b.array(), 12, n)))) {
+            ByteArrayInputStream body = new ByteArrayInputStream(b.array(), 12, n);
+            // mundos antigos usavam deflate puro
+            try (DataInputStream in = new DataInputStream(magic == GZIP ? new GZIPInputStream(body) : new InflaterInputStream(body))) {
                 return Tag.read(in);
             }
         } catch (IOException | RuntimeException e) {
@@ -202,48 +206,52 @@ public final class SaveStore implements AutoCloseable {
     public static Tag encode(Chunk c) {
         int[] map = new int[1024];
         List<String> pal = new ArrayList<>();
-        byte[] data = new byte[Chunk.SIZE * 2];
-        for (int i = 0; i < Chunk.SIZE; i++) {
-            int s = c.blocks[i] & 0xffff, id = Blocks.id(s);
+        short[] blocks = c.blocks;
+        int size = blocks.length;
+        byte[] data = new byte[size * 2];
+        for (int i = 0; i < size; i++) {
+            int s = blocks[i] & 0xffff, id = Blocks.id(s);
             if (map[id] == 0) {
                 pal.add(Blocks.of(id).key);
                 map[id] = pal.size();
             }
             int v = map[id] - 1 | Blocks.meta(s) << 10;
             data[i] = (byte) v;
-            data[Chunk.SIZE + i] = (byte) (v >> 8);
+            data[size + i] = (byte) (v >> 8);
         }
-        Tag t = new Tag().put("v", 1).put("x", c.cx).put("z", c.cz).put("pal", String.join(",", pal)).put("blocos", data).put("biomas", c.biomes.clone());
+        Tag t = new Tag().put("v", Migration.VERSION).put("x", c.cx).put("z", c.cz).put("pal", String.join(",", pal)).put("blocos", data).put("biomas", c.biomes.clone());
         List<Tag> k = new ArrayList<>();
         for (Map.Entry<Integer, Container> e : c.containers.entrySet()) k.add(new Tag().put("p", e.getKey()).put("n", e.getValue().slots.length).put("itens", Tag.items(e.getValue())));
         return t.put("baus", k);
     }
 
-    public static Chunk decode(Tag t, int cx, int cz) {
+    public static Chunk decode(Tag t, int dim, int cx, int cz) {
         byte[] data = t.bytes("blocos"), bio = t.bytes("biomas");
-        if (data == null || data.length != Chunk.SIZE * 2 || bio == null || bio.length != 256) return null;
+        if (data == null || data.length == 0 || data.length % 8192 != 0 || data.length > Chunk.H * 512 || bio == null || bio.length != 256) return null;
         String[] pal = t.s("pal", "ar").split(",");
         int[] ids = new int[pal.length];
         for (int i = 0; i < pal.length; i++) {
             Block b = Blocks.byKey(pal[i]);
             ids[i] = b == null ? Blocks.PEDRA.id : b.id;
         }
-        Chunk c = new Chunk(cx, cz, new short[Chunk.SIZE], bio);
-        for (int i = 0; i < Chunk.SIZE; i++) {
-            int v = data[i] & 0xff | (data[Chunk.SIZE + i] & 0xff) << 8, p = v & 1023;
-            c.blocks[i] = (short) ((p < ids.length ? ids[p] : 0) | v & 0xfc00);
+        int size = data.length / 2, up = t.i("v", 1) < 2 ? Migration.lift(dim) : 0;
+        Chunk c = new Chunk(cx, cz, new short[Math.min(Chunk.H << 8, size + (up + 15 >> 4 << 12))], bio);
+        for (int i = 0; i < size; i++) {
+            int v = data[i] & 0xff | (data[size + i] & 0xff) << 8, p = v & 1023;
+            c.blocks[i + (up << 8)] = (short) ((p < ids.length ? ids[p] : 0) | v & 0xfc00);
         }
         for (Tag k : t.list("baus")) {
             Container b = new Container(Math.min(54, Math.max(1, k.i("n", 27))));
             Tag.items(b, k.list("itens"));
-            c.containers.put(k.i("p", 0), b);
+            c.containers.put(k.i("p", 0) + (up << 8), b);
         }
+        if (up > 0) Migration.floor(c, up);
         c.modified = true;
-        return c;
+        return c.trim();
     }
 
     public Chunk readChunk(int dim, int cx, int cz) {
         Tag t = read(chunkName(dim, cx, cz));
-        return t == null ? null : decode(t, cx, cz);
+        return t == null ? null : decode(t, dim, cx, cz);
     }
 }

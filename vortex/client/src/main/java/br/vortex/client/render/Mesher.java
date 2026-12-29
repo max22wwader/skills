@@ -65,7 +65,13 @@ public final class Mesher {
         Chunk[] nb = new Chunk[9];
         for (int i = 0; i < 9; i++) if ((nb[i] = w.chunk(cx - 1 + i % 3, cz - 1 + i / 3)) == null) return false;
         int by = sy << 4, any = 0;
-        short[] mid = nb[4].blocks;
+        short[][] blocks = new short[9][], light = new short[9][];
+        for (int i = 0; i < 9; i++) {
+            light[i] = nb[i].light;
+            blocks[i] = nb[i].blocks;
+        }
+        short[] mid = blocks[4];
+        if (mid.length <= by << 8) return false;
         for (int i = by << 8; i < by + 16 << 8; i++) any |= mid[i];
         if (any == 0) return false;
         for (int y = -1; y <= 16; y++)
@@ -79,10 +85,9 @@ public final class Mesher {
                         bl[i] = 0;
                         li[i] = (short) 0xf000;
                     } else {
-                        Chunk c = nb[(z + 16 >> 4) * 3 + (x + 16 >> 4)];
-                        int k = Chunk.idx(x, wy, z);
-                        bl[i] = c.blocks[k];
-                        li[i] = c.light[k];
+                        int n = (z + 16 >> 4) * 3 + (x + 16 >> 4), k = Chunk.idx(x, wy, z);
+                        bl[i] = k < blocks[n].length ? blocks[n][k] : 0;
+                        li[i] = k < light[n].length ? light[n][k] : (short) 0xf000;
                     }
                 }
         tints(nb);

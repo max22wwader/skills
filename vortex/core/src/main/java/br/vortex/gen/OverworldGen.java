@@ -8,15 +8,22 @@ import br.vortex.util.Noise;
 import br.vortex.world.Biome;
 import br.vortex.world.Block;
 import br.vortex.world.Chunk;
+import br.vortex.world.Layer;
 import br.vortex.world.World;
+import br.vortex.world.gen.CaveGenerator;
 import java.util.List;
 import java.util.SplittableRandom;
 
-/** Superficie: relevo continuo por ruido, biomas por clima, cavernas 3D, estruturas e vegetacao. */
+/**
+ * Superficie: relevo continuo por ruido, biomas por clima, cavernas 3D, estruturas e vegetacao.
+ * Alturas: rocha-raiz 0-4, subsolo profundo 5-39, intermediario 40-63, biomas 64-140, picos 141-200.
+ */
 public final class OverworldGen implements Generator {
-    private static final int SEA = World.SEA, H = Chunk.H;
+    private static final int SEA = World.SEA;
     private final long seed;
-    private final Noise cont, temp, moist, mnt, hill, ridge, val, riv, trail, c1, c2, c3, det;
+    private final Noise cont, temp, moist, mnt, hill, ridge, val, riv, trail, det;
+    private final CaveGenerator caves;
+    private final CaveGenerator.Surface surface;
     private final Sites sites;
 
     public OverworldGen(long seed) {
@@ -24,7 +31,8 @@ public final class OverworldGen implements Generator {
         Noise[] n = new Noise[13];
         for (int i = 0; i < n.length; i++) n[i] = new Noise(Hash.of(seed, i, 0, 1000));
         cont = n[0]; temp = n[1]; moist = n[2]; mnt = n[3]; hill = n[4]; ridge = n[5]; val = n[6];
-        riv = n[7]; trail = n[8]; c1 = n[9]; c2 = n[10]; c3 = n[11]; det = n[12];
+        riv = n[7]; trail = n[8]; det = n[12];
+        caves = new CaveGenerator(seed, SEA);
         sites = new Sites(seed, List.of(
                 new Sites.Grid("aldeia", 256, 52, 11, .95, (x, z) -> {
                     Col c = raw(x, z);
@@ -42,7 +50,23 @@ public final class OverworldGen implements Generator {
                     Col c = raw(x, z);
                     return c.h > SEA && c.h < SEA + 30 && c.river < .02 && c.biome != Biome.COSTA && far(x, z) && clear("templo", x, z, 40) ? c.h + 1 : -1;
                 })));
+        surface = new CaveGenerator.Surface() {
+            @Override
+            public int height(long x, long z) { return col((int) x, (int) z).h; }
+
+            @Override
+            public boolean calm(long x, long z) { return !clear((int) x, (int) z, 38); }
+        };
     }
+
+    /** Nenhuma estrutura a menos de dist? */
+    private boolean clear(int x, int z, int dist) {
+        for (Sites.Site s : sites.near(x >> 4, z >> 4, dist + 8)) if (Math.hypot(s.x() - x, s.z() - z) < dist) return false;
+        return true;
+    }
+
+    /** Celulas de caverna do chunk com um bloco de borda; ver CaveGenerator.carve. */
+    public byte[] caves(int cx, int cz) { return caves.carve(cx, cz, surface); }
 
     /** Longe o bastante da aldeia da mesma celula. */
     private boolean far(int x, int z) {
@@ -85,7 +109,10 @@ public final class OverworldGen implements Generator {
             r = (1 - MathX.smooth(.012, .05, q)) * (1 - mt * .85);
             if (h > SEA - 4) h = MathX.lerp(h, SEA - 4, r);
         }
-        int ih = (int) Math.round(MathX.clamp(h, 8, H - 14));
+        // acima dos morros a serra sobe bem mais depressa, ate a faixa dos picos
+        double over = h - SEA - 30;
+        if (over > 0) h = SEA + 30 + over * (1 + 1.5 * mt);
+        int ih = (int) Math.round(MathX.clamp(h, 22, 200));
         Biome b;
         if (land < .55 && ih < SEA - 2) b = Biome.MAR;
         else if (land < .82 && ih <= SEA + 4 && r < .3) b = m > .3 && t > -.3 ? Biome.MANGUE : Biome.COSTA;
@@ -128,7 +155,7 @@ public final class OverworldGen implements Generator {
             case SERTAO -> n > .25 ? AREIA : n < -.45 ? GRAMA_SECA : TERRA_RACHADA;
             case MANGUE -> LAMA;
             case COSTA -> h > SEA + 3 && n > 0 ? GRAMA : AREIA;
-            case SERRA -> h > 92 + n * 6 ? GRANITO : n > .5 ? CASCALHO : GRAMA;
+            case SERRA -> h > 150 + n * 14 ? GRANITO : n > .5 ? CASCALHO : GRAMA;
             case MAR -> n > .35 ? CASCALHO : n < -.45 ? ARGILA : AREIA;
             default -> GRAMA;
         };
@@ -148,7 +175,8 @@ public final class OverworldGen implements Generator {
         SplittableRandom r = Hash.rng(seed, cx, cz, 1);
         int bx = cx << 4, bz = cz << 4;
         Col[] cols = new Col[256];
-        double[][] cave = caves(bx, bz);
+        byte[] cave = caves(cx, cz);
+        c.reserve(Math.max(SEA, cave.length / 324 + 16));
         for (int z = 0; z < 16; z++)
             for (int x = 0; x < 16; x++) {
                 int gx = bx + x, gz = bz + z;
@@ -162,57 +190,65 @@ public final class OverworldGen implements Generator {
                 Block sub = under(top);
                 int depth = 3 + (int) (det.n2(gx / 14.0 + 50, gz / 14.0) * 2);
                 double strata = det.n2(gx / 90.0, gz / 90.0) * 6;
-                boolean open = det.fbm2(gx / 110.0 + 700, gz / 110.0, 2) > .24;
                 for (int y = 0; y <= Math.max(k.h, SEA); y++) {
                     Block b;
                     if (y > k.h) b = AGUA;
-                    else if (y == 0 || y < 3 && r.nextInt(3) > y) b = ROCHA_RAIZ;
+                    else if (y <= Layer.BASE.max) b = ROCHA_RAIZ;
                     else if (y == k.h) b = top;
                     else if (y > k.h - depth) b = sub;
                     else {
                         double s = y + strata;
-                        b = s < 16 ? BASALTO : s > 38 && s < 44 ? CALCARIO : k.biome == Biome.SERRA && s > 66 ? GRANITO : (k.biome == Biome.SERTAO || k.biome == Biome.CHAPADA) && s > 46 ? ARENITO : PEDRA;
+                        b = s < 40 ? BASALTO : s > 52 && s < 58 ? CALCARIO : k.biome == Biome.SERRA && s > 80 ? GRANITO : (k.biome == Biome.SERTAO || k.biome == Biome.CHAPADA) && s > 60 ? ARENITO : PEDRA;
                     }
-                    if (y > 2 && y <= k.h && !(k.h <= SEA + 1 && y > k.h - 9) && (open || y < k.h - 7) && carved(cave, x, y, z)) b = y < 9 ? LAVA : AR;
-                    if (b != AR) c.blocks[y << 8 | z << 4 | x] = (short) b.id;
+                    if (y <= k.h) {
+                        byte v = cave[CaveGenerator.index(x, y, z)];
+                        if (v != CaveGenerator.ROCHA) b = v == CaveGenerator.LAVA ? LAVA : v == CaveGenerator.AGUA ? AGUA : AR;
+                    }
+                    if (b != AR) c.set(x, y, z, b.id);
                 }
             }
         ores(p, r, bx, bz);
+        walls(c, cave, bx, bz);
         for (Sites.Site s : sites.near(cx, cz, 48)) if (!s.kind().equals("aldeia")) Structures.build(p, s);
         for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) trees(p, cx + dx, cz + dz);
         // a aldeia vem por ultimo para limpar arvores que cairiam sobre as casas
         for (Sites.Site s : sites.near(cx, cz, 48)) if (s.kind().equals("aldeia")) Structures.build(p, s);
         falls(p, r, cols, bx, bz);
         plants(p, r, cols, bx, bz);
-        return new Result(c, p.spawns);
+        return new Result(c.trim(), p.spawns);
     }
 
-    /** Amostra o ruido das cavernas numa grade 4x4x4 para interpolar depois. */
-    private double[][] caves(int bx, int bz) {
-        double[][] g = new double[3][5 * 5 * 33];
-        for (int i = 0; i < 5; i++)
-            for (int k = 0; k < 5; k++)
-                for (int j = 0; j < 33; j++) {
-                    double x = bx + i * 4, y = j * 4, z = bz + k * 4;
-                    int n = (j * 5 + k) * 5 + i;
-                    g[0][n] = c1.n3(x / 46, y / 26, z / 46);
-                    g[1][n] = c2.n3(x / 46, y / 26, z / 46);
-                    g[2][n] = c3.n3(x / 62, y / 30, z / 62) - Math.max(0, (y - 34) / 60);
+    /** Paredes das cavernas: musgo junto da agua e minerio a mostra, conforme a faixa de altura. */
+    private void walls(Chunk c, byte[] cave, int bx, int bz) {
+        int top = cave.length / (CaveGenerator.SIDE * CaveGenerator.SIDE) - 2;
+        for (int y = Layer.PROFUNDO.min + 1; y < top; y++)
+            for (int z = 0; z < 16; z++)
+                for (int x = 0; x < 16; x++) {
+                    int i = CaveGenerator.index(x, y, z);
+                    if (cave[i] != CaveGenerator.ROCHA) continue;
+                    boolean open = false, wet = false;
+                    for (int d : AROUND) {
+                        byte v = cave[i + d];
+                        open |= v == CaveGenerator.AR;
+                        wet |= v == CaveGenerator.AGUA;
+                    }
+                    if (!open && !wet) continue;
+                    // logo acima da linha d'agua a pedra tambem fica umida
+                    for (int up = 1; !wet && up <= 3 && y - up > 0; up++) for (int d : AROUND) wet |= i + d - up * 324 >= 0 && cave[i + d - up * 324] == CaveGenerator.AGUA;
+                    Block b = of(c.get(x, y, z));
+                    if (b != PEDRA && b != BASALTO && b != CALCARIO && b != GRANITO && b != ARENITO) continue;
+                    float q = Hash.unit(seed ^ y * 0x9E3779B97F4A7C15L, bx + x, bz + z, 31);
+                    if (wet && q < .6f) c.set(x, y, z, ROCHA_MUSGO.id);
+                    else if (q > .988f) c.set(x, y, z, exposed(y, (q - .988f) / .012f).id);
                 }
-        return g;
     }
 
-    private static double tri(double[] g, int x, int y, int z) {
-        int i = x >> 2, j = y >> 2, k = z >> 2, n = (j * 5 + k) * 5 + i;
-        double u = (x & 3) / 4.0, v = (y & 3) / 4.0, w = (z & 3) / 4.0;
-        double a = MathX.lerp(MathX.lerp(g[n], g[n + 1], u), MathX.lerp(g[n + 5], g[n + 6], u), w);
-        double b = MathX.lerp(MathX.lerp(g[n + 25], g[n + 26], u), MathX.lerp(g[n + 30], g[n + 31], u), w);
-        return MathX.lerp(a, b, v);
-    }
+    private static final int[] AROUND = {1, -1, CaveGenerator.SIDE, -CaveGenerator.SIDE, CaveGenerator.SIDE * CaveGenerator.SIDE, -CaveGenerator.SIDE * CaveGenerator.SIDE};
 
-    private static boolean carved(double[][] g, int x, int y, int z) {
-        double a = tri(g[0], x, y, z), b = tri(g[1], x, y, z);
-        return a * a + b * b < .0085 || tri(g[2], x, y, z) > .5;
+    private static Block exposed(int y, float q) {
+        if (y <= 24 && q > .85f) return MIN_TURMALINA;
+        if (y < Layer.INTERMEDIARIO.min) return q < .4f ? MIN_LUME : q < .7f ? MIN_FERRO : MIN_OURO;
+        return q < .4f ? MIN_TURFA : q < .75f ? MIN_COBRE : MIN_FERRO;
     }
 
     static void vein(Placer p, SplittableRandom r, int bx, int bz, Block ore, int veins, int size, int y0, int y1, Block... host) {
@@ -235,15 +271,24 @@ public final class OverworldGen implements Generator {
 
     private void ores(Placer p, SplittableRandom r, int bx, int bz) {
         Block[] host = {PEDRA, GRANITO, CALCARIO, BASALTO, ARENITO};
-        vein(p, r, bx, bz, CASCALHO, 5, 30, 10, 70, host);
-        vein(p, r, bx, bz, ARGILA, 3, 24, 38, 60, PEDRA, CALCARIO, TERRA, AREIA);
-        vein(p, r, bx, bz, MIN_TURFA, 18, 13, 8, 100, host);
-        vein(p, r, bx, bz, MIN_COBRE, 15, 10, 14, 84, host);
-        vein(p, r, bx, bz, MIN_FERRO, 13, 9, 5, 60, host);
-        vein(p, r, bx, bz, MIN_LUME, 6, 6, 4, 44, host);
-        vein(p, r, bx, bz, MIN_OURO, 4, 7, 4, 30, host);
-        vein(p, r, bx, bz, MIN_TURMALINA, 3, 5, 3, 18, host);
+        vein(p, r, bx, bz, CASCALHO, 6, 30, 12, 96, host);
+        vein(p, r, bx, bz, ARGILA, 3, 24, 48, 76, PEDRA, CALCARIO, TERRA, AREIA);
+        // comuns no intermediario e na superficie
+        vein(p, r, bx, bz, MIN_TURFA, 20, 13, 40, 124, host);
+        vein(p, r, bx, bz, MIN_COBRE, 17, 10, 40, 108, host);
+        vein(p, r, bx, bz, MIN_FERRO, 13, 9, 22, 72, host);
+        // raros so no subsolo profundo
+        vein(p, r, bx, bz, MIN_LUME, 7, 6, 8, 52, host);
+        vein(p, r, bx, bz, MIN_OURO, 5, 7, 6, 38, host);
+        vein(p, r, bx, bz, MIN_TURMALINA, 4, 5, 6, 24, host);
+        // a serra guarda turfa e ferro no alto
+        if (c(p) > Layer.PICOS.min) {
+            vein(p, r, bx, bz, MIN_TURFA, 10, 12, 124, 196, host);
+            vein(p, r, bx, bz, MIN_FERRO, 7, 8, 124, 196, host);
+        }
     }
+
+    private static int c(Placer p) { return p.c.highest(); }
 
     private static final Object[][] TREES = new Object[Biome.values().length][];
 
@@ -270,12 +315,14 @@ public final class OverworldGen implements Generator {
             SplittableRandom t = r.split();
             Col k = col(x, z);
             Object[] sp = TREES[k.biome.ordinal()];
-            if (sp == null || k.biome == Biome.SERRA && k.h > 88) continue;
+            if (sp == null || k.biome == Biome.SERRA && k.h > 148) continue;
             String kind = (String) sp[1 + t.nextInt(sp.length - 1)];
             boolean mangrove = kind.equals("mangue");
             if (mangrove ? k.h < SEA - 3 : k.h < SEA + 1) continue;
             if (k.river > .4 && !mangrove) continue;
             if (Math.abs(trail.fbm2(x / 260.0, z / 260.0, 2)) < .012) continue;
+            // decidido sem olhar o chunk, para valer igual nos vizinhos
+            if (caves.cell(x, k.h, z, surface) != CaveGenerator.ROCHA) continue;
             if (p.in(x, k.h, z) && p.get(x, k.h, z) == 0) continue;
             Trees.grow(p, t, kind, x, k.h + 1, z);
         }
@@ -327,7 +374,7 @@ public final class OverworldGen implements Generator {
                     case COXILHAS -> q < .5 ? pick < 86 ? CAPIM : pick < 95 ? MARGARIDA : pick < 97 ? BATATA : MILHO : null;
                     case MANGUE -> q < .07 ? TABOA : null;
                     case COSTA -> q < .05 ? pick < 60 ? CAPIM : BROMELIA : null;
-                    case SERRA -> q < .22 ? pick < 80 ? CAPIM : pick < 90 ? MARGARIDA : pick < 95 ? ARRUDA : BATATA : null;
+                    case SERRA -> k.h > Layer.PICOS.min ? q < .3 ? pick < 55 ? CAPIM : pick < 80 ? BROMELIA : pick < 92 ? MARGARIDA : ARRUDA : null : q < .22 ? pick < 80 ? CAPIM : pick < 90 ? MARGARIDA : pick < 95 ? ARRUDA : BATATA : null;
                     case VALE -> q < .4 ? pick < 55 ? CAPIM : pick < 72 ? SAMAMBAIA : pick < 82 ? HELICONIA : pick < 90 ? ORQUIDEA : pick < 94 ? CANA : pick < 97 ? CAFE : BOLDO : null;
                     default -> null;
                 };

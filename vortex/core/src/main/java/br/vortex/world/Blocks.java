@@ -25,6 +25,7 @@ public final class Blocks {
 
     // ---- terreno
     public static final Block PEDRA = b("pedra", "Pedra").hard(1.6, PICARETA, 1).drop("pedra_solta");
+    public static final Block ROCHA_MUSGO = b("rocha_musgo", "Rocha com Musgo").hard(1.8, PICARETA, 1).drop("pedra_solta");
     public static final Block PEDRA_SOLTA = b("pedra_solta", "Pedra Solta").hard(1.8, PICARETA, 1);
     public static final Block TERRA = b("terra", "Terra").hard(.55, PA, 0).mat(Mat.TERRA);
     public static final Block GRAMA = grass("grama", "Relva", "terra", "terra");

@@ -3,7 +3,7 @@ uniform mat4 viewProj, invViewProj;
 uniform vec3 camMod;
 uniform float time, wind;
 uniform vec3 sunDir, lightDir, sunCol, ambCol, skyTop, skyHor, glowCol, fogCol;
-uniform vec4 fog; // alcance, densidade, exposicao ao ceu, submerso
+uniform vec4 fog; // alcance, densidade, exposicao ao ceu (-.0417 = soterrado, sem ceu nenhum), submerso
 uniform float braseiro;
 
 float hash21(vec2 p) {

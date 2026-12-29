@@ -8,15 +8,18 @@ import java.util.Set;
 
 /** Copia local do mundo. Anota quais secoes 16x16x16 precisam de malha nova. */
 public final class ClientWorld extends World {
-    /** Chave da coluna -> bits das 8 secoes sujas. */
+    /** Chave da coluna -> bits das 16 secoes sujas. */
     public final java.util.HashMap<Long, Integer> dirty = new java.util.HashMap<>();
     /** Secoes alteradas por jogador: refeitas no mesmo quadro. */
     public final Set<Long> urgent = new HashSet<>();
 
     public ClientWorld(int dim) { super(dim); }
 
+    /** Bits das secoes que podem ter algo. */
+    public static int sections(Chunk c) { return (1 << (c.height() >> 4)) - 1; }
+
     private void mark(int cx, int cz, int s) {
-        if (s >= 0 && s < 8) dirty.merge(MathX.key(cx, cz), 1 << s, (a, b) -> a | b);
+        if (s >= 0 && s < Chunk.SECTIONS) dirty.merge(MathX.key(cx, cz), 1 << s, (a, b) -> a | b);
     }
 
     /** Marca a secao do bloco e as vizinhas que o tocam. */
@@ -38,7 +41,7 @@ public final class ClientWorld extends World {
     @Override
     public void addChunk(Chunk c) {
         super.addChunk(c);
-        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if (chunk(c.cx + dx, c.cz + dz) != null) dirty.put(MathX.key(c.cx + dx, c.cz + dz), 255);
+        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if (chunk(c.cx + dx, c.cz + dz) != null) dirty.put(MathX.key(c.cx + dx, c.cz + dz), sections(chunk(c.cx + dx, c.cz + dz)));
     }
 
     /** So ha malha quando os oito vizinhos existem: luz e bordas ja saem certas. */

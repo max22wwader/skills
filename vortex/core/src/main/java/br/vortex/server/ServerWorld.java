@@ -14,8 +14,10 @@ import br.vortex.item.Items;
 import br.vortex.net.Fx;
 import br.vortex.net.Packet;
 import br.vortex.net.Packets;
+import br.vortex.save.Migration;
 import br.vortex.save.SaveStore;
 import br.vortex.save.Tag;
+import br.vortex.util.Hash;
 import br.vortex.util.MathX;
 import br.vortex.world.Block;
 import br.vortex.world.Blocks;
@@ -39,7 +41,7 @@ public final class ServerWorld extends World {
 
     public final GameServer server;
     public final Generator gen;
-    public final SplittableRandom rng = new SplittableRandom();
+    public final SplittableRandom rng;
     private final List<Entity> entities = new ArrayList<>();
     private final List<Entity> incoming = new ArrayList<>();
     private final Map<Long, List<Tag>> dormant = new HashMap<>();
@@ -56,6 +58,7 @@ public final class ServerWorld extends World {
         super(dim);
         server = s;
         gen = Generator.of(dim, s.config.seed);
+        rng = Hash.rng(s.config.seed, dim, (int) s.time, 77);
     }
 
     // ---- entidades
@@ -147,7 +150,8 @@ public final class ServerWorld extends World {
         requested.remove(k);
         if (chunk(c.cx, c.cz) != null) return;
         addChunk(c);
-        if (!r.saved && populated.add(k) && !r.spawns.isEmpty()) {
+        // so lembra de quem tinha moradores: explorar longe nao pode inchar o arquivo do mundo
+        if (!r.saved && !r.spawns.isEmpty() && populated.add(k)) {
             for (Placer.Spawn s : r.spawns) {
                 Mob m = new Mob(this, EntityType.byKey(s.kind()));
                 m.pos(s.x(), s.y() + .05, s.z());
@@ -155,7 +159,7 @@ public final class ServerWorld extends World {
                 m.home(s.x(), s.y(), s.z());
                 spawn(m);
             }
-        } else populated.add(k);
+        }
         List<Tag> l = dormant.remove(k);
         if (l != null) for (Tag t : l) wake(t);
     }
@@ -184,6 +188,8 @@ public final class ServerWorld extends World {
         if (t == null) return;
         int[] p = t.ints("povoados");
         for (int i = 0; i + 1 < p.length; i += 2) populated.add(MathX.key(p[i], p[i + 1]));
+        boolean old = t.i("formato", 1) < Migration.VERSION;
+        if (old) for (Tag e : t.list("seres")) Migration.entity(e, dim);
         for (Tag e : t.list("seres")) dormant.computeIfAbsent(MathX.key(MathX.floor(e.d("x", 0)) >> 4, MathX.floor(e.d("z", 0)) >> 4), k -> new ArrayList<>()).add(e);
     }
 
@@ -198,7 +204,7 @@ public final class ServerWorld extends World {
             p[i++] = MathX.keyX(k);
             p[i++] = MathX.keyZ(k);
         }
-        server.store.writeLater("dim" + dim + "/estado.dat", new Tag().put("seres", l).put("povoados", p));
+        server.store.writeLater("dim" + dim + "/estado.dat", new Tag().put("formato", Migration.VERSION).put("seres", l).put("povoados", p));
         for (Chunk c : chunks()) if (c.modified) saveChunk(c);
     }
 
@@ -459,8 +465,8 @@ public final class ServerWorld extends World {
 
     private void randomTicks() {
         for (Chunk c : chunks())
-            for (int i = 0; i < 12; i++) {
-                int n = rng.nextInt(Chunk.SIZE), s = c.blocks[n];
+            for (int i = c.height() * 12 / 128; i > 0; i--) {
+                int n = rng.nextInt(c.height() << 8), s = c.at(n);
                 if (s == 0) continue;
                 Block b = Blocks.of(s);
                 if (b.stages == 0 && b != Blocks.CANA && b != Blocks.TERRA) continue;

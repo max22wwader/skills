@@ -15,4 +15,12 @@
 ## Concluídas
 - Aplicativo desktop, ícone, instalador e testes automatizados.
 - Vortex: jogo, testes, documentação e empacotamento da versão 0.9.0.
+- Vortex 0.11.0: mundo de 256 de altura, cavernas novas, bússola, gravação GZIP e conversão de mundos antigos.
 - Vortex 0.10.0: materiais, luz indireta e volumétrica, canoa, coice e apoio dos pés.
+
+## Vortex: fila (recebida em 2026-12-29)
+Os arquivos enviados servem só de referência de função; nada é executado nem copiado deles.
+- [ ] Mapa próprio: tela de mapa, minimapa, pontos marcados com direção na bússola, visão de caverna
+- [ ] Editor de interface: mover, escalar e desligar cada elemento da tela; armadura, durabilidade e efeitos configuráveis
+- [ ] Texturas conectadas próprias: vidro, estante e arenito sem emendas
+- [ ] Física visual: destroços ao quebrar blocos, itens que tombam, criaturas que caem ao morrer, ondas

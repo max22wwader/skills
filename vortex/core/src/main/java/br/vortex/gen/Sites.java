@@ -43,6 +43,8 @@ public final class Sites {
                     break;
                 }
             }
+        // viagens longas nao podem acumular celulas para sempre
+        if (cache.size() > 20000) cache.clear();
         cache.put(k, s);
         return s;
     }

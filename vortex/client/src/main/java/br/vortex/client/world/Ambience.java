@@ -51,7 +51,7 @@ public final class Ambience {
             forest += (Math.min(1, lAcc / t * 30) - forest) * .3;
             boolean under = w.skyLight(px, py, pz) < 2 && py < w.top(px, pz) - 6;
             cave += ((under ? 1 : 0) - cave) * .2;
-            wind += (MathX.clamp((me.y - 62) / 40, 0, 1) * (under ? 0 : 1) - wind) * .2;
+            wind += (MathX.clamp((me.y - 76) / 40, 0, 1) * (under ? 0 : 1) - wind) * .2;
             scans = 0;
             wAcc = fAcc = lAcc = 0;
         }

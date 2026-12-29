@@ -64,11 +64,11 @@ void main() {
     }
     c += moonCol * pow(max(md, 0.), 220.) * .16 * discs.z;
 #if CLOUDS > 0
-    if (d.y > .015 && camMod.y < 150.) {
-        float y0 = 158., y1 = 188.;
+    if (d.y > .015 && camMod.y < 256.) {
+        float y0 = 264., y1 = 296.;
 #if CLOUDS > 1
         float t0 = (y0 - camMod.y) / d.y, t1 = min((y1 - camMod.y) / d.y, t0 + 170.);
-        float far = smoothstep(1500., 420., t0);
+        float far = smoothstep(2300., 700., t0);
         if (far > 0.) {
             const int N = 12;
             float dt = (t1 - t0) / float(N), tr = 1.;
@@ -88,11 +88,11 @@ void main() {
         }
 #else
         vec3 p = d * ((y0 - camMod.y) / d.y) + camMod;
-        float k = dens(vec3(p.x, y0 + 11., p.z), y0, y1), far = smoothstep(1100., 350., length(p - camMod));
+        float k = dens(vec3(p.x, y0 + 11., p.z), y0, y1), far = smoothstep(1800., 600., length(p - camMod));
         c = mix(c, mix(cloudLit, cloudDark, dens(p + lightDir * 14. + vec3(0., 8., 0.), y0, y1) * .6), k * far * .9);
 #endif
     }
 #endif
     c = mix(haze(d), c, smoothstep(-.02, .12, d.y) );
-    color = vec4(c * mix(.04, 1., max(fog.z, smoothstep(.2, .6, d.y) * .5)), 0.);
+    color = vec4(c * mix(.04, 1., max(fog.z, mix(fog.z, smoothstep(.2, .6, d.y) * .5, clamp(1. + fog.z * 24., 0., 1.)))), 0.);
 }

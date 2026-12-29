@@ -303,10 +303,10 @@ public final class ServerPlayer extends Living {
         if (age % 10 != 0) return;
         double t = world.biome(bx, bz).temperature;
         if (!dim) {
-            t -= Math.max(0, by - 70) * .22;
+            t -= Math.max(0, by - 84) * .22;
             if (world.night()) t -= 7;
             if (server.weather > 0 && world.skyLight(bx, by + 1, bz) == 15) t -= 5;
-            if (by < 40) t = MathX.lerp(t, 20, .7);
+            if (by < 54) t = MathX.lerp(t, 20, .7);
         }
         int light = world.light(bx, by, bz);
         t += (light & 15) > 11 ? 8 : 0;
@@ -398,7 +398,7 @@ public final class ServerPlayer extends Living {
         }
         if (world.dim == 0) {
             if (y < 6) achieve(Achievement.PROFUNDEZA);
-            if (y > 105 && onGround) achieve(Achievement.CUME);
+            if (y > 150 && onGround) achieve(Achievement.CUME);
         }
         if (world.night()) sawNight = true;
         else if (sawNight && world.dim == 0) {
@@ -699,7 +699,7 @@ public final class ServerPlayer extends Living {
 
     @Override
     public Tag save() {
-        Tag t = super.save().put("dim", world.dim).put("pitch", pitch).put("nome", name).put("modo", mode.ordinal()).put("food", food).put("water", water).put("stamina", stamina).put("temp", temp)
+        Tag t = super.save().put("formato", br.vortex.save.Migration.VERSION).put("dim", world.dim).put("pitch", pitch).put("nome", name).put("modo", mode.ordinal()).put("food", food).put("water", water).put("stamina", stamina).put("temp", temp)
                 .put("xp", xp).put("nivel", level).put("pontos", points).put("hab", skills.clone()).put("missao", questIndex).put("missaoN", questProgress).put("conq", achievements).put("biomas", biomes)
                 .put("colheitas", harvests).put("crias", bredCount).put("trocas", trades).put("sel", inv.selected).put("itens", Tag.items(inv)).put("morto", dead);
         if (cursor != null) t.put("cursor", Tag.stack(cursor));

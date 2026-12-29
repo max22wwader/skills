@@ -16,7 +16,7 @@ public final class Renderer {
     /** Tudo o que varia por quadro. */
     public static final class View {
         public double x, y, z, yaw, pitch, roll, fov = 75, time;
-        public double wind = 1, wet, flash, skyExposure = 1, blockExposure, hurt, portal, heat, sepia, minLight = .018;
+        public double wind = 1, wet, flash, skyExposure = 1, buried, blockExposure, hurt, portal, heat, sepia, minLight = .018;
         /** 0 ar, 1 agua, 2 lava. */
         public int submerged;
         public int waterTint = 0x2a7596;
@@ -117,8 +117,8 @@ public final class Renderer {
         if (v.submerged > 0) {
             double k = .12 + v.skyExposure * sky.day * .9;
             double[] c = v.submerged == 2 ? new double[]{1.6, .4, .04} : new double[]{lin(v.waterTint >> 16) * k, lin(v.waterTint >> 8) * k, lin(v.waterTint) * k};
-            s.set("fogCol", c[0], c[1], c[2]).set("fog", reach(), v.submerged == 2 ? 1.6 : .055, v.skyExposure, 1);
-        } else s.set("fogCol", sky.fog).set("fog", reach(), sky.density, v.skyExposure, 0);
+            s.set("fogCol", c[0], c[1], c[2]).set("fog", reach(), v.submerged == 2 ? 1.6 : .055, v.skyExposure - v.buried * .0417, 1);
+        } else s.set("fogCol", sky.fog).set("fog", reach(), sky.density, v.skyExposure - v.buried * .0417, 0);
         s.set("tex", 0).set("mat", 4).set("wet", v.wet).set("minLight", v.minLight).set("flash", v.flash);
         if (shadow != null) s.set("shadowMap", 1).set("shadowMat", shadowMat).set("shadowInfo", radius * 2 * .15 / q.shadow, 1.0 / q.shadow);
         float[] a = new float[near.size() * 4], b = new float[near.size() * 4];
