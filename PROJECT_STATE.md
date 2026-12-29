@@ -15,6 +15,6 @@
 
 ## Vortex (`vortex/`)
 - Jogo separado, em Java 21 com LWJGL. Não usa nem altera os arquivos do jogo acima. Começo da leitura: `vortex/README.md`.
-- Versão 0.11.0: jogável de ponta a ponta, sozinho, em rede local e com servidor dedicado. Resultados em `vortex/TEST_REPORT.md`; limites em `vortex/docs/LIMITACOES.md`. Versão de teste em HTML: `gradlew :web:html`.
+- Versão 0.12.0: jogável de ponta a ponta, sozinho, em rede local e com servidor dedicado. Resultados em `vortex/TEST_REPORT.md`; limites em `vortex/docs/LIMITACOES.md`. Versão de teste em HTML: `gradlew :web:html`.
 - O fluxo `.github/workflows/vortex.yml` testa, gera o instalador do Windows e abre o programa pronto. Não publica nada.
-- Desenvolvimento acumulado: cerca de 3h15 em 29/12/2026, das 24h pedidas. Próximos passos em `TASKS.md`.
+- Desenvolvimento acumulado: cerca de 3h50 em 29/12/2026, das 24h pedidas. Próximos passos em `TASKS.md`.

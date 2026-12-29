@@ -1,5 +1,18 @@
 # Mudanças
 
+## 0.12.0
+**Mapa:** tecla M abre o mapa do que já foi visto, com zoom e arraste; minimapa redondo ou quadrado; marcos com nome e cor, mostrados na bússola e na tela; marca automática da última queda; no subsolo, o minimapa mostra só a caverna ligada a você. Fica gravado por mundo ou por servidor.
+
+**Interface:** "Organizar a tela" (Opções, Jogo) move, aumenta, diminui e desliga cada elemento. Novo painel de equipamento com durabilidade, desligado de início.
+
+**Blocos:** vidro, arenito e estante emendam com os vizinhos. Novo bloco Estante de Cordéis: 6 tábuas de ipê, 1 corda e 4 fibras na bancada rendem 2.
+
+**Física visual** (desliga em Opções, Jogo): blocos quebram em cacos que quicam, repousam e são chutados; itens rolam no ar e deitam no chão; quem morre tomba para onde foi empurrado, com os membros soltos; anéis na água por onde alguém passa e onde a chuva cai.
+
+**Corrigido:** embaixo da água a imagem ficava amarelada e clara demais; a tocha na mão dourava a chuva inteira.
+
+**Rede:** protocolo 5; cliente e servidor precisam ser da mesma versão.
+
 ## 0.11.0
 **Mundo:** 256 blocos de altura, mar em 64 e seis camadas verticais, da rocha-raiz ao céu. Serras chegam a 182 na amostra medida, com vegetação de altitude.
 

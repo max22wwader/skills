@@ -163,6 +163,8 @@ public final class Blocks {
     public static final Block ALTAR_BREU = bossAltar("altar_breu", "Altar do Breu", 7, 3, 12);
     public static final Block ALTAR_BRASEIRO = bossAltar("altar_braseiro", "Altar do Braseiro", 14, 5, 1);
 
+    public static final Block ESTANTE = b("estante", "Estante de Cordéis").hard(1.2, MACHADO, 0).mat(Mat.MADEIRA).tex("tabua_ipe", "tabua_ipe", "estante");
+
     private static final Block[] ARR = LIST.toArray(new Block[0]);
 
     private static Block air() {

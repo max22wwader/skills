@@ -393,7 +393,8 @@ public final class Menus {
                     g.open(new LayoutEditor(from));
                     return;
                 }
-                u.paragraph("Tremor desligado também suaviza os relâmpagos.", x + 16, t + 6 * p + 6, 8, Ui.CINZA, w - 40);
+                s.physics = u.toggle("Física visual: cacos, tombos, itens que rolam, anéis na água", s.physics, x + 14, t + 6 * p + 5, w - 28, 18);
+                u.paragraph("Tremor desligado também suaviza os relâmpagos.", x + 16, t + 7 * p + 7, 8, Ui.CINZA, w - 40);
             }
             if (tab == 3 && u.button("Restaurar atalhos", x + 14, y + h - 28, half, 19)) g.in.reset();
             if (u.button("Pronto", r, y + h - 28, half, 19) && waitAction == null) back();

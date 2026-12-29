@@ -131,6 +131,9 @@ public final class Scene {
         v.sepia = s.dead ? .85 : 0;
         v.minLight = .006 + o.brightness / 100.0 * .03;
 
+        v.ripples = s.ripples.pack(v.x, v.z, a);
+        ents.physics = o.physics;
+
         // ---- entidades
         double far = renderer.quality().view * 16 * .8;
         for (ClientEntity e : s.entities.values()) {
@@ -222,7 +225,8 @@ public final class Scene {
             double fade = Math.min(1, (p.life - t) / (p.life * .35)) * Math.min(1, (t + 1) / 3) * p.alpha;
             b.glow = p.glow ? Batch.GLOW : 0;
             b.light = p.glow ? -1 : EntityRenderer.light(world, p.x, p.y, p.z);
-            if (p.look == Particles.Look.BLOCO) {
+            if (p.cube) rubble(p, x, y, z, a, Math.min(1, (p.life - t) / 12), world);
+            else if (p.look == Particles.Look.BLOCO) {
                 Block k = Blocks.of(p.texture);
                 boolean tint = k.key.startsWith("grama") || k.key.equals("folha_mata");
                 b.color = Batch.rgba(tint ? biome.grass : 0xffffff, 1);
@@ -234,6 +238,27 @@ public final class Scene {
         }
         b.glow = 0;
         b.color = -1;
+    }
+
+    /** Caco com volume, no lote opaco: recebe sombra e projeta a sua. */
+    private void rubble(Particles.P p, float x, float y, float z, double a, double k, World world) {
+        Batch b = view.solid;
+        Block q = Blocks.of(p.texture);
+        boolean grass = q.key.startsWith("grama");
+        // o ponto pode estar encostado em um bloco opaco, que nao tem luz: olha um pouco acima
+        b.light = EntityRenderer.light(world, p.x, p.y + .12, p.z);
+        b.glow = q.isLight() ? Batch.GLOW : 0;
+        float s = (float) (p.size * k), u = p.u, v = p.v;
+        Mat4 m = new Mat4().translate(x, y - p.size * (1 - k), z).rotY(MathX.lerp(p.ory, p.ry, a)).rotX(MathX.lerp(p.orx, p.rx, a));
+        float[] c = new float[12];
+        for (int d = 0; d < 6; d++) {
+            for (int i = 0; i < 4; i++) for (int j = 0; j < 3; j++) c[i * 3 + j] = (Mesher.CORNER[d][i][j] * 2 - 1) * s;
+            boolean top = grass && d == 3;
+            b.color = Batch.rgba(top || q.key.equals("folha_mata") ? biome.grass : 0xffffff, 1);
+            b.quad(m, c, renderer.tex.block[q.id * 3 + (top ? 0 : 2)], u, v, u + .22f, v + .22f);
+        }
+        b.color = -1;
+        b.glow = 0;
     }
 
     /** Pedacinho da textura do bloco virado para a camera. */
@@ -296,8 +321,10 @@ public final class Scene {
         if (k < .05 || w.dim == 1) return;
         Batch b = view.blend;
         int R = amount == 0 ? 5 : amount == 1 ? 7 : 10, cx = MathX.floor(view.x), cz = MathX.floor(view.z), layer = renderer.tex.get("s_liso");
-        b.glow = 0;
-        double wind = .07 * view.wind;
+        // cor pronta conforme a hora: a tocha na mao nao deve dourar a chuva inteira
+        b.glow = Batch.GLOW;
+        double wind = .07 * view.wind, day = .14 + .86 * renderer.sky.day;
+        int grey = (int) (128 * day) << 16 | (int) (140 * day) << 8 | (int) (150 * day);
         for (int z = cz - R; z <= cz + R; z++)
             for (int x = cx - R; x <= cx + R; x++) {
                 int h = (x * 73856093 ^ z * 19349663) >>> 4;
@@ -306,7 +333,7 @@ public final class Scene {
                 double floor = Math.max(w.top(x, z) + 1, view.y - 12);
                 if (floor > view.y + 9) continue;
                 b.light = 0xd0000000;
-                b.color = Batch.rgba(0xd4e2ee, .62 * k * (1 - d / R * .6));
+                b.color = Batch.rgba(grey, .62 * k * (1 - d / R * .6));
                 for (int i = 0; i < 3; i++) {
                     double fx = x + (h >> i * 5 & 31) / 32.0, fz = z + (h >> i * 5 + 3 & 31) / 32.0, span = 18, sp = 19 + (h >> i & 7);
                     double y = view.y + 9 - ((view.time * sp + (h & 1023) * .37 + i * 9) % span);
@@ -317,6 +344,7 @@ public final class Scene {
                     b.quad(ID, new float[]{px - rx, py, pz - rz, px + rx, py, pz + rz, px + rx + lean, py + len, pz + rz, px - rx + lean, py + len, pz - rz}, layer, 0, 0, 1, 1);
                 }
             }
+        b.glow = 0;
         b.color = -1;
     }
 

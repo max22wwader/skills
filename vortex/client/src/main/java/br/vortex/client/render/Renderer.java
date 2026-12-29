@@ -20,6 +20,8 @@ public final class Renderer {
         /** 0 ar, 1 agua, 2 lava. */
         public int submerged;
         public int waterTint = 0x2a7596;
+        /** Aneis na agua: ver Ripples.pack. */
+        public float[] ripples = new float[br.vortex.client.world.Ripples.MAX * 4];
         public final List<Light> lights = new ArrayList<>();
         public final Batch solid = new Batch(), blend = new Batch(), hand = new Batch();
         /** So projeta sombra (o proprio corpo em primeira pessoa). */
@@ -117,7 +119,7 @@ public final class Renderer {
         if (v.submerged > 0) {
             double k = .12 + v.skyExposure * sky.day * .9;
             double[] c = v.submerged == 2 ? new double[]{1.6, .4, .04} : new double[]{lin(v.waterTint >> 16) * k, lin(v.waterTint >> 8) * k, lin(v.waterTint) * k};
-            s.set("fogCol", c[0], c[1], c[2]).set("fog", reach(), v.submerged == 2 ? 1.6 : .055, v.skyExposure - v.buried * .0417, 1);
+            s.set("fogCol", c[0], c[1], c[2]).set("fog", reach(), v.submerged == 2 ? 1.6 : .07, v.skyExposure - v.buried * .0417, 1);
         } else s.set("fogCol", sky.fog).set("fog", reach(), sky.density, v.skyExposure - v.buried * .0417, 0);
         s.set("tex", 0).set("mat", 4).set("wet", v.wet).set("minLight", v.minLight).set("flash", v.flash);
         if (shadow != null) s.set("shadowMap", 1).set("shadowMat", shadowMat).set("shadowInfo", radius * 2 * .15 / q.shadow, 1.0 / q.shadow);
@@ -256,7 +258,7 @@ public final class Renderer {
             }
             Gpu.depth(true, true);
             Gpu.blend(Gpu.Blend.ALFA);
-            frame(agua, v, vp, inv, sm, radius, near).set("swayOn", q.water > 0 ? 1. : 0.).set("sceneCol", 2).set("sceneDepth", 3).set("screen", scene.w, scene.h);
+            frame(agua, v, vp, inv, sm, radius, near).vec4s("rip", v.ripples).set("swayOn", q.water > 0 ? 1. : 0.).set("sceneCol", 2).set("sceneDepth", 3).set("screen", scene.w, scene.h);
             sections.drawWater(agua, v.x, v.y, v.z);
         }
         if (!v.blend.empty()) {

@@ -43,6 +43,9 @@ abstract class Stage {
     void open(@TempDir Path d) throws Exception {
         Assumptions.assumeTrue(!System.getProperty("os.name").equals("Linux") || System.getenv("DISPLAY") != null || System.getenv("WAYLAND_DISPLAY") != null, "sem tela: rode com xvfb-run");
         home = d;
+        // as classes rodam em paralelo na mesma tela: uma janela que toma o foco pausaria o jogo da outra
+        org.lwjgl.glfw.GLFW.glfwInit();
+        org.lwjgl.glfw.GLFW.glfwWindowHint(org.lwjgl.glfw.GLFW.GLFW_FOCUSED, org.lwjgl.glfw.GLFW.GLFW_FALSE);
         w = new Window("teste", W, H, true);
         in = new Input(script);
         Settings s = new Settings(d).load(in);

@@ -26,6 +26,7 @@ public final class Recipes {
         r(c, null, 1, "corda", 1, "fibra", 3);
         r(c, B, 1, "laje_madeira", 4, "tabua_ipe", 2);
         r(c, B, 1, "degrau_madeira", 4, "tabua_ipe", 4);
+        r(c, B, 1, "estante", 2, "tabua_ipe", 6, "corda", 1, "fibra", 4);
         r(c, B, 1, "cerca", 4, "galho", 6);
         r(c, B, 1, "escada_mao", 4, "galho", 7);
         r(c, B, 1, "palha", 2, "fibra", 4);

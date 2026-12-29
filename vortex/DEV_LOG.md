@@ -1,5 +1,19 @@
 # Diário de desenvolvimento
 
+## 2026-12-29: mapa, tela editável, emendas e física visual (0.12.0)
+**Pedido:** a fila de `TASKS.md`. Os arquivos recebidos serviram de referência de função; nada foi copiado nem executado.
+
+**Feito**
+- `client/map` (WorldMap, CaveView, Minimap), `ui/MapScreen`, `ui/Layout`, `ui/LayoutEditor`.
+- `render/Joins`: 47 molduras de vidro, estante por vizinhança, arenito em mosaico 4 × 4.
+- `world/Corpse`, `Ripples`, `Touch` e cacos em `Particles`.
+
+**Defeitos achados no caminho**
+- Textura base de vidro, arenito e estante saía em branco (achado pelo `JoinsTest`).
+- Os anéis iam para o shader da luz indireta e não para o da água (achado olhando a imagem; agora há teste).
+- Classes de teste paralelas disputavam o foco da janela e uma pausava o jogo da outra; as janelas de teste agora nascem sem foco.
+- Embaixo da água faltava a perda do vermelho com a distância; a chuva recebia a luz da tocha.
+
 ## 2026-12-29: mundo sem borda em X e Z (0.11.0)
 **Pedido:** geração, streaming e gravação determinísticas, camadas verticais, cavernas 3D e testes.
 

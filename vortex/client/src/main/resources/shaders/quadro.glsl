@@ -54,6 +54,8 @@ vec3 haze(vec3 dir) {
 
 vec3 applyFog(vec3 c, vec3 rel) {
     float d = length(rel);
+    // a agua come primeiro o vermelho, de perto e de longe
+    if (fog.w > .5 && fog.y < 1.) c *= vec3(.58, .88, 1.) * exp(-d * vec3(.17, .03, .022));
     if (fog.w > .5) return mix(c, fogCol, 1. - exp(-d * fog.y));
     float e = smoothstep(fog.x * .7, fog.x * .98, length(rel.xz));
     float k = 1. - exp(-pow(d * fog.y, 1.5));

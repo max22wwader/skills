@@ -28,6 +28,7 @@ client ──► core ◄── server
 | Teclado, mouse, controle | `client/input` |
 | Menus, HUD, inventário | `client/ui` |
 | Mundo visto pelo cliente, movimento, partículas | `client/world` |
+| Mapa gravado, minimapa, caverna ao redor | `client/map` |
 
 ## Regras de projeto
 - **O servidor sempre manda.** Jogar sozinho usa o mesmo servidor, no mesmo processo, ligado por `Connection.pair()`. Rede local e servidor dedicado usam `TcpConnection`. Há um só caminho de código.

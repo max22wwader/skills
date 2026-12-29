@@ -31,7 +31,7 @@ import java.util.concurrent.CompletableFuture;
 
 /** Liga janela, entrada, sessao, desenho e telas. Um quadro por chamada de frame(). */
 public final class Game {
-    public static final String VERSION = "0.11.0";
+    public static final String VERSION = "0.12.0";
     private static final double STEP = 1 / 20.0;
 
     public final Path home;
@@ -131,6 +131,7 @@ public final class Game {
         session = new Session(c, sounds, playerName(), settings.identity, wanted());
         session.particles.amount = settings.quality.particles;
         session.autoJump = settings.autoJump;
+        session.physics = settings.physics;
         unmap();
         mini = new Minimap(mapDir, textures);
         ambience = new Ambience();
@@ -462,6 +463,7 @@ public final class Game {
         if (session != null) {
             session.particles.amount = settings.quality.particles;
             session.autoJump = settings.autoJump;
+            session.physics = settings.physics;
             session.conn.send(new Packets.View(wanted()));
         } else if (panorama != null) {
             panorama.stop();

@@ -19,6 +19,7 @@ Dependências (só de desenvolvimento): electron, electron-builder, playwright-c
 | Mapas de material calculados das texturas | sem arquivos novos; toda textura ganha relevo | pintar mapas à mão, pacotes de shader |
 | Canoa como veículo | cabe no mundo do jogo e na água existente | carro ou armas de fogo |
 | Chunk aloca faixas sob demanda | dobrar a altura sem dobrar a memória | vetor fixo de 256 de altura |
+| Física visual só no cliente | não pesa na rede nem muda regras | corpos rígidos no servidor |
 | Mundo antigo sobe 14 blocos | o mar novo fica em 64 e as terras baixas continuam casando | recriar mundos, manter dois níveis de mar |
 | Navegador: mesmo Java compilado por TeaVM | uma só regra de mundo, provada igual por teste | reescrever em JavaScript, WebAssembly |
 | Um arquivo por chunk alterado | troca atômica simples; poucos chunks são alterados | arquivo de região |

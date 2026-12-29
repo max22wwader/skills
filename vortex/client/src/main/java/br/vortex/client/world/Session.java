@@ -54,6 +54,9 @@ public final class Session {
     public ClientWorld world = new ClientWorld(0);
     /** Muda a cada mundo novo; o renderizador recria as malhas. */
     public int worldSerial;
+    /** Cacos, tombos, itens que rolam e aneis na agua. */
+    public boolean physics = true;
+    public final Ripples ripples = new Ripples();
     public final Map<Integer, ClientEntity> entities = new HashMap<>();
     public int id = -1;
     public String worldName = "";
@@ -180,6 +183,8 @@ public final class Session {
                 ClientEntity e = entities.get(p.id());
                 if (e == null) break;
                 if (p.kind() == 1 && e.type.living()) {
+                    // monstros se desfazem no ar; os outros tombam
+                    if (physics && e.dead == 0 && !e.type.monster()) e.corpse = new Corpse(e);
                     e.dead = Math.max(e.dead, 1);
                     voice(e, "morre");
                 } else entities.remove(p.id());
@@ -310,7 +315,10 @@ public final class Session {
         switch (f.kind()) {
             case Fx.QUEBRA -> {
                 Block b = Blocks.of(f.arg());
-                q.bits(b, x, y, z, 26, .42, .07);
+                if (physics && b.solid) {
+                    q.shatter(b, x, y, z);
+                    q.bits(b, x, y, z, 10, .42, .06);
+                } else q.bits(b, x, y, z, 26, .42, .07);
                 sounds.play("quebra_" + matKey(b.mat), x, y, z, .9, .95 + q.r.nextDouble() * .12);
             }
             case Fx.COLOCA -> sounds.play("coloca_" + matKey(Blocks.of(f.arg()).mat), x, y, z, .8, .95 + q.r.nextDouble() * .12);
@@ -433,8 +441,19 @@ public final class Session {
         attackAge++;
         entities.values().removeIf(e -> {
             e.tick();
-            return e.dead > 20;
+            if (e.corpse != null) e.corpse.tick(world);
+            else stir(e);
+            boolean gone = e.dead > e.linger();
+            if (gone && e.corpse != null) particles.burst(Look.FUMACA, 0xd8d2c4, e.corpse.x, e.corpse.y + .3, e.corpse.z, 8, .3, .02, false);
+            return gone;
         });
+        if (self != null && spawned && !ghost()) stir(self);
+        ripples.tick();
+        particles.kx = me.x;
+        particles.ky = ghost() ? -1e9 : me.y;
+        particles.kz = me.z;
+        particles.kvx = me.x - me.ox;
+        particles.kvz = me.z - me.oz;
         particles.tick(world);
         if (!joined) return;
         int cx = MathX.floor(me.x) >> 4, cz = MathX.floor(me.z) >> 4;
@@ -536,6 +555,28 @@ public final class Session {
             jolt(hull.bump * 8);
             sounds.play("passo_madeira", me.x, me.y, me.z, Math.min(1, hull.bump * 4), .7);
         }
+    }
+
+    /** Aneis na agua por onde o corpo corta a superficie. */
+    private void stir(ClientEntity e) {
+        if (!physics || e.type == EntityType.BLOCO) return;
+        double y = Ripples.surface(world, e.x, e.y, e.z, Math.max(.3, e.type.h));
+        boolean in = !Double.isNaN(y), entered = in && !e.wet;
+        double v = Math.hypot(e.x - e.ox, e.z - e.oz), d = me.dist2(e.x, e.y, e.z);
+        e.wet = in;
+        if (!in || d > 40 * 40) return;
+        if (entered && e.age > 2) {
+            double f = Math.min(1.5, .5 + (e.oy - e.y) * 2 + e.type.w * .3);
+            ripples.add(e.x, e.z, y, f);
+            if (e != self) for (int i = particles.count((int) (f * 8)); i > 0; i--) {
+                P p = particles.add(Look.GOTA, e.x + particles.rnd(.3), y + .1, e.z + particles.rnd(.3));
+                p.color = 0xcfeaf2;
+                p.vx = particles.rnd(.07);
+                p.vy = .07 + particles.r.nextDouble() * .12;
+                p.vz = particles.rnd(.07);
+                p.size = .04f;
+            }
+        } else if (v > .025 && (e.age + e.id) % 6 == 0) ripples.add(e.x, e.z, y, Math.min(1.1, .3 + v * 2.4 + e.type.w * .15));
     }
 
     /** Respingo do remo (lado -1 ou 1) ou da proa (0). */

@@ -18,6 +18,9 @@
 - Reflexos e luz indireta usam o que está na tela; não há traçado de raios por hardware.
 - Não há armas de fogo nem veículos com rodas: o coice vale para arco, golpe e magia, e a física de veículo é a da canoa, para uma pessoa.
 - A ponta da canoa pode encostar visualmente na margem antes de o casco parar.
+- Física visual é só imagem: cacos, tombos e anéis não empurram nada e podem diferir entre jogadores. O tombo é um corpo que inclina com membros em mola, não um esqueleto com colisão em cada osso; monstros continuam se desfazendo.
+- Até 14 anéis de água ao mesmo tempo; o mais antigo dá lugar ao novo.
+- O mapa mostra só o que já foi carregado, e o do subsolo não fica gravado.
 - Só português.
 - Instalador sem assinatura digital.
 

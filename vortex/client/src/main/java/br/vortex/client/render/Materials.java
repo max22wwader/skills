@@ -25,11 +25,13 @@ final class Materials {
     }
 
     private static Kind kind(String k) {
+        // pedacos que emendam seguem o material do bloco
+        if (k.indexOf('+') > 0) k = k.substring(0, k.indexOf('+'));
         if (k.startsWith("fx_") || k.equals("agua") || k.equals("lava") || k.equals("portal") || k.startsWith("racha_")) return new Kind(0, .9, 0);
         if (k.startsWith("i_")) return new Kind(.5, .7, .3);
         if (k.startsWith("s_")) return k.equals("s_escama") ? new Kind(1.2, .42, .2) : new Kind(.7, .82, .1);
         if (k.startsWith("tronco_")) return new Kind(2.2, .92, 0);
-        if (k.startsWith("tabua_") || k.startsWith("bau") || k.startsWith("bancada") || k.equals("porta")) return new Kind(1.4, .62, .15);
+        if (k.startsWith("tabua_") || k.startsWith("bau") || k.startsWith("bancada") || k.equals("estante") || k.equals("porta")) return new Kind(1.4, .62, .15);
         if (k.startsWith("folha_")) return new Kind(1.2, .58, .1);
         if (k.startsWith("minerio_")) return new Kind(1.6, .8, .1);
         if (k.startsWith("grama") || k.equals("franja")) return new Kind(1.1, .86, 0);

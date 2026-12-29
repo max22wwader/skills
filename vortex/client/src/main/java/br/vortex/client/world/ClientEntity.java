@@ -78,6 +78,28 @@ public final class ClientEntity {
 
     private int carried;
 
+    /** Tombo simulado, se a fisica visual estiver ligada. */
+    public Corpse corpse;
+    /** Item solto: giro no ar em graus e quanto ja deitou (0 a 1). */
+    public float roll, oRoll, lie, oLie;
+    boolean wet;
+
+    private void tumble() {
+        oRoll = roll;
+        oLie = lie;
+        boolean air = Math.abs(y - oy) > .012 || Math.hypot(x - ox, z - oz) > .06;
+        lie = air ? lie * .55f : Math.min(1, lie + .2f);
+        if (air) roll += 17 + (id & 7) * 2;
+        else {
+            // assenta na volta completa mais proxima
+            float to = Math.round(roll / 360) * 360f;
+            roll += (to - roll) * .35f;
+        }
+    }
+
+    /** Ticks que ainda fica na tela depois de morto. */
+    int linger() { return corpse == null ? 20 : Corpse.LIFE; }
+
     void tick() {
         if (carried > 0 && --carried > 0) {
             age++;
@@ -103,6 +125,7 @@ public final class ClientEntity {
             pitch = (float) MathX.lerp(fpitch, tpitch, t);
         }
         stride(Math.hypot(x - ox, z - oz));
+        if (type == EntityType.ITEM) tumble();
     }
 
     public void stride(double d) {

@@ -20,6 +20,8 @@ public final class Settings {
     /** Minimapa: aproximacao 0 a 2, tamanho 0 a 2, redondo, gira com o olhar. */
     public int mapZoom = 1, mapSize = 1;
     public boolean mapRound = true, mapTurn;
+    /** Cacos com volume, tombos, itens que rolam, aneis na agua. */
+    public boolean physics = true;
     public final br.vortex.client.ui.Layout layout = new br.vortex.client.ui.Layout();
     public int fps = 120, fov = 75, gui, brightness = 50;
     /** Volumes de 0 a 100. */
@@ -98,6 +100,7 @@ public final class Settings {
         autoJump = flag(p, "pulo_automatico", false);
         hints = flag(p, "dicas", true);
         subtitles = flag(p, "legendas", false);
+        physics = flag(p, "fisica", true);
         mapZoom = num(p, "mapa_aproximacao", 1, 0, 2);
         mapSize = num(p, "mapa_tamanho", 1, 0, 2);
         mapRound = flag(p, "mapa_redondo", true);
@@ -148,7 +151,7 @@ public final class Settings {
                 "suavizar", q.fxaa, "materiais", q.materials, "luz_indireta", q.indirect, "luz_volumetrica", q.volume, "desfoque", q.blur, "luzes", q.lights, "particulas", q.particles, "escala", q.scale, "tela_cheia", fullscreen, "vsync", vsync, "balanco", bob, "tremor", shake, "pulo_automatico", autoJump, "dicas", hints, 
                 "legendas", subtitles, "fps", fps, "campo_visao", fov, "tamanho_interface", gui, "brilho", brightness, "volume", master, "musica", music, "efeitos", effects, "ambiente", ambient,
                 "sensibilidade", sensitivity, "sensibilidade_controle", padSensitivity, "zona_morta", deadZone, "inverter_x", invertX, "inverter_y", invertY, "inverter_y_controle", padInvertY,
-                "mapa_aproximacao", mapZoom, "mapa_tamanho", mapSize, "mapa_redondo", mapRound, "mapa_gira", mapTurn,
+                "fisica", physics, "mapa_aproximacao", mapZoom, "mapa_tamanho", mapSize, "mapa_redondo", mapRound, "mapa_gira", mapTurn,
                 "nome", name, "ultimo_servidor", lastHost, "chave", identity.save()};
         for (int i = 0; i < kv.length; i += 2) p.setProperty((String) kv[i], String.valueOf(kv[i + 1]));
         layout.save(p);

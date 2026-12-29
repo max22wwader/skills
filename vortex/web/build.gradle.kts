@@ -8,7 +8,7 @@ plugins { id("org.teavm") version "0.17.1" }
 sourceSets["main"].java {
     srcDir("../client/src/main/java")
     include("br/vortex/web/**")
-    for (c in listOf("Textures", "Px", "Mesher", "Plants", "Icons", "Skins", "Materials", "Sky")) include("br/vortex/client/render/$c.java")
+    for (c in listOf("Textures", "Px", "Mesher", "Plants", "Icons", "Skins", "Materials", "Sky", "Joins")) include("br/vortex/client/render/$c.java")
     for (c in listOf("IntList", "Mat4")) include("br/vortex/client/engine/$c.java")
     for (c in listOf("ClientWorld", "PlayerController")) include("br/vortex/client/world/$c.java")
     for (c in listOf("Synth", "SoundForge", "Voices")) include("br/vortex/client/audio/$c.java")

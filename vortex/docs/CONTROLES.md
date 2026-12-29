@@ -16,6 +16,7 @@ Tudo pode ser trocado em **Opções > Controles**: selecione a ação e aperte a
 | Escolher bloco mirado | Mouse meio | Cima |
 | Inventário | E | Y |
 | Habilidades e missões | K | Esquerda |
+| Mapa | M | — |
 | Soltar item | Q | Baixo |
 | Trocar de mão | F | X |
 | Item anterior | — | LB |
@@ -37,4 +38,5 @@ Tudo pode ser trocado em **Opções > Controles**: selecione a ação e aperte a
 - Agache com um machado na mão para derrubar a árvore inteira.
 - Canoa: **Usar** olhando para a água lança; **Usar** na canoa embarca; andar rema e vira; **Agachar** desce; três golpes a recolhem.
 - Segure **Usar** com o escudo, em qualquer uma das mãos, para se proteger.
+- No mapa: a roda aproxima, arrastar move, o botão direito cria ou edita um marco.
 - Fotos vão para a pasta `fotos` do jogo.

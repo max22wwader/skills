@@ -21,14 +21,26 @@ public final class Mesher {
             {{1, 0, 0}, {0, 0, 0}, {0, 1, 0}, {1, 1, 0}}, {{0, 0, 1}, {1, 0, 1}, {1, 1, 1}, {0, 1, 1}}};
     static final int[][] DIR = {{-1, 0, 0}, {1, 0, 0}, {0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}};
     private static final int[] STEP = {-1, 1, -N * N, N * N, -N, N};
+    /** Passo na grade para a direita e para cima de quem olha cada face. */
+    private static final int[] RIGHT = new int[6], UP = new int[6];
+    private static final Joins.Mode[] JOIN = new Joins.Mode[Blocks.count()];
     private static final boolean[] TINT = new boolean[Blocks.count()], GRASS = new boolean[Blocks.count()], SPIN = new boolean[Blocks.count()], OPAQUE = new boolean[Blocks.count()];
 
     static {
         for (Block b : new Block[]{Blocks.GRAMA, Blocks.GRAMA_MATA, Blocks.GRAMA_SECA}) TINT[b.id] = GRASS[b.id] = SPIN[b.id] = true;
         for (Block b : new Block[]{Blocks.FOLHA_MATA, Blocks.CAPIM, Blocks.SAMAMBAIA}) TINT[b.id] = true;
         for (Block b : new Block[]{Blocks.TERRA, Blocks.TERRA_ROXA, Blocks.CASCALHO, Blocks.LAMA, Blocks.SOLO_CINZA, Blocks.CINZA, Blocks.PEDRA, Blocks.TERRA_RACHADA, Blocks.ROCHA_BRASA}) SPIN[b.id] = true;
-        for (Block b : Blocks.all()) OPAQUE[b.id] = b.opaque;
+        for (Block b : Blocks.all()) {
+            OPAQUE[b.id] = b.opaque;
+            JOIN[b.id] = Joins.mode(b);
+        }
+        for (int d = 0; d < 6; d++) {
+            RIGHT[d] = step(CORNER[d][0], CORNER[d][1]);
+            UP[d] = step(CORNER[d][0], CORNER[d][3]);
+        }
     }
+
+    private static int step(int[] a, int[] b) { return b[0] - a[0] + (b[1] - a[1]) * N * N + (b[2] - a[2]) * N; }
 
     public final IntList solid = new IntList(1 << 14), cut = new IntList(1 << 13), water = new IntList(1 << 12);
     private final Textures tex;
@@ -204,12 +216,52 @@ public final class Mesher {
             shade(i, d);
             edges = b.opaque ? ridge(i, d) : 0;
             int layer = tex.block[b.id * 3 + (d == 3 ? 0 : d == 2 ? 1 : 2)], spin = SPIN[b.id] && (d == 3 || d == 2 || !GRASS[b.id]) ? hash(wx, wy, wz) & 3 : 0;
+            if (JOIN[b.id] != Joins.Mode.NENHUM) layer = joined(b, i, d, layer, wx, wy, wz);
             boolean tint = TINT[b.id] && (!GRASS[b.id] || d == 3);
             quad(o, x, y, z, d, layer, spin, tint, leaf ? WAVE_LEAF : 0, b.isLight(), 0);
             if (GRASS[b.id] && d != 3 && d != 2 && !OPAQUE[bl[i + STEP[3]] & 1023]) quad(cut, x, y, z, d, fringe, 0, true, 0, false, .0015f);
         }
         edges = 0;
         if (leaf && lush && open > 0) tuft(b, x, y, z, i, hash(wx, wy, wz));
+    }
+
+    /** O vizinho continua o desenho se for igual e mostrar a mesma face. */
+    private boolean same(int id, int i, int d) {
+        int f = bl[i + STEP[d]] & 1023;
+        return (bl[i] & 1023) == id && !OPAQUE[f] && f != id;
+    }
+
+    /** Camada do bloco que emenda com os vizinhos, conforme quem esta em volta. */
+    private int joined(Block b, int i, int d, int layer, int wx, int wy, int wz) {
+        int r = RIGHT[d], u = UP[d], first = tex.join[b.id];
+        switch (JOIN[b.id]) {
+            case MOLDURA -> {
+                int m = 0;
+                if (same(b.id, i - r, d)) m |= Joins.L;
+                if (same(b.id, i + r, d)) m |= Joins.R;
+                if (same(b.id, i + u, d)) m |= Joins.T;
+                if (same(b.id, i - u, d)) m |= Joins.B;
+                if ((m & (Joins.T | Joins.L)) == (Joins.T | Joins.L) && same(b.id, i + u - r, d)) m |= Joins.TL;
+                if ((m & (Joins.T | Joins.R)) == (Joins.T | Joins.R) && same(b.id, i + u + r, d)) m |= Joins.TR;
+                if ((m & (Joins.B | Joins.L)) == (Joins.B | Joins.L) && same(b.id, i - u - r, d)) m |= Joins.BL;
+                if ((m & (Joins.B | Joins.R)) == (Joins.B | Joins.R) && same(b.id, i - u + r, d)) m |= Joins.BR;
+                return first + Joins.TILE[m];
+            }
+            case ESTANTE -> {
+                if (d == 2 || d == 3) return layer;
+                int m = (same(b.id, i - r, d) ? 1 : 0) | (same(b.id, i + r, d) ? 2 : 0);
+                return first + m + 4 * (hash(wx, wy, wz) >>> 4 & 3);
+            }
+            case MOSAICO -> {
+                // coordenadas da parede vistas de frente: para a direita e para baixo
+                int[] a = CORNER[d][0], e = CORNER[d][1], g = CORNER[d][3];
+                int h = (e[0] - a[0]) * wx + (e[1] - a[1]) * wy + (e[2] - a[2]) * wz, v = (a[0] - g[0]) * wx + (a[1] - g[1]) * wy + (a[2] - g[2]) * wz;
+                return first + (h & 3) + (v & 3) * Joins.MOSAIC;
+            }
+            default -> {
+                return layer;
+            }
+        }
     }
 
     /** Um bit por lado da face onde o bloco vizinho falta: ali a quina e viva. */

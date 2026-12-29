@@ -17,6 +17,9 @@ public final class Particles {
         public int color = 0xffffff, texture, age, life = 20;
         public float size = .1f, grow, gravity = .03f, drag = .96f, spin, turn, u, v, alpha = 1;
         public boolean glow, collide;
+        /** Caco com volume: gira em dois eixos, quica e repousa. */
+        public boolean cube, still;
+        public float rx, ry, orx, ory, wx, wy;
     }
 
     public final List<P> list = new ArrayList<>();
@@ -51,6 +54,10 @@ public final class Particles {
             p.px = p.x;
             p.py = p.y;
             p.pz = p.z;
+            if (p.cube) {
+                rubble(p, w);
+                continue;
+            }
             p.vy -= p.gravity;
             p.vx *= p.drag;
             p.vy *= p.drag;
@@ -75,7 +82,87 @@ public final class Particles {
         }
     }
 
+    /** Quem passa por cima chuta os cacos. */
+    public double kx, ky = -1e9, kz, kvx, kvz;
+
+    private void rubble(P p, World w) {
+        p.orx = p.rx;
+        p.ory = p.ry;
+        double dx = p.x - kx, dz = p.z - kz, near = dx * dx + dz * dz;
+        if (near < .2 && Math.abs(p.y - ky) < .5 && kvx * kvx + kvz * kvz > .002) {
+            p.vx += kvx * 1.1 + rnd(.03);
+            p.vz += kvz * 1.1 + rnd(.03);
+            p.vy += .07 + r.nextDouble() * .06;
+            p.wx = (float) rnd(40);
+            p.wy = (float) rnd(40);
+            p.still = false;
+        }
+        if (p.still) {
+            // o bloco de baixo pode ter sumido
+            if (Touch.inside(w, p.x, p.y - p.size - .03, p.z)) return;
+            p.still = false;
+        }
+        boolean wet = w.block(MathX.floor(p.x), MathX.floor(p.y), MathX.floor(p.z)).fluid();
+        p.vy = wet ? p.vy * .8 + .008 : (p.vy - .042) * .985;
+        double k = wet ? .85 : .985;
+        p.vx *= k;
+        p.vz *= k;
+        if (Touch.inside(w, p.x + p.vx, p.y, p.z)) {
+            p.vx *= -.4;
+            p.wy = -p.wy;
+        } else p.x += p.vx;
+        if (Touch.inside(w, p.x, p.y, p.z + p.vz)) {
+            p.vz *= -.4;
+            p.wx = -p.wx;
+        } else p.z += p.vz;
+        double to = p.y + p.vy;
+        if (p.vy < 0 && Touch.inside(w, p.x, to - p.size, p.z)) {
+            p.y = Math.max(to, Touch.top(w, p.x, to - p.size, p.z) + p.size);
+            if (p.vy < -.09) {
+                p.vy *= -.36;
+                p.wx = p.wx * .6f + (float) rnd(16);
+                p.wy *= .6f;
+            } else p.vy = 0;
+            p.vx *= .68;
+            p.vz *= .68;
+            if (p.vy == 0) {
+                // deita na face mais proxima
+                float flat = Math.round(p.rx / 90) * 90f;
+                p.rx += (flat - p.rx) * .5f;
+                p.wx = p.wy = 0;
+                if (Math.abs(p.vx) + Math.abs(p.vz) < .004 && Math.abs(flat - p.rx) < 1) {
+                    p.rx = flat;
+                    p.still = true;
+                }
+            }
+        } else if (p.vy > 0 && Touch.inside(w, p.x, to + p.size, p.z)) p.vy = 0;
+        else p.y = to;
+        p.rx += p.wx;
+        p.ry += p.wy;
+    }
+
     // ---- receitas
+
+    /** Bloco que se despedaca em cubinhos da propria textura. */
+    public void shatter(Block b, double x, double y, double z) {
+        for (int i = count(amount == 0 ? 20 : 13); i > 0; i--) {
+            P p = add(Look.BLOCO, x + rnd(.36), y + rnd(.36), z + rnd(.36));
+            p.cube = true;
+            p.texture = b.id;
+            double dx = p.x - x, dz = p.z - z;
+            p.vx = dx * .22 + rnd(.045);
+            p.vz = dz * .22 + rnd(.045);
+            p.vy = .06 + r.nextDouble() * .13;
+            p.size = .035f + r.nextFloat() * .055f;
+            p.u = r.nextFloat() * .75f;
+            p.v = r.nextFloat() * .75f;
+            p.life = 70 + r.nextInt(70);
+            p.rx = p.orx = r.nextFloat() * 360;
+            p.ry = p.ory = r.nextFloat() * 360;
+            p.wx = (float) rnd(34);
+            p.wy = (float) rnd(34);
+        }
+    }
 
     public void bits(Block b, double x, double y, double z, int n, double spread, double force) {
         for (int i = count(n); i > 0; i--) {

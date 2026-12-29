@@ -21,10 +21,14 @@ public final class Textures {
     /** Icone de cada item, ou -1 se o item e desenhado como bloco. */
     public final int[] icon;
     public final int[] stages;
+    /** Primeira das camadas que emendam (ver Joins), ou -1. */
+    public final int[] join;
 
     public Textures() {
         block = new int[Blocks.count() * 3];
         stages = new int[Blocks.count()];
+        join = new int[Blocks.count()];
+        java.util.Arrays.fill(join, -1);
         // blocos primeiro: a malha guarda a camada em 10 bits
         for (Block b : Blocks.all()) {
             if (b.shape == Shape.AIR) continue;
@@ -39,6 +43,13 @@ public final class Textures {
             block[b.id * 3] = layer(b.top);
             block[b.id * 3 + 1] = layer(b.bottom);
             block[b.id * 3 + 2] = layer(b.side);
+        }
+        for (Block b : Blocks.all()) {
+            Joins.Mode m = Joins.mode(b);
+            for (int i = 0; i < Joins.count(m); i++) {
+                int l = add(b.side + "+" + i, Joins.paint(m, i));
+                if (i == 0) join[b.id] = l;
+            }
         }
         for (String k : new String[]{"franja", "racha_0", "racha_1", "racha_2", "racha_3", "racha_4"}) layer(k);
         if (layers.size() > 1023) throw new IllegalStateException("texturas de bloco demais: " + layers.size());
@@ -72,6 +83,12 @@ public final class Textures {
     }
 
     static int[] paint(String k) {
+        switch (k) {
+            case "vidro" -> { return Joins.glass(0); }
+            case "arenito" -> { return Joins.sandstone(0, 0); }
+            case "estante" -> { return Joins.shelf(0, 0); }
+            default -> { }
+        }
         Px t = new Px(k);
         if (k.startsWith("tronco_")) return k.endsWith("_topo") ? rings(t, k.substring(7, k.length() - 5)) : bark(t, k.substring(7));
         if (k.startsWith("tabua_")) return planks(t, wood(k.substring(6)));
@@ -90,7 +107,6 @@ public final class Textures {
             }
             case "granito" -> speck(stone(t, 0x7f7d85, 0x8f8d93, 0x9f9ca0, 0xaeaaac), 0x55525c, 0xcfc8c6, 60);
             case "calcario" -> stone(t, 0xb9ae95, 0xc6bca3, 0xd2c9b1, 0xddd5bf);
-            case "arenito" -> strata(t, 0xa65f3c, 0xb56d46, 0xc27b51, 0xd08c60);
             case "basalto" -> stone(t, 0x33343c, 0x3d3e47, 0x474852, 0x53545e);
             case "rocha_raiz" -> roots(t);
             case "pedra_solta" -> cobble(t, 0x5d6165, 0x7a7f82, 0x8f9495, 0xa3a7a6);
@@ -163,13 +179,6 @@ public final class Textures {
                 double s = t.noise(x, band * 5, 32, 8, 1);
                 return shade(ramp(s, 0xa98440, 0xc39b4f, 0xd8b464, 0xe6c97c), y % 8 == 7 ? .6 : y % 8 == 0 ? 1.1 : 1);
             });
-            case "vidro" -> {
-                for (int i = 0; i < 32; i++) for (int j = 0; j < 32; j++) {
-                    boolean e = i < 2 || j < 2 || i > 29 || j > 29;
-                    if (e) t.put(i, j, rgb(i == 0 || j == 0 ? 0xe6f5f2 : 0xa9cfcb));
-                }
-                t.line(8, 14, 14, 8, 1, 0xd9f2ee).line(8, 19, 19, 8, 1, 0xd9f2ee);
-            }
             case "azulejo" -> tile(t);
             case "calcada" -> t.fill((x, y) -> {
                 double w = Math.sin(x / 32.0 * Math.PI * 2) * 5;
@@ -311,10 +320,6 @@ public final class Textures {
         java.util.SplittableRandom r = new java.util.SplittableRandom(a * 31L + b);
         for (int i = 0; i < n; i++) p[r.nextInt(p.length)] = rgb(i % 2 == 0 ? a : b);
         return p;
-    }
-
-    private static int[] strata(Px t, int... c) {
-        return t.fill((x, y) -> steps(t.noise(x, y + t.noise(x, y, 4, 4, 1) * 4, 2, 10, 0) * .8 + t.noise(x, y, 16, 16, 3) * .2, c)).p;
     }
 
     private static int[] soil(Px t, int... c) {

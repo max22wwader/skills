@@ -21,7 +21,7 @@
 ## Vortex: fila (recebida em 2026-12-29)
 Os arquivos enviados servem só de referência de função; nada é executado nem copiado deles.
 - [x] Versão HTML para teste no navegador (`vortex/web`)
-- [ ] Mapa próprio: tela de mapa, minimapa, pontos marcados com direção na bússola, visão de caverna
-- [ ] Editor de interface: mover, escalar e desligar cada elemento da tela; armadura, durabilidade e efeitos configuráveis
-- [ ] Texturas conectadas próprias: vidro, estante e arenito sem emendas
-- [ ] Física visual: destroços ao quebrar blocos, itens que tombam, criaturas que caem ao morrer, ondas
+- [x] Mapa próprio: tela de mapa, minimapa, pontos marcados com direção na bússola, visão de caverna
+- [x] Editor de interface: mover, escalar e desligar cada elemento da tela; armadura, durabilidade e efeitos configuráveis
+- [x] Texturas conectadas próprias: vidro, estante e arenito sem emendas
+- [x] Física visual: destroços ao quebrar blocos, itens que tombam, criaturas que caem ao morrer, ondas

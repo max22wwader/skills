@@ -2,6 +2,7 @@ package br.vortex.client.render;
 
 import br.vortex.client.engine.Mat4;
 import br.vortex.client.world.ClientEntity;
+import br.vortex.client.world.Corpse;
 import br.vortex.entity.Entity;
 import br.vortex.entity.EntityType;
 import br.vortex.item.Item;
@@ -17,6 +18,8 @@ final class EntityRenderer {
     private final Textures tex;
     private final Models models;
     final ItemModels items;
+    /** Fisica visual ligada. */
+    boolean physics = true;
     private final Map<String, Model> people = new HashMap<>();
     private static final int[] SKIN = {0xe8b48c, 0xd8a47a, 0xb07a52, 0x8a5a3c, 0x6a4230, 0x4e3022}, HAIR = {0x17100e, 0x3a2418, 0x6a4226, 0xa87238, 0x8a2f1c, 0xd8d0c8};
     private static final int[] PONCHO = {0xb8452a, 0xe0a030, 0x2f7f4b, 0x7a3a6a, 0xd9572f, 0x8a2a3a, 0x5a7a3a, 0xf0e4c8}, PANTS = {0x6a5638, 0x4a3a2e, 0x2e3a34, 0x5a5048, 0x3a3444};
@@ -44,7 +47,8 @@ final class EntityRenderer {
     }
 
     void draw(Batch b, World w, ClientEntity e, double a, double cx, double cy, double cz, double time) {
-        float x = (float) (e.px(a) - cx), y = (float) (e.py(a) - cy), z = (float) (e.pz(a) - cz);
+        Corpse fall = e.dead > 0 ? e.corpse : null;
+        float x = (float) ((fall == null ? e.px(a) : MathX.lerp(fall.ox, fall.x, a)) - cx), y = (float) ((fall == null ? e.py(a) : MathX.lerp(fall.oy, fall.y, a)) - cy), z = (float) ((fall == null ? e.pz(a) : MathX.lerp(fall.oz, fall.z, a)) - cz);
         int light = light(w, e.px(a), e.py(a) + Math.min(e.type.h * .7, 1.4), e.pz(a));
         Mat4 m = new Mat4().translate(x, y, z);
         b.color = -1;
@@ -54,9 +58,13 @@ final class EntityRenderer {
             case ITEM -> {
                 Item i = Items.of(e.data);
                 double t = e.age + a + e.id * 7;
-                m.translate(0, .22 + Math.sin(t * .1) * .05, 0).rotY(t * 2.6);
+                boolean flat = items.flat(i);
+                if (physics) {
+                    double lie = MathX.lerp(e.oLie, e.lie, a);
+                    m.translate(0, flat ? .2 - lie * .17 : .15, 0).rotY(e.id * 67 % 360).rotX(MathX.lerp(e.oRoll, e.roll, a) - (flat ? 90 * lie : 0));
+                } else m.translate(0, .22 + Math.sin(t * .1) * .05, 0).rotY(t * 2.6);
                 int n = e.held > 32 ? 4 : e.held > 8 ? 3 : e.held > 1 ? 2 : 1;
-                double s = items.flat(i) ? .44 : .27;
+                double s = flat ? .44 : .27;
                 if (ItemModels.hot(i)) b.glow = Batch.HOT;
                 for (int k = 0; k < n; k++) {
                     Mat4 c = new Mat4().set(m).translate(k % 2 * .09 - (n > 1 ? .045 : 0), k * .05, k * .06 - (n - 1) * .03).scale(s, s, s);
@@ -104,7 +112,13 @@ final class EntityRenderer {
         double s = e.baby() ? .52 : 1;
         // cada bicho tem um porte ligeiramente diferente
         if (t.living() && t != EntityType.JOGADOR && t.cat != EntityType.Cat.CHEFE) s *= .95 + (Math.floorMod(e.id * 37, 11)) * .01;
-        if (e.dead > 0) {
+        if (e.dead > 0 && e.corpse != null) {
+            Corpse c = e.corpse;
+            double lean = MathX.lerp(c.oLean, c.lean, a), to = Math.toDegrees(Math.atan2(c.sx, c.sz)), f = Math.max(.02, Corpse.fade(e.dead + a));
+            // deitado, o corpo se apoia no flanco e nao no meio
+            double rest = (Math.abs(c.sx) > .7 ? t.w * .42 : .16) * s;
+            m.translate(0, rest * Math.sin(Math.toRadians(lean)), 0).rotY(to).rotX(lean).rotY(-to).scale(f, f, f);
+        } else if (e.dead > 0) {
             double d = Math.min(1, (e.dead + a) / 16);
             boolean soul = t.monster();
             m.rotZ(soul ? 0 : 88 * Math.min(1, d * 1.8));
@@ -113,6 +127,7 @@ final class EntityRenderer {
         }
         if (s != 1) m.scale(s, s, s);
         pose(k, e, a, time, turn, pitch);
+        if (e.dead > 0 && e.corpse != null) limp(k, MathX.lerp(e.corpse.oSwing, e.corpse.swing, a), MathX.lerp(e.corpse.oSway, e.corpse.sway, a));
         if (w != null && e.dead == 0) plant(k, w, e, a, body, s);
         if (e.baby()) {
             Model.Part h = k.parts.get("cabeca");
@@ -120,7 +135,7 @@ final class EntityRenderer {
         }
         k.pose(m);
         float r = 1, g = 1, bl = 1;
-        if (e.hurt > 0 || e.dead > 0 && !t.monster()) {
+        if (e.hurt > 0 || e.dead > 0 && !t.monster() && (e.corpse == null || e.dead < 9)) {
             r = 1.55f;
             g = bl = .52f;
         }
@@ -138,6 +153,17 @@ final class EntityRenderer {
         k.muted = false;
         if (t == EntityType.JOGADOR) armor(b, k, e, light, r, g, bl);
         held(b, k, e, light);
+    }
+
+    /** Membros soltos: cada um responde ao tranco com sua propria folga. */
+    private static void limp(Model k, double swing, double sway) {
+        for (Model.Part p : k.parts.values()) {
+            if (p.name.equals("corpo") || p.name.equals("chapeu")) continue;
+            int h = p.name.hashCode() * 0x9E3779B1 >>> 8;
+            double u = .45 + (h & 15) / 20., v = ((h >> 4 & 15) - 7.5) / 7.5;
+            p.rx += (float) (swing * u * ((h >> 9 & 1) * 2 - 1) * .8);
+            p.rz += (float) (sway * v * .9 + v * 9);
+        }
     }
 
     /**

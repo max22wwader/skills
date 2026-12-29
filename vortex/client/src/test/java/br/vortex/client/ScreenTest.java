@@ -11,6 +11,7 @@ import br.vortex.client.ui.Layout.Part;
 import br.vortex.client.ui.LayoutEditor;
 import br.vortex.client.ui.MapScreen;
 import br.vortex.item.ItemStack;
+import br.vortex.client.world.Ripples;
 import br.vortex.world.Blocks;
 import java.awt.image.BufferedImage;
 import java.nio.file.Path;
@@ -302,5 +303,66 @@ class ScreenTest extends Stage {
     void t49_opcaoAntigaDaBussolaVale(@TempDir Path d) throws Exception {
         java.nio.file.Files.writeString(d.resolve("opcoes.properties"), "bussola=false\n");
         assertFalse(new Settings(d).load(new Input(new ScriptInput())).layout.on(Part.BUSSOLA));
+    }
+
+    // ---- fisica visual
+
+    private BufferedImage still() throws Exception {
+        for (int i = 0; i < 2; i++) {
+            g.frame(0, System.nanoTime());
+            w.swap();
+        }
+        return shot();
+    }
+
+    @Test
+    void t51_anelApareceNaAgua() throws Exception {
+        var q = g.settings.quality;
+        int old = q.water;
+        q.water = 1;
+        g.applyVideo();
+        on(() -> {
+            for (int x = 1; x < 16; x++) for (int z = 1; z < 16; z++) p.world.set(x, 99, z, Blocks.AGUA);
+            for (int x = 1; x < 16; x++) for (int z = 1; z < 16; z++) p.world.set(x, 98, z, Blocks.PEDRA);
+            for (int z = 6; z < 9; z++) p.world.set(8, 99, z, Blocks.PEDRA);
+            return 0;
+        });
+        frames(12);
+        g.session.me.pitch = 40;
+        g.hideHud = true;
+        frames(10);
+        g.session.ripples.add(8.5, 11, 99.9, 1.5);
+        frames(8);
+        // o tempo parado (dt 0) deixa o anel como unica diferenca entre as imagens
+        BufferedImage a = still(), b = still();
+        for (int i = 0; i < Ripples.LIFE; i++) g.session.ripples.tick();
+        BufferedImage c = still();
+        g.hideHud = false;
+        q.water = old;
+        g.applyVideo();
+        double same = diff(a, b), ring = diff(b, c);
+        assertTrue(same < .001 && ring > .005, "mesmo instante " + same + ", sem o anel " + ring);
+    }
+
+    @Test
+    void t51_animalAbatidoTombaESome() throws Exception {
+        on(() -> {
+            // ha porcos soltos no terreno la embaixo: so interessa o da plataforma
+            var e = new br.vortex.entity.Mob(p.world, br.vortex.entity.EntityType.PORCO);
+            e.pos(8.5, 100, 11.5);
+            p.world.spawn(e);
+            return 0;
+        });
+        until(60, () -> g.session.entities.values().stream().anyMatch(e -> e.type == br.vortex.entity.EntityType.PORCO && e.y > 98), "aparecer");
+        on(() -> {
+            for (var e : p.world.entities()) if (e.type == br.vortex.entity.EntityType.PORCO && e.y > 98) ((br.vortex.entity.Living) e).hurt(br.vortex.combat.DamageType.CORPO, 1000, p, .5);
+            return 0;
+        });
+        until(60, () -> g.session.entities.values().stream().anyMatch(e -> e.corpse != null), "tombar");
+        var e = g.session.entities.values().stream().filter(k -> k.corpse != null).findFirst().orElseThrow();
+        frames(30);
+        assertEquals(90, e.corpse.lean, 1);
+        assertEquals(100, e.corpse.y, .05);
+        until(60, () -> !g.session.entities.containsValue(e), "sumir");
     }
 }

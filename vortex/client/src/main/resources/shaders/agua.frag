@@ -14,6 +14,20 @@ out vec4 color;
 
 #include tela.glsl
 
+// aneis de quem passa: posicao relativa a camera, idade em segundos, forca
+uniform vec4 rip[14];
+
+vec2 rings(vec2 p) {
+    vec2 g = vec2(0.);
+    for (int i = 0; i < 14; i++) {
+        if (rip[i].w <= 0.) continue;
+        vec2 d = p - rip[i].xy;
+        float l = length(d), f = l - rip[i].z * 1.7;
+        g += d / max(l, .05) * cos(f * 11.) * exp(-f * f * 5.) * rip[i].w * 1.1 * smoothstep(0., .25, l);
+    }
+    return g;
+}
+
 vec2 slope(vec2 p) {
     vec2 g = vec2(0.);
     g += vec2(.7, 0.) * cos(p.x * .7 + time * 1.3) * .03 + vec2(0., .9) * cos(p.y * .9 - time * 1.1) * .03;
@@ -38,7 +52,10 @@ void main() {
     }
     vec3 n = vec3(0., 1., 0.);
     if (vNormal == 3) {
-        vec2 g = slope(w.xz) * smoothstep(90., 12., length(vRel)) ;
+        vec2 g = slope(w.xz) * smoothstep(90., 12., length(vRel)) + rings(vRel.xz);
+#if WATER > 0
+        if (wet > .05) g += drops(w.xz) * wet * .6 * smoothstep(26., 8., length(vRel)) * smoothstep(.85, 1., vLight.a);
+#endif
         n = normalize(vec3(-g.x, 1., -g.y));
     } else if (vNormal < 2) n = vec3(vNormal == 0 ? -1. : 1., 0., 0.);
     else if (vNormal > 3) n = vec3(0., 0., vNormal == 4 ? -1. : 1.);
@@ -92,12 +109,12 @@ void main() {
     float alpha = below ? .5 : mix(.68, 1., fres);
 #endif
 #if WATER > 0
-    c += sunCol * sh * pow(max(dot(reflect(v, n), lightDir), 0.), 260.) * 3.5 * float(!below);
+    c += sunCol * sh * pow(max(dot(reflect(v, n), lightDir), 0.), 480.) * 3.5 * float(!below);
 #endif
     for (int i = 0; i < nl; i++) {
         vec3 d = lp[i].xyz - vRel;
         float a = max(1. - length(d) / lp[i].w, 0.);
-        c += lc[i].rgb * a * a * (tint * .25 + pow(max(dot(reflect(v, n), normalize(d)), 0.), 60.) * 1.5);
+        c += lc[i].rgb * a * a * (tint * .25 + pow(max(dot(reflect(v, n), normalize(d)), 0.), 160.) * .5);
     }
     color = vec4(applyFog(c, vRel), alpha);
 }

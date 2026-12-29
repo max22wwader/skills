@@ -47,3 +47,5 @@
 47 Versão de teste no navegador: mesmo mundo do Java
 48 Mapa, minimapa e marcos
 49 Organização da tela de jogo
+50 Texturas que emendam entre blocos
+51 Física visual
