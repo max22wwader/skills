@@ -26,8 +26,12 @@ class DedicatedTest {
     }
 
     private static int port(BufferedReader r) throws Exception {
-        for (String l; (l = r.readLine()) != null; ) if (l.startsWith("Vortex: ")) return Integer.parseInt(l.replaceAll(".* na porta (\\d+).*", "$1"));
-        throw new AssertionError("o servidor nao anunciou a porta");
+        StringBuilder all = new StringBuilder();
+        for (String l; (l = r.readLine()) != null; ) {
+            if (l.startsWith("Vortex: ")) return Integer.parseInt(l.replaceAll(".* na porta (\\d+).*", "$1"));
+            all.append(l).append('\n');
+        }
+        throw new AssertionError("o servidor nao anunciou a porta:\n" + all);
     }
 
     private static <T extends Packet> T await(TcpConnection c, Class<T> k) throws Exception {
@@ -66,6 +70,29 @@ class DedicatedTest {
             p.destroyForcibly();
         }
         assertEquals(q.seed, ServerConfig.load(d).seed);
+    }
+
+    /** Queda de energia: o processo some sem aviso e o mundo reabre em seguida. */
+    @RepeatedTest(value = 4, name = "{displayName} {currentRepetition}/{totalRepetitions}")
+    void t38_t40_encerradoAForcaReabre(@TempDir Path d) throws Exception {
+        Process p = launch(d);
+        try (BufferedReader out = p.inputReader(StandardCharsets.UTF_8)) {
+            TcpConnection c = TcpConnection.connect("127.0.0.1", port(out));
+            c.send(new Packets.Hello(Packets.PROTOCOL, "Ana", "k", 3));
+            await(c, Packets.Teleport.class);
+            Thread.sleep(300);
+        } finally {
+            p.destroyForcibly();
+        }
+        assertTrue(p.waitFor(20, TimeUnit.SECONDS));
+        Process q = launch(d);
+        try (BufferedReader out = q.inputReader(StandardCharsets.UTF_8)) {
+            TcpConnection c = TcpConnection.connect("127.0.0.1", port(out));
+            c.send(new Packets.Hello(Packets.PROTOCOL, "Ana", "outra-chave", 3));
+            assertFalse(await(c, Packets.Kick.class).reason().isBlank(), "o nome de Ana ja estava reservado");
+        } finally {
+            q.destroyForcibly();
+        }
     }
 
     @Test

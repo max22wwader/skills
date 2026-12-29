@@ -47,17 +47,42 @@ public final class SaveStore implements AutoCloseable {
         this.dir = dir;
         Files.createDirectories(dir);
         lockFile = FileChannel.open(dir.resolve("sessao.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
-        FileLock l;
-        try {
-            l = lockFile.tryLock();
-        } catch (OverlappingFileLockException e) {
-            l = null;
+        FileLock l = null;
+        // o Windows demora a soltar a trava de um programa que acabou de ser encerrado
+        for (int i = 0; i < 20 && l == null; i++) {
+            try {
+                l = lockFile.tryLock();
+            } catch (OverlappingFileLockException e) {
+                break; // aberto neste mesmo programa: esperar nao adianta
+            }
+            if (l == null) pause(150);
         }
         if (l == null) {
             lockFile.close();
             throw new IOException("Este mundo já está aberto em outro lugar.");
         }
         lock = l;
+    }
+
+    private static void pause(int ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** Troca atomica. No Windows um antivirus pode segurar o arquivo por um instante. */
+    private static void swap(Path from, Path to) throws IOException {
+        for (int i = 0; ; i++) {
+            try {
+                Files.move(from, to, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                return;
+            } catch (java.nio.file.FileSystemException e) {
+                if (i == 8 || !Files.exists(from)) throw e;
+                pause(10 << Math.min(i, 5));
+            }
+        }
     }
 
     /** Grava em segundo plano. O Tag nao pode ser alterado depois da chamada. */
@@ -121,8 +146,8 @@ public final class SaveStore implements AutoCloseable {
             while (buf.hasRemaining()) c.write(buf);
             c.force(false);
         }
-        if (Files.exists(f)) Files.move(f, bak, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        if (Files.exists(f)) swap(f, bak);
+        swap(tmp, f);
     }
 
     /** Le o arquivo ou, se estiver danificado ou ausente, a copia anterior. null se nada servir. */

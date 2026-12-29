@@ -1,0 +1,38 @@
+# VORTEX
+
+Sobrevivência, exploração, construção e RPG em um Brasil de blocos. Java 21, OpenGL, feito do zero: código, texturas, modelos, sons e músicas são deste projeto.
+
+## Jogar
+
+**Windows:** baixe o artefato `vortex-windows` da última execução do fluxo *Vortex* na aba Actions do GitHub.
+- `Vortex-0.9.0.exe` instala por usuário, com atalhos e desinstalador.
+- `Vortex-portatil.zip`: extraia e abra `Vortex.exe`.
+
+O Java vai embutido; não é preciso instalar mais nada. O instalador não tem assinatura digital, então o SmartScreen pode avisar.
+
+**Requisitos:** placa de vídeo com OpenGL 3.3, 4 GB de memória. Em computador fraco use Opções > Vídeo > **Baixo**.
+
+Na primeira vez o jogo já traz o **Mundo de Exemplo**: uma aldeia, um terreiro com todas as estações, as luzes, um baú de equipamento e a moldura de um Redemoinho (use a Chama do baú no centro para abrir o portal).
+
+## O que há no mundo
+- 11 biomas inspirados no Brasil e 4 no Submundo do Braseiro.
+- 15 animais, 11 monstros, 3 chefes e 6 tipos de morador.
+- 166 receitas, durabilidade, reforço de equipamento, comidas e poções.
+- Fome, sede, temperatura, fôlego, níveis, 6 habilidades, missões, 20 conquistas, comércio e eventos noturnos.
+- Seis itens que evitam a morte, entre eles o **Totem do Bebê de Batata**.
+- Lanterna, lamparina e tocha iluminam da sua mão, também na mão esquerda e nas mãos dos outros jogadores.
+- Modos Sobrevivência, Criativo, Aventura e Espectador; cooperação e disputa em rede local.
+
+## Pastas
+Windows: `%APPDATA%\Vortex` · Linux: `~/.local/share/vortex` · macOS: `~/Library/Application Support/Vortex`
+
+| Item | Uso |
+|---|---|
+| `mundos/` | um mundo por pasta; copie a pasta para fazer cópia de segurança |
+| `lixeira/` | mundos apagados pelo jogo |
+| `fotos/` | capturas (F2) |
+| `opcoes.properties` | vídeo, áudio e controles |
+| `erro.txt` | relatório, se o jogo parar |
+
+## Documentos
+[Controles](docs/CONTROLES.md) · [Rede local e servidor](docs/LAN.md) · [Compilar](docs/COMPILAR.md) · [Configuração](docs/CONFIGURACAO.md) · [Limitações](docs/LIMITACOES.md) · [Plano Xbox](docs/XBOX.md) · [Arquitetura](ARCHITECTURE.md) · [Testes](TEST_REPORT.md) · [Recursos e licenças](ASSETS_AND_LICENSES.md) · [Mudanças](CHANGELOG.md)

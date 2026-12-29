@@ -27,6 +27,7 @@ import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -63,7 +64,9 @@ class PlayTest {
         if (need > 20) {
             b.dig(b.bx(), b.by(), b.bz() + 2, need / 4);
             assertEquals(k, at(0, 0, 2), "quebrou cedo demais");
-            assertEquals(k.id, Blocks.id(b.last(Packets.BlockSet.class).state()));
+            int x = b.bx(), z = b.bz() + 2;
+            var told = b.got.stream().filter(q -> q instanceof Packets.BlockSet t && t.x() == x && t.y() == b.by() && t.z() == z).map(q -> (Packets.BlockSet) q).toList();
+            assertEquals(k.id, Blocks.id(told.getLast().state()));
         }
         b.dig(b.bx(), b.by(), b.bz() + 2, need);
         assertEquals(Blocks.AR, at(0, 0, 2));
@@ -139,7 +142,7 @@ class PlayTest {
 
     @ParameterizedTest
     @MethodSource("recipes")
-    void t08_t09_t10_t11_t12_t13_fabricaCadaReceita(Recipe r) {
+    void t08_fabricaCadaReceita(Recipe r) {
         if (r.station() != null) put(2, 0, 2, r.station());
         // sem material nada acontece
         b.p.level = 50;
@@ -254,7 +257,7 @@ class PlayTest {
 
     @ParameterizedTest
     @CsvSource({"tocha,11", "lanterna,12", "lamparina,11", "tocha_ritual,8", "lanterna_almas,12", "lamparina_vo,12"})
-    void t11_t12_t13_t14_luzNaMaoENoChao(String key, int min) {
+    void t14_luzNaMaoENoChao(String key, int min) {
         b.hold(key, 1);
         assertTrue(b.p.handLight() >= min, key + " na mao = " + b.p.handLight());
         b.p.inv.selected = 3;
@@ -272,6 +275,117 @@ class PlayTest {
         assertTrue(b.p.world.blockLight(b.bx(), b.by(), b.bz() + 5) > 4);
         b.p.world.set(b.bx(), b.by(), b.bz() + 2, Blocks.AR);
         assertEquals(0, b.p.world.blockLight(b.bx(), b.by(), b.bz() + 5));
+    }
+
+    /** Situacoes exigidas de cada luz comum. */
+    enum Luz { FABRICA, MAO_DIREITA, MAO_ESQUERDA, GUARDADA, CHAO, PAREDE, ENFRAQUECE_COM_A_DISTANCIA, APAGA_AO_QUEBRAR, PAREDE_BLOQUEIA, DUAS_SOMAM, SALVA_E_CARREGA, OUTRO_JOGADOR_RECEBE }
+
+    @ParameterizedTest
+    @EnumSource(Luz.class)
+    void t11_tocha(Luz l) { light("tocha", l); }
+
+    @ParameterizedTest
+    @EnumSource(Luz.class)
+    void t12_lanterna(Luz l) { light("lanterna", l); }
+
+    @ParameterizedTest
+    @EnumSource(Luz.class)
+    void t13_lamparina(Luz l) { light("lamparina", l); }
+
+    private int lit(int dx, int dy, int dz) { return b.p.world.blockLight(b.bx() + dx, b.by() + dy, b.bz() + dz); }
+
+    private void light(String key, Luz l) {
+        Block k = Blocks.byKey(key);
+        int max = Math.max(k.lr, Math.max(k.lg, k.lb));
+        switch (l) {
+            case FABRICA -> {
+                Recipe r = Recipes.all().stream().filter(q -> q.out().item().key.equals(key)).findFirst().orElseThrow();
+                if (r.station() != null) put(2, 0, 2, r.station());
+                b.p.level = 50;
+                for (ItemStack i : r.in()) b.p.give(i);
+                b.send(new Packets.Craft(r.id(), 1));
+                b.tick(1);
+                assertEquals(r.out().count(), b.has(key));
+                assertEquals(r.out().count(), b.p.inv.total(), "sobrou material");
+            }
+            case MAO_DIREITA -> {
+                assertEquals(0, b.p.handLight());
+                b.hold(key, 1);
+                assertEquals(max, b.p.handLight(), 2);
+            }
+            case MAO_ESQUERDA -> {
+                b.hold(key, 1);
+                b.send(new Packets.SwapHands());
+                b.tick(1);
+                assertEquals(key, b.p.inv.offhand().item().key);
+                assertEquals(max, b.p.handLight(), 2);
+            }
+            case GUARDADA -> {
+                b.p.inv.slots[5] = b.p.inv.slots[22] = ItemStack.of(key, 1);
+                assertEquals(0, b.p.handLight());
+            }
+            case CHAO -> {
+                b.hold(key, 2);
+                b.use(b.bx(), b.by() - 1, b.bz() + 2, 0, 1, 0);
+                b.tick(1);
+                assertEquals(k, at(0, 0, 2));
+                assertEquals(1, b.has(key));
+                assertEquals(max, lit(0, 0, 2));
+            }
+            case PAREDE -> {
+                put(0, 1, 3, Blocks.PEDRA);
+                b.hold(key, 1);
+                b.use(b.bx(), b.by() + 1, b.bz() + 3, 0, 0, -1);
+                b.tick(3);
+                assertEquals(k, at(0, 1, 2));
+                assertEquals(max, lit(0, 1, 2));
+            }
+            case ENFRAQUECE_COM_A_DISTANCIA -> {
+                put(0, 0, 2, k);
+                for (int i = 1; i <= 6; i++) assertEquals(max - i, lit(0, 0, 2 + i), "a " + i + " blocos");
+            }
+            case APAGA_AO_QUEBRAR -> {
+                put(0, 0, 2, k);
+                b.dig(b.bx(), b.by(), b.bz() + 2, (int) Math.ceil(Mining.ticks(k, null, 0)));
+                assertEquals(Blocks.AR, at(0, 0, 2));
+                assertEquals(0, lit(0, 0, 2) + lit(0, 0, 3));
+                b.p.pos(b.p.x, b.p.y, b.p.z + 1.6);
+                b.until(80, () -> b.has(key) == 1, "recolher " + key);
+            }
+            case PAREDE_BLOQUEIA -> {
+                for (int x = -9; x <= 9; x++) for (int y = 0; y < 11; y++) put(x, y, 4, Blocks.PEDRA);
+                put(0, 0, 3, k);
+                assertEquals(max - 1, lit(0, 0, 2));
+                assertTrue(lit(0, 0, 5) < max - 6, "atravessou a parede: " + lit(0, 0, 5));
+            }
+            case DUAS_SOMAM -> {
+                put(0, 0, 2, k);
+                int one = lit(0, 0, 7);
+                put(0, 0, 9, k);
+                assertTrue(lit(0, 0, 7) > one);
+                put(0, 0, 9, Blocks.AR);
+                assertEquals(one, lit(0, 0, 7), "a que ficou continua acesa");
+            }
+            case SALVA_E_CARREGA -> {
+                put(0, 0, 2, k);
+                int x = b.bx(), z = b.bz() + 2;
+                var c = b.p.world.chunkAt(x, z);
+                var back = br.vortex.save.SaveStore.decode(br.vortex.save.SaveStore.encode(c), x >> 4, z >> 4);
+                assertEquals(k, Blocks.of(back.get(x & 15, b.by(), z & 15)));
+            }
+            case OUTRO_JOGADOR_RECEBE -> {
+                Bot o = Bot.join(s, "Bia");
+                o.p.pos(b.p.x + 2, b.p.y, b.p.z);
+                b.tick(4);
+                b.hold(key, 1);
+                b.use(b.bx(), b.by() - 1, b.bz() + 2, 0, 1, 0);
+                b.tick(3);
+                o.pump();
+                assertTrue(o.got.stream().anyMatch(q -> q instanceof Packets.BlockSet t && Blocks.of(t.state()) == k), "o vizinho nao soube da luz");
+                o.c.close("fim");
+                b.tick(2);
+            }
+        }
     }
 
     @ParameterizedTest

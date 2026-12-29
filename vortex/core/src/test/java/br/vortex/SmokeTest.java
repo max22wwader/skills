@@ -13,7 +13,7 @@ class SmokeTest {
         var s = Bot.server(d);
         Bot b = Bot.join(s, "Ana");
         assertNotNull(b.p);
-        for (int i = 0; i < 60; i++) {
+        for (int i = 0; i < 2000 && b.count(Packets.ChunkData.class) < 25; i++) {
             b.tick(1);
             Thread.sleep(5);
         }

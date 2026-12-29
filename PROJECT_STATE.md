@@ -12,3 +12,8 @@
 - Armas de outra classe podem cair (`todas:true` em `rollWeapon`) e não são coletáveis: confirmar se é o desejado.
 - Regressões `etapa35`, `41`, `44` e `45` esperam regras antigas (taxas de drop, menu e poses) e falham também no PR #41.
 - Progresso feito na versão do navegador não é importado.
+
+## Vortex (`vortex/`)
+- Jogo separado, em Java 21 com LWJGL. Não usa nem altera os arquivos do jogo acima. Começo da leitura: `vortex/README.md`.
+- Versão 0.9.0: jogável de ponta a ponta, sozinho, em rede local e com servidor dedicado. Resultados em `vortex/TEST_REPORT.md`; limites em `vortex/docs/LIMITACOES.md`.
+- O fluxo `.github/workflows/vortex.yml` testa, gera o instalador do Windows e abre o programa pronto. Não publica nada.

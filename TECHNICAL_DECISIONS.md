@@ -8,3 +8,12 @@
 | NSIS + zip | Instala sem administrador, com atalhos e desinstalador; zip abre sem extrair a cada uso | Portátil autoextraível (início lento) |
 
 Dependências (só de desenvolvimento): electron, electron-builder, playwright-core.
+
+## Vortex
+| Decisão | Motivo | Descartado |
+|---|---|---|
+| Java 21 + LWJGL 3 | pedido do dono do projeto; acesso direto a OpenGL e OpenAL | motores prontos |
+| Servidor autoritativo também sozinho | um só caminho de regras; rede e testes usam o mesmo código | regras duplicadas no cliente |
+| Texturas, modelos e sons por código | origem comprovada e pacote pequeno | bancos de recursos |
+| `jpackage` com Java embutido | abre sem instalar nada | exigir Java do jogador |
+| OpenGL isolado em `engine` | permite outro sistema de vídeo no futuro | chamadas espalhadas |

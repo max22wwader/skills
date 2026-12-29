@@ -377,6 +377,8 @@ public final class GameServer {
         p.sendInv();
         p.sendStats();
         p.sendQuests();
+        // o nome fica reservado desde ja, mesmo se o servidor cair antes da proxima gravacao
+        if (t == null) savePlayer(p);
         broadcast(name + " entrou no mundo.", 0xf2c14e);
         roster();
     }

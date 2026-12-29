@@ -1,55 +1,78 @@
-# x
+# Relatório de testes
+
+Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução independente: outro valor, outra situação ou outra repetição.
+
+## Como foi testado
+| Bateria | O que faz |
+|---|---|
+| `WorldTest`, `PlayTest`, `LifeTest` | regras do jogo com servidor real e jogadores automáticos ligados por conexão em memória |
+| `NetTest` | vários jogadores por TCP real, com quedas, dados inválidos e disputas |
+| `DedicatedTest` | servidor dedicado em processo separado, inclusive encerrado à força |
+| `InputTest` | teclado, mouse, controle simulado, opções e medição de cada som |
+| `ControlTest`, `VideoTest` | jogo em janela real, com imagem lida de volta |
+
+**Ambiente:** Ubuntu 24.04 em nuvem, 4 núcleos, sem placa de vídeo (Mesa llvmpipe, OpenGL 4.5), saída de som nula, Java 21. O que esse ambiente não permite verificar está em [Limitações](docs/LIMITACOES.md).
+
+## Resultados
 <!-- resultados -->
 | Nº | Sistema | Cenários | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|---|
 | 1 | Criação de mundo | 10 | 10 | 0 | 0 |
 | 2 | Geração de chunks | 14 | 14 | 0 | 0 |
 | 3 | Salvamento | 12 | 12 | 0 | 0 |
-| 4 | Carregamento | 11 | 11 | 0 | 0 |
+| 4 | Carregamento | 12 | 12 | 0 | 0 |
 | 5 | Quebra de blocos | 18 | 18 | 0 | 0 |
 | 6 | Colocação de blocos | 17 | 17 | 0 | 0 |
 | 7 | Coleta de itens | 13 | 13 | 0 | 0 |
 | 8 | Criação de ferramentas | 175 | 175 | 0 | 0 |
-| 9 | Uso do machado | 176 | 176 | 0 | 0 |
-| 10 | Uso do escudo | 176 | 176 | 0 | 0 |
-| 11 | Tocha | 172 | 172 | 0 | 0 |
-| 12 | Lanterna | 172 | 172 | 0 | 0 |
-| 13 | Lamparina | 172 | 172 | 0 | 0 |
-| 14 | Iluminação na mão | 16 | 16 | 0 | 0 |
-| 15 | Ativação do Totem do Bebê de Batata e dos itens de renascimento | 8 | 8 | 0 | 0 |
-| 16 | Morte do jogador | 15 | 15 | 0 | 0 |
-| 17 | Renascimento | 16 | 16 | 0 | 0 |
+| 9 | Uso do machado | 10 | 10 | 0 | 0 |
+| 10 | Uso do escudo | 10 | 10 | 0 | 0 |
+| 11 | Tocha | 12 | 12 | 0 | 0 |
+| 12 | Lanterna | 12 | 12 | 0 | 0 |
+| 13 | Lamparina | 12 | 12 | 0 | 0 |
+| 14 | Iluminação na mão | 21 | 21 | 0 | 0 |
+| 15 | Ativação do Totem do Bebê de Batata e dos itens de renascimento | 21 | 21 | 0 | 0 |
+| 16 | Morte do jogador | 16 | 16 | 0 | 0 |
+| 17 | Renascimento | 17 | 17 | 0 | 0 |
 | 18 | Saque dos monstros | 36 | 36 | 0 | 0 |
 | 19 | Dano recebido | 13 | 13 | 0 | 0 |
 | 20 | Dano causado | 21 | 21 | 0 | 0 |
 | 21 | Fome | 14 | 14 | 0 | 0 |
 | 22 | Experiência | 11 | 11 | 0 | 0 |
-| 23 | Surgimento de animais | 25 | 25 | 0 | 0 |
+| 23 | Surgimento de animais | 26 | 26 | 0 | 0 |
 | 24 | IA dos animais | 28 | 28 | 0 | 0 |
-| 25 | IA dos monstros | 28 | 28 | 0 | 0 |
+| 25 | IA dos monstros | 29 | 29 | 0 | 0 |
 | 26 | Entrada na dimensão | 11 | 11 | 0 | 0 |
 | 27 | Retorno da dimensão | 10 | 10 | 0 | 0 |
-| 28 | Multiplayer em rede local | 29 | 29 | 0 | 0 |
+| 28 | Multiplayer em rede local | 30 | 30 | 0 | 0 |
 | 29 | Sincronização de blocos | 12 | 12 | 0 | 0 |
-| 30 | Sincronização de inventário | 20 | 20 | 0 | 0 |
+| 30 | Sincronização de inventário | 35 | 35 | 0 | 0 |
 | 31 | Reconexão | 10 | 10 | 0 | 0 |
 | 32 | Conflitos entre jogadores | 31 | 31 | 0 | 0 |
-| 33 | Teclado e mouse | 0 | 0 | 0 | 0 |
-| 34 | Controle | 0 | 0 | 0 | 0 |
-| 35 | Qualidade gráfica | 0 | 0 | 0 | 0 |
-| 36 | Computadores fracos | 0 | 0 | 0 | 0 |
+| 33 | Teclado e mouse | 60 | 60 | 0 | 0 |
+| 34 | Controle | 49 | 49 | 0 | 0 |
+| 35 | Qualidade gráfica | 34 | 34 | 0 | 0 |
+| 36 | Computadores fracos | 21 | 21 | 0 | 0 |
 | 37 | Mundo grande | 10 | 10 | 0 | 0 |
-| 38 | Fechamento inesperado | 10 | 10 | 0 | 0 |
+| 38 | Fechamento inesperado | 14 | 14 | 0 | 0 |
 | 39 | Salvamento corrompido | 11 | 11 | 0 | 0 |
-| 40 | Servidor dedicado | 16 | 16 | 0 | 0 |
+| 40 | Servidor dedicado | 20 | 20 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
-| DedicatedTest | 6 | 6 | 0 | 0 |
-| LifeTest | 206 | 206 | 0 | 0 |
+| ControlTest | 23 | 23 | 0 | 0 |
+| DedicatedTest | 10 | 10 | 0 | 0 |
+| InputTest | 250 | 250 | 0 | 0 |
+| LifeTest | 218 | 218 | 0 | 0 |
 | NetTest | 82 | 82 | 0 | 0 |
-| PlayTest | 247 | 247 | 0 | 0 |
+| PlayTest | 283 | 283 | 0 | 0 |
 | SmokeTest | 1 | 1 | 0 | 0 |
+| VideoTest | 29 | 29 | 0 | 0 |
 | WorldTest | 68 | 68 | 0 | 0 |
-| **Total** | **610** | **610** | **0** | **0** |
+| **Total** | **964** | **964** | **0** | **0** |
 <!-- fim -->
+
+## Também conferido à mão, por capturas de tela
+Menus, inventário, oficina, forja, comércio, morte e renascimento pelo Totem; aldeia de dia e de noite; Submundo; chefe; segunda e terceira pessoa; duas janelas na mesma partida; programa empacotado aberto fora do ambiente de desenvolvimento.
+
+Os defeitos encontrados e corrigidos estão no [CHANGELOG](CHANGELOG.md).

@@ -1,0 +1,60 @@
+# Arquitetura
+
+```
+client ──► core ◄── server
+```
+
+| Módulo | Conteúdo | Depende de |
+|---|---|---|
+| `core` | mundo, geração, itens, entidades, regras, rede, salvamento e o servidor do jogo | só do Java |
+| `client` | janela, vídeo, som, entrada e interface | `core`, LWJGL |
+| `server` | servidor dedicado e gerador do mundo de exemplo | `core` |
+
+## Onde fica cada parte
+| Assunto | Lugar |
+|---|---|
+| Blocos, chunks, luz, colisão | `core/world` |
+| Terreno, cavernas, estruturas, portais | `core/gen` |
+| Itens, inventário, receitas, drops | `core/item` |
+| Animais, monstros, chefes, caminhos | `core/entity` |
+| Dano e efeitos | `core/combat` |
+| Habilidades, missões, conquistas | `core/rpg` |
+| Pacotes e conexão | `core/net` |
+| Arquivos do mundo | `core/save` |
+| Laço do jogo, ações, comandos, rede local | `core/server` |
+| OpenGL (único lugar) | `client/engine` |
+| Malhas, luz, sombras, água, céu, modelos | `client/render` |
+| Som e música | `client/audio` |
+| Teclado, mouse, controle | `client/input` |
+| Menus, HUD, inventário | `client/ui` |
+| Mundo visto pelo cliente, movimento, partículas | `client/world` |
+
+## Regras de projeto
+- **O servidor sempre manda.** Jogar sozinho usa o mesmo servidor, no mesmo processo, ligado por `Connection.pair()`. Rede local e servidor dedicado usam `TcpConnection`. Há um só caminho de código.
+- **Uma linha de execução é dona do mundo.** O servidor roda a 20 ciclos por segundo. Geração e gravação ocorrem em outras linhas e voltam por fila (`server.run`).
+- **O cliente pede, o servidor decide.** O movimento é previsto no cliente e conferido no servidor por um orçamento de distância. Quebra, alcance, dano e inventário são validados. Itens têm uma única cópia, a do servidor.
+- **Só o pacote `engine` conhece OpenGL.** Um teste impede exceções.
+
+## Mundo
+- Chunk de 16×128×16; cada bloco é um `short` com espécie e estado.
+- Luz em quatro canais: céu, vermelho, verde e azul, propagada por preenchimento.
+- Duas dimensões. O Submundo do Braseiro usa escala 1:4.
+- Geração determinística pela semente: o relevo de um chunk não depende da ordem de visita. Estruturas ficam em `Sites`, uma grade que se consulta sem gerar o terreno.
+
+## Salvamento
+Cada arquivo leva identificação, tamanho e CRC32. A gravação vai para um temporário, a versão atual vira `.bak` e o temporário assume o nome. Arquivo danificado é restaurado do `.bak` e guardado como `.corrompido`. `sessao.lock` impede dois processos no mesmo mundo.
+
+## Rede
+- TCP 27420 para o jogo; UDP 27421 para anunciar mundos.
+- Pacotes são `record`s com leitura limitada em tamanho; valor inválido encerra só aquela conexão.
+- O nome fica preso à chave de quem entrou primeiro. O servidor guarda apenas o SHA-256.
+- Quem reconecta com a mesma chave assume a sessão anterior, sem duplicar o personagem.
+
+## Quadro
+1. Malhas novas entram aos poucos, dentro de um tempo máximo por quadro.
+2. Sombras do sol ou da lua.
+3. Opacos, criaturas e céu, com as luzes dinâmicas mais próximas. A luz da mão parte da posição do item.
+4. Água com cópia da cena para reflexo e refração.
+5. Partículas, brilho, raios, exposição, correção de cor e FXAA.
+
+Cada etapa cara tem chave própria em `Quality`.

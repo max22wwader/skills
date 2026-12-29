@@ -1,0 +1,30 @@
+# Arquivos de configuração
+
+## `mundos/<mundo>/regras.properties`
+Edite com o mundo fechado.
+
+| Chave | Padrão | Significado |
+|---|---|---|
+| `nome`, `semente` | | identificação e semente |
+| `modo` | 0 | 0 Sobrevivência, 1 Criativo, 2 Aventura, 3 Espectador |
+| `dificuldade` | 2 | 0 pacífico a 3 difícil |
+| `sede`, `temperatura`, `pvp` | true | liga ou desliga cada regra |
+| `manter_inventario` | false | não perder itens ao morrer |
+| `distancia_visao` | 12 | máximo enviado aos jogadores, em chunks (3 a 24) |
+| `max_jogadores` | 8 | 1 a 64 |
+| `renascimento.itens` | `figa_guine,tocha_ritual,escudo_sentinela,lanterna_almas,lamparina_vo,totem_batata` | itens que evitam a morte, na ordem em que são gastos |
+| `renascimento.descanso` | 300 | segundos entre dois usos |
+| `operadores`, `banidos` | | nomes separados por vírgula |
+
+## `mundos/<mundo>/drops.properties` (opcional)
+Muda o que cada criatura deixa cair. Só é preciso escrever as criaturas alteradas:
+
+```properties
+# criatura = item:mínimo:máximo:chance, ...
+porco = carne_porco:2:4:1.0, couro:1:1:0.5
+```
+
+O arquivo padrão completo está em `core/src/main/resources/drops.properties`.
+
+## `opcoes.properties`
+Gravado pelo jogo na pasta de dados. Se for apagado, volta ao padrão. Contém a `chave` que identifica você nos servidores: não a compartilhe.

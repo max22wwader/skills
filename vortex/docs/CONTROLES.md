@@ -4,40 +4,32 @@ Tudo pode ser trocado em **Opções > Controles**: selecione a ação e aperte a
 
 | Ação | Teclado e mouse | Controle |
 |---|---|---|
-| Andar para frente | W | ? |
-| Andar para tr?s | S | ? |
-| Andar para a esquerda | A | ? |
-| Andar para a direita | D | ? |
-| Pular / subir | Espa?o | A |
+| Andar para frente | W | Analógico esq. |
+| Andar para trás | S | Analógico esq. |
+| Andar para a esquerda | A | Analógico esq. |
+| Andar para a direita | D | Analógico esq. |
+| Pular / subir | Espaço | A |
 | Agachar / descer | Shift esq. | R3 |
 | Correr | Ctrl esq. | L3 |
 | Atacar / minerar | Mouse esq. | RT |
 | Usar / construir | Mouse dir. | LT |
 | Escolher bloco mirado | Mouse meio | Cima |
-| Invent?rio | E | Y |
-| Habilidades e miss?es | K | Esquerda |
+| Inventário | E | Y |
+| Habilidades e missões | K | Esquerda |
 | Soltar item | Q | Baixo |
-| Trocar de m?o | F | X |
-| Item anterior | ? | LB |
-| Pr?ximo item | ? | RB |
+| Trocar de mão | F | X |
+| Item anterior | — | LB |
+| Próximo item | — | RB |
 | Conversar | T | Direita |
-| Comando | / | ? |
+| Comando | / | — |
 | Lista de jogadores | Tab | Voltar |
-| Trocar c?mera | F5 | ? |
+| Trocar câmera | F5 | — |
 | Pausar | Esc | Iniciar |
-| Esconder interface | F1 | ? |
-| Tirar foto | F2 | ? |
-| Dados t?cnicos | F3 | ? |
-| Tela cheia | F11 | ? |
-| Espa?o 1 | 1 | ? |
-| Espa?o 2 | 2 | ? |
-| Espa?o 3 | 3 | ? |
-| Espa?o 4 | 4 | ? |
-| Espa?o 5 | 5 | ? |
-| Espa?o 6 | 6 | ? |
-| Espa?o 7 | 7 | ? |
-| Espa?o 8 | 8 | ? |
-| Espa?o 9 | 9 | ? |
+| Esconder interface | F1 | — |
+| Tirar foto | F2 | — |
+| Dados técnicos | F3 | — |
+| Tela cheia | F11 | — |
+| Espaços 1 a 9 da barra | 1 a 9 | LB e RB |
 
 - No controle, o analógico esquerdo anda e o direito olha. Nos menus, o direcional ou o analógico escolhe, **A** confirma e **B** volta.
 - A roda do mouse troca o item da barra.
