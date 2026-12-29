@@ -103,7 +103,7 @@ class WorldTest {
         }
     }
 
-    @RepeatedTest(10)
+    @RepeatedTest(value = 10, name = "{displayName} {currentRepetition}/{totalRepetitions}")
     void t03_t04_salvaECarregaTudo(RepetitionInfo k, @TempDir Path d) throws Exception {
         int n = k.getCurrentRepetition();
         GameServer s = new GameServer(Bot.config(100 + n), d);
@@ -146,7 +146,7 @@ class WorldTest {
         r.stop();
     }
 
-    @RepeatedTest(10)
+    @RepeatedTest(value = 10, name = "{displayName} {currentRepetition}/{totalRepetitions}")
     void t37_mundoGrandeCarrega(RepetitionInfo k, @TempDir Path d) throws Exception {
         ServerConfig cfg = Bot.config(k.getCurrentRepetition());
         GameServer s = new GameServer(cfg, d);
@@ -164,7 +164,7 @@ class WorldTest {
         r.stop();
     }
 
-    @RepeatedTest(10)
+    @RepeatedTest(value = 10, name = "{displayName} {currentRepetition}/{totalRepetitions}")
     void t38_fechamentoInesperadoNaoPerdeOQueFoiSalvo(RepetitionInfo k, @TempDir Path d, @TempDir Path copia) throws Exception {
         GameServer s = new GameServer(Bot.config(42), d);
         Bot b = Bot.join(s, "Ana").arena();

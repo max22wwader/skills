@@ -61,6 +61,10 @@ class LifeTest {
     static Stream<EntityType> monsters() { return kinds(EntityType.Cat.MONSTRO, EntityType.Cat.CHEFE); }
     static Stream<EntityType> beings() { return kinds(EntityType.Cat.ANIMAL, EntityType.Cat.MONSTRO, EntityType.Cat.CHEFE, EntityType.Cat.NPC); }
 
+    static Stream<org.junit.jupiter.params.provider.Arguments> revivers() {
+        return Stream.of("totem_batata", "lamparina_vo", "lanterna_almas", "escudo_sentinela", "tocha_ritual", "figa_guine").flatMap(k -> Stream.of(0, Inventory.OFFHAND, 20).map(i -> org.junit.jupiter.params.provider.Arguments.of(k, i)));
+    }
+
     private void kill() { b.p.hurt(DamageType.CORPO, 500, null, 0); }
 
     // ---- escudo
@@ -85,23 +89,20 @@ class LifeTest {
     // ---- renascimento
 
     @ParameterizedTest
-    @ValueSource(strings = {"totem_batata", "lamparina_vo", "lanterna_almas", "escudo_sentinela", "tocha_ritual", "figa_guine"})
-    void t15_itemDeRenascimentoSalva(String key) {
-        for (int slot : new int[]{0, Inventory.OFFHAND, 20}) {
-            b.fresh();
-            b.p.inv.slots[slot] = ItemStack.of(key, 1);
-            b.p.effect(Effect.VENENO, 200, 1);
-            kill();
-            assertTrue(b.p.alive(), key + " no lugar " + slot);
-            assertEquals(20 * Items.get(key).reviveHeal, b.p.hp, .1);
-            assertEquals(0, b.has(key), "gasto");
-            assertEquals(0, b.p.level(Effect.VENENO));
-            assertTrue(b.p.level(Effect.PROTECAO) > 0);
-            b.pump();
-            assertEquals(Items.get(key).id, b.got.stream().filter(p -> p instanceof Packets.Fx f && f.kind() == Fx.TOTEM).map(p -> ((Packets.Fx) p).arg()).findFirst().orElse(-1));
-            assertTrue(b.got.stream().anyMatch(p -> p instanceof Packets.Toast t && t.title().equals(Items.get(key).name)));
-            assertTrue(b.got.stream().anyMatch(p -> p instanceof Packets.Event e && e.id() == b.p.id && e.kind() == Fx.E_RENASCE));
-        }
+    @MethodSource("revivers")
+    void t15_itemDeRenascimentoSalva(String key, int slot) {
+        b.p.inv.slots[slot] = ItemStack.of(key, 1);
+        b.p.effect(Effect.VENENO, 200, 1);
+        kill();
+        assertTrue(b.p.alive(), key + " no lugar " + slot);
+        assertEquals(20 * Items.get(key).reviveHeal, b.p.hp, .1);
+        assertEquals(0, b.has(key), "gasto");
+        assertEquals(0, b.p.level(Effect.VENENO));
+        assertTrue(b.p.level(Effect.PROTECAO) > 0);
+        b.pump();
+        assertEquals(Items.get(key).id, b.got.stream().filter(p -> p instanceof Packets.Fx f && f.kind() == Fx.TOTEM).map(p -> ((Packets.Fx) p).arg()).findFirst().orElse(-1));
+        assertTrue(b.got.stream().anyMatch(p -> p instanceof Packets.Toast t && t.title().equals(Items.get(key).name)));
+        assertTrue(b.got.stream().anyMatch(p -> p instanceof Packets.Event e && e.id() == b.p.id && e.kind() == Fx.E_RENASCE));
     }
 
     @Test
@@ -346,7 +347,7 @@ class LifeTest {
         assertEquals(wall.maxHp, wall.hp);
     }
 
-    @RepeatedTest(10)
+    @RepeatedTest(value = 10, name = "{displayName} {currentRepetition}/{totalRepetitions}")
     void t20_arcoAcerta(RepetitionInfo r) {
         b.hold("arco", 1);
         b.p.inv.slots[5] = ItemStack.of("flecha", 3);
@@ -498,7 +499,7 @@ class LifeTest {
         b.until(300, () -> v.dist2(b.p) < 9, "vaca seguir a comida");
     }
 
-    @RepeatedTest(10)
+    @RepeatedTest(value = 10, name = "{displayName} {currentRepetition}/{totalRepetitions}")
     void t23_povoaConformeOBioma() {
         ServerWorld w = b.p.world;
         s.config.difficulty = 0;
@@ -573,7 +574,7 @@ class LifeTest {
         assertTrue(hits[1] <= hits[0] / 2 + 1, "com lanterna ataca menos: " + hits[1] + " de " + hits[0]);
     }
 
-    @RepeatedTest(5)
+    @RepeatedTest(value = 5, name = "{displayName} {currentRepetition}/{totalRepetitions}")
     void t25_monstrosSoNascemNoEscuro() {
         ServerWorld w = b.p.world;
         int x = b.bx() + 3, y = b.by(), z = b.bz() + 3;
@@ -599,7 +600,7 @@ class LifeTest {
 
     // ---- dimensao
 
-    @RepeatedTest(10)
+    @RepeatedTest(value = 10, name = "{displayName} {currentRepetition}/{totalRepetitions}")
     void t26_t27_vaiEVoltaDoBraseiro() {
         int x = b.bx(), y = b.by(), z = b.bz() + 4;
         for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) if (Math.abs(dx) == 2 || Math.abs(dz) == 2) b.p.world.set(x + dx, y, z + dz, Blocks.PEDRA_VORTICE);

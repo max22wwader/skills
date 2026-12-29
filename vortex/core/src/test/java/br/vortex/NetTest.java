@@ -100,7 +100,7 @@ class NetTest {
         return s;
     }
 
-    @RepeatedTest(10)
+    @RepeatedTest(value = 10, name = "{displayName} {currentRepetition}/{totalRepetitions}")
     void t28_t29_doisJogadoresPorTcpVeemOMesmoMundo(RepetitionInfo r, @TempDir Path d) throws Exception {
         GameServer s = host(d);
         int port = s.openLan(0);
@@ -146,7 +146,7 @@ class NetTest {
         return n;
     }
 
-    @RepeatedTest(10)
+    @RepeatedTest(value = 10, name = "{displayName} {currentRepetition}/{totalRepetitions}")
     void t30_inventarioSincroniza(RepetitionInfo r, @TempDir Path d) throws Exception {
         GameServer s = host(d);
         Client a = enter(s, s.openLan(0), "Ana");
@@ -171,7 +171,7 @@ class NetTest {
         s.stop();
     }
 
-    @RepeatedTest(10)
+    @RepeatedTest(value = 10, name = "{displayName} {currentRepetition}/{totalRepetitions}")
     void t31_reconectaSemPerderNemDuplicar(RepetitionInfo r, @TempDir Path d) throws Exception {
         GameServer s = host(d);
         int port = s.openLan(0);
@@ -212,7 +212,7 @@ class NetTest {
         s.stop();
     }
 
-    @RepeatedTest(10)
+    @RepeatedTest(value = 10, name = "{displayName} {currentRepetition}/{totalRepetitions}")
     void t32_doisDisputamOMesmoBau(@TempDir Path d) throws Exception {
         GameServer s = new GameServer(Bot.config(42), d);
         Bot a = Bot.join(s, "Ana").arena(), b = Bot.join(s, "Beto");
@@ -259,7 +259,7 @@ class NetTest {
         s.stop();
     }
 
-    @RepeatedTest(10)
+    @RepeatedTest(value = 10, name = "{displayName} {currentRepetition}/{totalRepetitions}")
     void t28_servidorResisteALixo(RepetitionInfo r, @TempDir Path d) throws Exception {
         GameServer s = host(d);
         int port = s.openLan(0);
@@ -324,7 +324,7 @@ class NetTest {
         s.stop();
     }
 
-    @RepeatedTest(10)
+    @RepeatedTest(value = 10, name = "{displayName} {currentRepetition}/{totalRepetitions}")
     void t40_mundoDedicadoAceitaVariosJogadores(RepetitionInfo r, @TempDir Path d) throws Exception {
         ServerConfig c = Bot.config(r.getCurrentRepetition());
         c.maxPlayers = 4;

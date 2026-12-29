@@ -6,6 +6,7 @@ import br.vortex.client.engine.Gpu;
 import br.vortex.client.engine.Window;
 import br.vortex.client.input.GlfwInput;
 import br.vortex.client.input.Input;
+import br.vortex.client.render.Brand;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.file.Files;
@@ -21,11 +22,18 @@ public final class Main {
         try {
             Files.createDirectories(home);
             w = new Window("VORTEX", 1280, 720, true);
+            w.icon(Brand.icon(64), 64);
             Input in = new Input(new GlfwInput(w));
             Settings s = new Settings(home).load(in);
             System.out.println("Vídeo: " + Gpu.describe());
             AutoCloseable audio = AudioEngine.open();
             Game g = audio instanceof AudioEngine e ? new Game(home, w, in, s, e, e, e) : new Game(home, w, in, s, Sounds.SILENCE, (a, b) -> { }, audio);
+            g.worlds.welcome();
+            // desligar o computador com o jogo aberto tambem salva o mundo
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                br.vortex.server.GameServer q = g.server;
+                if (q != null) q.stop();
+            }));
             if (s.fullscreen) w.fullscreen(true);
             try {
                 g.run();

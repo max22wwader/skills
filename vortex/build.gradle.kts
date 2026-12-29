@@ -28,3 +28,40 @@ subprojects {
         testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     }
 }
+
+// Resume os resultados do JUnit em TEST_REPORT.md. Uso: gradlew test relatorio
+tasks.register("relatorio") {
+    group = "verification"
+    description = "Gera a tabela de resultados de TEST_REPORT.md a partir da última execução dos testes."
+    doLast {
+        val names = file("docs/itens-de-teste.txt").readLines().filter { it.isNotBlank() }.associate { it.substringBefore(' ').toInt() to it.substringAfter(' ') }
+        val ran = sortedMapOf<Int, IntArray>()
+        val suites = sortedMapOf<String, IntArray>()
+        val all = IntArray(4)
+        for (x in fileTree(rootDir) { include("*/build/test-results/test/*.xml") }) {
+            val cases = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(x).getElementsByTagName("testcase")
+            for (i in 0 until cases.length) {
+                val c = cases.item(i) as org.w3c.dom.Element
+                val state = if (c.getElementsByTagName("failure").length > 0) 1 else if (c.getElementsByTagName("skipped").length > 0) 2 else 0
+                val name = c.getAttribute("name")
+                all[state]++
+                suites.getOrPut(c.getAttribute("classname").substringAfterLast('.')) { IntArray(3) }[state]++
+                for (m in Regex("t(\\d\\d)_").findAll(name.substringBefore('('))) ran.getOrPut(m.groupValues[1].toInt()) { IntArray(3) }[state]++
+            }
+        }
+        val out = StringBuilder("| Nº | Sistema | Cenários | Aprovados | Falhas | Pulados |\n|---|---|---|---|---|---|\n")
+        for ((k, v) in names) {
+            val r = ran[k] ?: IntArray(3)
+            out.append("| $k | $v | ${r.sum()} | ${r[0]} | ${r[1]} | ${r[2]} |\n")
+        }
+        out.append("\n| Bateria | Casos | Aprovados | Falhas | Pulados |\n|---|---|---|---|---|\n")
+        for ((k, r) in suites) out.append("| $k | ${r.sum()} | ${r[0]} | ${r[1]} | ${r[2]} |\n")
+        out.append("| **Total** | **${all.sum()}** | **${all[0]}** | **${all[1]}** | **${all[2]}** |\n")
+        val f = file("TEST_REPORT.md")
+        val a = "<!-- resultados -->\n"
+        val b = "<!-- fim -->"
+        val t = f.readText()
+        f.writeText(t.substringBefore(a) + a + out + b + t.substringAfter(b))
+        println("casos: ${all.sum()}, falhas: ${all[1]}, itens com menos de 10: " + names.keys.filter { (ran[it] ?: IntArray(3)).sum() < 10 })
+    }
+}

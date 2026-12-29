@@ -1,3 +1,5 @@
+import java.nio.file.Path
+
 plugins { application }
 
 val lwjgl = "3.3.6"
@@ -28,3 +30,39 @@ tasks.register<Sync>("jars") {
 
 // Cada classe abre a propria janela: objetos OpenGL nao atravessam contextos.
 tasks.withType<Test> { forkEvery = 1 }
+
+val icone by tasks.registering(JavaExec::class) {
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass = "br.vortex.client.render.Brand"
+    args(layout.buildDirectory.dir("icone").get().asFile.path)
+}
+
+/** Programa com Java embutido para o sistema atual. -Pinstalador gera tambem o instalador (.exe exige WiX 3). */
+fun pacote(nome: String, tipo: String) = tasks.register<Exec>(nome) {
+    group = "distribution"
+    dependsOn(tasks.named("jars"), icone, ":server:jar")
+    val win = System.getProperty("os.name").startsWith("Windows")
+    val saida = rootProject.layout.buildDirectory.dir("pacote/$tipo").get().asFile
+    val entrada = layout.buildDirectory.dir("entrada-$tipo").get().asFile
+    doFirst {
+        delete(saida, entrada)
+        val alvo = if (win) "natives-windows" else if (System.getProperty("os.name").startsWith("Mac")) "natives-macos" else "natives-linux"
+        copy {
+            // so as bibliotecas nativas deste sistema
+            from(layout.buildDirectory.dir("jars")) { exclude { "natives-" in it.name && alvo !in it.name } }
+            from(project(":server").layout.buildDirectory.dir("libs"))
+            from(rootProject.files("README.md", "ASSETS_AND_LICENSES.md", "docs/CONTROLES.md", "docs/LAN.md"))
+            into(entrada)
+        }
+        file("$entrada/servidor.properties").writeText("main-jar=server-$version.jar\nmain-class=br.vortex.dedicated.DedicatedServer\nwin-console=true\nwin-shortcut=false\nwin-menu=false\njava-options=-Xmx2g -Dstdout.encoding=UTF-8\n")
+    }
+    val c = mutableListOf(Path.of(System.getProperty("java.home"), "bin", if (win) "jpackage.exe" else "jpackage").toString(), "--type", tipo, "--name", "Vortex", "--app-version", "$version", "--vendor", "Projeto Vortex",
+        "--description", "VORTEX: sobrevivencia e exploracao em um Brasil de blocos", "--input", entrada.path, "--main-jar", "client-$version.jar", "--main-class", "br.vortex.client.Main",
+        "--add-modules", "java.base,jdk.unsupported", "--jlink-options", "--strip-debug --no-header-files --no-man-pages --compress=zip-6",
+        "--java-options", "-Xmx2g", "--java-options", "-XX:+UseZGC", "--java-options", "-XX:+ZGenerational", "--java-options", "-Dfile.encoding=UTF-8",
+        "--add-launcher", "VortexServidor=$entrada/servidor.properties", "--icon", layout.buildDirectory.file(if (win) "icone/vortex.ico" else "icone/vortex.png").get().asFile.path, "--dest", saida.path)
+    if (win && tipo != "app-image") c += listOf("--win-per-user-install", "--win-shortcut", "--win-menu", "--win-menu-group", "Vortex", "--win-dir-chooser", "--win-upgrade-uuid", "6d0a3c52-7f41-4b0e-9d5b-2f8a61c7e9b4")
+    commandLine(c)
+}
+pacote("programa", "app-image")
+pacote("instalador", if (System.getProperty("os.name").startsWith("Windows")) "exe" else "deb")

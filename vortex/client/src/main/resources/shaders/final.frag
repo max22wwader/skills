@@ -35,7 +35,8 @@ void main() {
             p += st;
         }
         vec2 q = (uv - sunUv) * vec2(aspect, 1.);
-        c += raysCol * s / 14. * raysK * exp(-dot(q, q) * 1.6);
+        s /= 14.; // ao quadrado: so onde o sol passa de fato, sem lavar a tela toda
+        c += raysCol * s * s * raysK * .3 * exp(-dot(q, q) * 2.6);
     }
 #endif
     c = tone(c * exposure);

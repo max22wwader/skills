@@ -110,6 +110,9 @@ public final class GameServer {
     public long ticks() { return ticks; }
     public double[] spawnPoint() { return spawn.clone(); }
 
+    /** Troca o ponto inicial de quem chega ao mundo. */
+    public void spawnAt(double x, double y, double z) { spawn = new double[]{0, x, y, z}; }
+
     public ServerPlayer player(String name) {
         for (ServerPlayer p : players.values()) if (p.name.equalsIgnoreCase(name)) return p;
         return null;

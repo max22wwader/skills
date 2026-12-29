@@ -267,7 +267,7 @@ public final class Renderer {
         Gpu.texture(0, scene.color);
         Gpu.texture(1, scene.depth);
         if (q.bloom) Gpu.texture(2, mips[0].color);
-        fin.use().set("scene", 0).set("depth", 1).set("bloom", 2).set("exposure", exposure).set("bloomK", .16).set("time", v.time % 3600).set("hurt", v.hurt).set("under", v.submerged == 1 ? 1. : 0.);
+        fin.use().set("scene", 0).set("depth", 1).set("bloom", 2).set("exposure", exposure).set("bloomK", .1).set("time", v.time % 3600).set("hurt", v.hurt).set("under", v.submerged == 1 ? 1. : 0.);
         fin.set("portal", v.portal).set("heat", v.heat).set("sepia", v.sepia).set("aspect", (double) w / h);
         float[] s = sky.lightDir;
         float cw = vp.m[3] * s[0] + vp.m[7] * s[1] + vp.m[11] * s[2];

@@ -21,6 +21,25 @@ public final class Worlds {
         trash = home.resolve("lixeira");
     }
 
+    /** Na primeira vez que o jogo roda, entrega o mundo de exemplo. */
+    public void welcome() {
+        if (Files.exists(root)) return;
+        Path d = root.resolve("mundo-de-exemplo").normalize();
+        try (var in = Worlds.class.getResourceAsStream("/exemplo.zip")) {
+            if (in == null) return;
+            var z = new java.util.zip.ZipInputStream(in);
+            for (var e = z.getNextEntry(); e != null; e = z.getNextEntry()) {
+                Path f = d.resolve(e.getName()).normalize();
+                if (!f.startsWith(d)) throw new IOException("caminho inválido no exemplo");
+                if (e.isDirectory()) continue;
+                Files.createDirectories(f.getParent());
+                Files.copy(z, f);
+            }
+        } catch (IOException e) {
+            System.err.println("Mundo de exemplo não instalado: " + e.getMessage());
+        }
+    }
+
     public List<Entry> list() {
         List<Entry> l = new ArrayList<>();
         if (!Files.isDirectory(root)) return l;

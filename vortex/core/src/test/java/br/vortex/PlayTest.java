@@ -232,7 +232,7 @@ class PlayTest {
         for (int x = -1; x <= 1; x++) for (int y = 0; y <= 2; y++) assertEquals(Blocks.AR, at(x, y, 2));
     }
 
-    @RepeatedTest(5)
+    @RepeatedTest(value = 5, name = "{displayName} {currentRepetition}/{totalRepetitions}")
     void t08_forjaAprimora(org.junit.jupiter.api.RepetitionInfo r) {
         int plus = r.getCurrentRepetition() - 1;
         put(2, 0, 2, Blocks.FORJA);
@@ -299,7 +299,7 @@ class PlayTest {
         b.until(60, () -> b.has("terra") == 5, "coletar ao abrir espaco");
     }
 
-    @RepeatedTest(10)
+    @RepeatedTest(value = 10, name = "{displayName} {currentRepetition}/{totalRepetitions}")
     void t30_t32_cliquesAleatoriosNaoDuplicamNemPerdem() {
         put(1, 0, 1, Blocks.BAU);
         var chest = b.p.world.container(b.bx() + 1, b.by(), b.bz() + 1);

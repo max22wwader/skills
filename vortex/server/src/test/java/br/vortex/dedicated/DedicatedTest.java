@@ -40,7 +40,7 @@ class DedicatedTest {
         throw new AssertionError("sem resposta " + k.getSimpleName());
     }
 
-    @RepeatedTest(5)
+    @RepeatedTest(value = 5, name = "{displayName} {currentRepetition}/{totalRepetitions}")
     void t40_programaSobeRecebeEFecha(RepetitionInfo r, @TempDir Path d) throws Exception {
         ServerConfig q = new ServerConfig();
         q.seed = r.getCurrentRepetition();

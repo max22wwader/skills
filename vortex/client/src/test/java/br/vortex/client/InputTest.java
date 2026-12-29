@@ -177,6 +177,26 @@ class InputTest {
         for (String s : List.of("", ":", "a:0", "a:70000", "a:b", "[]", "a:-1")) assertThrows(NumberFormatException.class, () -> Game.address(s), s);
     }
 
+    /** O exemplo que acompanha o jogo precisa abrir na versao atual do formato. */
+    @Test
+    void t04_mundoDeExemploAbre(@TempDir Path d) throws Exception {
+        Worlds w = new Worlds(d);
+        w.welcome();
+        assertEquals(1, w.list().size());
+        assertEquals("Mundo de Exemplo", w.list().get(0).config().name);
+        var s = new br.vortex.server.GameServer(w.list().get(0).config(), w.list().get(0).dir());
+        double[] q = s.spawnPoint();
+        int x = (int) Math.floor(q[1]), y = (int) q[2], z = (int) Math.floor(q[3]);
+        s.world(0).requireAround(x, z, 1);
+        assertEquals(br.vortex.world.Blocks.BAU, s.world(0).block(x + 4, y, z - 8));
+        assertFalse(s.world(0).container(x + 4, y, z - 8).isEmpty());
+        s.stop();
+        // quem ja tem mundos, ou apagou o exemplo, nao o recebe de novo
+        w.discard(w.list().get(0).dir());
+        w.welcome();
+        assertTrue(w.list().isEmpty());
+    }
+
     // ---- audio
 
     static Stream<String> keys() { return Stream.concat(SoundForge.keys().stream(), SoundForge.LOOPS.stream()); }
