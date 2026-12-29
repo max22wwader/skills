@@ -1,5 +1,6 @@
 package br.vortex.client;
 
+import br.vortex.client.audio.AudioEngine;
 import br.vortex.client.audio.Sounds;
 import br.vortex.client.engine.Gpu;
 import br.vortex.client.engine.Window;
@@ -23,7 +24,8 @@ public final class Main {
             Input in = new Input(new GlfwInput(w));
             Settings s = new Settings(home).load(in);
             System.out.println("Vídeo: " + Gpu.describe());
-            Game g = new Game(home, w, in, s, Sounds.SILENCE, (a, b) -> { }, () -> { });
+            AutoCloseable audio = AudioEngine.open();
+            Game g = audio instanceof AudioEngine e ? new Game(home, w, in, s, e, e, e) : new Game(home, w, in, s, Sounds.SILENCE, (a, b) -> { }, audio);
             if (s.fullscreen) w.fullscreen(true);
             try {
                 g.run();

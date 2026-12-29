@@ -44,6 +44,11 @@ public final class Hud {
         toasts(u, s);
         chat(u, s, g.screen instanceof Play.Talk);
         if (g.noticeTime > 0) u.text(g.notice, u.w / 2, u.h * .7f, 9, Ui.alpha(Ui.PAPEL, g.noticeTime), 1);
+        if (g.settings.subtitles && g.sounds instanceof br.vortex.client.audio.AudioEngine a && System.nanoTime() - a.captionAt < 1_800_000_000L && !a.caption.isEmpty()) {
+            float cw = u.width(a.caption, 9) + 12;
+            u.plate(u.w - cw - 8, u.h - 72, cw, 15, 3, 0xb0081210);
+            u.text(a.caption, u.w - 14, u.h - 69.5f, 9, Ui.PAPEL, 2);
+        }
         if (play && g.in.held(Action.JOGADORES)) roster(u, s);
         if (g.debug) debug(u, s);
         if (s.reviveTime > 0) revive(u, s);
