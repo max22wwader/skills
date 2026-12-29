@@ -42,10 +42,10 @@ jobs:
         shell: pwsh
         env: { ALSOFT_DRIVERS: 'null', GALLIUM_DRIVER: llvmpipe }
         run: |
-          C:\msys64\usr\bin\bash.exe -lc "pacman -Sy --noconfirm --needed mingw-w64-x86_64-mesa"; if ($LASTEXITCODE) { exit 1 }
+          C:\msys64\usr\bin\bash.exe -lc "pacman -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-mesa || pacman -Ss mesa"; if (-not (Test-Path C:\msys64\ucrt64\bin\opengl32.dll)) { throw 'Mesa nao instalado' }
           Copy-Item build/pacote/app-image/Vortex prova -Recurse
-          Copy-Item C:\msys64\mingw64\bin\opengl32.dll, C:\msys64\mingw64\bin\libgallium_wgl.dll prova/ -ErrorAction Continue
-          $env:PATH = "C:\msys64\mingw64\bin;$env:PATH"
+          Copy-Item C:\msys64\ucrt64\bin\opengl32.dll, C:\msys64\ucrt64\bin\libgallium_wgl.dll prova/ -ErrorAction Continue
+          $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
           $p = Start-Process prova/Vortex.exe -PassThru
           Start-Sleep 45
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -58,6 +58,7 @@ jobs:
           if (-not (Test-Path "$env:APPDATA/Vortex/mundos/mundo-de-exemplo/mundo.dat")) { throw 'mundo de exemplo nao instalado' }
           Get-Process Vortex | Stop-Process -Force
       - name: Instalar, abrir o servidor e remover
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           $i = Get-Item build/pacote/exe/*.exe
@@ -71,7 +72,8 @@ jobs:
           if (-not $u) { throw 'sem entrada de desinstalacao' }
           Start-Process msiexec -ArgumentList '/x', $u.PSChildName, '/qn' -Wait
           if (Test-Path $d.FullName) { throw 'a desinstalacao deixou o programa' }
-      - run: Compress-Archive build/pacote/app-image/Vortex build/pacote/Vortex-portatil.zip
+      - if: ${{ !cancelled() }}
+        run: Compress-Archive build/pacote/app-image/Vortex build/pacote/Vortex-portatil.zip
         shell: pwsh
       - uses: actions/upload-artifact@v4
         if: always()

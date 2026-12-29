@@ -290,16 +290,16 @@ public final class Scene {
             for (int x = cx - R; x <= cx + R; x++) {
                 int h = (x * 73856093 ^ z * 19349663) >>> 4;
                 double d = Math.hypot(x + .5 - view.x, z + .5 - view.z);
-                if (d > R || !w.loaded(x, z)) continue;
+                if (d > R || d < 1.4 || !w.loaded(x, z)) continue;
                 double floor = Math.max(w.top(x, z) + 1, view.y - 12);
                 if (floor > view.y + 9) continue;
                 b.light = 0xd0000000;
-                b.color = Batch.rgba(0xc4d6e4, .34 * k * (1 - d / R * .6));
-                for (int i = 0; i < 2; i++) {
+                b.color = Batch.rgba(0xd4e2ee, .62 * k * (1 - d / R * .6));
+                for (int i = 0; i < 3; i++) {
                     double fx = x + (h >> i * 5 & 31) / 32.0, fz = z + (h >> i * 5 + 3 & 31) / 32.0, span = 18, sp = 19 + (h >> i & 7);
                     double y = view.y + 9 - ((view.time * sp + (h & 1023) * .37 + i * 9) % span);
                     if (y < floor) continue;
-                    float len = .75f, th = .009f + (float) d * .0009f;
+                    float len = 1.15f, th = .011f + (float) d * .0016f;
                     float px = (float) (fx - view.x + (y - floor) * wind), py = (float) (y - view.y), pz = (float) (fz - view.z);
                     float rx = renderer.right[0] * th, rz = renderer.right[2] * th, lean = (float) (len * wind);
                     b.quad(ID, new float[]{px - rx, py, pz - rz, px + rx, py, pz + rz, px + rx + lean, py + len, pz + rz, px - rx + lean, py + len, pz - rz}, layer, 0, 0, 1, 1);
