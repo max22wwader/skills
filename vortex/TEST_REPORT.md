@@ -65,7 +65,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 44 | Mundo infinito: determinismo, streaming e gravação | 31 | 31 | 0 | 0 |
 | 45 | Cavernas e camadas verticais | 33 | 33 | 0 | 0 |
 | 46 | Conversão de mundos antigos | 11 | 11 | 0 | 0 |
-| 47 | Versão de teste no navegador: mesmo mundo do Java | 0 | 0 | 0 | 0 |
+| 47 | Versão de teste no navegador: mesmo mundo do Java | 21 | 21 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|

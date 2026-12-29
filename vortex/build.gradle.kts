@@ -31,6 +31,7 @@ subprojects {
 
 // Resume os resultados do JUnit em TEST_REPORT.md. Uso: gradlew test relatorio
 tasks.register("relatorio") {
+    mustRunAfter(subprojects.map { "${it.path}:test" })
     group = "verification"
     description = "Gera a tabela de resultados de TEST_REPORT.md a partir da última execução dos testes."
     doLast {
