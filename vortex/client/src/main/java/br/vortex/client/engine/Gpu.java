@@ -96,6 +96,28 @@ public final class Gpu {
         drawCalls++;
     }
 
+    /** Textura quadrada vazia que o programa pinta durante o jogo. */
+    public static int canvas(int side) {
+        int t = glGenTextures();
+        glBindTexture(GL_TEXTURE_2D, t);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, side, side, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, 0L);
+        for (int p : new int[]{GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST);
+        for (int p : new int[]{GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE);
+        return t;
+    }
+
+    /** Troca o canto de w por h pontos ARGB da textura. */
+    public static void paint(int tex, int w, int h, int[] argb) {
+        java.nio.IntBuffer b = MemoryUtil.memAllocInt(w * h);
+        b.put(argb, 0, w * h).flip();
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, tex);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, b);
+        MemoryUtil.memFree(b);
+    }
+
+    public static void delete(int tex) { glDeleteTextures(tex); }
+
     /** Vetor de texturas quadradas ARGB, com mipmaps que preservam a cobertura do recorte. */
     public static int textureArray(int size, java.util.List<int[]> layers) {
         int t = glGenTextures(), max = glGetInteger(GL_MAX_ARRAY_TEXTURE_LAYERS);

@@ -16,6 +16,7 @@ public enum Action {
     COPIAR("Escolher bloco mirado", Code.mouse(2), Code.pad(GLFW_GAMEPAD_BUTTON_DPAD_UP)),
     INVENTARIO("Inventário", GLFW_KEY_E, Code.pad(GLFW_GAMEPAD_BUTTON_Y)),
     HABILIDADES("Habilidades e missões", GLFW_KEY_K, Code.pad(GLFW_GAMEPAD_BUTTON_DPAD_LEFT)),
+    MAPA("Mapa", GLFW_KEY_M, 0),
     SOLTAR("Soltar item", GLFW_KEY_Q, Code.pad(GLFW_GAMEPAD_BUTTON_DPAD_DOWN)),
     TROCAR_MAO("Trocar de mão", GLFW_KEY_F, Code.pad(GLFW_GAMEPAD_BUTTON_X)),
     ANTERIOR("Item anterior", 0, Code.pad(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER)),

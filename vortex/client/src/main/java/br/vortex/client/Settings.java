@@ -16,7 +16,11 @@ import java.util.Properties;
 /** Preferencias do jogador, guardadas em opcoes.properties. */
 public final class Settings {
     public final Quality quality = new Quality().preset(2);
-    public boolean fullscreen, vsync = true, bob = true, autoJump, hints = true, compass = true, shake = true, subtitles;
+    public boolean fullscreen, vsync = true, bob = true, autoJump, hints = true, shake = true, subtitles;
+    /** Minimapa: aproximacao 0 a 2, tamanho 0 a 2, redondo, gira com o olhar. */
+    public int mapZoom = 1, mapSize = 1;
+    public boolean mapRound = true, mapTurn;
+    public final br.vortex.client.ui.Layout layout = new br.vortex.client.ui.Layout();
     public int fps = 120, fov = 75, gui, brightness = 50;
     /** Volumes de 0 a 100. */
     public int master = 80, music = 55, effects = 85, ambient = 70;
@@ -93,8 +97,14 @@ public final class Settings {
         shake = flag(p, "tremor", true);
         autoJump = flag(p, "pulo_automatico", false);
         hints = flag(p, "dicas", true);
-        compass = flag(p, "bussola", true);
         subtitles = flag(p, "legendas", false);
+        mapZoom = num(p, "mapa_aproximacao", 1, 0, 2);
+        mapSize = num(p, "mapa_tamanho", 1, 0, 2);
+        mapRound = flag(p, "mapa_redondo", true);
+        mapTurn = flag(p, "mapa_gira", false);
+        layout.load(p);
+        // opcao antiga da bussola
+        if (p.getProperty("tela.BUSSOLA") == null) layout.of(br.vortex.client.ui.Layout.Part.BUSSOLA).on = flag(p, "bussola", true);
         fps = num(p, "fps", 120, 20, 1000);
         fov = num(p, "campo_visao", 75, 50, 110);
         gui = num(p, "tamanho_interface", 0, 0, 6);
@@ -135,11 +145,13 @@ public final class Settings {
         Properties p = extra;
         Quality q = quality;
         Object[] kv = {"qualidade", q.preset, "alcance", q.view, "sombras", q.shadow, "agua", q.water, "nuvens", q.clouds, "brilho_difuso", q.bloom, "raios_sol", q.rays, "vento", q.sway, "copas_cheias", q.lush,
-                "suavizar", q.fxaa, "materiais", q.materials, "luz_indireta", q.indirect, "luz_volumetrica", q.volume, "desfoque", q.blur, "luzes", q.lights, "particulas", q.particles, "escala", q.scale, "tela_cheia", fullscreen, "vsync", vsync, "balanco", bob, "tremor", shake, "pulo_automatico", autoJump, "dicas", hints, "bussola", compass,
+                "suavizar", q.fxaa, "materiais", q.materials, "luz_indireta", q.indirect, "luz_volumetrica", q.volume, "desfoque", q.blur, "luzes", q.lights, "particulas", q.particles, "escala", q.scale, "tela_cheia", fullscreen, "vsync", vsync, "balanco", bob, "tremor", shake, "pulo_automatico", autoJump, "dicas", hints, 
                 "legendas", subtitles, "fps", fps, "campo_visao", fov, "tamanho_interface", gui, "brilho", brightness, "volume", master, "musica", music, "efeitos", effects, "ambiente", ambient,
                 "sensibilidade", sensitivity, "sensibilidade_controle", padSensitivity, "zona_morta", deadZone, "inverter_x", invertX, "inverter_y", invertY, "inverter_y_controle", padInvertY,
+                "mapa_aproximacao", mapZoom, "mapa_tamanho", mapSize, "mapa_redondo", mapRound, "mapa_gira", mapTurn,
                 "nome", name, "ultimo_servidor", lastHost, "chave", identity.save()};
         for (int i = 0; i < kv.length; i += 2) p.setProperty((String) kv[i], String.valueOf(kv[i + 1]));
+        layout.save(p);
         in.binds.forEach((a, b) -> {
             p.setProperty("tecla." + a.name(), "" + b[0]);
             p.setProperty("controle." + a.name(), "" + b[1]);

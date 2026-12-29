@@ -378,13 +378,22 @@ public final class Menus {
                 s.apply(g.in);
             } else if (tab == 3) binds(u, x, t, w, y + h - 34 - t);
             else {
-                s.hints = u.toggle("Dicas e missão", s.hints, x + 14, t, half, 20);
-                s.compass = u.toggle("Bússola e posição", s.compass, r, t, half, 20);
-                s.bob = u.toggle("Balanço ao andar", s.bob, x + 14, t + 25, w - 28, 20);
-                s.shake = u.toggle("Tremor e clarões", s.shake, x + 14, t + 50, w - 28, 20);
-                s.subtitles = u.toggle("Legendas dos sons", s.subtitles, x + 14, t + 75, w - 28, 20);
-                s.gui = u.slider("v11", "Tamanho da interface", s.gui, 0, 6, 1, s.gui == 0 ? "Automático" : "" + s.gui, x + 14, t + 100, w - 28, 20);
-                u.paragraph("Tremor desligado também suaviza os relâmpagos.", x + 16, t + 127, 8, Ui.CINZA, w - 40);
+                float p = 22;
+                s.hints = u.toggle("Dicas e missão", s.hints, x + 14, t, half, 18);
+                s.bob = u.toggle("Balanço ao andar", s.bob, r, t, half, 18);
+                s.shake = u.toggle("Tremor e clarões", s.shake, x + 14, t + p, half, 18);
+                s.subtitles = u.toggle("Legendas dos sons", s.subtitles, r, t + p, half, 18);
+                s.gui = u.slider("v11", "Tamanho da interface", s.gui, 0, 6, 1, s.gui == 0 ? "Automático" : "" + s.gui, x + 14, t + 2 * p, w - 28, 18);
+                s.mapSize = u.slider("j1", "Tamanho do minimapa", s.mapSize, 0, 2, 1, new String[]{"Pequeno", "Médio", "Grande"}[s.mapSize], x + 14, t + 3 * p, half, 18);
+                s.mapZoom = u.slider("j2", "Alcance do minimapa", s.mapZoom, 0, 2, 1, br.vortex.client.map.Minimap.REACH[s.mapZoom] + " blocos", r, t + 3 * p, half, 18);
+                s.mapRound = u.toggle("Minimapa redondo", s.mapRound, x + 14, t + 4 * p, half, 18);
+                s.mapTurn = u.toggle("Minimapa gira com o olhar", s.mapTurn, r, t + 4 * p, half, 18);
+                if (u.button("Organizar a tela: mover, aumentar ou esconder cada parte", x + 14, t + 5 * p + 3, w - 28, 19)) {
+                    g.applyVideo();
+                    g.open(new LayoutEditor(from));
+                    return;
+                }
+                u.paragraph("Tremor desligado também suaviza os relâmpagos.", x + 16, t + 6 * p + 6, 8, Ui.CINZA, w - 40);
             }
             if (tab == 3 && u.button("Restaurar atalhos", x + 14, y + h - 28, half, 19)) g.in.reset();
             if (u.button("Pronto", r, y + h - 28, half, 19) && waitAction == null) back();

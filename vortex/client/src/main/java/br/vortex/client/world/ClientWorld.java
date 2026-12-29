@@ -13,6 +13,9 @@ public final class ClientWorld extends World {
     /** Secoes alteradas por jogador: refeitas no mesmo quadro. */
     public final Set<Long> urgent = new HashSet<>();
 
+    /** Chunks novos ou alterados que o mapa ainda nao desenhou. */
+    public final Set<Long> mapped = new java.util.LinkedHashSet<>();
+
     public ClientWorld(int dim) { super(dim); }
 
     /** Bits das secoes que podem ter algo. */
@@ -36,12 +39,22 @@ public final class ClientWorld extends World {
     protected void changed(int x, int y, int z, int old, int state) {
         touch(x, y, z);
         urgent.add(MathX.key(x >> 4, z >> 4));
+        mapped.add(MathX.key(x >> 4, z >> 4));
     }
 
     @Override
     public void addChunk(Chunk c) {
         super.addChunk(c);
+        mapped.add(MathX.key(c.cx, c.cz));
+        // o sombreado da primeira fileira depende do vizinho do norte
+        if (chunk(c.cx, c.cz + 1) != null) mapped.add(MathX.key(c.cx, c.cz + 1));
         for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if (chunk(c.cx + dx, c.cz + dz) != null) dirty.put(MathX.key(c.cx + dx, c.cz + dz), sections(chunk(c.cx + dx, c.cz + dz)));
+    }
+
+    @Override
+    public Chunk removeChunk(int cx, int cz) {
+        mapped.remove(MathX.key(cx, cz));
+        return super.removeChunk(cx, cz);
     }
 
     /** So ha malha quando os oito vizinhos existem: luz e bordas ja saem certas. */

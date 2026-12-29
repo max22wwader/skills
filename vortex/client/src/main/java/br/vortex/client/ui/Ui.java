@@ -43,6 +43,10 @@ public final class Ui {
     private double navWait;
     private final List<String> tip = new ArrayList<>();
     private float[] clip;
+    /** Transformacao em uso: referencia de origem e destino, e tamanho. */
+    private float fromX, fromY, toX, toY, mk = 1;
+    private float[] bounds;
+    private int chartTex;
     /** A camada de cima recebe os cliques; a de baixo so desenha. */
     public boolean enabled = true;
 
@@ -118,12 +122,57 @@ public final class Ui {
     // ---- desenho
 
     private void v(float x, float y, float u, float t, float layer, int argb) {
+        x = (x - fromX) * mk + toX;
+        y = (y - fromY) * mk + toY;
+        if (bounds != null) {
+            bounds[0] = Math.min(bounds[0], x);
+            bounds[1] = Math.min(bounds[1], y);
+            bounds[2] = Math.max(bounds[2], x);
+            bounds[3] = Math.max(bounds[3], y);
+        }
         l.f(x * scale);
         l.f(y * scale);
         l.f(u);
         l.f(t);
         l.f(layer);
         l.i(argb & 0xff00ff00 | (argb & 255) << 16 | argb >> 16 & 255);
+    }
+
+    /** O que vier ate leave sai no lugar e tamanho escolhidos pelo jogador. */
+    public void enter(Layout.Part p, Layout.Place q) {
+        fromX = p.ax * w;
+        fromY = p.ay * h;
+        mk = q.k;
+        // em pontos inteiros, para o texto continuar nitido
+        toX = Math.round((q.ax * w + q.dx - fromX * mk) * scale) / scale + fromX * mk;
+        toY = Math.round((q.ay * h + q.dy - fromY * mk) * scale) / scale + fromY * mk;
+        bounds = new float[]{1e9f, 1e9f, -1e9f, -1e9f};
+    }
+
+    public void leave(Layout.Place q) {
+        q.x = bounds[0];
+        q.y = bounds[1];
+        q.w = Math.max(0, bounds[2] - bounds[0]);
+        q.h = Math.max(0, bounds[3] - bounds[1]);
+        if (q.w == 0) q.x = q.y = 0;
+        bounds = null;
+        fromX = fromY = toX = toY = 0;
+        mk = 1;
+    }
+
+    /** Nada foi desenhado desde enter. */
+    public boolean blank() { return bounds != null && bounds[2] < bounds[0]; }
+
+    /** Textura que chart mostra daqui em diante. */
+    public void canvas(int tex) {
+        if (tex != chartTex) flush();
+        chartTex = tex;
+    }
+
+    /** Pedaco da textura livre, com uv proprio em cada canto. */
+    public void chart(float[] p, float[] t, int c) {
+        l.need(24);
+        for (int i = 0; i < 4; i++) v(p[i * 2], p[i * 2 + 1], t[i * 2], t[i * 2 + 1], -3, c);
     }
 
     /** Quadrilatero livre: cantos na ordem, com uv dos quatro cantos da textura. */
@@ -234,6 +283,7 @@ public final class Ui {
     // ---- texto
 
     private float write(Font f, String s, float x, float y, float size, int c, boolean draw) {
+        float scale = this.scale * mk;
         int px = Math.max(6, Math.round(size * scale));
         float cx = Math.round(x * scale), base = Math.round(y * scale + f.ascent * px);
         for (int i = 0; i < s.length(); ) {
@@ -478,7 +528,8 @@ public final class Ui {
         Gpu.blend(Gpu.Blend.ALFA);
         Gpu.array(0, texArray);
         Gpu.texture(1, atlas.tex);
-        shader.use().set("screen", pw, ph).set("tex", 0).set("font", 1);
+        Gpu.texture(2, chartTex);
+        shader.use().set("screen", pw, ph).set("tex", 0).set("font", 1).set("chart", 2);
         mesh.upload(l).draw();
         l.clear();
     }

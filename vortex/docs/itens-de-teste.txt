@@ -45,3 +45,5 @@
 45 Cavernas e camadas verticais
 46 Conversão de mundos antigos
 47 Versão de teste no navegador: mesmo mundo do Java
+48 Mapa, minimapa e marcos
+49 Organização da tela de jogo

@@ -3,6 +3,9 @@ package br.vortex.client.ui;
 import br.vortex.client.Game;
 import br.vortex.client.engine.Gpu;
 import br.vortex.client.input.Action;
+import br.vortex.client.map.Minimap;
+import br.vortex.client.map.WorldMap;
+import br.vortex.client.ui.Layout.Part;
 import br.vortex.client.world.ClientEntity;
 import br.vortex.client.world.Session;
 import br.vortex.combat.Effect;
@@ -36,16 +39,29 @@ public final class Hud {
         double nx = st.xp() / (double) Math.max(1, st.xpNext());
         xp += (nx < xp - .2 ? nx - xp : (nx - xp) * Math.min(1, dt * 6));
         boolean play = g.screen == null;
+        boolean edit = g.screen instanceof LayoutEditor;
         tags(u, s);
+        if (play && g.settings.layout.on(Part.MARCOS)) marks(u, s);
         if (play && g.scene.camera == 0 && !s.dead) cross(u, s);
-        if (!s.ghost()) hotbar(u, s);
-        if (s.survival()) bars(u, s, st);
-        if (!s.ghost()) level(u, st);
-        if (play && g.settings.compass) compass(u, s);
-        boss(u, s);
-        side(u, s);
-        toasts(u, s);
-        chat(u, s, g.screen instanceof Play.Talk);
+        if (!s.ghost()) {
+            part(u, Part.BARRA, () -> hotbar(u, s));
+            part(u, Part.ESTADO, () -> {
+                if (s.survival() || edit) bars(u, s, st);
+                level(u, st);
+            });
+            if (st.points() > 0) u.text(st.points() + (st.points() == 1 ? " ponto" : " pontos") + " de habilidade  [" + g.in.hint(Action.HABILIDADES) + "]", u.w - 8, u.h - 14, 8, Ui.IPE, 2);
+            part(u, Part.EQUIPAMENTO, () -> gear(u, s));
+        }
+        if (play || edit) {
+            part(u, Part.BUSSOLA, () -> compass(u, s));
+            part(u, Part.MINIMAPA, () -> minimap(u, s));
+        }
+        part(u, Part.CHEFE, () -> boss(u, s));
+        part(u, Part.MISSAO, () -> quest(u, s));
+        part(u, Part.EFEITOS, () -> effects(u, s));
+        arrival(u, s);
+        part(u, Part.AVISOS, () -> toasts(u, s));
+        part(u, Part.CONVERSA, () -> chat(u, s, g.screen instanceof Play.Talk));
         if (g.noticeTime > 0) u.text(g.notice, u.w / 2, u.h * .7f, 9, Ui.alpha(Ui.PAPEL, g.noticeTime), 1);
         if (g.settings.subtitles && g.sounds instanceof br.vortex.client.audio.AudioEngine a && System.nanoTime() - a.captionAt < 1_800_000_000L && !a.caption.isEmpty()) {
             float cw = u.width(a.caption, 9) + 12;
@@ -59,6 +75,159 @@ public final class Hud {
             int c = Ui.alpha(0xffb02018, s.hurtTime * .45);
             u.gradient(0, 0, u.w, u.h * .22f, c, 0x00b02018);
             u.gradient(0, u.h * .78f, u.w, u.h * .22f, 0x00b02018, c);
+        }
+    }
+
+    /** Desenha uma parte no lugar que o jogador escolheu. No editor aparecem todas, com exemplo nas vazias. */
+    private void part(Ui u, Part p, Runnable r) {
+        Layout.Place q = g.settings.layout.of(p);
+        boolean edit = g.screen instanceof LayoutEditor;
+        if (!q.on && !edit) {
+            q.w = q.h = 0;
+            return;
+        }
+        u.enter(p, q);
+        r.run();
+        if (edit && u.blank()) switch (p) {
+            case MISSAO -> sample(u, 6, 8, 168, 45, p.nome);
+            case EFEITOS -> sample(u, u.w - 98, right(), 90, 13, p.nome);
+            case AVISOS -> sample(u, u.w - 138, right() + 38, 130, 28, p.nome);
+            case CHEFE -> sample(u, u.w / 2 - 110, 28, 220, 21, p.nome);
+            case CONVERSA -> sample(u, 6, u.h - 86, 180, 33, p.nome);
+            default -> { }
+        }
+        u.leave(q);
+    }
+
+    private static void sample(Ui u, float x, float y, float w, float h, String s) {
+        u.plate(x, y, w, h, 3, 0x900a1512);
+        u.text(s, x + w / 2, y + h / 2 - 5, 8, Ui.CINZA, 1);
+    }
+
+    /** Altura livre no canto direito: abaixo do minimapa enquanto ele estiver no lugar de fabrica. */
+    private float right() {
+        Layout.Place q = g.settings.layout.of(Part.MINIMAPA);
+        return q.on && q.ax == 1 && q.ay == 0 && q.w > 0 ? Math.min(q.y + q.h, 170) + 6 : 8;
+    }
+
+    private static final float[] MAP_SIDE = {68, 88, 116};
+
+    /** Mapa do entorno, com o jogador no centro. */
+    private void minimap(Ui u, Session s) {
+        Minimap m = g.mini;
+        boolean round = g.settings.mapRound, turn = g.settings.mapTurn;
+        float d = MAP_SIDE[g.settings.mapSize], r = d / 2, cx = u.w - 8 - r, cy = 8 + r;
+        double[] ax = Minimap.axes(turn, s.me.yaw);
+        double k = Minimap.REACH[g.settings.mapZoom] / (double) r;
+        u.canvas(m.texture);
+        int n = round ? 40 : 4;
+        float[][] ring = new float[n][];
+        for (int i = 0; i < n; i++) {
+            double a = round ? i * 2 * Math.PI / n : Math.PI / 4 + i * Math.PI / 2, q = round ? 1 : Math.sqrt(2);
+            ring[i] = new float[]{(float) (Math.cos(a) * q), (float) (Math.sin(a) * q)};
+        }
+        for (int i = 0; i < n; i++) {
+            float[] a = ring[i], b = ring[(i + 1) % n];
+            u.tri(cx, cy, cx + a[0] * (r + 2.4f), cy + a[1] * (r + 2.4f), cx + b[0] * (r + 2.4f), cy + b[1] * (r + 2.4f), Ui.PRETO);
+        }
+        for (int i = 0; i < n; i++) {
+            float[] a = ring[i], b = ring[(i + 1) % n];
+            u.tri(cx, cy, cx + a[0] * (r + 1.4f), cy + a[1] * (r + 1.4f), cx + b[0] * (r + 1.4f), cy + b[1] * (r + 1.4f), 0xffb08a3a);
+        }
+        for (int i = 0; i < n; i++) {
+            float[] a = ring[i], b = ring[(i + 1) % n];
+            u.tri(cx, cy, cx + a[0] * r, cy + a[1] * r, cx + b[0] * r, cy + b[1] * r, 0xff16211d);
+            float[] p = {cx, cy, cx + a[0] * r, cy + a[1] * r, cx + b[0] * r, cy + b[1] * r, cx + b[0] * r, cy + b[1] * r}, t = new float[8];
+            for (int c = 0; c < 4; c++) {
+                double sx = (p[c * 2] - cx) * k, sy = (p[c * 2 + 1] - cy) * k;
+                t[c * 2] = m.u(s.me.x + ax[0] * sx - ax[2] * sy);
+                t[c * 2 + 1] = m.v(s.me.z + ax[1] * sx - ax[3] * sy);
+            }
+            u.chart(p, t, -1);
+        }
+        for (WorldMap.Mark w : m.map.marks) if (w.shown && w.dim == s.world.dim) {
+            float[] p = spot(w.x + .5 - s.me.x, w.z + .5 - s.me.z, ax, k, r - 3, round, true);
+            gem(u, cx + p[0], cy + p[1], 2.8f, w.argb());
+        }
+        for (ClientEntity e : s.entities.values()) {
+            boolean who = e.type == EntityType.JOGADOR;
+            if (e == s.self || e.dead > 0 || !who && e.type.cat != EntityType.Cat.NPC || who && e.flag(br.vortex.entity.Entity.F_AGACHADO) || Math.abs(e.y - s.me.y) > 40) continue;
+            float[] p = spot(e.x - s.me.x, e.z - s.me.z, ax, k, r - 2, round, false);
+            if (p != null) gem(u, cx + p[0], cy + p[1], 2.2f, who ? 0xffffffff : 0xff8fe0a0);
+        }
+        arrow(u, cx, cy, turn ? 180 : s.me.yaw, 4.2f);
+        // o norte acompanha a borda
+        float[] north = spot(0, -1e6, ax, k, r - 1, round, true);
+        u.plate(cx + north[0] - 4.5f, cy + north[1] - 4.5f, 9, 9, 3, Ui.PRETO);
+        u.text("N", cx + north[0], cy + north[1] - 4.6f, 7, Ui.IPE, 1);
+        if (m.under) u.text("subsolo", cx, cy + r - 11, 6.5f, Ui.PAPEL, 1);
+    }
+
+    /** Deslocamento em blocos para pontos do minimapa; fora do alcance fica preso a borda ou some. */
+    static float[] spot(double dx, double dz, double[] ax, double k, float r, boolean round, boolean hold) {
+        double x = (dx * ax[0] + dz * ax[1]) / k, y = -(dx * ax[2] + dz * ax[3]) / k, d = round ? Math.hypot(x, y) : Math.max(Math.abs(x), Math.abs(y));
+        if (d > r) {
+            if (!hold) return null;
+            x *= r / d;
+            y *= r / d;
+        }
+        return new float[]{(float) x, (float) y};
+    }
+
+    static void gem(Ui u, float x, float y, float r, int c) {
+        float o = r + 1;
+        u.quad(new float[]{x, y - o, x + o, y, x, y + o, x - o, y}, -1, 0, 0, 0, 0, Ui.PRETO);
+        u.quad(new float[]{x, y - r, x + r, y, x, y + r, x - r, y}, -1, 0, 0, 0, 0, c);
+    }
+
+    /** Seta que aponta para onde se olha, com o norte para cima. */
+    static void arrow(Ui u, float x, float y, double yaw, float r) {
+        double a = Math.toRadians(yaw);
+        float fx = (float) -Math.sin(a), fy = (float) Math.cos(a);
+        for (int i = 0; i < 2; i++) {
+            float q = i == 0 ? r + 1.3f : r;
+            int c = i == 0 ? Ui.PRETO : Ui.BARRO;
+            u.tri(x + fx * q * 1.3f, y + fy * q * 1.3f, x - fx * q * .4f, y - fy * q * .4f, x - fx * q - fy * q * .9f, y - fy * q + fx * q * .9f, c);
+            u.tri(x + fx * q * 1.3f, y + fy * q * 1.3f, x - fx * q * .4f, y - fy * q * .4f, x - fx * q + fy * q * .9f, y - fy * q - fx * q * .9f, i == 0 ? c : 0xffe8806a);
+        }
+    }
+
+    /** Marcos vistos no mundo, com nome e distancia; perto do centro da vista ficam mais fortes. */
+    private void marks(Ui u, Session s) {
+        int w = g.window.width(), h = g.window.height();
+        for (WorldMap.Mark m : g.mini.map.marks) {
+            if (!m.shown || m.dim != s.world.dim) continue;
+            double[] p = g.scene.project(m.x + .5, m.y + 1.6, m.z + .5, w, h);
+            if (p == null) continue;
+            float x = (float) p[0] / u.scale, y = (float) p[1] / u.scale;
+            double d = Math.sqrt(s.me.dist2(m.x + .5, m.y, m.z + .5));
+            if (d < 3 || x < -20 || y < -20 || x > u.w + 20 || y > u.h + 20) continue;
+            boolean near = Math.hypot(x - u.w / 2, y - u.h / 2) < 26;
+            gem(u, x, y, 3.2f, Ui.alpha(m.argb(), near ? 1 : .75));
+            if (near) u.text(m.name, x, y - 16, 8.5f, Ui.PAPEL, 1);
+            u.text(distance(d), x, y + 5, 7, Ui.alpha(Ui.PAPEL, near ? 1 : .7), 1);
+        }
+    }
+
+    static String distance(double d) { return d < 1000 ? Math.round(d) + " m" : String.format("%.1f km", d / 1000); }
+
+    /** Armadura vestida e item na mao, com o que resta de cada um. */
+    private void gear(Ui u, Session s) {
+        float x = 8, y = u.h / 2 - 40;
+        for (int i = 0; i < 6; i++) {
+            ItemStack k = i < 4 ? s.inv.slots[Inventory.ARMOR + i] : i == 4 ? s.held() : s.inv.offhand();
+            if (k == null || k.item().durability == 0) {
+                if (!(g.screen instanceof LayoutEditor) || i == 5) continue;
+                u.plate(x, y, 15, 15, 2, 0x900a1512);
+                y += 17;
+                continue;
+            }
+            int left = k.maxWear() - k.wear();
+            double q = left / (double) k.maxWear();
+            u.plate(x, y, 15, 15, 2, 0x900a1512);
+            u.item(k.item(), x + 1, y + 1, 13);
+            u.text(String.valueOf(left), x + 19, y + 3, 8, q > .5 ? 0xffa8f070 : q > .2 ? Ui.IPE : 0xffff8a70, 0);
+            y += 17;
         }
     }
 
@@ -165,7 +334,6 @@ public final class Hud {
         u.rect(x, y, w, 2.2f, 0xc0080e0c);
         u.rect(x, y, (float) (w * MathX.clamp(xp, 0, 1)), 1.8f, 0xff7ad04a);
         if (st.level() > 0) u.text(String.valueOf(st.level()), u.w / 2, y - 8, 9, 0xffa8f070, 1);
-        if (st.points() > 0) u.text(st.points() + (st.points() == 1 ? " ponto" : " pontos") + " de habilidade  [" + g.in.hint(Action.HABILIDADES) + "]", u.w - 8, u.h - 14, 8, Ui.IPE, 2);
     }
 
     private void tags(Ui u, Session s) {
@@ -199,6 +367,10 @@ public final class Hud {
             if (d % 45 == 0) u.text(WorldCoords.cardinal(d), px, y + (d % 90 == 0 ? 1.5f : 2.5f), d % 90 == 0 ? 8 : 6, Ui.alpha(d == 180 ? Ui.IPE : Ui.PAPEL, k), 1);
             else u.rect(px - .4f, y + 4, .8f, 3, Ui.alpha(Ui.PAPEL, k * .5));
         }
+        for (WorldMap.Mark m : g.mini.map.marks) if (m.shown && m.dim == s.world.dim) {
+            double a = MathX.clamp(MathX.wrap((float) Math.toDegrees(Math.atan2(s.me.x - m.x - .5, m.z + .5 - s.me.z)) - s.me.yaw), -88, 88);
+            gem(u, cx + (float) a * w / 180, y + 10.5f, 2, m.argb());
+        }
         u.rect(cx - .6f, y + 10, 1.2f, 2.5f, Ui.IPE);
         String t = "X " + bx + "  Y " + by + "  Z " + bz + "   chunk " + WorldCoords.worldToChunk(bx) + ", " + WorldCoords.worldToChunk(bz) + "   " + layer(s, by)
                 + (s.world.loaded(bx, bz) ? "   " + s.world.biome(bx, bz).nome : "");
@@ -210,7 +382,7 @@ public final class Hud {
     private static String layer(Session s, int y) { return s.world.dim == 0 ? Layer.of(y).nome : "Braseiro"; }
 
     private void boss(Ui u, Session s) {
-        float y = g.settings.compass ? 28 : 10;
+        float y = g.settings.layout.on(Part.BUSSOLA) ? 28 : 10;
         for (ClientEntity e : s.entities.values()) {
             if (e.type.cat != EntityType.Cat.CHEFE || e.dead > 0 || s.me.dist2(e.x, e.y, e.z) > 60 * 60) continue;
             u.title(e.type.nome, u.w / 2, y, 11, 0xffffd9a0, 1);
@@ -219,7 +391,7 @@ public final class Hud {
         }
     }
 
-    private void side(Ui u, Session s) {
+    private void quest(Ui u, Session s) {
         float y = 8;
         if (g.settings.hints && s.quests.index() < Quest.MAIN.size() && s.survival()) {
             Quest q = Quest.MAIN.get(s.quests.index());
@@ -230,10 +402,12 @@ public final class Hud {
             u.text(q.title(), 14, y + 4, 9.5f, Ui.IPE, 0);
             if (q.amount() > 1) u.text(Math.min(s.quests.progress(), q.amount()) + "/" + q.amount(), 168, y + 4, 9, Ui.PAPEL, 2);
             for (int i = 0; i < l.size(); i++) u.text(l.get(i), 14, y + 16 + i * 10, 8, 0xffd8dccc, 0);
-            y += h + 6;
         }
+    }
+
+    private void effects(Ui u, Session s) {
         int[] f = s.stats.effects();
-        float ex = u.w - 8, ey = 8;
+        float ex = u.w - 8, ey = right();
         for (int i = 0; i + 2 < f.length; i += 3) {
             Effect e = Effect.values()[f[i]];
             String t = e.nome + (f[i + 2] > 1 ? " " + f[i + 2] : "") + "  " + f[i + 1] / 1200 + ":" + String.format("%02d", f[i + 1] / 20 % 60);
@@ -249,22 +423,28 @@ public final class Hud {
         }
     }
 
+    /** Chegada a um lugar: letreiro grande no meio. */
+    private void arrival(Ui u, Session s) {
+        long now = System.nanoTime();
+        for (Session.Toast t : s.toasts) {
+            double age = (now - t.at()) / 1e9, k = Math.min(1, Math.min(age * 3, (4.2 - age) * 2));
+            if (t.kind() != 1 || k <= 0) continue;
+            u.title(t.title(), u.w / 2, u.h * .2f, 20, Ui.alpha(Ui.PAPEL, k), 1);
+            float w = u.titleWidth(t.title(), 20) * .5f * (float) k;
+            u.rect(u.w / 2 - w, u.h * .2f + 25, w * 2, 1, Ui.alpha(Ui.IPE, k));
+            u.text(t.text(), u.w / 2, u.h * .2f + 30, 9, Ui.alpha(0xffd8dccc, k), 1);
+        }
+    }
+
     private void toasts(Ui u, Session s) {
         long now = System.nanoTime();
         s.toasts.removeIf(t -> now - t.at() > (t.kind() == 1 ? 4.2e9 : 6e9));
         // abaixo da lista de efeitos
-        float y = 46 + Math.max(0, s.stats.effects().length / 3 - 1) * 17;
+        float y = right() + 38 + Math.max(0, s.stats.effects().length / 3 - 1) * 17;
         List<Session.Toast> show = new ArrayList<>(s.toasts);
         for (Session.Toast t : show) {
             double age = (now - t.at()) / 1e9, life = t.kind() == 1 ? 4.2 : 6, k = Math.min(1, Math.min(age * 3, (life - age) * 2));
-            if (t.kind() == 1) {
-                // chegada a um lugar: letreiro grande
-                u.title(t.title(), u.w / 2, u.h * .2f, 20, Ui.alpha(Ui.PAPEL, k), 1);
-                float w = u.titleWidth(t.title(), 20) * .5f * (float) k;
-                u.rect(u.w / 2 - w, u.h * .2f + 25, w * 2, 1, Ui.alpha(Ui.IPE, k));
-                u.text(t.text(), u.w / 2, u.h * .2f + 30, 9, Ui.alpha(0xffd8dccc, k), 1);
-                continue;
-            }
+            if (t.kind() == 1) continue;
             float w = Math.max(130, Math.max(u.width(t.title(), 9.5f), u.width(t.text(), 8)) + 40), x = u.w - (w + 8) * (float) k;
             u.plate(x - 1, y - 1, w + 2, 30, 5, t.kind() == 3 ? 0xffffd27a : Ui.alpha(Ui.IPE, .8));
             u.plate(x, y, w, 28, 4.5f, 0xf010211c);

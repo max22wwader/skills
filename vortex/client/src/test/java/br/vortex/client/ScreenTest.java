@@ -1,0 +1,306 @@
+package br.vortex.client;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import br.vortex.client.input.Action;
+import br.vortex.client.input.Input;
+import br.vortex.client.input.ScriptInput;
+import br.vortex.client.map.WorldMap;
+import br.vortex.client.ui.Layout;
+import br.vortex.client.ui.Layout.Part;
+import br.vortex.client.ui.LayoutEditor;
+import br.vortex.client.ui.MapScreen;
+import br.vortex.item.ItemStack;
+import br.vortex.world.Blocks;
+import java.awt.image.BufferedImage;
+import java.nio.file.Path;
+import java.util.Properties;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/** Itens 48 e 49 com o jogo rodando: minimapa, tela do mapa e editor da interface. */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class ScreenTest extends Stage {
+    private void point(double x, double y) {
+        in.mouseX = x * g.ui.scale;
+        in.mouseY = y * g.ui.scale;
+    }
+
+    private void click(int code, double x, double y) throws Exception {
+        point(x, y);
+        tap(code);
+    }
+
+    /** Recorte da foto na area de uma parte. */
+    private double changed(BufferedImage a, BufferedImage b, Layout.Place q) {
+        int n = 0, all = 0;
+        for (int y = Math.max(0, (int) (q.y * g.ui.scale)); y < Math.min(H, (q.y + q.h) * g.ui.scale); y++)
+            for (int x = Math.max(0, (int) (q.x * g.ui.scale)); x < Math.min(W, (q.x + q.w) * g.ui.scale); x++, all++) if (a.getRGB(x, y) != b.getRGB(x, y)) n++;
+        return n / (double) Math.max(1, all);
+    }
+
+    @Test
+    void t48_minimapaAcompanhaOMundo() throws Exception {
+        until(200, () -> g.mini.map.at(0, 8, 8) != 0, "chão no mapa");
+        int before = g.mini.map.at(0, 12, 8);
+        on(() -> {
+            p.world.set(12, 100, 8, Blocks.AREIA);
+            return 0;
+        });
+        until(60, () -> g.mini.map.at(0, 12, 8) != before, "bloco novo aparece no mapa");
+        frames(8);
+        BufferedImage a = shot();
+        g.settings.layout.of(Part.MINIMAPA).on = false;
+        frames(2);
+        BufferedImage b = shot();
+        g.settings.layout.of(Part.MINIMAPA).on = true;
+        frames(2);
+        assertTrue(changed(a, b, g.settings.layout.of(Part.MINIMAPA)) > .5, "o minimapa ocupa o canto");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0,0,true,false", "1,1,true,true", "2,2,false,true", "2,0,false,false"})
+    void t48_minimapaEmTodosOsFormatos(int size, int zoom, boolean round, boolean turn) throws Exception {
+        Settings s = g.settings;
+        s.mapSize = size;
+        s.mapZoom = zoom;
+        s.mapRound = round;
+        s.mapTurn = turn;
+        g.session.me.yaw = 57;
+        frames(8);
+        Layout.Place q = s.layout.of(Part.MINIMAPA);
+        assertTrue(q.w > 60 && q.x + q.w <= g.ui.w + 1 && q.y >= -1, q.x + " " + q.w);
+        assertFalse(g.mini.under);
+        s.mapSize = s.mapZoom = 1;
+        s.mapRound = true;
+        s.mapTurn = false;
+    }
+
+    @Test
+    void t48_telaDoMapaMarcaEditaERemove() throws Exception {
+        g.mini.map.marks.clear();
+        tap(Action.MAPA.key);
+        MapScreen m = assertInstanceOf(MapScreen.class, g.screen);
+        frames(2);
+        click(Action.Code.mouse(1), 100, 120);
+        assertEquals(1, g.mini.map.marks.size());
+        WorldMap.Mark k = g.mini.map.marks.get(0);
+        assertEquals(m.centerX() + (100 - (g.ui.w - 142) / 2) * m.step(), k.x + .5, 1.01);
+        assertEquals(m.centerZ() + (120 - (g.ui.h - 24) / 2) * m.step(), k.z + .5, 1.01);
+        script.then(i -> i.typed.append("Roça"));
+        frames(1);
+        script.then(i -> i.keys.add(257));
+        frames(2);
+        assertEquals("Marco 1Roça", k.name);
+        assertNull(m.editing());
+        assertInstanceOf(MapScreen.class, g.screen, "Enter só fecha a edição");
+        // clicar no marco reabre; Remover apaga
+        click(Action.Code.mouse(0), 100, 120);
+        assertSame(k, m.editing());
+        float x = (g.ui.w - 142) / 2 - 100;
+        click(Action.Code.mouse(0), x + 20 + 4 * 22.6, 47);
+        assertEquals(4, k.color);
+        click(Action.Code.mouse(0), x + 50, 66);
+        assertTrue(g.mini.map.marks.isEmpty());
+        tap(Action.MAPA.key);
+        assertNull(g.screen);
+    }
+
+    @Test
+    void t48_telaDoMapaArrastaEAproxima() throws Exception {
+        tap(Action.MAPA.key);
+        MapScreen m = (MapScreen) g.screen;
+        frames(2);
+        double x = m.centerX(), z = m.centerZ();
+        point(150, 100);
+        script.then(i -> i.set(1000, true));
+        frames(1);
+        point(110, 130);
+        frames(2);
+        script.then(i -> i.set(1000, false));
+        frames(2);
+        assertEquals(x + 40 * m.step(), m.centerX(), .6);
+        assertEquals(z - 30 * m.step(), m.centerZ(), .6);
+        assertNull(m.editing());
+        point(60, 60);
+        double s = m.step(), wx = m.centerX() + (60 - (g.ui.w - 142) / 2) * s;
+        script.then(i -> i.scroll = 1);
+        frames(1);
+        assertTrue(m.step() < s);
+        assertEquals(wx, m.centerX() + (60 - (g.ui.w - 142) / 2) * m.step(), .01, "o ponto sob o mouse fica parado");
+        for (int i = 0; i < 9; i++) {
+            script.then(q -> q.scroll = -1);
+            frames(1);
+        }
+        assertEquals(4, m.step());
+        tap(Action.PAUSA.key);
+        assertNull(g.screen);
+    }
+
+    @Test
+    void t48_quedaViraMarco() throws Exception {
+        g.mini.map.marks.clear();
+        on(() -> {
+            p.hurt(br.vortex.combat.DamageType.VENENO, 1000, null, 0);
+            return 0;
+        });
+        until(100, () -> g.session.dead, "morrer");
+        frames(3);
+        assertEquals(1, g.mini.map.marks.size());
+        assertEquals(WorldMap.DEATH, g.mini.map.marks.get(0).name);
+        g.session.conn.send(new br.vortex.net.Packets.RespawnReq());
+        until(200, () -> !g.session.dead && g.screen == null, "voltar");
+    }
+
+    // ---- editor da interface
+
+    @ParameterizedTest
+    @EnumSource(value = Part.class, names = "MARCOS", mode = EnumSource.Mode.EXCLUDE)
+    void t49_cadaParteMoveEVolta(Part q) throws Exception {
+        g.open(new LayoutEditor(null));
+        frames(2);
+        Layout l = g.settings.layout;
+        Layout.Place v = l.of(q);
+        assertTrue(v.w > 0 && v.h > 0, "aparece no editor");
+        float x = v.x, y = v.y, dx = v.x + v.w / 2 > g.ui.w / 2 ? -31 : 31, dy = v.y + v.h / 2 > g.ui.h / 2 ? -17 : 17;
+        l.move(q, dx, dy, g.ui.w, g.ui.h);
+        frames(2);
+        assertEquals(x + dx, v.x, 1.1);
+        assertEquals(y + dy, v.y, 1.1);
+        l.reset(q);
+        frames(2);
+        assertEquals(x, v.x, 1.1);
+        assertEquals(y, v.y, 1.1);
+        g.screen.back();
+        assertNull(g.screen);
+    }
+
+    @Test
+    void t49_arrastaComOMouseEscondeERestaura() throws Exception {
+        g.open(new LayoutEditor(null));
+        LayoutEditor e = (LayoutEditor) g.screen;
+        frames(2);
+        Layout.Place v = g.settings.layout.of(Part.MISSAO);
+        float x = v.x, y = v.y;
+        point(v.x + 10, v.y + 8);
+        script.then(i -> i.set(1000, true));
+        frames(1);
+        assertEquals(Part.MISSAO, e.picked());
+        point(v.x + 50, v.y + 28);
+        frames(1);
+        script.then(i -> i.set(1000, false));
+        frames(2);
+        assertEquals(x + 40, v.x, 1.1);
+        assertEquals(y + 20, v.y, 1.1);
+        script.then(i -> i.scroll = 1);
+        frames(2);
+        assertEquals(1.05f, v.k, .001);
+        click(1001, v.x + 10, v.y + 8);
+        assertFalse(v.on);
+        frames(2);
+        assertTrue(v.w > 0, "oculta continua ao alcance no editor");
+        float px = g.ui.w / 2 - 118, py = g.ui.h / 2 - 51;
+        click(1000, px + 100, py + 59);
+        assertTrue(v.on);
+        assertEquals(1, v.k);
+        assertEquals(0, v.dx);
+        click(1000, px + 190, py + 59);
+        assertNull(g.screen);
+    }
+
+    @Test
+    void t49_escondidaSomeDoJogo() throws Exception {
+        Layout.Place v = g.settings.layout.of(Part.BARRA);
+        frames(2);
+        assertTrue(v.w > 100);
+        v.on = false;
+        frames(2);
+        assertEquals(0, v.w);
+        v.on = true;
+        frames(2);
+        assertTrue(v.w > 100);
+    }
+
+    @Test
+    void t49_equipamentoMostraDesgaste() throws Exception {
+        Layout.Place v = g.settings.layout.of(Part.EQUIPAMENTO);
+        assertFalse(v.on, "de fábrica desligado");
+        v.on = true;
+        frames(2);
+        assertEquals(0, v.w, "nada vestido, nada na tela");
+        on(() -> {
+            p.inv.slots[0] = ItemStack.of("machado_madeira", 1);
+            p.invDirty = true;
+            return 0;
+        });
+        until(40, () -> v.w > 15, "item na mão aparece");
+        v.on = false;
+    }
+
+    @ParameterizedTest
+    @CsvSource({"640,360", "853,480", "1280,360", "400,700"})
+    void t49_nuncaSaiDaTelaESegueOTamanho(float w, float h) {
+        Layout l = new Layout();
+        Layout.Place q = l.of(Part.MINIMAPA);
+        q.w = q.h = 90;
+        q.x = 640 - 98;
+        q.y = 8;
+        l.move(Part.MINIMAPA, 500, -500, 640, 360);
+        assertEquals(550, q.x, .01);
+        assertEquals(0, q.y, .01);
+        // canto direito continua no canto direito em outra janela
+        assertEquals(1, q.ax);
+        assertEquals(w, q.ax * w + q.dx - 8, .01);
+        l.move(Part.MINIMAPA, -900, 900, 640, 360);
+        assertEquals(0, q.ax);
+        assertEquals(1, q.ay);
+        l.size(Part.MINIMAPA, 9, 640, 360);
+        assertEquals(2, q.k);
+        assertTrue(q.x >= 0 && q.y >= 0 && q.x + q.w <= 640.01 && q.y + q.h <= 360.01);
+        l.size(Part.MINIMAPA, 0, 640, 360);
+        assertEquals(.5f, q.k);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "sim", "true;1;2", "true;NaN;0;0;0;1", "true;1;0;Infinity;0;1", "x;y;z;w;k;q"})
+    void t49_arquivoEstragadoVoltaAoPadrao(String s) {
+        Properties o = new Properties();
+        o.setProperty("tela.BARRA", s);
+        Layout l = new Layout();
+        l.load(o);
+        assertTrue(l.on(Part.BARRA));
+        assertEquals(.5f, l.of(Part.BARRA).ax);
+        assertEquals(1, l.of(Part.BARRA).k);
+    }
+
+    @Test
+    void t49_opcoesGuardamAOrganizacao(@TempDir Path d) {
+        Input i = new Input(new ScriptInput());
+        Settings a = new Settings(d).load(i);
+        Layout.Place q = a.layout.of(Part.MISSAO);
+        q.on = false;
+        q.dx = 12.5f;
+        q.k = 1.35f;
+        a.mapZoom = 2;
+        a.mapRound = false;
+        a.save(i);
+        Settings b = new Settings(d).load(i);
+        assertFalse(b.layout.on(Part.MISSAO));
+        assertEquals(12.5f, b.layout.of(Part.MISSAO).dx);
+        assertEquals(1.35f, b.layout.of(Part.MISSAO).k);
+        assertEquals(2, b.mapZoom);
+        assertFalse(b.mapRound);
+        assertTrue(b.layout.on(Part.BUSSOLA));
+    }
+
+    @Test
+    void t49_opcaoAntigaDaBussolaVale(@TempDir Path d) throws Exception {
+        java.nio.file.Files.writeString(d.resolve("opcoes.properties"), "bussola=false\n");
+        assertFalse(new Settings(d).load(new Input(new ScriptInput())).layout.on(Part.BUSSOLA));
+    }
+}

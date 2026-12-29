@@ -8,6 +8,8 @@ import br.vortex.client.input.Input;
 import br.vortex.client.render.Renderer;
 import br.vortex.client.render.Scene;
 import br.vortex.client.render.Textures;
+import br.vortex.client.map.Minimap;
+import br.vortex.client.ui.MapScreen;
 import br.vortex.client.ui.Hud;
 import br.vortex.client.ui.Menus;
 import br.vortex.client.ui.Play;
@@ -63,6 +65,11 @@ public final class Game {
     /** Texto curto no meio-baixo da tela. */
     public String notice = "";
     public double noticeTime;
+
+    /** Mapa da partida atual. */
+    public Minimap mini;
+    /** Pasta do mapa: junto do mundo local, ou por endereco. */
+    private Path mapDir;
 
     // reconexao
     private String host;
@@ -124,6 +131,8 @@ public final class Game {
         session = new Session(c, sounds, playerName(), settings.identity, wanted());
         session.particles.amount = settings.quality.particles;
         session.autoJump = settings.autoJump;
+        unmap();
+        mini = new Minimap(mapDir, textures);
         ambience = new Ambience();
         scene.forget();
         scene.camera = 0;
@@ -132,6 +141,7 @@ public final class Game {
     }
 
     public void play(Path dir) {
+        mapDir = dir.resolve("mapa-" + playerName().toLowerCase(java.util.Locale.ROOT));
         status = "Abrindo o mundo…";
         open(new Menus.Wait());
         booting = CompletableFuture.supplyAsync(() -> {
@@ -149,6 +159,7 @@ public final class Game {
     public void join(String host, int port) {
         this.host = host;
         this.port = port;
+        mapDir = home.resolve("mapas").resolve(host.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9.-]", "_").replace("..", "_") + "_" + port);
         tries = 0;
         status = "Chamando " + host + "…";
         open(new Menus.Wait());
@@ -183,12 +194,21 @@ public final class Game {
         return new Object[]{s, port};
     }
 
+    /** Guarda o mapa e solta a textura dele. */
+    private void unmap() {
+        if (mini == null) return;
+        ui.canvas(0);
+        mini.close();
+        mini = null;
+    }
+
     public void leave() {
         if (dialing != null) dialing.thenAccept(c -> c.close("Desistência."));
         dialing = null;
         host = null;
         if (session != null) session.conn.close("Saída do jogador.");
         session = null;
+        unmap();
         CompletableFuture<GameServer> b = booting;
         booting = null;
         if (b != null) b.thenAccept(GameServer::stop);
@@ -320,6 +340,7 @@ public final class Game {
                 if (!in.held(Action.PULAR)) pending.jump = false;
             }
             if (pause) acc = 0;
+            mini.update(s, settings, dt, !hideHud);
         }
         int w = window.width(), h = window.height();
         if (s != null && s.spawned) scene.render(s, settings, screen != null && screen.pauses() && server != null && !server.lanOpen() ? 1 : acc / STEP, dt, w, h);
@@ -426,6 +447,7 @@ public final class Game {
         scene.hideHand = hideHud;
         if (in.pressed(Action.INVENTARIO)) open(new Play.Bag(-1));
         else if (in.pressed(Action.HABILIDADES)) open(new Play.Journal());
+        else if (in.pressed(Action.MAPA)) open(new MapScreen());
         else if (in.pressed(Action.CHAT)) open(new Play.Talk(""));
         else if (in.pressed(Action.COMANDO)) open(new Play.Talk("/"));
         if (screen != null) in.consumeAll();
@@ -453,6 +475,7 @@ public final class Game {
         settings.save(in);
         if (panorama != null) panorama.stop();
         if (session != null) session.conn.close("Saída do jogador.");
+        unmap();
         if (booting != null) booting.thenAccept(GameServer::stop).join();
         if (server != null) server.stop();
         renderer.close();

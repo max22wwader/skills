@@ -38,7 +38,8 @@ public final class Play {
             u.header("Pausa", x, y + 13, w);
             float b = y + 38, bw = w - 40;
             if (u.button("Voltar ao jogo", x + 20, b, bw, 22)) g.open(null);
-            if (u.button("Diário e habilidades", x + 20, b + 27, bw, 20)) g.open(new Journal());
+            if (u.button("Diário", x + 20, b + 27, bw / 2 - 2, 20)) g.open(new Journal());
+            if (u.button("Mapa", x + 22 + bw / 2, b + 27, bw / 2 - 2, 20)) g.open(new MapScreen());
             if (u.button("Opções", x + 20, b + 52, bw, 20)) g.open(new Menus.Options(this));
             boolean host = g.server != null;
             if (u.button(!host ? "Jogando em rede" : g.server.lanOpen() ? "Aberto na LAN" : "Abrir para a LAN", x + 20, b + 77, bw, 20, host && !g.server.lanOpen(), false)) try {
