@@ -125,6 +125,7 @@ public final class Items {
         item("flecha", "Flecha");
         item("cajado_lume", "Cajado de Lume").kind(Kind.MAGIA).weapon(7, 12, 3).dur(240).light(6, 12, 14).desc("Dispara lume. Gasta fôlego.");
         item("berrante", "Berrante").kind(Kind.ESPECIAL).stack(1).desc("Chama o gado e espanta feras por um instante.");
+        item("canoa", "Canoa").kind(Kind.ESPECIAL).stack(1).desc("Ponha na água, use para embarcar e agache para descer.");
         item("chama_redemoinho", "Chama do Redemoinho").kind(Kind.ESPECIAL).dur(16).light(9, 5, 13).desc("Acende um anel de Pedra-Vórtice.");
 
         for (int m = 0; m < 5; m++)

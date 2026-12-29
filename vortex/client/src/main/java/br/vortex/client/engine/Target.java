@@ -6,6 +6,8 @@ import static org.lwjgl.opengl.GL33C.*;
 public final class Target {
     public final int w, h, color, depth;
     private final int fbo;
+    /** Segunda cor opcional: normal (rgb) e forca do reflexo (a). */
+    private int extra;
 
     public Target(int w, int h, boolean hasColor, boolean hasDepth, boolean shadow) {
         this.w = Math.max(1, w);
@@ -47,6 +49,23 @@ public final class Target {
         return t;
     }
 
+    public Target withNormals() {
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+        extra = tex(GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, GL_NEAREST);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, extra, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        return this;
+    }
+
+    public int normals() { return extra; }
+
+    /** Liga ou desliga a escrita das normais no alvo atual; ao ligar, limpa. */
+    public void writeNormals(boolean on) {
+        if (extra == 0) return;
+        glDrawBuffers(on ? new int[]{GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1} : new int[]{GL_COLOR_ATTACHMENT0});
+        if (on) glClearBufferfv(GL_COLOR, 1, new float[4]);
+    }
+
     public Target bind() {
         glBindFramebuffer(GL_FRAMEBUFFER, fbo);
         glViewport(0, 0, w, h);
@@ -64,5 +83,6 @@ public final class Target {
         glDeleteFramebuffers(fbo);
         if (color != 0) glDeleteTextures(color);
         if (depth != 0) glDeleteTextures(depth);
+        if (extra != 0) glDeleteTextures(extra);
     }
 }

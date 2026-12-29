@@ -324,6 +324,25 @@ final class Models {
             case NPC_GUARDA -> { return hat(person(0x8a5a3c, 0x7a5a3a, 0x5a4030, 0x1f1612, 0x3a2a1c), 0x8a5c38, .7, .16).on("corpo").skin("s_casca", 0x9a6a40).box(0, .36, 0, .54, .5, .31).skin("s_liso", 0xd8a040).box(0, .4, .16, .12, .12, .02); }
 
             case FLECHA, ESPINHO -> { return model().part("corpo", 0, .12, 0).skin("s_casca", t == EntityType.FLECHA ? 0xa07a4a : 0xf0e6c4).box(0, 0, 0, .035, .035, .7).skin("s_osso", 0xd8d8d8).box(0, 0, .36, .07, .07, .08).skin("s_pena", 0xd9572f).box(0, 0, -.3, .13, .02, .14).box(0, 0, -.3, .02, .13, .14); }
+            case CANOA -> {
+                Model m = model().part("corpo", 0, 0, 0).skin("s_casca", 0x9a6640);
+                // casco: quilha, assoalho acima da linha d'agua, bordas e pontas que sobem e afinam
+                m.box(0, .06, 0, .5, .12, 2).box(0, .19, 0, .82, .1, 2.1);
+                m.skin("s_casca", 0xb07c4c).pair(.42, .33, 0, .1, .3, 2.02).skin("s_liso", 0xb98a55).pair(.42, .5, 0, .13, .05, 2.06);
+                for (int s = -1; s <= 1; s += 2) {
+                    double lift = 0;
+                    for (int k = 0; k < 4; k++) {
+                        double z = s * (1.07 + k * .115), w = .82 - k * .19;
+                        lift = k * k * .018;
+                        m.skin("s_casca", 0xa87246).box(0, .27 + lift, z, w, .34 - k * .03, .125);
+                        m.skin("s_liso", 0xb98a55).box(0, .47 + lift, z, w + .06, .06, .125);
+                    }
+                    m.skin("s_liso", 0xd9932f).box(0, .56 + lift, s * 1.46, .1, .2, .09);
+                }
+                m.skin("s_liso", 0x8a5c36).box(0, .42, -.5, .78, .05, .24).box(0, .42, .62, .78, .05, .2);
+                m.part("remo", 0, .95, .28).skin("s_liso", 0xc89a5c).box(0, 0, 0, .05, 1.5, .05).skin("s_liso", 0xb8452a).box(0, -.72, 0, .2, .42, .045).skin("s_liso", 0xf0d8a0).box(0, -.62, 0, .205, .05, .05).skin("s_liso", 0x6a4226).box(0, .74, 0, .2, .06, .06);
+                return m;
+            }
             case LUME -> { return model().part("corpo", 0, .17, 0).glow(0x8df3f2).box(0, 0, 0, .2, .2, .2).glow(0xffffff).box(0, 0, 0, .12, .24, .12); }
             case BRASA -> { return model().part("corpo", 0, .2, 0).skin("s_brasa", 0xffffff).box(0, 0, 0, .34, .34, .34).glow(0xffb040).box(0, 0, 0, .24, .38, .24); }
             default -> { return tropeiro(0xb07a52, 0x5a4634, 0x3a2418, 0xb8452a, 0xf2c14e); }

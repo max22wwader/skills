@@ -16,4 +16,6 @@ Dependências (só de desenvolvimento): electron, electron-builder, playwright-c
 | Servidor autoritativo também sozinho | um só caminho de regras; rede e testes usam o mesmo código | regras duplicadas no cliente |
 | Texturas, modelos e sons por código | origem comprovada e pacote pequeno | bancos de recursos |
 | `jpackage` com Java embutido | abre sem instalar nada | exigir Java do jogador |
+| Mapas de material calculados das texturas | sem arquivos novos; toda textura ganha relevo | pintar mapas à mão, pacotes de shader |
+| Canoa como veículo | cabe no mundo do jogo e na água existente | carro ou armas de fogo |
 | OpenGL isolado em `engine` | permite outro sistema de vídeo no futuro | chamadas espalhadas |

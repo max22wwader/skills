@@ -4,6 +4,11 @@ uniform sampler2D scene, bloom, depth;
 uniform float exposure, bloomK, raysK, time, hurt, under, portal, heat, sepia, aspect;
 uniform vec2 sunUv;
 uniform vec3 raysCol;
+uniform sampler2D beams;
+uniform vec2 beamPx;
+uniform mat4 inv, prev;
+uniform vec3 moved;
+uniform float shutter;
 
 vec3 tone(vec3 x) {
     // curva filmica com saturacao preservada
@@ -21,6 +26,30 @@ void main() {
         u = .5 + mat2(cos(a), sin(a), -sin(a), cos(a)) * d;
     }
     vec3 c = texture(scene, u).rgb;
+#ifdef BLUR
+    // onde este ponto do mundo estava no quadro anterior
+    float z = texture(depth, u).r;
+    if (z > .011 && shutter > .01) {
+        vec4 q = inv * vec4(vec3(u, z) * 2. - 1., 1.);
+        vec4 o = prev * vec4(q.xyz / q.w + moved, 1.);
+        vec2 vel = o.w > .05 ? (u - (o.xy / o.w * .5 + .5)) * shutter : vec2(0.);
+        float m = length(vel * vec2(aspect, 1.));
+        if (m > .0012) {
+            vel *= min(1., .035 / m);
+            float k = 1., j = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.067, .0058)))) - .5;
+            for (int i = 0; i < 8; i++) {
+                vec2 p = clamp(u + vel * ((float(i) + .5 + j) / 8. - .5), 0., 1.);
+                if (texture(depth, p).r < .011) continue;
+                c += texture(scene, p).rgb;
+                k += 1.;
+            }
+            c /= k;
+        }
+    }
+#endif
+#ifdef VOLUME
+    c += (texture(beams, u + beamPx * vec2(1., .5)).rgb + texture(beams, u + beamPx * vec2(-.5, 1.)).rgb + texture(beams, u - beamPx * vec2(1., .5)).rgb + texture(beams, u - beamPx * vec2(-.5, 1.)).rgb) * .25;
+#endif
 #ifdef BLOOM
     c += texture(bloom, u).rgb * bloomK;
 #endif
@@ -39,10 +68,17 @@ void main() {
         c += raysCol * s * s * raysK * .3 * exp(-dot(q, q) * 2.6);
     }
 #endif
-    c = tone(c * exposure);
+    c *= exposure;
+    // ombro suave: chao claro ao meio-dia guarda textura e cor em vez de estourar
+    float hi = dot(c, vec3(.2126, .7152, .0722));
+    c = mix(vec3(hi), c, 1. - .22 * smoothstep(.4, 1.6, hi)) / (1. + .55 * max(hi - .28, 0.));
+    c = tone(c);
     c = pow(c, vec3(1. / 2.2));
     float l = dot(c, vec3(.299, .587, .114));
-    c = mix(vec3(l), c, .98 - sepia);
+    c = mix(vec3(l), c, 1.05 - sepia);
+    // sombras levemente frias, luzes quentes e um pouco mais de contraste no meio
+    c = mix(c, c * c * (3. - 2. * c), .16);
+    c *= mix(vec3(.965, .995, 1.04), vec3(1.03, 1.005, .96), smoothstep(.1, .8, l));
     float v = length((uv - .5) * vec2(1., .85));
     c *= 1. - smoothstep(.45, .95, v) * .38;
     c = mix(c, vec3(.55, .03, .02), hurt * smoothstep(.2, .75, v));

@@ -413,6 +413,7 @@ public final class GameServer {
     }
 
     private void leave(ServerPlayer p, boolean say) {
+        p.drift();
         p.stowCursor();
         savePlayer(p);
         p.world.removePlayer(p);
@@ -438,6 +439,9 @@ public final class GameServer {
     private void handle(ServerPlayer p, Packet m) {
         switch (m) {
             case Packets.Move v -> p.move(v);
+            case Packets.Row v -> {
+                if (p.canoe != null && Float.isFinite(v.yaw()) && Float.isFinite(v.lean())) p.canoe.steer(v.yaw(), v.lean());
+            }
             case Packets.TpAck v -> {
                 if (v.seq() == p.waitTp) p.waitTp = 0;
             }

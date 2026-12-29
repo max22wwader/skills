@@ -22,6 +22,8 @@ public final class ClientEntity {
     /** Fase e intensidade do passo. */
     public float walk, oWalk, pace, oPace, bodyYaw, oBodyYaw;
     public boolean local;
+    /** Fase da remada (canoa). */
+    public double stroke, oStroke;
 
     public ClientEntity(int id, EntityType type, double x, double y, double z, float yaw, String name, int data, float hp, float maxHp) {
         this.id = id;
@@ -55,7 +57,32 @@ public final class ClientEntity {
         t = 0;
     }
 
+    /** A canoa de quem rema segue a previsao local, sem atraso. */
+    void carry(br.vortex.world.Hull h) {
+        ox = x;
+        oy = y;
+        oz = z;
+        oyaw = yaw;
+        opitch = pitch;
+        oStroke = stroke;
+        x = h.x;
+        y = h.y;
+        z = h.z;
+        yaw = h.yaw;
+        pitch = h.lean;
+        stroke = Math.sin(h.stroke * .5) * 2;
+        target(x, y, z, yaw, pitch);
+        t = 1;
+        carried = 2;
+    }
+
+    private int carried;
+
     void tick() {
+        if (carried > 0 && --carried > 0) {
+            age++;
+            return;
+        }
         age++;
         if (hurt > 0) hurt--;
         if (swing > 0) swing--;

@@ -28,3 +28,11 @@ O arquivo padrão completo está em `core/src/main/resources/drops.properties`.
 
 ## `opcoes.properties`
 Gravado pelo jogo na pasta de dados. Se for apagado, volta ao padrão. Contém a `chave`, o segredo que identifica você nos servidores: não a compartilhe. Para jogar com o mesmo personagem em outro computador, leve este arquivo.
+
+Efeitos de vídeo, também no menu Opções > Vídeo:
+
+| Chave | Valores |
+|---|---|
+| `materiais` | 0 simples, 1 com relevo, 2 profundos |
+| `luz_indireta` | 0 sem, 1 normal, 2 fina |
+| `luz_volumetrica`, `desfoque` | true ou false |

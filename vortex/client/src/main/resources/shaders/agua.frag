@@ -1,7 +1,6 @@
 #include quadro.glsl
 #include luz.glsl
 uniform sampler2DArray tex;
-uniform sampler2D sceneCol, sceneDepth;
 uniform vec2 screen;
 in vec3 vRel;
 in vec2 vUv;
@@ -13,10 +12,7 @@ flat in int vNormal;
 flat in float vGlow;
 out vec4 color;
 
-vec3 at(vec2 uv) {
-    vec4 q = invViewProj * vec4(vec3(uv, texture(sceneDepth, uv).r) * 2. - 1., 1.);
-    return q.xyz / q.w;
-}
+#include tela.glsl
 
 vec2 slope(vec2 p) {
     vec2 g = vec2(0.);
@@ -60,35 +56,14 @@ void main() {
     float fres = .025 + .975 * pow(1. - max(-dot(v, n), 0.), 5.);
     vec3 r = reflect(v, n);
     if (r.y < 0. && vNormal == 3) r.y = -r.y;
-    vec3 refl = sky(r) * mix(.12, 1., sk) * mix(.04, 1., fog.z);
+    // o disco do sol fica para o brilho quebrado mais abaixo; aqui viraria uma mancha
+    vec3 refl = min(sky(r), vec3(2.2)) * mix(.12, 1., sk) * mix(.04, 1., fog.z);
 #if WATER > 1
     vec2 uv = gl_FragCoord.xy / screen;
     // reflexo na propria tela: marcha com passo crescente e refino
     if (!below && vNormal == 3) {
-        float st = .35;
-        vec3 p = vRel;
-        for (int i = 0; i < 22; i++) {
-            p += r * st;
-            st *= 1.22;
-            vec4 c = viewProj * vec4(p, 1.);
-            if (c.w <= 0.) break;
-            vec2 u = c.xy / c.w * .5 + .5;
-            if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) break;
-            float dz = length(p) - length(at(u));
-            if (dz > 0. && dz < st * 2.2 + .4) {
-                vec3 a = p - r * st, b = p;
-                for (int k = 0; k < 4; k++) {
-                    vec3 m = (a + b) * .5;
-                    c = viewProj * vec4(m, 1.);
-                    u = c.xy / c.w * .5 + .5;
-                    if (length(m) > length(at(u))) b = m;
-                    else a = m;
-                }
-                float ed = smoothstep(0., .1, min(min(u.x, 1. - u.x), min(u.y, 1. - u.y)));
-                if (texture(sceneDepth, u).r < 1.) refl = mix(refl, texture(sceneCol, u).rgb, ed);
-                break;
-            }
-        }
+        vec4 q = mirror(vRel, r, .35, 22);
+        refl = mix(refl, q.rgb, q.a);
     }
     vec2 bend = n.xz * .08 / (1. + length(vRel) * .03);
     vec2 ru = clamp(uv + (vNormal == 3 ? bend : vec2(0.)), .001, .999);
@@ -100,10 +75,13 @@ void main() {
     float path = below ? 0. : max(length(hit) - length(vRel), 0.);
     vec3 tr = exp(-path * (vec3(.52, .2, .15) * (1.15 - tint) * 1.7 + .07));
     vec3 body = tint * lit * .5;
-    vec3 c = mix(body, texture(sceneCol, ru).rgb * mix(vec3(1.), tint * 1.4 + .3, .35), tr);
+    vec3 deep = texture(sceneCol, ru).rgb;
+    // o sol dancando no fundo raso, projetado pela inclinacao da luz
+    if (!below && path < 14.) deep *= 1. + caustic((hit + camMod).xz + lightDir.xz * path / max(lightDir.y, .3)) * lum(sunCol) * .45 * sh * smoothstep(0., .5, path) * exp(-path * .22);
+    vec3 c = mix(body, deep * mix(vec3(1.), tint * 1.4 + .3, .35), tr);
     // espuma onde a agua encosta na margem
     if (vNormal == 3 && !below) {
-        float shore = smoothstep(.55, .0, path * max(-v.y, .15)) * smoothstep(.42, .75, vnoise(w.xz * 3.1 + vec2(time * .35, -time * .25)));
+        float shore = smoothstep(.55, .0, path * max(-v.y, .15)) * smoothstep(.38, .7, vnoise(w.xz * 6.5 + vec2(time * .5, -time * .35)) * .6 + vnoise(w.xz * 15. - time * .4) * .4);
         c = mix(c, lit * .85, shore * .55);
     }
     if (below) c = mix(texture(sceneCol, clamp(uv + bend * 2., .001, .999)).rgb, tint * lit * .4, clamp(1.2 - abs(dot(v, n)) * 1.6, 0., .8));

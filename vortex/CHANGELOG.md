@@ -1,5 +1,20 @@
 # Mudanças
 
+## 0.10.0
+Atualização de realismo. Tudo escrito para o Vortex; nenhum shader de terceiros foi usado.
+
+**Materiais:** relevo, altura, aspereza e metal derivados de cada textura; brilho especular físico; profundidade por paralaxe no Ultra; arestas chanfradas; variação de superfície que quebra a repetição; poças e solo molhado com anéis de chuva.
+
+**Luz:** oclusão e luz rebatida na cor das superfícies, sombra de contato, reflexos do céu, folhagem translúcida, contorno nas criaturas, raios de sol volumétricos, halo de tocha na névoa, cáusticas na água.
+
+**Movimento:** canoa com casco, empuxo, inércia, arrasto lateral, inclinação e batida; coice da câmera em mola no arco, golpe e magia; pés que procuram o chão em degraus e ladeiras; poeira, pólen e fagulhas na GPU.
+
+**Imagem:** desfoque de movimento, correção de cor e luzes altas que não estouram ao meio-dia.
+
+**Opções novas:** Materiais, Luz indireta, Raios de sol volumétricos e Desfoque de movimento.
+
+**Rede:** protocolo 3; cliente e servidor precisam ser da mesma versão. Mundos da 0.9.0 continuam abrindo.
+
 ## 0.9.0
 Primeira versão completa de ponta a ponta.
 

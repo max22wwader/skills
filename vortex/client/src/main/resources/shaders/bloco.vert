@@ -13,6 +13,9 @@ out float vAo;
 flat out int vLayer;
 flat out int vNormal;
 flat out float vGlow;
+out vec3 vCell;
+flat out int vEdge;
+flat out float vLeaf;
 const float AO[4] = float[](.42, .62, .81, 1.);
 
 void main() {
@@ -25,6 +28,9 @@ void main() {
     vGlow = float(m >> 29 & 1);
     vLight = aLight;
     vTint = aTint.rgb;
+    vCell = aPos;
+    vEdge = int(aTint.a * 255. + .5) >> 4;
+    vLeaf = wave == 2 ? 1. : 0.;
     vec3 p = aPos + origin;
     vec3 w = p + camMod;
     if (swayOn > .5 && wave != 0) {

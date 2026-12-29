@@ -20,6 +20,25 @@ float vnoise(vec2 p) {
     return mix(mix(hash21(i), hash21(vec2(j.x, i.y)), f.x), mix(hash21(vec2(i.x, j.y)), hash21(j), f.x), f.y);
 }
 
+/** Malha de luz que a superficie ondulada projeta no fundo. */
+float caustic(vec2 p) {
+    float a = 1. - abs(vnoise(p * 1.7 + time * vec2(.32, .21)) * 2. - 1.), b = 1. - abs(vnoise(p * 2.3 - time * vec2(.27, -.34)) * 2. - 1.);
+    return pow(a * b, 5.) * 3.2;
+}
+
+/** Aneis de pingos nas pocas: inclinacao da superficie. */
+vec2 drops(vec2 p) {
+    vec2 g = vec2(0.);
+    for (int i = 0; i < 2; i++) {
+        vec2 q = p * (1.6 + float(i) * .9) + float(i) * 7.3, c = floor(q);
+        float h = hash21(mod(c, 1024.) + float(i) * 31.), t = fract(time * 1.1 + h);
+        vec2 d = fract(q) - .5 - (vec2(h, fract(h * 57.)) - .5) * .4;
+        float r = length(d), w = r - t * .45;
+        g += d / max(r, .01) * sin(w * 60.) * exp(-w * w * 500.) * (1. - t);
+    }
+    return g;
+}
+
 vec3 sky(vec3 d) {
     float h = max(d.y, 0.);
     vec3 c = mix(skyHor, skyTop, 1. - exp(-3.6 * h));

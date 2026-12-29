@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.List;
 
 /** Telas fora da partida. */
@@ -326,35 +327,40 @@ public final class Menus {
             String[] tabs = {"Vídeo", "Áudio", "Controles", "Atalhos", "Jogo"};
             float tw = (w - 28 - 16) / 5;
             for (int i = 0; i < 5; i++) if (u.button(tabs[i], x + 14 + i * (tw + 4), y + 29, tw, 18, true, tab == i)) tab = i;
-            float t = y + 54, k = 21.6f;
+            float t = y + 54, k = 19.4f;
             if (tab == 0) {
                 float bw = (w - 28 - 16) / 5;
                 for (int i = 0; i < 5; i++) if (u.button(Quality.NAMES[i], x + 14 + i * (bw + 4), t, bw, 18, i < 4, q.preset == i) && i < 4) q.preset(i);
                 t += 23;
-                int[] was = {q.view, q.shadow, q.water, q.clouds, q.lights, q.particles, q.scale};
-                boolean[] wb = {q.bloom, q.rays, q.sway, q.lush, q.fxaa};
-                q.view = u.slider("v1", "Alcance de visão", q.view, 3, 20, 1, q.view * 16 + " blocos", x + 14, t, half, 19);
+                int[] was = {q.view, q.shadow, q.water, q.clouds, q.lights, q.particles, q.scale, q.materials, q.indirect};
+                boolean[] wb = {q.bloom, q.rays, q.sway, q.lush, q.fxaa, q.volume, q.blur};
+                q.view = u.slider("v1", "Alcance de visão", q.view, 3, 20, 1, q.view * 16 + " blocos", x + 14, t, half, 17);
                 int sh = q.shadow == 0 ? 0 : q.shadow <= 1024 ? 1 : q.shadow <= 2048 ? 2 : 3;
-                sh = u.slider("v2", "Sombras", sh, 0, 3, 1, new String[]{"Desligadas", "Baixas", "Médias", "Altas"}[sh], r, t, half, 19);
+                sh = u.slider("v2", "Sombras", sh, 0, 3, 1, new String[]{"Desligadas", "Baixas", "Médias", "Altas"}[sh], r, t, half, 17);
                 q.shadow = new int[]{0, 1024, 2048, 4096}[sh];
-                q.water = u.slider("v3", "Água", q.water, 0, 2, 1, new String[]{"Simples", "Ondas", "Reflexos"}[q.water], x + 14, t + k, half, 19);
-                q.clouds = u.slider("v4", "Nuvens", q.clouds, 0, 2, 1, new String[]{"Sem", "Planas", "Volumosas"}[q.clouds], r, t + k, half, 19);
-                q.lights = u.slider("v5", "Luzes móveis", q.lights, 0, 16, 1, q.lights == 0 ? "Desligadas" : "" + q.lights, x + 14, t + 2 * k, half, 19);
-                q.particles = u.slider("v6", "Partículas", q.particles, 0, 3, 1, new String[]{"Mínimas", "Poucas", "Normais", "Muitas"}[q.particles], r, t + 2 * k, half, 19);
-                q.scale = u.slider("v7", "Resolução interna", q.scale, 50, 150, 5, q.scale + "%", x + 14, t + 3 * k, half, 19);
-                s.fps = u.slider("v8", "Limite de quadros", s.fps, 30, 240, 10, s.fps + "", r, t + 3 * k, half, 19);
-                s.fov = u.slider("v9", "Campo de visão", s.fov, 50, 110, 1, s.fov + "°", x + 14, t + 4 * k, half, 19);
-                s.brightness = u.slider("v10", "Brilho nas sombras", s.brightness, 0, 100, 5, s.brightness + "%", r, t + 4 * k, half, 19);
-                q.bloom = u.toggle("Brilho difuso", q.bloom, x + 14, t + 5 * k, half, 19);
-                q.rays = u.toggle("Raios de sol", q.rays, r, t + 5 * k, half, 19);
-                q.sway = u.toggle("Vento nas plantas", q.sway, x + 14, t + 6 * k, half, 19);
-                q.lush = u.toggle("Copas cheias", q.lush, r, t + 6 * k, half, 19);
-                q.fxaa = u.toggle("Suavizar bordas", q.fxaa, x + 14, t + 7 * k, half, 19);
-                s.vsync = u.toggle("Sincronia vertical", s.vsync, r, t + 7 * k, half, 19);
-                s.fullscreen = u.toggle("Tela cheia", s.fullscreen, x + 14, t + 8 * k, half, 19);
-                s.gui = u.slider("v11", "Tamanho da interface", s.gui, 0, 6, 1, s.gui == 0 ? "Automático" : "" + s.gui, r, t + 8 * k, half, 19);
-                if (was[0] != q.view || was[1] != q.shadow || was[2] != q.water || was[3] != q.clouds || was[4] != q.lights || was[5] != q.particles || was[6] != q.scale
-                    || wb[0] != q.bloom || wb[1] != q.rays || wb[2] != q.sway || wb[3] != q.lush || wb[4] != q.fxaa) q.preset = 4;
+                q.water = u.slider("v3", "Água", q.water, 0, 2, 1, new String[]{"Simples", "Ondas", "Reflexos"}[q.water], x + 14, t + k, half, 17);
+                q.clouds = u.slider("v4", "Nuvens", q.clouds, 0, 2, 1, new String[]{"Sem", "Planas", "Volumosas"}[q.clouds], r, t + k, half, 17);
+                q.lights = u.slider("v5", "Luzes móveis", q.lights, 0, 16, 1, q.lights == 0 ? "Desligadas" : "" + q.lights, x + 14, t + 2 * k, half, 17);
+                q.particles = u.slider("v6", "Partículas", q.particles, 0, 3, 1, new String[]{"Mínimas", "Poucas", "Normais", "Muitas"}[q.particles], r, t + 2 * k, half, 17);
+                q.scale = u.slider("v7", "Resolução interna", q.scale, 50, 150, 5, q.scale + "%", x + 14, t + 3 * k, half, 17);
+                s.fps = u.slider("v8", "Limite de quadros", s.fps, 30, 240, 10, s.fps + "", r, t + 3 * k, half, 17);
+                s.fov = u.slider("v9", "Campo de visão", s.fov, 50, 110, 1, s.fov + "°", x + 14, t + 4 * k, half, 17);
+                s.brightness = u.slider("v10", "Brilho nas sombras", s.brightness, 0, 100, 5, s.brightness + "%", r, t + 4 * k, half, 17);
+                q.materials = u.slider("v12", "Materiais", q.materials, 0, 2, 1, new String[]{"Simples", "Com relevo", "Profundos"}[q.materials], x + 14, t + 5 * k, half, 17);
+                q.indirect = u.slider("v13", "Luz indireta", q.indirect, 0, 2, 1, new String[]{"Sem", "Normal", "Fina"}[q.indirect], r, t + 5 * k, half, 17);
+                int ray = !q.rays ? 0 : q.volume ? 2 : 1;
+                ray = u.slider("v14", "Raios de sol", ray, 0, 2, 1, new String[]{"Sem", "Simples", "Volumétricos"}[ray], x + 14, t + 6 * k, half, 17);
+                q.rays = ray > 0;
+                q.volume = ray > 1;
+                q.bloom = u.toggle("Brilho difuso", q.bloom, r, t + 6 * k, half, 17);
+                q.sway = u.toggle("Vento nas plantas", q.sway, x + 14, t + 7 * k, half, 17);
+                q.lush = u.toggle("Copas cheias", q.lush, r, t + 7 * k, half, 17);
+                q.fxaa = u.toggle("Suavizar bordas", q.fxaa, x + 14, t + 8 * k, half, 17);
+                q.blur = u.toggle("Desfoque de movimento", q.blur, r, t + 8 * k, half, 17);
+                s.fullscreen = u.toggle("Tela cheia", s.fullscreen, x + 14, t + 9 * k, half, 17);
+                s.vsync = u.toggle("Sincronia vertical", s.vsync, r, t + 9 * k, half, 17);
+                if (!Arrays.equals(was, new int[]{q.view, q.shadow, q.water, q.clouds, q.lights, q.particles, q.scale, q.materials, q.indirect})
+                    || !Arrays.equals(wb, new boolean[]{q.bloom, q.rays, q.sway, q.lush, q.fxaa, q.volume, q.blur})) q.preset = 4;
             } else if (tab == 1) {
                 s.master = u.slider("a1", "Volume geral", s.master, 0, 100, 5, s.master + "%", x + 14, t, w - 28, 21);
                 s.music = u.slider("a2", "Música", s.music, 0, 100, 5, s.music + "%", x + 14, t + 26, w - 28, 21);
@@ -376,7 +382,8 @@ public final class Menus {
                 s.bob = u.toggle("Balanço ao andar", s.bob, x + 14, t + 25, w - 28, 20);
                 s.shake = u.toggle("Tremor e clarões", s.shake, x + 14, t + 50, w - 28, 20);
                 s.subtitles = u.toggle("Legendas dos sons", s.subtitles, x + 14, t + 75, w - 28, 20);
-                u.paragraph("Tremor desligado também suaviza os relâmpagos.", x + 16, t + 102, 8, Ui.CINZA, w - 40);
+                s.gui = u.slider("v11", "Tamanho da interface", s.gui, 0, 6, 1, s.gui == 0 ? "Automático" : "" + s.gui, x + 14, t + 100, w - 28, 20);
+                u.paragraph("Tremor desligado também suaviza os relâmpagos.", x + 16, t + 127, 8, Ui.CINZA, w - 40);
             }
             if (tab == 3 && u.button("Restaurar atalhos", x + 14, y + h - 28, half, 19)) g.in.reset();
             if (u.button("Pronto", r, y + h - 28, half, 19) && waitAction == null) back();

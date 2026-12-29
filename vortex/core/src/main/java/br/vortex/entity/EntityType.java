@@ -16,6 +16,7 @@ public enum EntityType {
     BRASA("Bola de Brasa", COISA, VOO, PASSIVO, .4, .4, 1, 0, 0),
     ESPINHO("Espinho", COISA, VOO, PASSIVO, .25, .25, 1, 0, 0),
     BLOCO("Bloco em Queda", COISA, CHAO, PASSIVO, .98, .98, 1, 0, 0),
+    CANOA("Canoa", COISA, NADO, PASSIVO, 1.4, .55, 1, 0, 0),
 
     PORCO("Porco", ANIMAL, CHAO, PASSIVO, .8, .85, 10, .12, 0, "raiz_mandioca", "batata", "espiga_milho"),
     VACA("Vaca", ANIMAL, CHAO, PASSIVO, 1, 1.35, 14, .1, 0, "espiga_milho", "cana_colmo", "capim_dourado"),

@@ -32,9 +32,12 @@ public final class Renderer {
     public final Sections sections;
     public final Sky sky = new Sky();
     public final int texArray;
+    private final int matArray;
     private Quality q;
-    private Shader solid, cut, shSolid, shCut, shSer, ser, serBlend, hand, ceu, agua, reduz, amplia, fin, fxaa;
-    private Target scene, copy, ldr, shadow;
+    private Shader solid, cut, shSolid, shCut, shSer, ser, serBlend, hand, ceu, agua, reduz, amplia, fin, fxaa, indirect, blendAll, volume, dust;
+    private Target scene, copy, ldr, shadow, half, beams;
+    private Mat4 lastVp;
+    private double lastX, lastY, lastZ;
     private Target[] mips = {};
     private int outW, outH;
     private double exposure = 1;
@@ -44,6 +47,7 @@ public final class Renderer {
     public Renderer(Textures t, Quality q) {
         tex = t;
         texArray = Gpu.textureArray(32, t.layers);
+        matArray = Gpu.materialArray(32, t.materials());
         sections = new Sections(t);
         apply(q);
     }
@@ -51,25 +55,33 @@ public final class Renderer {
     /** Recompila os shaders e recria os alvos para a qualidade escolhida. */
     public void apply(Quality n) {
         q = n;
-        for (Shader s : new Shader[]{solid, cut, shSolid, shCut, shSer, ser, serBlend, hand, ceu, agua, reduz, amplia, fin, fxaa}) if (s != null) s.delete();
+        for (Shader s : new Shader[]{solid, cut, shSolid, shCut, shSer, ser, serBlend, hand, ceu, agua, reduz, amplia, fin, fxaa, indirect, blendAll, volume, dust}) if (s != null) s.delete();
         String sh = "SHADOW " + (q.shadow == 0 ? 0 : q.shadow <= 1024 ? 4 : q.shadow <= 2048 ? 8 : 12);
         // descartar pixels custa caro em placas fracas: so do nivel Alto para cima
         String melt = q.clouds > 1 ? "DISSOLVE" : "MELT 0";
-        solid = new Shader("bloco", "bloco", sh, melt);
-        cut = new Shader("bloco", "bloco", sh, melt, "CUT");
+        String pbr = "PBR " + q.materials;
+        solid = new Shader("bloco", "bloco", sh, melt, pbr);
+        cut = new Shader("bloco", "bloco", sh, melt, pbr, "CUT");
         shSolid = new Shader("sombra", "sombra");
         shCut = new Shader("sombra", "sombra", "CUT");
         shSer = new Shader("sombraser", "sombra", "CUT");
-        ser = new Shader("ser", "ser", sh);
-        serBlend = new Shader("ser", "ser", sh, "BLEND");
-        hand = new Shader("ser", "ser", "SHADOW 0", "HAND");
+        ser = new Shader("ser", "ser", sh, pbr);
+        serBlend = new Shader("ser", "ser", sh, "PBR 0", "BLEND");
+        hand = new Shader("ser", "ser", "SHADOW 0", pbr, "HAND");
         ceu = new Shader("tela", "ceu", "CLOUDS " + q.clouds);
-        agua = new Shader("bloco", "agua", sh, "WATER " + q.water);
+        agua = new Shader("bloco", "agua", sh, "PBR 0", "WATER " + q.water);
         reduz = new Shader("tela", "reduz");
         amplia = new Shader("tela", "amplia");
         List<String> d = new ArrayList<>();
         if (q.bloom) d.add("BLOOM");
-        if (q.rays) d.add("RAYS");
+        boolean beam = q.rays && q.volume && q.shadow > 0;
+        if (q.rays && !beam) d.add("RAYS");
+        if (beam) d.add("VOLUME");
+        if (q.blur) d.add("BLUR");
+        volume = beam ? new Shader("tela", "volume", "SHADOW 1", "PBR 0") : null;
+        indirect = q.indirect > 0 ? new Shader("tela", "indireta", "SAMPLES " + (q.indirect > 1 ? 18 : 9)) : null;
+        blendAll = q.indirect > 0 ? new Shader("tela", "compoe") : null;
+        dust = q.particles > 0 ? new Shader("poeira", "poeira", "SHADOW " + (q.shadow == 0 ? 0 : 1), "PBR 0") : null;
         fin = new Shader("tela", "final", d.toArray(new String[0]));
         fxaa = new Shader("tela", "fxaa");
         if (shadow != null) shadow.delete();
@@ -82,11 +94,15 @@ public final class Renderer {
         if (w == outW && h == outH) return;
         outW = w;
         outH = h;
-        for (Target t : new Target[]{scene, copy, ldr}) if (t != null) t.delete();
+        for (Target t : new Target[]{scene, copy, ldr, half, beams}) if (t != null) t.delete();
         for (Target t : mips) t.delete();
         int sw = Math.max(1, w * q.scale / 100), sh = Math.max(1, h * q.scale / 100);
         scene = new Target(sw, sh, true, true, false);
-        copy = q.water > 1 ? new Target(sw, sh, true, true, false) : null;
+        if (indirect != null) scene.withNormals();
+        half = indirect != null ? new Target(sw / 2, sh / 2, true, false, false) : null;
+        beams = volume != null ? new Target(sw / 2, sh / 2, true, false, false) : null;
+        lastVp = null;
+        copy = q.water > 1 || indirect != null ? new Target(sw, sh, true, true, false) : null;
         ldr = q.fxaa ? new Target(w, h, true, false, false) : null;
         mips = new Target[q.bloom ? 5 : 0];
         for (int i = 0; i < mips.length; i++) mips[i] = new Target(sw >> i + 1, sh >> i + 1, true, false, false);
@@ -103,7 +119,7 @@ public final class Renderer {
             double[] c = v.submerged == 2 ? new double[]{1.6, .4, .04} : new double[]{lin(v.waterTint >> 16) * k, lin(v.waterTint >> 8) * k, lin(v.waterTint) * k};
             s.set("fogCol", c[0], c[1], c[2]).set("fog", reach(), v.submerged == 2 ? 1.6 : .055, v.skyExposure, 1);
         } else s.set("fogCol", sky.fog).set("fog", reach(), sky.density, v.skyExposure, 0);
-        s.set("tex", 0).set("wet", v.wet).set("minLight", v.minLight).set("flash", v.flash);
+        s.set("tex", 0).set("mat", 4).set("wet", v.wet).set("minLight", v.minLight).set("flash", v.flash);
         if (shadow != null) s.set("shadowMap", 1).set("shadowMat", shadowMat).set("shadowInfo", radius * 2 * .15 / q.shadow, 1.0 / q.shadow);
         float[] a = new float[near.size() * 4], b = new float[near.size() * 4];
         for (int i = 0; i < near.size(); i++) {
@@ -169,6 +185,7 @@ public final class Renderer {
         while (near.size() > Math.min(16, q.lights)) near.removeLast();
         sections.cull(vp, v.x, v.y, v.z, reach());
         Gpu.array(0, texArray);
+        Gpu.array(4, matArray);
 
         double radius = Math.min(q.shadow >= 4096 ? 150 : q.shadow >= 2048 ? 110 : 70, reach());
         Mat4 sm = Mat4.mul(Mat4.ortho(-radius, radius, -radius, radius, -230, 230), Mat4.look(-sky.lightDir[0], -sky.lightDir[1], -sky.lightDir[2], 0, 0, 1));
@@ -195,6 +212,7 @@ public final class Renderer {
 
         scene.bind();
         Gpu.clear(true, true);
+        scene.writeNormals(true);
         Gpu.blend(Gpu.Blend.NENHUM);
         Gpu.depth(true, true);
         Gpu.cull(true);
@@ -208,14 +226,29 @@ public final class Renderer {
             if (uploaded) v.solid.again();
             else v.solid.draw();
         }
+        scene.writeNormals(false);
         // ceu por ultimo: so pinta onde nada foi desenhado
         Gpu.depth(true, false);
         frame(ceu, v, vp, inv, sm, radius, near).set("moonDir", -sky.sunDir[0], -sky.sunDir[1], -sky.sunDir[2]).set("moonCol", sky.moon).set("cloudLit", sky.cloudLit).set("cloudDark", sky.cloudDark);
         ceu.set("stars", sky.stars).set("cover", MathX.clamp(.42 + v.wet * .5, 0., 1.)).set("moonPhase", sky.phase).set("discs", .99965, sky.sunDisc, sky.moonK, 0);
         Gpu.fullscreen();
 
+        if (indirect != null) {
+            scene.copyTo(copy);
+            Gpu.depth(false, false);
+            Gpu.texture(2, copy.color);
+            Gpu.texture(3, copy.depth);
+            Gpu.texture(5, scene.normals());
+            half.bind();
+            frame(indirect, v, vp, inv, sm, radius, near).set("sceneCol", 2).set("sceneDepth", 3).set("normals", 5);
+            Gpu.fullscreen();
+            scene.bind();
+            Gpu.texture(6, half.color);
+            frame(blendAll, v, vp, inv, sm, radius, near).set("sceneCol", 2).set("sceneDepth", 3).set("normals", 5).set("indirect", 6).set("halfPx", 1.0 / half.w, 1.0 / half.h);
+            Gpu.fullscreen();
+        }
         if (sections.hasWater()) {
-            if (copy != null) {
+            if (q.water > 1) {
                 scene.copyTo(copy);
                 Gpu.texture(2, copy.color);
                 Gpu.texture(3, copy.depth);
@@ -232,20 +265,41 @@ public final class Renderer {
             frame(serBlend, v, vp, inv, sm, radius, near);
             v.blend.draw();
         }
+        if (dust != null && v.submerged == 0 && (sky.braseiro || v.wet < .3 && sky.day > .2 && v.skyExposure > .02)) {
+            Gpu.depth(true, false);
+            Gpu.blend(Gpu.Blend.SOMA);
+            frame(dust, v, vp, inv, sm, radius, near).set("kind", sky.braseiro ? 1 : 0).set("amount", sky.braseiro ? 1. : 1 - v.wet / .3).set("axisX", right).set("axisY", up);
+            Gpu.points(q.particles == 1 ? 500 : q.particles == 2 ? 1400 : 3200);
+        }
+        if (beams != null) {
+            Gpu.depth(false, false);
+            Gpu.blend(Gpu.Blend.NENHUM);
+            beams.bind();
+            Gpu.texture(3, scene.depth);
+            frame(volume, v, vp, inv, sm, radius, near).set("sceneDepth", 3).set("sceneCol", 2).set("sunOn", uploaded && !sky.braseiro ? v.submerged == 2 ? 0. : 1. : 0.);
+            Gpu.fullscreen();
+            scene.bind();
+        }
         if (!v.hand.empty()) {
-            Gpu.clear(false, true);
+            // a mao usa uma fatia propria da profundidade: a cena continua disponivel ao pos-processamento
+            Gpu.depthRange(0, .01);
             Gpu.depth(true, true);
             Gpu.blend(Gpu.Blend.NENHUM);
             // vertices da mao ja estao no espaco da camera, alinhados aos eixos do mundo
             frame(hand, v, vp, inv, sm, radius, near).set("model", Mat4.mul(Mat4.perspective(Math.toRadians(v.handFov), (double) w / h, .02, 10), view));
             v.hand.draw();
+            Gpu.depthRange(0, 1);
         }
-        post(v, w, h, vp, dt);
+        post(v, w, h, vp, inv, dt);
+        lastVp = vp;
+        lastX = v.x;
+        lastY = v.y;
+        lastZ = v.z;
     }
 
     private static double rank(Light l, View v) { return Math.hypot(Math.hypot(l.x - v.x, l.y - v.y), l.z - v.z) - l.radius; }
 
-    private void post(View v, int w, int h, Mat4 vp, double dt) {
+    private void post(View v, int w, int h, Mat4 vp, Mat4 inv, double dt) {
         Gpu.depth(false, false);
         Gpu.cull(false);
         Gpu.blend(Gpu.Blend.NENHUM);
@@ -278,6 +332,14 @@ public final class Renderer {
         if (q.bloom) Gpu.texture(2, mips[0].color);
         fin.use().set("scene", 0).set("depth", 1).set("bloom", 2).set("exposure", exposure).set("bloomK", .1).set("time", v.time % 3600).set("hurt", v.hurt).set("under", v.submerged == 1 ? 1. : 0.);
         fin.set("portal", v.portal).set("heat", v.heat).set("sepia", v.sepia).set("aspect", (double) w / h);
+        if (beams != null) {
+            Gpu.texture(7, beams.color);
+            fin.set("beams", 7).set("beamPx", 1.0 / beams.w, 1.0 / beams.h);
+        }
+        // teletransporte e troca de mundo nao borram
+        boolean near = lastVp != null && Math.abs(v.x - lastX) + Math.abs(v.y - lastY) + Math.abs(v.z - lastZ) < 4;
+        fin.set("inv", inv).set("prev", near ? lastVp : vp).set("moved", near ? v.x - lastX : 0, near ? v.y - lastY : 0, near ? v.z - lastZ : 0);
+        fin.set("shutter", near ? .5 * Math.min(1, 1 / 60.0 / Math.max(dt, 1e-4)) : 0.);
         float[] s = sky.lightDir;
         float cw = vp.m[3] * s[0] + vp.m[7] * s[1] + vp.m[11] * s[2];
         double k = cw > .05 && !sky.braseiro && v.submerged == 0 ? MathX.smooth(.05, .5, cw) : 0;
@@ -293,7 +355,7 @@ public final class Renderer {
         // nenhum alvo pode seguir ligado como textura no proximo quadro
         Gpu.texture(1, 0);
         Gpu.texture(2, 0);
-        Gpu.texture(3, 0);
+        for (int i = 3; i < 8; i++) if (i != 4) Gpu.texture(i, 0);
     }
 
     /** Pula a adaptacao do olho (entrada no mundo, testes). */

@@ -62,6 +62,9 @@ public final class Textures {
         return i != null ? i : add(k, paint(k));
     }
 
+    /** Relevo, aspereza e metal de cada camada. */
+    public List<int[]> materials() { return Materials.all(layers, index); }
+
     public int get(String k) {
         Integer i = index.get(k);
         if (i == null) throw new IllegalArgumentException("textura ausente: " + k);

@@ -169,14 +169,15 @@ public final class ServerWorld extends World {
             if (s == null) return;
             e = new ItemDrop(this, s);
             e.age = t.i("age", 0);
-        } else if (type.cat == EntityType.Cat.COISA || type == EntityType.JOGADOR) return;
+        } else if (type == EntityType.CANOA) e = new br.vortex.entity.Canoe(this);
+        else if (type.cat == EntityType.Cat.COISA || type == EntityType.JOGADOR) return;
         else e = new Mob(this, type);
         e.load(t);
         spawn(e);
     }
 
     private static boolean keeps(Entity e) {
-        return !e.removed && (e instanceof ItemDrop || e instanceof Mob m && (m.persistent || m.owner != null));
+        return !e.removed && (e instanceof ItemDrop || e instanceof br.vortex.entity.Canoe || e instanceof Mob m && (m.persistent || m.owner != null));
     }
 
     void loadState(Tag t) {

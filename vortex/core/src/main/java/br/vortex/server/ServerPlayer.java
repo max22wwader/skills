@@ -65,6 +65,8 @@ public final class ServerPlayer extends Living {
     /** Bau aberto {x,y,z}, ou null. */
     int[] chest;
     int screen = -1;
+    /** Canoa em que rema, ou null. */
+    public br.vortex.entity.Canoe canoe;
     /** Combustivel ja queimado e ainda nao aproveitado na fornalha. */
     int heat;
 
@@ -107,12 +109,53 @@ public final class ServerPlayer extends Living {
 
     @Override
     public int flags() {
-        return super.flags() | (sneaking() ? F_AGACHADO : 0) | (blocking() ? F_BLOQUEIO : 0) | ((flags & 2) != 0 ? F_CORRENDO : 0);
+        return super.flags() | (sneaking() ? F_AGACHADO : 0) | (blocking() ? F_BLOQUEIO : 0) | ((flags & 2) != 0 ? F_CORRENDO : 0) | (canoe != null ? F_SENTADO : 0);
     }
 
     // ---- movimento
 
+    void board(br.vortex.entity.Canoe c) {
+        if (canoe != null || c.rider != null || c.removed || !alive()) return;
+        c.rider = this;
+        canoe = c;
+        pos(c.x, c.y + br.vortex.world.Hull.SEAT, c.z);
+        resetFall();
+        stateVersion++;
+        send(new Packets.Mount(c.id, c.yaw));
+    }
+
+    /** Desce para a margem mais proxima; sem margem, fica na agua ao lado. */
+    public void leaveCanoe() {
+        if (canoe == null) return;
+        br.vortex.entity.Canoe c = canoe;
+        drift();
+        double ox = x, oy = y, oz = z;
+        for (int up = 1; up >= 0; up--)
+            for (int i = 0; i < 8; i++) {
+                double a = Math.toRadians(c.yaw + 90 + i * 45);
+                pos(MathX.floor(ox - Math.sin(a) * 1.6) + .5, MathX.floor(oy + .3) + up, MathX.floor(oz + Math.cos(a) * 1.6) + .5);
+                boolean fits = !collides(world) && supported();
+                double nx = x, ny = y, nz = z;
+                pos(ox, oy, oz);
+                if (fits) {
+                    teleport(world, nx, ny, nz);
+                    return;
+                }
+            }
+    }
+
+    /** Solta a canoa sem mudar de lugar. */
+    void drift() {
+        if (canoe == null) return;
+        if (canoe.rider == this) canoe.rider = null;
+        canoe = null;
+        stateVersion++;
+        resetFall();
+        send(new Packets.Mount(0, 0));
+    }
+
     public void teleport(ServerWorld w, double nx, double ny, double nz) {
+        drift();
         if (world != w) {
             world.removePlayer(this);
             w.addPlayer(this);
@@ -156,6 +199,13 @@ public final class ServerPlayer extends Living {
             teleport(world, ox, oy, oz);
             return;
         }
+        if (canoe != null) {
+            canoe.pos(x, y - br.vortex.world.Hull.SEAT, z);
+            canoe.hull.pos(canoe.x, canoe.y, canoe.z);
+            exhaustion += (float) d * .004f;
+            if (sneaking()) leaveCanoe();
+            return;
+        }
         if (d > 0 && !creative() && !spectator()) {
             boolean run = (flags & 2) != 0;
             exhaustion += (float) (d * (run ? .018 : .005));
@@ -183,7 +233,10 @@ public final class ServerPlayer extends Living {
         if (!alive()) return;
         sense(world);
         onGround = supported();
-        if (onGround || inWater || onLadder || inLava) {
+        if (canoe != null && (canoe.removed || canoe.world != world)) drift();
+        boolean afloat = canoe != null && canoe.wet();
+        if (afloat) resetFall();
+        if (onGround || inWater || onLadder || inLava || afloat) {
             airTicks = 0;
             lastGroundX = x;
             lastGroundY = y;
@@ -401,6 +454,7 @@ public final class ServerPlayer extends Living {
     protected void die(DamageType t, Entity src) {
         if (t != DamageType.VAZIO && revive()) return;
         dead = true;
+        drift();
         String cause = name + " " + (!t.physical() || t == DamageType.ESPINHO ? t.msg : src == null ? "tombou" : t.msg + " " + (src instanceof ServerPlayer p ? p.name : src.type.nome)) + ".";
         server.broadcast(cause, 0xd9806c);
         if (!server.config.keepInventory) {
@@ -554,6 +608,10 @@ public final class ServerPlayer extends Living {
     // ---- combate do jogador
 
     void attack(Entity e) {
+        if (e instanceof br.vortex.entity.Canoe c && alive() && !spectator() && dist2(c) < 25) {
+            c.hit(this);
+            return;
+        }
         if (!alive() || spectator() || !(e instanceof Living l) || !l.alive() || l == this) return;
         ItemStack held = inv.held();
         double reach = (held == null ? 3.4 : held.item().reach) + 1 + l.w / 2;

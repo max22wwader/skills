@@ -137,13 +137,16 @@ public final class Mesher {
         return layer | normal << 10 | ao << 13 | wave << 15 | u << 17 | v << 23 | (glow ? 1 << 29 : 0);
     }
 
-    private static void put(IntList o, float x, float y, float z, int m, int light, int tint) {
+    /** Arestas vivas da face atual (-a,+a,-b,+b nos eixos livres), para o chanfro no shader. */
+    private int edges;
+
+    private void put(IntList o, float x, float y, float z, int m, int light, int tint) {
         o.f(x);
         o.f(y);
         o.f(z);
         o.i(m);
         o.i(light);
-        o.i(tint);
+        o.i(tint & 0xffffff | edges << 28);
     }
 
     /** Luz media e oclusao dos quatro cantos da face d da celula i. */
@@ -194,12 +197,27 @@ public final class Mesher {
             if (OPAQUE[n] || n == b.id && (!leaf || !lush || (d & 1) == 0)) continue;
             if (n != b.id) open++;
             shade(i, d);
+            edges = b.opaque ? ridge(i, d) : 0;
             int layer = tex.block[b.id * 3 + (d == 3 ? 0 : d == 2 ? 1 : 2)], spin = SPIN[b.id] && (d == 3 || d == 2 || !GRASS[b.id]) ? hash(wx, wy, wz) & 3 : 0;
             boolean tint = TINT[b.id] && (!GRASS[b.id] || d == 3);
             quad(o, x, y, z, d, layer, spin, tint, leaf ? WAVE_LEAF : 0, b.isLight(), 0);
             if (GRASS[b.id] && d != 3 && d != 2 && !OPAQUE[bl[i + STEP[3]] & 1023]) quad(cut, x, y, z, d, fringe, 0, true, 0, false, .0015f);
         }
+        edges = 0;
         if (leaf && lush && open > 0) tuft(b, x, y, z, i, hash(wx, wy, wz));
+    }
+
+    /** Um bit por lado da face onde o bloco vizinho falta: ali a quina e viva. */
+    private int ridge(int i, int d) {
+        int f = i + STEP[d], e = 0, n = 0;
+        for (int ax = 0; ax < 3; ax++) {
+            if (ax == d >> 1) continue;
+            for (int s = 0; s < 2; s++, n++) {
+                int q = STEP[ax * 2 + s];
+                if (!OPAQUE[bl[i + q] & 1023] && !OPAQUE[bl[f + q] & 1023]) e |= 1 << n;
+            }
+        }
+        return e;
     }
 
     private void quad(IntList o, int x, int y, int z, int d, int layer, int spin, boolean tint, int wave, boolean glow, float push) {

@@ -50,11 +50,18 @@ Cada arquivo leva identificação, tamanho e CRC32. A gravação vai para um tem
 - Cada jogador tem um par de chaves Ed25519 (`Identity`). Na entrada o servidor sorteia um número e o cliente devolve a assinatura; o nome fica preso à chave pública de quem o usou primeiro.
 - Quem reconecta com a mesma chave assume a sessão anterior, sem duplicar o personagem.
 
+## Canoa
+`Hull` é a física do casco, no núcleo. Vazia, o servidor simula; ocupada, o cliente prevê e envia posição (`Move`) e rumo (`Row`), e o servidor confere velocidade e colisão como faz a pé. `Mount` avisa quem embarcou ou desceu.
+
 ## Quadro
 1. Malhas novas entram aos poucos, dentro de um tempo máximo por quadro.
 2. Sombras do sol ou da lua.
-3. Opacos, criaturas e céu, com as luzes dinâmicas mais próximas. A luz da mão parte da posição do item.
-4. Água com cópia da cena para reflexo e refração.
-5. Partículas, brilho, raios, exposição, correção de cor e FXAA.
+3. Opacos e criaturas, com as luzes dinâmicas mais próximas, gravando também normal e aspereza; depois o céu. A luz da mão parte da posição do item.
+4. Meia resolução: oclusão e luz rebatida. Composição com sombra de contato e reflexo de superfícies molhadas ou lisas.
+5. Água com cópia da cena para reflexo, refração e cáusticas.
+6. Partículas, poeira da GPU e raios volumétricos em meia resolução.
+7. Mão, desfoque de movimento, brilho, exposição, curva fílmica, correção de cor e FXAA.
+
+`Materials` calcula os mapas de material a partir das texturas ao abrir o jogo. O canal alfa da cena guarda quanto da cor veio direto do sol.
 
 Cada etapa cara tem chave própria em `Quality`.

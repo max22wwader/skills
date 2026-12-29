@@ -94,5 +94,5 @@ void main() {
     }
 #endif
     c = mix(haze(d), c, smoothstep(-.02, .12, d.y) );
-    color = vec4(c * mix(.04, 1., max(fog.z, smoothstep(.2, .6, d.y) * .5)), 1.);
+    color = vec4(c * mix(.04, 1., max(fog.z, smoothstep(.2, .6, d.y) * .5)), 0.);
 }

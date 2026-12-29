@@ -17,6 +17,22 @@ public final class PlayerController extends Body {
     public double landed, stepped;
     public int air;
 
+    /** Sentado na canoa: a posicao vem do casco. */
+    void ride(br.vortex.world.Hull h, boolean sneak) {
+        ox = x;
+        oy = y;
+        oz = z;
+        oEye = eye;
+        eye += (1.12f - eye) * .3f;
+        pos(h.x, h.y + br.vortex.world.Hull.SEAT, h.z);
+        vx = h.vx;
+        vy = h.vy;
+        vz = h.vz;
+        landed = fall = 0;
+        sneaking = sneak;
+        running = inWater = onGround = hitWall = false;
+    }
+
     public void place(double x, double y, double z, float yaw, float pitch) {
         pos(x, y, z);
         ox = x;

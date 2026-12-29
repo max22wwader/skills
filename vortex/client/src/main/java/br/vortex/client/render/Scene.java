@@ -70,6 +70,8 @@ public final class Scene {
         v.yaw = me.yaw;
         v.pitch = me.pitch;
         v.roll = Math.sin(walk) * .35 * bob;
+        v.pitch -= (s.oJolt + (s.jolt - s.oJolt) * a) * (o.shake ? 1 : .3);
+        if (s.mount != 0) v.roll += s.hull.lean * .35;
         if (o.shake && s.shake > 0) {
             v.roll += Math.sin(v.time * 61) * s.shake * 2.6;
             v.pitch += Math.sin(v.time * 47) * s.shake * 1.4;
@@ -124,7 +126,7 @@ public final class Scene {
         double far = renderer.quality().view * 16 * .8;
         for (ClientEntity e : s.entities.values()) {
             double dx = e.px(a) - v.x, dy = e.py(a) - v.y, dz = e.pz(a) - v.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (d > (e.type.living() ? far : 40)) continue;
+            if (d > (e.type.living() || e.type == EntityType.CANOA ? far : 40)) continue;
             glowOf(e, a);
             if (dx * renderer.forward[0] + dy * renderer.forward[1] + dz * renderer.forward[2] < -6 && d > 8) continue;
             ents.draw(v.solid, world, e, a, v.x, v.y, v.z, v.time);

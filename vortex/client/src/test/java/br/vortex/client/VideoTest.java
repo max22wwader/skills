@@ -97,6 +97,62 @@ class VideoTest extends Stage {
         g.applyVideo();
     }
 
+    /** Toda combinacao precisa compilar, desenhar e mudar alguma coisa. */
+    @ParameterizedTest
+    @CsvSource({"0,0,false,false,1024", "1,0,false,false,1024", "2,0,false,false,1024", "1,1,false,false,1024", "1,2,true,false,1024", "0,1,true,true,2048", "2,2,true,true,2048", "2,1,true,true,0", "1,2,false,true,0"})
+    void t42_combinacoesDeLuzEMaterial(int mat, int ind, boolean vol, boolean blur, int shadow) throws Exception {
+        on(() -> {
+            for (int i = 0; i < 4; i++) p.world.set(6 + i, 100, 12, new br.vortex.world.Block[]{Blocks.TIJOLO, Blocks.MIN_FERRO, Blocks.LANTERNA, Blocks.TABUA_IPE}[i]);
+            p.world.set(7, 100, 11, Blocks.AGUA);
+            return 0;
+        });
+        var q = g.settings.quality.preset(0);
+        q.view = 3;
+        g.applyVideo();
+        frames(4);
+        BufferedImage plain = shot();
+        q.materials = mat;
+        q.indirect = ind;
+        q.rays = q.volume = vol;
+        q.blur = blur;
+        q.shadow = shadow;
+        q.water = 2;
+        g.applyVideo();
+        frames(4);
+        BufferedImage i = shot();
+        assertEquals(0, Gpu.error());
+        double l = light(i);
+        assertTrue(l > 4 && l < 235, "luz media " + l);
+        assertTrue(diff(plain, i) > .01, "nada mudou");
+        q.preset(0).view = 3;
+        g.applyVideo();
+    }
+
+    @Test
+    void t42_molhadoReflete() throws Exception {
+        var q = g.settings.quality.preset(2);
+        q.view = 3;
+        g.applyVideo();
+        g.session.me.pitch = 30;
+        frames(3);
+        BufferedImage dry = shot();
+        on(() -> {
+            g.server.setWeather(2);
+            return 0;
+        });
+        frames(90);
+        assertTrue(diff(dry, shot()) > .02);
+        assertEquals(0, Gpu.error());
+        on(() -> {
+            g.server.setWeather(0);
+            return 0;
+        });
+        g.session.me.pitch = 0;
+        q.preset(0).view = 3;
+        g.applyVideo();
+        frames(80);
+    }
+
     @Test
     void t35_redimensionaETiraFoto() throws Exception {
         for (int[] s : new int[][]{{320, 200}, {900, 300}, {200, 400}, {W, H}}) {

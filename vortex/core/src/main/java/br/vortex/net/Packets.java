@@ -6,7 +6,7 @@ import br.vortex.item.ItemStack;
 public final class Packets {
     private Packets() {}
 
-    public static final int PROTOCOL = 2, PORT = 27420, DISCOVERY_PORT = 27421;
+    public static final int PROTOCOL = 3, PORT = 27420, DISCOVERY_PORT = 27421;
 
     // ---- cliente -> servidor
     public record Hello(int protocol, String name, byte[] key, int view) implements Packet {}
@@ -14,6 +14,8 @@ public final class Packets {
     public record Proof(byte[] signature) implements Packet {}
     /** flags: 1 chao, 2 correndo, 4 agachado, 8 voando, 16 bloqueando. */
     public record Move(double x, double y, double z, float yaw, float pitch, int flags) implements Packet {}
+    /** Rumo e inclinacao da canoa de quem rema. */
+    public record Row(float yaw, float lean) implements Packet {}
     public record TpAck(int seq) implements Packet {}
     public record BreakStart(int x, int y, int z) implements Packet {}
     public record BreakEnd(int x, int y, int z) implements Packet {}
@@ -71,6 +73,8 @@ public final class Packets {
     public record Fx(int kind, double x, double y, double z, int arg) implements Packet {}
     public record Sound(String key, double x, double y, double z, float volume, float pitch) implements Packet {}
     public record Teleport(int dim, double x, double y, double z, float yaw, float pitch, int seq) implements Packet {}
+    /** Canoa em que o jogador esta, ou 0. */
+    public record Mount(int id, float yaw) implements Packet {}
     public record Push(double vx, double vy, double vz) implements Packet {}
     public record Roster(String[] names, int[] pings) implements Packet {}
     public record Quests(int index, int progress, int achievements) implements Packet {}
@@ -85,5 +89,5 @@ public final class Packets {
             Swing.class, Select.class, Click.class, Throw.class, SwapHands.class, CloseScreen.class, Craft.class, Upgrade.class, SkillUp.class, Trade.class, CreativeTake.class,
             Say.class, RespawnReq.class, Pong.class, View.class, Welcome.class, Kick.class, ChunkData.class, ChunkDrop.class, BlockSet.class, Spawn.class, Despawn.class, Moves.class,
             State.class, Event.class, Stats.class, Inv.class, Open.class, Slots.class, Trades.class, Chat.class, Toast.class, Env.class, Fx.class, Sound.class, Teleport.class,
-            Push.class, Roster.class, Quests.class, Mode.class, Dead.class, Ping.class};
+            Push.class, Roster.class, Quests.class, Mode.class, Dead.class, Ping.class, Row.class, Mount.class};
 }

@@ -29,7 +29,7 @@ import java.util.concurrent.CompletableFuture;
 
 /** Liga janela, entrada, sessao, desenho e telas. Um quadro por chamada de frame(). */
 public final class Game {
-    public static final String VERSION = "0.9.0";
+    public static final String VERSION = "0.10.0";
     private static final double STEP = 1 / 20.0;
 
     public final Path home;

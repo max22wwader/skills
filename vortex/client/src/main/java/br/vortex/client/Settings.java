@@ -80,6 +80,10 @@ public final class Settings {
         q.sway = flag(p, "vento", q.sway);
         q.lush = flag(p, "copas_cheias", q.lush);
         q.fxaa = flag(p, "suavizar", q.fxaa);
+        q.materials = num(p, "materiais", q.materials, 0, 2);
+        q.indirect = num(p, "luz_indireta", q.indirect, 0, 2);
+        q.volume = flag(p, "luz_volumetrica", q.volume);
+        q.blur = flag(p, "desfoque", q.blur);
         q.lights = num(p, "luzes", q.lights, 0, 16);
         q.particles = num(p, "particulas", q.particles, 0, 3);
         q.scale = num(p, "escala", q.scale, 50, 150);
@@ -130,7 +134,7 @@ public final class Settings {
         Properties p = extra;
         Quality q = quality;
         Object[] kv = {"qualidade", q.preset, "alcance", q.view, "sombras", q.shadow, "agua", q.water, "nuvens", q.clouds, "brilho_difuso", q.bloom, "raios_sol", q.rays, "vento", q.sway, "copas_cheias", q.lush,
-                "suavizar", q.fxaa, "luzes", q.lights, "particulas", q.particles, "escala", q.scale, "tela_cheia", fullscreen, "vsync", vsync, "balanco", bob, "tremor", shake, "pulo_automatico", autoJump, "dicas", hints,
+                "suavizar", q.fxaa, "materiais", q.materials, "luz_indireta", q.indirect, "luz_volumetrica", q.volume, "desfoque", q.blur, "luzes", q.lights, "particulas", q.particles, "escala", q.scale, "tela_cheia", fullscreen, "vsync", vsync, "balanco", bob, "tremor", shake, "pulo_automatico", autoJump, "dicas", hints,
                 "legendas", subtitles, "fps", fps, "campo_visao", fov, "tamanho_interface", gui, "brilho", brightness, "volume", master, "musica", music, "efeitos", effects, "ambiente", ambient,
                 "sensibilidade", sensitivity, "sensibilidade_controle", padSensitivity, "zona_morta", deadZone, "inverter_x", invertX, "inverter_y", invertY, "inverter_y_controle", padInvertY,
                 "nome", name, "ultimo_servidor", lastHost, "chave", identity.save()};

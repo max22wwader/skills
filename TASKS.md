@@ -15,3 +15,4 @@
 ## Concluídas
 - Aplicativo desktop, ícone, instalador e testes automatizados.
 - Vortex: jogo, testes, documentação e empacotamento da versão 0.9.0.
+- Vortex 0.10.0: materiais, luz indireta e volumétrica, canoa, coice e apoio dos pés.

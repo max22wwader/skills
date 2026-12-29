@@ -20,6 +20,7 @@ public final class Recipes {
             r(c, null, 1, "galho", 4, "tabua_" + w, 2);
             r(c, B, 1, "bau", 1, "tabua_" + w, 8);
             r(c, B, 1, "porta", 1, "tabua_" + w, 4);
+            r(c, B, 1, "canoa", 1, "tronco_" + w, 3, "corda", 2);
         }
         r(c, null, 1, "galho", 4, "tronco_carvao", 1);
         r(c, null, 1, "corda", 1, "fibra", 3);

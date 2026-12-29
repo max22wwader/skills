@@ -10,7 +10,7 @@ Nenhum arquivo foi extraído de outro jogo. Nenhum banco de sons, imagens ou mod
 | Efeitos sonoros e vozes dos animais | síntese em `SoundForge`, `Voices`, `Synth` |
 | Músicas | compostas em tempo real por `Composer` |
 | Marca e ícone | `Brand` |
-| Shaders | `client/src/main/resources/shaders` |
+| Shaders e mapas de material | `client/src/main/resources/shaders`, `Materials`; técnicas publicadas (GGX, oclusão e reflexo em espaço de tela, ajuste da curva ACES por K. Narkowicz, CC0) escritas aqui, sem código de pacotes de shader |
 | Mundo de exemplo | gerado por `ExampleWorld` |
 | Nomes, textos, criaturas e missões | escritos para o projeto; a inspiração é a fauna, a flora e a cultura popular do Brasil |
 

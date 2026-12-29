@@ -123,6 +123,56 @@ public final class Gpu {
         return t;
     }
 
+    /** Vetor de materiais (ver Materials), sem mistura entre niveis porque um dos canais guarda um bit. */
+    public static int materialArray(int size, java.util.List<int[]> layers) {
+        int t = glGenTextures(), levels = Math.min(4, Integer.numberOfTrailingZeros(size));
+        glBindTexture(GL_TEXTURE_2D_ARRAY, t);
+        for (int l = 0; l <= levels; l++) glTexImage3D(GL_TEXTURE_2D_ARRAY, l, GL_RGBA8, size >> l, size >> l, layers.size(), 0, GL_RGBA, GL_UNSIGNED_BYTE, 0L);
+        ByteBuffer b = MemoryUtil.memAlloc(size * size * 4);
+        for (int i = 0; i < layers.size(); i++) {
+            int[] px = layers.get(i);
+            for (int l = 0, s = size; l <= levels; l++, s >>= 1) {
+                b.clear();
+                for (int c : px) b.put((byte) (c >> 16)).put((byte) (c >> 8)).put((byte) c).put((byte) (c >>> 24));
+                b.flip();
+                glTexSubImage3D(GL_TEXTURE_2D_ARRAY, l, 0, 0, i, s, s, 1, GL_RGBA, GL_UNSIGNED_BYTE, b);
+                int h = s / 2;
+                int[] o = new int[h * h];
+                for (int k = 0; k < o.length; k++) {
+                    int a = 0, r = 0, g = 0, q = 0, m = 0;
+                    for (int j = 0; j < 4; j++) {
+                        int c = px[(k / h * 2 + (j >> 1)) * s + k % h * 2 + (j & 1)];
+                        a += c >>> 24;
+                        r += c >> 16 & 255;
+                        g += c >> 8 & 255;
+                        q += c & 127;
+                        m += c >> 7 & 1;
+                    }
+                    o[k] = a / 4 << 24 | r / 4 << 16 | g / 4 << 8 | q / 4 | (m > 1 ? 128 : 0);
+                }
+                px = o;
+            }
+        }
+        MemoryUtil.memFree(b);
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, levels);
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        return t;
+    }
+
+    /** Quadrilateros sem buffer: o vertex shader inventa tudo a partir do indice. */
+    public static void points(int quads) {
+        if (emptyVao == 0) emptyVao = glGenVertexArrays();
+        glBindVertexArray(emptyVao);
+        glDrawArrays(GL_TRIANGLES, 0, quads * 6);
+        drawn(quads);
+    }
+
+    /** Faixa de profundidade usada; a mao fica numa fatia so dela, a frente do mundo. */
+    public static void depthRange(double near, double far) { glDepthRange(near, far); }
+
     private static int[] half(int[] p, int s) {
         int h = s / 2;
         int[] o = new int[h * h];

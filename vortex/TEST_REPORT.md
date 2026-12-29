@@ -25,7 +25,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 5 | Quebra de blocos | 18 | 18 | 0 | 0 |
 | 6 | Colocação de blocos | 17 | 17 | 0 | 0 |
 | 7 | Coleta de itens | 13 | 13 | 0 | 0 |
-| 8 | Criação de ferramentas | 175 | 175 | 0 | 0 |
+| 8 | Criação de ferramentas | 181 | 181 | 0 | 0 |
 | 9 | Uso do machado | 10 | 10 | 0 | 0 |
 | 10 | Uso do escudo | 10 | 10 | 0 | 0 |
 | 11 | Tocha | 12 | 12 | 0 | 0 |
@@ -58,21 +58,25 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 38 | Fechamento inesperado | 14 | 14 | 0 | 0 |
 | 39 | Salvamento corrompido | 11 | 11 | 0 | 0 |
 | 40 | Servidor dedicado | 20 | 20 | 0 | 0 |
+| 41 | Canoa e física de veículo | 23 | 23 | 0 | 0 |
+| 42 | Materiais, luz indireta e volumétrica | 20 | 20 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
-| ControlTest | 23 | 23 | 0 | 0 |
+| CanoeTest | 21 | 21 | 0 | 0 |
+| ControlTest | 26 | 26 | 0 | 0 |
 | DedicatedTest | 10 | 10 | 0 | 0 |
 | InputTest | 250 | 250 | 0 | 0 |
 | LifeTest | 218 | 218 | 0 | 0 |
+| MaterialsTest | 9 | 9 | 0 | 0 |
 | NetTest | 88 | 88 | 0 | 0 |
-| PlayTest | 283 | 283 | 0 | 0 |
+| PlayTest | 289 | 289 | 0 | 0 |
 | ProtocolTest | 1 | 1 | 0 | 0 |
 | SmokeTest | 1 | 1 | 0 | 0 |
 | SoakTest | 3 | 3 | 0 | 0 |
-| VideoTest | 29 | 29 | 0 | 0 |
+| VideoTest | 39 | 39 | 0 | 0 |
 | WorldTest | 68 | 68 | 0 | 0 |
-| **Total** | **974** | **974** | **0** | **0** |
+| **Total** | **1023** | **1023** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

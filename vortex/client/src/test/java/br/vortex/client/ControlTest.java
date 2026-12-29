@@ -212,4 +212,66 @@ class ControlTest extends Stage {
         g.settings.gui = 0;
         g.session.dead = false;
     }
+
+    @Test
+    void t41_embarcaRemaEDesceComOTeclado() throws Exception {
+        on(() -> {
+            for (int dx = -8; dx <= 8; dx++) for (int dz = 1; dz <= 8; dz++) for (int y = 97; y < 100; y++) p.world.set(8 + dx, y, 8 + dz, y == 97 ? Blocks.PEDRA : Blocks.AGUA);
+            var c = new br.vortex.entity.Canoe(p.world);
+            c.place(8.5, 99.75, 10.6, 0);
+            p.world.spawn(c);
+            return 0;
+        });
+        g.session.me.pitch = 40;
+        until(60, () -> g.session.aimEntity != null && g.session.aimEntity.type == br.vortex.entity.EntityType.CANOA, "mirar a canoa");
+        tap(in.binds.get(Action.USAR)[0]);
+        until(60, () -> g.session.mount != 0, "embarcar");
+        frames(5);
+        double z = g.session.me.z;
+        hold(in.binds.get(Action.FRENTE)[0], 25);
+        assertTrue(g.session.me.z > z + 1, "remou " + (g.session.me.z - z));
+        frames(4);
+        assertEquals(g.session.me.z, on(() -> p.z), .6);
+        assertTrue(on(() -> p.canoe != null));
+        hold(in.binds.get(Action.AGACHAR)[0], 4);
+        until(60, () -> g.session.mount == 0, "descer");
+        assertNull(on(() -> p.canoe));
+    }
+
+    @Test
+    void t41_coiceDoArcoVoltaSozinho() throws Exception {
+        on(() -> {
+            p.inv.slots[0] = br.vortex.item.ItemStack.of("arco", 1);
+            p.inv.slots[1] = br.vortex.item.ItemStack.of("flecha", 4);
+            p.invDirty = true;
+            return 0;
+        });
+        until(60, () -> g.session.held() != null && g.session.held().item().key.equals("arco"), "arco na mao");
+        float pitch = g.session.me.pitch;
+        hold(in.binds.get(Action.USAR)[0], 22);
+        double top = 0;
+        for (int i = 0; i < 6; i++) {
+            top = Math.max(top, g.session.jolt);
+            frames(1);
+        }
+        assertTrue(top > .5, "coice " + top);
+        frames(30);
+        assertEquals(0, g.session.jolt, .05);
+        assertEquals(pitch, g.session.me.pitch, .01, "a mira nao pode sair do lugar");
+    }
+
+    @Test
+    void t42_opcoesNovasSobrevivemAoReinicio() throws Exception {
+        java.nio.file.Path d = java.nio.file.Files.createTempDirectory("vortex-op");
+        Settings a = new Settings(d).load(new br.vortex.client.input.Input(new br.vortex.client.input.ScriptInput()));
+        a.quality.preset(0);
+        a.quality.materials = 2;
+        a.quality.indirect = 1;
+        a.quality.volume = a.quality.blur = true;
+        a.save(in);
+        Settings b = new Settings(d).load(new br.vortex.client.input.Input(new br.vortex.client.input.ScriptInput()));
+        assertEquals(2, b.quality.materials);
+        assertEquals(1, b.quality.indirect);
+        assertTrue(b.quality.volume && b.quality.blur);
+    }
 }

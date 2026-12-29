@@ -166,6 +166,10 @@ public final class Actions {
             p.wearHeld(1);
             return;
         }
+        if (it.key.equals("canoa")) {
+            launch(p);
+            return;
+        }
         if (it.key.equals("chama_redemoinho")) {
             if (b == Blocks.PEDRA_VORTICE || w.block(x, y - 1, z) == Blocks.PEDRA_VORTICE) {
                 if (Portals.ignite(w, x + m.nx(), b == Blocks.PEDRA_VORTICE && m.ny() == 1 ? y : y + m.ny(), z + m.nz()) || Portals.ignite(w, x, y, z)) {
@@ -229,6 +233,29 @@ public final class Actions {
         w.sound(water ? "agua" : "lava", nx, ny, nz, 1, 1);
         if (!p.creative()) p.inv.slots[p.inv.selected] = ItemStack.of("cabaca", 1);
         p.invDirty = true;
+    }
+
+    /** Poe a canoa na primeira agua que a mira encontra. */
+    private void launch(ServerPlayer p) {
+        ServerWorld w = p.world;
+        double a = Math.toRadians(p.yaw), q = Math.toRadians(p.pitch), dx = -Math.sin(a) * Math.cos(q), dy = -Math.sin(q), dz = Math.cos(a) * Math.cos(q);
+        for (double t = .4; t < 5.5; t += .1) {
+            double x = p.x + dx * t, y = p.y + 1.62 + dy * t, z = p.z + dz * t;
+            Block b = w.block(MathX.floor(x), MathX.floor(y), MathX.floor(z));
+            if (b.solid) break;
+            if (b != Blocks.AGUA) continue;
+            br.vortex.entity.Canoe c = new br.vortex.entity.Canoe(w);
+            // junto da margem, empurra para a agua livre adiante
+            double out = 0;
+            do c.place(x - Math.sin(a) * out, MathX.floor(y) + .75, z + Math.cos(a) * out, p.yaw);
+            while ((c.hull.collides(w) || w.block(MathX.floor(c.x), MathX.floor(y), MathX.floor(c.z)) != Blocks.AGUA) && (out += .2) < 2.1);
+            if (out >= 2.1) break;
+            w.spawn(c);
+            w.sound("agua", x, y, z, 1, .8f);
+            p.spendHeld(1);
+            return;
+        }
+        p.message("A canoa precisa de água aberta.", 0xe0b46a);
     }
 
     private boolean scoop(ServerPlayer p, int x, int y, int z) {
@@ -372,6 +399,7 @@ public final class Actions {
                 p.wearHeld(1);
             }
             case ESPECIAL -> {
+                if (it.key.equals("canoa")) launch(p);
                 if (it.key.equals("berrante")) {
                     if (!p.useReady(60)) return;
                     w.sound("berrante", p.x, p.y, p.z, 2, 1);
@@ -436,6 +464,10 @@ public final class Actions {
     void interact(ServerPlayer p, int id) {
         Entity e = p.world.entity(id);
         if (!p.alive() || p.spectator() || e == null || p.dist2(e) > 6 * 6) return;
+        if (e instanceof br.vortex.entity.Canoe c) {
+            p.board(c);
+            return;
+        }
         if (e instanceof Mob m) {
             if (m.type.cat == EntityType.Cat.NPC) {
                 p.goal(Quest.Goal.CONVERSAR, m.type.key, 1);

@@ -65,6 +65,22 @@ final class EntityRenderer {
                 b.glow = 0;
             }
             case BLOCO -> items.block(b, m.translate(0, .5, 0), Blocks.of(e.data), e.data >> 10 & 63);
+            case CANOA -> {
+                Model k = models.get(e.type);
+                k.rest();
+                double s = MathX.lerp(e.oStroke, e.stroke, a), q = Math.sin(time * 1.3 + e.id);
+                m.translate(0, q * .012, 0).rotY(-MathX.lerpAngle(e.oyaw, e.yaw, (float) a)).rotZ(MathX.lerp(e.opitch, e.pitch, a) + q * 1.2).rotX(Math.sin(time * .9 + e.id) * .8);
+                if (e.stroke == 0 && e.oStroke == 0) {
+                    // sem remador, o remo descansa no fundo
+                    k.shift("remo", .1, -.62, -.2);
+                    k.rot("remo", 90, 6, 0);
+                } else {
+                    k.shift("remo", s * .32, 0, 0);
+                    k.rot("remo", Math.cos(s * 1.6) * 26, 0, s * 17);
+                }
+                k.pose(m);
+                k.draw(b, light, 1, 1, 1, 1);
+            }
             case FLECHA, ESPINHO, LUME, BRASA -> {
                 Model k = models.get(e.type);
                 k.rest();
@@ -73,11 +89,11 @@ final class EntityRenderer {
                 k.pose(m);
                 k.draw(b, light, 1, 1, 1, 1);
             }
-            default -> living(b, m, e, a, time, light);
+            default -> living(b, w, m, e, a, time, light);
         }
     }
 
-    private void living(Batch b, Mat4 m, ClientEntity e, double a, double time, int light) {
+    private void living(Batch b, World w, Mat4 m, ClientEntity e, double a, double time, int light) {
         EntityType t = e.type;
         Model k = t == EntityType.JOGADOR ? player(e.name) : models.get(t);
         k.rest();
@@ -97,6 +113,7 @@ final class EntityRenderer {
         }
         if (s != 1) m.scale(s, s, s);
         pose(k, e, a, time, turn, pitch);
+        if (w != null && e.dead == 0) plant(k, w, e, a, body, s);
         if (e.baby()) {
             Model.Part h = k.parts.get("cabeca");
             if (h != null) h.dz -= .02f;
@@ -121,6 +138,57 @@ final class EntityRenderer {
         k.muted = false;
         if (t == EntityType.JOGADOR) armor(b, k, e, light, r, g, bl);
         held(b, k, e, light);
+    }
+
+    /**
+     * Cinematica inversa simples: cada pe procura o chao debaixo dele, o corpo desce ate o mais baixo
+     * alcancar e os outros encolhem; quadrupedes ainda inclinam o tronco na ladeira.
+     */
+    private static void plant(Model k, World w, ClientEntity e, double a, float yaw, double scale) {
+        if (e.type.move != EntityType.Move.CHAO || e.flag(Entity.F_SENTADO) || Math.abs(e.y - e.oy) > .06) return;
+        boolean four = k.parts.containsKey("pe3");
+        String[] feet = four ? FOUR : TWO;
+        double c = Math.cos(Math.toRadians(yaw)), n = Math.sin(Math.toRadians(yaw)), low = 0, x = e.px(a), y = e.py(a), z = e.pz(a);
+        double[] h = new double[feet.length];
+        for (int i = 0; i < h.length; i++) {
+            Model.Part p = k.parts.get(feet[i]);
+            if (p == null) return;
+            double fx = p.px * scale, fz = p.pz * scale;
+            h[i] = ground(w, x + fx * c - fz * n, y, z + fx * n + fz * c) - y;
+            low = Math.min(low, h[i]);
+        }
+        low = Math.max(low, four ? -.22 : -.3);
+        double tilt = 0;
+        if (four) {
+            double run = Math.max(.3, (k.parts.get("pe0").pz - k.parts.get("pe2").pz) * scale);
+            tilt = MathX.clamp((h[0] + h[1] - h[2] - h[3]) / 2 / run, -.45, .45);
+        }
+        for (Model.Part p : k.parts.values()) {
+            if (p.parent != null) continue;
+            p.dy += (float) (low / scale + tilt * p.pz * .5);
+        }
+        for (int i = 0; i < h.length; i++) {
+            Model.Part p = k.parts.get(feet[i]);
+            p.dy += (float) ((MathX.clamp(h[i], low, .3) - low) / scale - tilt * p.pz * .5);
+        }
+        k.rot("corpo", -Math.toDegrees(Math.atan(tilt)) * .5, 0, 0);
+    }
+
+    private static final String[] FOUR = {"pe0", "pe1", "pe2", "pe3"}, TWO = {"pernaE", "pernaD"};
+
+    /** Topo da caixa de colisao mais alta sob o ponto, ate meio bloco acima ou abaixo de y. */
+    private static double ground(World w, double x, double y, double z) {
+        int bx = MathX.floor(x), bz = MathX.floor(z);
+        double fx = x - bx, fz = z - bz, best = y - .5;
+        boolean any = false;
+        for (int by = MathX.floor(y - .5); by <= MathX.floor(y + .3); by++)
+            for (float[] q : w.collision(bx, by, bz)) {
+                double t = by + q[4];
+                if (fx < q[0] || fx > q[3] || fz < q[2] || fz > q[5] || t > y + .56 || t < best) continue;
+                best = t;
+                any = true;
+            }
+        return any ? best : y;
     }
 
     private static double wave(double v) { return Math.sin(v); }
@@ -249,7 +317,14 @@ final class EntityRenderer {
             default -> {
                 boolean run = e.flag(Entity.F_CORRENDO), sneak = e.flag(Entity.F_AGACHADO);
                 biped(k, sw, idle, hit, run ? 58 : 40);
-                if (sneak) {
+                if (e.flag(Entity.F_SENTADO)) {
+                    double r = wave(time * 3.4);
+                    for (String q : new String[]{"corpo", "cabeca", "bracoE", "bracoD", "pernaE", "pernaD"}) k.shift(q, 0, -.42, -.12);
+                    k.rot("pernaE", -84, 14, 0);
+                    k.rot("pernaD", -84, -14, 0);
+                    k.rot("bracoE", -58 + r * 16, 0, 0);
+                    k.rot("bracoD", -58 - r * 16, 0, 0);
+                } else if (sneak) {
                     k.rot("corpo", 22, 0, 0);
                     k.shift("corpo", 0, -.08, -.1);
                     k.shift("cabeca", 0, -.2, .1);

@@ -38,3 +38,5 @@
 38 Fechamento inesperado
 39 Salvamento corrompido
 40 Servidor dedicado
+41 Canoa e física de veículo
+42 Materiais, luz indireta e volumétrica

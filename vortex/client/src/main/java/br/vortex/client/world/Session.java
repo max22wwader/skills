@@ -46,6 +46,11 @@ public final class Session {
     public final Sounds sounds;
     public final Particles particles = new Particles();
     public final PlayerController me = new PlayerController();
+    /** Canoa em que se rema (0 = a pe) e o casco previsto aqui. */
+    public int mount;
+    public final br.vortex.world.Hull hull = new br.vortex.world.Hull();
+    /** Solavanco da camera: coice do arco, golpe, batida. Cai como mola amortecida. */
+    public double jolt, oJolt, joltSpeed;
     public ClientWorld world = new ClientWorld(0);
     /** Muda a cada mundo novo; o renderizador recria as malhas. */
     public int worldSerial;
@@ -153,8 +158,22 @@ public final class Session {
             case Packets.Teleport p -> {
                 if (p.dim() != world.dim) newWorld(p.dim());
                 me.place(p.x(), p.y(), p.z(), p.yaw(), p.pitch());
+                mount = 0;
                 dead = false;
                 conn.send(new Packets.TpAck(p.seq()));
+            }
+            case Packets.Mount p -> {
+                mount = p.id();
+                me.flying = false;
+                hull.crew(mount != 0);
+                me.fall = 0;
+                ClientEntity e = entities.get(mount);
+                if (e != null) {
+                    hull.pos(e.x, e.y, e.z);
+                    hull.yaw = p.yaw();
+                    hull.vx = hull.vy = hull.vz = hull.spin = 0;
+                    me.place(e.x, e.y + br.vortex.world.Hull.SEAT, e.z, me.yaw, me.pitch);
+                }
             }
             case Packets.Spawn p -> entities.put(p.id(), new ClientEntity(p.id(), EntityType.of(p.type()), p.x(), p.y(), p.z(), p.yaw(), p.name(), p.data(), p.hp(), p.maxHp()));
             case Packets.Despawn p -> {
@@ -404,6 +423,9 @@ public final class Session {
         flash = Math.max(0, flash - .12);
         hurtTime = Math.max(0, hurtTime - .08);
         shake = Math.max(0, shake - .09);
+        oJolt = jolt;
+        joltSpeed = (joltSpeed - jolt * .34) * .62;
+        jolt += joltSpeed;
         reviveTime = Math.max(0, reviveTime - .014);
         if (swing > 0) swing--;
         if (breakCooldown > 0) breakCooldown--;
@@ -436,7 +458,7 @@ public final class Session {
         self.held = held() == null ? -1 : held().item().id;
         self.off = inv.offhand() == null ? -1 : inv.offhand().item().id;
         for (int i = 0; i < 4; i++) self.armor[i] = inv.slots[Inventory.ARMOR + i] == null ? -1 : inv.slots[Inventory.ARMOR + i].item().id;
-        self.flags = (me.sneaking ? Entity.F_AGACHADO : 0) | (me.blocking ? Entity.F_BLOQUEIO : 0) | (me.running ? Entity.F_CORRENDO : 0) | (effect(Effect.FOGO) > 0 ? Entity.F_FOGO : 0);
+        self.flags = (me.sneaking ? Entity.F_AGACHADO : 0) | (me.blocking ? Entity.F_BLOQUEIO : 0) | (me.running ? Entity.F_CORRENDO : 0) | (effect(Effect.FOGO) > 0 ? Entity.F_FOGO : 0) | (mount != 0 ? Entity.F_SENTADO : 0);
         self.swing = swing;
         self.tick();
     }
@@ -457,7 +479,8 @@ public final class Session {
         double before = me.stepped;
         boolean wasWater = me.inWater;
         double vy = me.vy;
-        me.tick(world, c.side, c.ahead, c.jump, c.sneak, c.run, ghost(), may, may || stats.stamina() > 1 && stats.food() > 2, autoJump);
+        if (mount != 0 && entities.get(mount) != null) row(c);
+        else me.tick(world, c.side, c.ahead, c.jump, c.sneak, c.run, ghost(), may, may || stats.stamina() > 1 && stats.food() > 2, autoJump);
         int below = world.get(MathX.floor(me.x), MathX.floor(me.y - .1), MathX.floor(me.z));
         String mat = matKey(Blocks.of(below).mat);
         if (!ghost()) {
@@ -493,6 +516,44 @@ public final class Session {
 
     private float sentYaw, sentPitch;
 
+    private void row(Controls c) {
+        ClientEntity e = entities.get(mount);
+        double turn = hull.yaw, was = Math.sin(hull.stroke);
+        hull.tick(world, c.ahead, c.side);
+        me.ride(hull, c.sneak);
+        // o olhar acompanha o giro do casco
+        me.yaw += MathX.wrap((float) (hull.yaw - turn));
+        conn.send(new Packets.Row(hull.yaw, hull.lean));
+        e.carry(hull);
+        if (was <= 0 && Math.sin(hull.stroke) > 0) {
+            sounds.play("agua", me.x, me.y, me.z, .3, 1.25 + particles.r.nextDouble() * .2);
+            spray(e.stroke > 0 ? 1 : -1, 5, .05);
+        }
+        double v = Math.hypot(hull.vx, hull.vz);
+        if (hull.afloat && v > .12 && ticks % 2 == 0) spray(0, 2, v * .3);
+        if (hull.bump > .08) {
+            shake = Math.max(shake, Math.min(.7, hull.bump * 2));
+            jolt(hull.bump * 8);
+            sounds.play("passo_madeira", me.x, me.y, me.z, Math.min(1, hull.bump * 4), .7);
+        }
+    }
+
+    /** Respingo do remo (lado -1 ou 1) ou da proa (0). */
+    private void spray(int side, int n, double force) {
+        double a = Math.toRadians(hull.yaw), fx = -Math.sin(a), fz = Math.cos(a), x = side == 0 ? hull.x + fx * 1.35 : hull.x - fz * side * .75 + fx * .3, z = side == 0 ? hull.z + fz * 1.35 : hull.z + fx * side * .75 + fz * .3;
+        for (int i = particles.count(n); i > 0; i--) {
+            P p = particles.add(Look.GOTA, x + particles.rnd(.25), hull.y + .2, z + particles.rnd(.25));
+            p.color = 0xcfeaf2;
+            p.vx = particles.rnd(force) + hull.vx * .5;
+            p.vy = .04 + particles.r.nextDouble() * (force + .03);
+            p.vz = particles.rnd(force) + hull.vz * .5;
+            p.size = .04f;
+        }
+    }
+
+    /** Empurra a camera para cima, em graus. */
+    public void jolt(double force) { joltSpeed += force; }
+
     public double reach() { return held() == null ? 3.4 : held().item().reach; }
 
     /** Atualiza o que esta sob a mira. */
@@ -505,7 +566,7 @@ public final class Session {
         aim = world.raycast(ex, ey, ez, d[0], d[1], d[2], creative() ? 6 : 5, false);
         double best = Math.min(aim == null ? 1e9 : aim.dist(), Math.max(reach(), 3.4) + .6);
         for (ClientEntity e : entities.values()) {
-            if (!e.type.living() || e.dead > 0) continue;
+            if (!e.type.living() && e.type != EntityType.CANOA || e.dead > 0 || e.id == mount) continue;
             double t = hit(e, ex, ey, ez, d);
             if (t >= 0 && t < best) {
                 best = t;
@@ -552,6 +613,7 @@ public final class Session {
         if (c.attackHit && aimEntity != null) {
             punch();
             conn.send(new Packets.Attack(aimEntity.id));
+            jolt(attackAge > 6 ? 1.1 : .5);
             attackAge = 0;
             breaking = 0;
             breakCooldown = 5;
@@ -578,6 +640,7 @@ public final class Session {
             if (c.use) charge = Math.min(1, charge + .055);
             else if (charge > 0) {
                 conn.send(new Packets.Release((float) charge));
+                jolt(1 + charge * 2.6);
                 charge = 0;
             }
             return;
@@ -617,7 +680,10 @@ public final class Session {
             useCooldown = usable ? 8 : 5;
         } else if (h != null && c.useHit || h != null && h.item().kind == Item.Kind.MAGIA) {
             conn.send(new Packets.UseItem());
-            if (h.item().kind == Item.Kind.MAGIA) punch();
+            if (h.item().kind == Item.Kind.MAGIA) {
+                punch();
+                jolt(2.2);
+            }
             useCooldown = Math.max(6, h.item().kind == Item.Kind.MAGIA ? h.item().cooldown : 6);
         }
     }

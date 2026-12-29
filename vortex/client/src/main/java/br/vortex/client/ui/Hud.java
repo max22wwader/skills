@@ -79,7 +79,8 @@ public final class Hud {
         }
         if (s.aimEntity != null) {
             ClientEntity e = s.aimEntity;
-            if (e.type != EntityType.JOGADOR && e.type.cat != EntityType.Cat.CHEFE) {
+            if (e.type == EntityType.CANOA) u.text("[" + g.in.hint(Action.USAR) + "] embarcar", cx, cy + 16, 8, Ui.PAPEL, 1);
+            else if (e.type != EntityType.JOGADOR && e.type.cat != EntityType.Cat.CHEFE) {
                 String n = e.type.cat == EntityType.Cat.NPC && !e.name.isEmpty() ? e.name : e.type.nome;
                 u.text(n + (e.baby() ? " (filhote)" : ""), cx, 22, 9, Ui.PAPEL, 1);
                 if (e.type.cat != EntityType.Cat.NPC) meter(u, cx - 40, 34, 80, 3.5f, e.hp / Math.max(1, e.maxHp), Ui.BARRO);
