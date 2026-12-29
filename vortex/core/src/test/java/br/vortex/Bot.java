@@ -95,10 +95,79 @@ final class Bot {
         p.pos(x + .5, y, z + .5);
         p.resetFall();
         clear();
+        // o que caiu de baus e plantas da arena anterior
         tick(1);
-        p.age = 1000;
+        clear();
+        tick(1);
+        p.age += 1000;
         return this;
     }
+
+    /** Jogador novo em folha no centro de uma arena de pedra, ao meio-dia. */
+    Bot fresh() {
+        if (!p.alive()) {
+            send(new Packets.RespawnReq());
+            tick(2);
+        }
+        if (p.world.dim == 1) {
+            double[] s0 = s.spawnPoint();
+            p.mode = br.vortex.server.GameMode.CRIATIVO;
+            s.world(0).requireAround((int) s0[1], (int) s0[3], 1);
+            tp(s.world(0), s0[1], s0[2], s0[3]);
+        }
+        p.mode = br.vortex.server.GameMode.SOBREVIVENCIA;
+        s.config.difficulty = 2;
+        s.config.keepInventory = false;
+        s.config.pvp = true;
+        s.time = 6000;
+        if (s.weather != 0) s.setWeather(0);
+        arena();
+        send(new Packets.Move(p.x, p.y, p.z, 0, 0, 1));
+        tick(1);
+        clear();
+        java.util.Arrays.fill(p.inv.slots, null);
+        java.util.Arrays.fill(p.skills, 0);
+        p.cursor = null;
+        p.inv.selected = 0;
+        p.effects.clear();
+        p.maxHp = p.hp = 20;
+        p.food = p.water = 20;
+        p.stamina = 100;
+        p.temp = 50;
+        p.breath = 300;
+        p.level = 1;
+        p.xp = p.points = 0;
+        p.invuln = 0;
+        p.yaw = p.pitch = 0;
+        p.sinceHurt = 1000;
+        p.lastAttacker = p.lastVictim = null;
+        got.clear();
+        return this;
+    }
+
+    void tp(ServerWorld w, double x, double y, double z) {
+        try {
+            var m = ServerPlayer.class.getDeclaredMethod("teleport", ServerWorld.class, double.class, double.class, double.class);
+            m.setAccessible(true);
+            m.invoke(p, w, x, y, z);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+        tick(1);
+    }
+
+    /** Espera ate a condicao valer; falha apos max ticks. */
+    int until(int max, java.util.function.BooleanSupplier c, String what) {
+        for (int i = 0; i < max; i++) {
+            if (c.getAsBoolean()) return i;
+            tick(1);
+        }
+        if (c.getAsBoolean()) return max;
+        throw new AssertionError("nao aconteceu em " + max + " ticks: " + what);
+    }
+
+    /** Seres e itens perto do jogador, sem a fauna que nasce em volta. */
+    java.util.stream.Stream<br.vortex.entity.Entity> near() { return p.world.entities().stream().filter(e -> !e.removed && e.dist2(p) < 14 * 14); }
 
     void clear() {
         for (var e : p.world.entities()) if (e != p) e.removed = true;

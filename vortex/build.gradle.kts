@@ -23,6 +23,7 @@ subprojects {
     tasks.withType<Test> {
         useJUnitPlatform()
         maxHeapSize = "2g"
+        maxParallelForks = 3
         testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     }
 }

@@ -31,8 +31,8 @@ public final class Portals {
 
     /** Anel incompleto: apaga o redemoinho que perdeu a borda. */
     public static void check(World w, int x, int y, int z) {
-        for (int dx = -2; dx <= 2; dx++)
-            for (int dz = -2; dz <= 2; dz++)
+        for (int dx = -3; dx <= 3; dx++)
+            for (int dz = -3; dz <= 3; dz++)
                 if (w.block(x + dx, y, z + dz) == Blocks.PORTAL) {
                     boolean ok = false;
                     for (int cx = -1; cx <= 1 && !ok; cx++) for (int cz = -1; cz <= 1 && !ok; cz++) ok = ring(w, x + dx + cx, y, z + dz + cz);

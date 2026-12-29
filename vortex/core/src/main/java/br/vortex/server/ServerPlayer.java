@@ -140,7 +140,11 @@ public final class ServerPlayer extends Living {
         double ox = x, oy = y, oz = z;
         boolean was = collides(world);
         if (d > budget + .1 || dy > lift + .1) {
+            double b = budget, l = lift;
             teleport(world, ox, oy, oz);
+            // recusar nao pode render folga nova
+            budget = b;
+            lift = l;
             return;
         }
         budget -= d;
@@ -295,7 +299,10 @@ public final class ServerPlayer extends Living {
         } else if (!portalLock && ++portalTicks >= (creative() ? 10 : 40)) {
             portalTicks = 0;
             portalLock = true;
-            server.travel(this);
+            // so depois do ciclo: trocar de mundo mexe na lista que esta sendo percorrida
+            server.run(() -> {
+                if (alive() && conn.open()) server.travel(this);
+            });
         } else if (!portalLock && portalTicks % 10 == 1) world.fx(Fx.PORTAL, x, y, z, 0);
     }
 

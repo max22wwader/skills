@@ -469,7 +469,7 @@ public final class Actions {
     // ---- inventario
 
     void click(ServerPlayer p, int area, int slot, int button, boolean shift) {
-        if (!p.alive()) return;
+        if (!p.alive() || area < 0 || area > 1) return;
         Container c = p.inv;
         Container open = p.chest == null ? null : p.world.container(p.chest[0], p.chest[1], p.chest[2]);
         if (open != null && !near(p, p.chest[0], p.chest[1], p.chest[2], 8)) open = null;
@@ -577,7 +577,7 @@ public final class Actions {
         }
         if (made == 0) return;
         p.gainXp(Math.min(20, made * (r.level() + 1) / 2));
-        p.world.sound(fire ? "fogo" : r.station() == Blocks.ALTAR ? "magia" : "oficio", p.x, p.y, p.z, .8f, 1);
+        p.world.sound(fire ? "fogo" : r.station() == Blocks.ALTAR ? "magia" : "fabrica", p.x, p.y, p.z, .8f, 1);
         p.invDirty = true;
     }
 
