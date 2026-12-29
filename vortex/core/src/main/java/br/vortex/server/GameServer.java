@@ -1,0 +1,705 @@
+package br.vortex.server;
+
+import br.vortex.entity.Entity;
+import br.vortex.entity.EntityType;
+import br.vortex.entity.Living;
+import br.vortex.entity.Mob;
+import br.vortex.gen.BraseiroGen;
+import br.vortex.gen.OverworldGen;
+import br.vortex.gen.Portals;
+import br.vortex.gen.Sites;
+import br.vortex.item.Inventory;
+import br.vortex.item.ItemStack;
+import br.vortex.item.Items;
+import br.vortex.item.Loot;
+import br.vortex.net.ChunkCodec;
+import br.vortex.net.Connection;
+import br.vortex.net.Fx;
+import br.vortex.net.Packet;
+import br.vortex.net.Packets;
+import br.vortex.rpg.Achievement;
+import br.vortex.rpg.Quest;
+import br.vortex.save.SaveStore;
+import br.vortex.save.Tag;
+import br.vortex.util.Hash;
+import br.vortex.util.MathX;
+import br.vortex.world.Biome;
+import br.vortex.world.Chunk;
+import br.vortex.world.World;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Servidor autoritativo de Vortex. E o mesmo no modo solo (dentro do cliente), na LAN e no servidor dedicado.
+ * Toda a simulacao roda em uma unica thread; rede, geracao e disco ficam em outras.
+ */
+public final class GameServer {
+    public static final int TPS = 20, DAY = 24000;
+    private static final long STEP = 1_000_000_000L / TPS;
+
+    public final ServerConfig config;
+    public final SaveStore store;
+    final ExecutorService workers;
+    private final ServerWorld[] worlds = new ServerWorld[2];
+    private final Map<String, ServerPlayer> players = new LinkedHashMap<>();
+    private final ConcurrentLinkedQueue<Pending> joining = new ConcurrentLinkedQueue<>();
+    private final ConcurrentLinkedQueue<Runnable> tasks = new ConcurrentLinkedQueue<>();
+    private final List<Pending> handshakes = new ArrayList<>();
+    private final AtomicInteger ids = new AtomicInteger(1);
+    final Actions actions = new Actions(this);
+    private final Commands commands = new Commands(this);
+    private Thread thread;
+    private volatile boolean running;
+    private LanHost lan;
+
+    public long time = 1000;
+    /** 0 limpo, 1 chuva, 2 tempestade. */
+    public int weather;
+    private int weatherLeft = 9000;
+    public WorldEvent event = WorldEvent.NENHUM;
+    private double[] spawn;
+    private long ticks;
+    private volatile double mspt;
+
+    private record Pending(Connection c, long since) {}
+
+    public GameServer(ServerConfig config, Path dir) throws IOException {
+        this.config = config;
+        store = new SaveStore(dir);
+        Loot.configure(dir.resolve("drops.properties"));
+        Tag t = store.read("mundo.dat");
+        if (config.seed == 0) config.seed = t != null ? t.l("semente", 1) : Hash.seedFromText("");
+        config.save(dir);
+        workers = Executors.newFixedThreadPool(Math.clamp(Runtime.getRuntime().availableProcessors() - 2, 1, 6), r -> {
+            Thread w = new Thread(r, "vortex-gerador");
+            w.setDaemon(true);
+            w.setPriority(Thread.NORM_PRIORITY - 1);
+            return w;
+        });
+        for (int d = 0; d < 2; d++) {
+            worlds[d] = new ServerWorld(this, d);
+            worlds[d].loadState(store.read("dim" + d + "/estado.dat"));
+        }
+        if (t != null) {
+            time = t.l("hora", 1000);
+            weather = t.i("clima", 0);
+            weatherLeft = t.i("climaResta", 9000);
+            event = WorldEvent.values()[t.i("evento", 0)];
+            if (t.has("sx")) spawn = new double[]{0, t.d("sx", 0), t.d("sy", 70), t.d("sz", 0)};
+        }
+        if (spawn == null) spawn = findSpawn();
+    }
+
+    public int nextId() { return ids.getAndIncrement(); }
+    public ServerWorld world(int d) { return worlds[d == 1 ? 1 : 0]; }
+    public Collection<ServerPlayer> players() { return players.values(); }
+    public double mspt() { return mspt; }
+    public long ticks() { return ticks; }
+    public double[] spawnPoint() { return spawn.clone(); }
+
+    public ServerPlayer player(String name) {
+        for (ServerPlayer p : players.values()) if (p.name.equalsIgnoreCase(name)) return p;
+        return null;
+    }
+
+    void log(String s) { System.out.println("[servidor] " + s); }
+
+    public void broadcast(String s, int color) {
+        log(s);
+        for (ServerPlayer p : players.values()) p.message(s, color);
+    }
+
+    private void all(Packet p) {
+        for (ServerPlayer q : players.values()) q.send(p);
+    }
+
+    // ---- ponto inicial
+
+    /** Terra firme e seca a poucos passos de uma aldeia. */
+    private double[] findSpawn() {
+        OverworldGen g = (OverworldGen) worlds[0].gen;
+        Sites.Site v = g.sites().nearest("aldeia", 0, 0, 3);
+        int ox = v == null ? 0 : v.x() + 42, oz = v == null ? 0 : v.z() + 20;
+        for (int r = 0; r < 400; r += 4)
+            for (int a = 0; a < 16; a++) {
+                int x = ox + (int) (Math.cos(a * .3927) * r), z = oz + (int) (Math.sin(a * .3927) * r), h = g.height(x, z);
+                Biome b = g.biome(x, z);
+                if (h <= World.SEA || h > World.SEA + 34 || b == Biome.MAR || b == Biome.MANGUE) continue;
+                if (Math.abs(g.height(x + 2, z) - h) > 1 || Math.abs(g.height(x, z + 2) - h) > 1) continue;
+                worlds[0].requireAround(x, z, 0);
+                int y = worlds[0].ground(x, z);
+                if (y > 0 && y <= h + 2) return new double[]{0, x + .5, y, z + .5};
+            }
+        return new double[]{0, .5, 100, .5};
+    }
+
+    double[] spawnFor(ServerPlayer p) {
+        if (p.bedValid()) return p.bed.clone();
+        if (p.bed != null) {
+            p.bed = null;
+            p.message("Sua rede sumiu. Você acorda onde tudo começou.", 0xe0b46a);
+        }
+        worlds[0].requireAround((int) spawn[1], (int) spawn[3], 1);
+        double[] s = spawn.clone();
+        while (s[2] < World.H - 2 && (worlds[0].block(MathX.floor(s[1]), (int) s[2], MathX.floor(s[3])).solid || worlds[0].block(MathX.floor(s[1]), (int) s[2] + 1, MathX.floor(s[3])).solid)) s[2]++;
+        return s;
+    }
+
+    // ---- ciclo de vida
+
+    public void start() {
+        running = true;
+        thread = new Thread(this::loop, "vortex-servidor");
+        thread.start();
+    }
+
+    private void loop() {
+        long next = System.nanoTime();
+        try {
+            while (running) {
+                tick();
+                next += STEP;
+                long wait = next - System.nanoTime();
+                if (wait > 0) Thread.sleep(wait / 1_000_000, (int) (wait % 1_000_000));
+                else if (wait < -STEP * 20) next = System.nanoTime();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (RuntimeException | Error e) {
+            e.printStackTrace();
+            for (ServerPlayer p : players.values()) p.conn.close("O servidor parou por um erro: " + e);
+        } finally {
+            running = false;
+            shutdown();
+        }
+    }
+
+    /** Pede o encerramento, salva tudo e espera. */
+    public void stop() {
+        if (thread == null) {
+            shutdown();
+            return;
+        }
+        running = false;
+        try {
+            thread.join(30_000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    public boolean running() { return running; }
+
+    private boolean down;
+
+    private synchronized void shutdown() {
+        if (down) return;
+        down = true;
+        if (lan != null) lan.close();
+        for (ServerPlayer p : new ArrayList<>(players.values())) {
+            savePlayer(p);
+            p.conn.close("Servidor encerrado.");
+        }
+        workers.shutdownNow();
+        try {
+            saveAll();
+            store.flush();
+        } catch (IOException e) {
+            log("FALHA AO SALVAR: " + e.getMessage());
+        }
+        try {
+            store.close();
+        } catch (IOException e) {
+            log("Falha ao liberar o mundo: " + e.getMessage());
+        }
+    }
+
+    public void saveAll() {
+        store.writeLater("mundo.dat", new Tag().put("versao", 1).put("semente", config.seed).put("hora", time).put("clima", weather).put("climaResta", weatherLeft)
+                .put("evento", event.ordinal()).put("sx", spawn[1]).put("sy", spawn[2]).put("sz", spawn[3]).put("salvoEm", System.currentTimeMillis()));
+        for (ServerWorld w : worlds) w.save();
+        for (ServerPlayer p : players.values()) savePlayer(p);
+    }
+
+    private static String fileOf(String name) { return "jogadores/" + name.toLowerCase(java.util.Locale.ROOT) + ".dat"; }
+
+    private void savePlayer(ServerPlayer p) {
+        store.writeLater(fileOf(p.name), p.save().put("chave", p.tokenHash));
+    }
+
+    /** Agenda uma acao para a thread do servidor. */
+    public void run(Runnable r) { tasks.add(r); }
+
+    // ---- LAN
+
+    /** Abre o mundo na rede local e devolve a porta usada. */
+    public synchronized int openLan(int port) throws IOException {
+        if (lan == null) lan = new LanHost(this, port);
+        return lan.port();
+    }
+
+    public boolean lanOpen() { return lan != null; }
+
+    public void connect(Connection c) { joining.add(new Pending(c, System.nanoTime())); }
+
+    // ---- tick
+
+    public void tick() {
+        long t0 = System.nanoTime(), deadline = t0 + STEP / 2;
+        ticks++;
+        for (Runnable r = tasks.poll(); r != null; r = tasks.poll()) r.run();
+        handshake();
+        for (ServerPlayer p : new ArrayList<>(players.values())) network(p);
+        clock();
+        for (ServerWorld w : worlds) w.tick(deadline);
+        if (ticks % 2 == 0) for (ServerWorld w : worlds) syncEntities(w);
+        for (ServerPlayer p : players.values()) stream(p);
+        if (ticks % 100 == 0) roster();
+        if (ticks % (TPS * 60) == 0) {
+            saveAll();
+            IOException e = store.takeFailure();
+            if (e != null) broadcast("Não foi possível salvar o mundo: " + e.getMessage(), 0xff6a5a);
+        }
+        mspt = mspt * .95 + (System.nanoTime() - t0) / 1e6 * .05;
+    }
+
+    private void handshake() {
+        for (Pending p = joining.poll(); p != null; p = joining.poll()) handshakes.add(p);
+        handshakes.removeIf(h -> {
+            Packet p = h.c.poll();
+            if (p == null) {
+                if (System.nanoTime() - h.since > 10_000_000_000L) h.c.close("Tempo esgotado.");
+                return !h.c.open();
+            }
+            if (p instanceof Packets.Hello m) join(h.c, m);
+            else h.c.close("Apresentação inválida.");
+            return true;
+        });
+    }
+
+    private static void refuse(Connection c, String why) {
+        c.send(new Packets.Kick(why));
+        c.close(why);
+    }
+
+    static String hash(String token) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void join(Connection c, Packets.Hello m) {
+        if (m.protocol() != Packets.PROTOCOL) {
+            refuse(c, "Versão diferente do jogo. Use a mesma versão do anfitrião.");
+            return;
+        }
+        String name = m.name().trim();
+        if (!name.matches("[\\p{L}\\p{N}_-]{2,16}")) {
+            refuse(c, "Nome inválido: use de 2 a 16 letras, números, _ ou -.");
+            return;
+        }
+        if (config.banned.contains(name.toLowerCase(java.util.Locale.ROOT))) {
+            refuse(c, "Você foi banido deste mundo.");
+            return;
+        }
+        String th = hash(m.token());
+        ServerPlayer old = player(name);
+        if (old != null) {
+            if (!old.tokenHash.equals(th)) {
+                refuse(c, "Já existe alguém com esse nome no mundo.");
+                return;
+            }
+            // reconexao: a sessao antiga cede lugar
+            old.conn.close("Você entrou de outro lugar.");
+            leave(old, false);
+        }
+        if (players.size() >= config.maxPlayers) {
+            refuse(c, "O mundo está cheio.");
+            return;
+        }
+        Tag t = store.read(fileOf(name));
+        if (t != null && !t.s("chave", th).equals(th)) {
+            refuse(c, "Esse nome pertence a outro jogador deste mundo.");
+            return;
+        }
+        ServerPlayer p = new ServerPlayer(this, worlds[0], name, c);
+        p.tokenHash = th;
+        p.view = MathX.clamp(m.view(), 2, config.viewDistance);
+        boolean local = c instanceof Connection.Local;
+        p.op = local || config.ops.contains(name.toLowerCase(java.util.Locale.ROOT));
+        ServerWorld w = worlds[0];
+        if (t != null) {
+            p.load(t);
+            w = world(t.i("dim", 0));
+            if (t.b("morto", false)) {
+                double[] s = spawnFor(p);
+                w = world((int) s[0]);
+                p.pos(s[1], s[2], s[3]);
+            }
+        } else {
+            p.mode = config.mode;
+            double[] s = spawnFor(p);
+            p.pos(s[1], s[2], s[3]);
+            p.inv.add(ItemStack.of("tocha", 4));
+            p.inv.add(ItemStack.of("manga", 4));
+        }
+        w.requireAround(MathX.floor(p.x), MathX.floor(p.z), 1);
+        players.put(name.toLowerCase(java.util.Locale.ROOT), p);
+        p.send(new Packets.Welcome(p.id, config.name, names()));
+        p.send(new Packets.Mode(p.mode.ordinal(), p.op));
+        w.addPlayer(p);
+        p.teleport(w, p.x, p.y, p.z);
+        env(p);
+        p.sendInv();
+        p.sendStats();
+        p.sendQuests();
+        broadcast(name + " entrou no mundo.", 0xf2c14e);
+        roster();
+    }
+
+    private String[] names() { return players.values().stream().map(p -> p.name).toArray(String[]::new); }
+
+    private void roster() {
+        all(new Packets.Roster(names(), players.values().stream().mapToInt(p -> p.ping).toArray()));
+        long now = System.nanoTime();
+        all(new Packets.Ping(now));
+    }
+
+    private void leave(ServerPlayer p, boolean say) {
+        p.stowCursor();
+        savePlayer(p);
+        p.world.removePlayer(p);
+        p.world.track(p, new Packets.Despawn(p.id, 0));
+        players.remove(p.name.toLowerCase(java.util.Locale.ROOT));
+        if (say) broadcast(p.name + " saiu.", 0xb9b2a0);
+        roster();
+    }
+
+    void kick(ServerPlayer p, String why) {
+        refuse(p.conn, why);
+    }
+
+    private void network(ServerPlayer p) {
+        for (int i = 0; i < 400; i++) {
+            Packet m = p.conn.poll();
+            if (m == null) break;
+            handle(p, m);
+        }
+        if (!p.conn.open()) leave(p, true);
+    }
+
+    private void handle(ServerPlayer p, Packet m) {
+        switch (m) {
+            case Packets.Move v -> p.move(v);
+            case Packets.TpAck v -> {
+                if (v.seq() == p.waitTp) p.waitTp = 0;
+            }
+            case Packets.BreakStart v -> actions.breakStart(p, v.x(), v.y(), v.z());
+            case Packets.BreakEnd v -> actions.breakEnd(p, v.x(), v.y(), v.z());
+            case Packets.UseBlock v -> actions.useBlock(p, v);
+            case Packets.UseItem v -> actions.useItem(p);
+            case Packets.Release v -> actions.release(p, v.power());
+            case Packets.Interact v -> actions.interact(p, v.id());
+            case Packets.Attack v -> p.attack(p.world.entity(v.id()));
+            case Packets.Swing v -> p.world.track(p, new Packets.Event(p.id, Fx.E_ATAQUE));
+            case Packets.Select v -> {
+                if (v.slot() >= 0 && v.slot() < Inventory.HOTBAR) {
+                    p.inv.selected = v.slot();
+                    p.stateVersion++;
+                }
+            }
+            case Packets.Click v -> actions.click(p, v.area(), v.slot(), v.button(), v.shift());
+            case Packets.Throw v -> actions.toss(p, v.all());
+            case Packets.SwapHands v -> actions.swapHands(p);
+            case Packets.CloseScreen v -> actions.close(p);
+            case Packets.Craft v -> actions.craft(p, v.recipe(), v.times());
+            case Packets.Upgrade v -> actions.upgrade(p, v.slot());
+            case Packets.SkillUp v -> p.skillUp(v.skill());
+            case Packets.Trade v -> actions.trade(p, v.npc(), v.index());
+            case Packets.CreativeTake v -> actions.creativeTake(p, v.item());
+            case Packets.Say v -> say(p, v.text());
+            case Packets.RespawnReq v -> p.respawn();
+            case Packets.Pong v -> p.ping = (int) Math.min(9999, (System.nanoTime() - v.stamp()) / 1_000_000);
+            case Packets.View v -> p.view = MathX.clamp(v.chunks(), 2, config.viewDistance);
+            default -> p.conn.close("Mensagem inesperada.");
+        }
+    }
+
+    private void say(ServerPlayer p, String text) {
+        text = text.strip();
+        if (text.isEmpty() || text.length() > 200) return;
+        if (p.chatHeat > 100) {
+            p.message("Calma, uma mensagem de cada vez.", 0xe0b46a);
+            return;
+        }
+        p.chatHeat += 20;
+        if (text.startsWith("/")) commands.run(p, text.substring(1));
+        else broadcast("<" + p.name + "> " + text, 0xf4ead2);
+    }
+
+    // ---- tempo, clima e acontecimentos
+
+    private void clock() {
+        long before = Math.floorMod(time, DAY);
+        time++;
+        long now = Math.floorMod(time, DAY);
+        for (ServerPlayer p : players.values()) if (p.chatHeat > 0) p.chatHeat--;
+        if (before < 13000 && now >= 13000) dusk();
+        if (before < 23200 && now >= 23200 && event != WorldEvent.NENHUM) {
+            if (event == WorldEvent.LUA_BRASA) for (ServerPlayer p : worlds[0].players()) if (p.alive()) p.achieve(Achievement.LUA_BRASA);
+            setEvent(WorldEvent.NENHUM);
+        }
+        if (--weatherLeft <= 0) setWeather(weather == 0 ? worlds[0].rng.nextInt(3) == 0 ? 2 : 1 : 0);
+        if (weather == 2 && ticks % 40 == 0 && worlds[0].rng.nextInt(3) == 0) {
+            List<ServerPlayer> l = worlds[0].players();
+            if (!l.isEmpty()) {
+                ServerPlayer p = l.get(worlds[0].rng.nextInt(l.size()));
+                int x = MathX.floor(p.x) + worlds[0].rng.nextInt(121) - 60, z = MathX.floor(p.z) + worlds[0].rng.nextInt(121) - 60;
+                if (worlds[0].loaded(x, z)) actions.lightning(worlds[0], x + .5, worlds[0].top(x, z) + 1, z + .5);
+            }
+        }
+        if (ticks % 40 == 0) for (ServerPlayer p : players.values()) env(p);
+    }
+
+    private void env(ServerPlayer p) { p.send(new Packets.Env(time, weather, event.ordinal())); }
+
+    public void setWeather(int w) {
+        weather = w;
+        weatherLeft = (w == 0 ? 8000 : 3000) + worlds[0].rng.nextInt(8000);
+        for (ServerPlayer p : players.values()) env(p);
+    }
+
+    public void setEvent(WorldEvent e) {
+        event = e;
+        for (ServerPlayer p : players.values()) {
+            env(p);
+            if (e != WorldEvent.NENHUM) p.toast(6, e.nome, e.desc, null);
+        }
+    }
+
+    private void dusk() {
+        if (players.isEmpty()) return;
+        int r = worlds[0].rng.nextInt(10);
+        long day = time / DAY;
+        WorldEvent e = day > 1 && r == 0 ? WorldEvent.LUA_BRASA : r <= 2 ? WorldEvent.VAGALUMES : r == 3 ? WorldEvent.CARAVANA : day > 0 && r == 4 ? WorldEvent.ENXAME : WorldEvent.NENHUM;
+        if (e != WorldEvent.NENHUM) startEvent(e);
+    }
+
+    public void startEvent(WorldEvent e) {
+        setEvent(e);
+        for (ServerPlayer p : worlds[0].players()) {
+            if (!p.alive()) continue;
+            int n = e == WorldEvent.CARAVANA ? 1 : e == WorldEvent.ENXAME && config.difficulty > 0 ? 6 : 0;
+            for (int i = 0; i < n; i++) {
+                double a = worlds[0].rng.nextDouble() * 6.28, d = e == WorldEvent.CARAVANA ? 9 : 18;
+                int x = MathX.floor(p.x + Math.cos(a) * d), z = MathX.floor(p.z + Math.sin(a) * d);
+                int y = worlds[0].loaded(x, z) ? worlds[0].ground(x, z) : -1;
+                if (y < 0) continue;
+                Mob m = worlds[0].spawner.place(e == WorldEvent.CARAVANA ? EntityType.NPC_MASCATE : EntityType.MARIPOSA_LUME, x + .5, y + (e == WorldEvent.ENXAME ? 3 : 0), z + .5);
+                if (m != null && e == WorldEvent.CARAVANA) m.persistent = false;
+                if (m != null && e == WorldEvent.ENXAME) m.target = p;
+            }
+        }
+    }
+
+    void skipNight() {
+        time += DAY - Math.floorMod(time, DAY) + 200;
+        if (weather > 0) setWeather(0);
+        if (event != WorldEvent.NENHUM) setEvent(WorldEvent.NENHUM);
+        for (ServerPlayer p : players.values()) env(p);
+        broadcast("O dia nasceu.", 0xf2c14e);
+    }
+
+    // ---- chefes e portais
+
+    void wakeBoss(ServerPlayer p, EntityType t, int x, int y, int z) {
+        ServerWorld w = p.world;
+        if (config.difficulty == 0) {
+            p.message("O altar está frio. No modo pacífico nada acorda aqui.", 0xb9b2a0);
+            return;
+        }
+        for (Entity e : w.entities()) if (e.type == t && !e.removed) {
+            p.message("Ele já está acordado.", 0xe0876a);
+            return;
+        }
+        String key = t.key + "@" + x + "," + z;
+        Long last = bossRest.get(key);
+        if (last != null && time - last < DAY) {
+            p.message("O altar ainda está quente do último encontro. Volte amanhã.", 0xe0b46a);
+            return;
+        }
+        bossRest.put(key, time);
+        Mob m = new Mob(w, t);
+        m.pos(x + .5, y + 1.2, z + 3.5);
+        if (m.collides(w)) m.pos(x + .5, y + 2, z + .5);
+        m.home(x + .5, y + 1, z + .5);
+        m.target = p;
+        w.spawn(m);
+        w.fx(Fx.ONDA, x + .5, y + 1, z + .5, t.ordinal());
+        w.sound("chefe", x, y, z, 3, 1);
+        for (ServerPlayer q : w.players()) if (q.dist2(x, y, z) < 64 * 64) q.toast(7, t.nome, "despertou", null);
+    }
+
+    private final Map<String, Long> bossRest = new java.util.HashMap<>();
+
+    public void bossDown(Living l) {
+        if (l.type.cat != EntityType.Cat.CHEFE) return;
+        broadcast(l.type.nome + " caiu.", 0xf2c14e);
+        l.world.fx(Fx.ONDA, l.x, l.y, l.z, l.type.ordinal());
+        // aliados proximos tambem aprendem com a luta
+        for (ServerPlayer p : l.world.players()) if (p != l.lastAttacker && p.dist2(l) < 40 * 40) p.killed((Mob) l);
+    }
+
+    void travel(ServerPlayer p) {
+        ServerWorld from = p.world, to = worlds[from.dim == 0 ? 1 : 0];
+        double k = to.dim == 1 ? .25 : 4;
+        int x = MathX.floor(p.x * k), z = MathX.floor(p.z * k);
+        to.requireAround(x, z, 2);
+        int[] at = Portals.find(to, x, z, 36);
+        if (at == null) {
+            int bx = x, bz = z, y = -1;
+            for (int r = 0; r <= 24 && y < 0; r += 3)
+                for (int a = 0; a < 8 && y < 0; a++) {
+                    bx = x + (int) (Math.cos(a * .785) * r);
+                    bz = z + (int) (Math.sin(a * .785) * r);
+                    if (to.loaded(bx, bz)) y = to.ground(bx, bz);
+                }
+            if (y < 0) {
+                bx = x;
+                bz = z;
+                y = to.dim == 1 ? BraseiroGen.LAVA_SEA + 4 : World.SEA + 3;
+            }
+            Portals.build(to, bx, Math.min(y, World.H - 8), bz);
+            at = new int[]{bx, Math.min(y, World.H - 8), bz};
+        }
+        from.sound("portal", p.x, p.y, p.z, 1, 1);
+        p.teleport(to, at[0] + .5, at[1] + 1, at[2] + .5);
+        to.sound("portal", p.x, p.y, p.z, 1, .8f);
+        if (to.dim == 1) {
+            p.achieve(Achievement.BRASEIRO);
+            p.goal(Quest.Goal.DIMENSAO, "1", 1);
+        } else p.achieve(Achievement.RETORNO);
+    }
+
+    // ---- sincronizacao
+
+    private static final int[][] SPIRAL = spiral(24);
+
+    private static int[][] spiral(int r) {
+        List<int[]> l = new ArrayList<>();
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) if (x * x + z * z <= (r + .5) * (r + .5)) l.add(new int[]{x, z});
+        l.sort((a, b) -> Integer.compare(a[0] * a[0] + a[1] * a[1], b[0] * b[0] + b[1] * b[1]));
+        return l.toArray(new int[0][]);
+    }
+
+    /** Envia os chunks mais proximos primeiro e esquece os distantes. */
+    private void stream(ServerPlayer p) {
+        int cx = MathX.floor(p.x) >> 4, cz = MathX.floor(p.z) >> 4, r = p.view, sent = 0, asked = 0;
+        if (p.sent.size() > 0 && ticks % 10 == 0) p.sent.removeIf(k -> {
+            int dx = MathX.keyX(k) - cx, dz = MathX.keyZ(k) - cz;
+            if (dx * dx + dz * dz <= (r + 2) * (r + 2)) return false;
+            p.send(new Packets.ChunkDrop(MathX.keyX(k), MathX.keyZ(k)));
+            return true;
+        });
+        for (int[] o : SPIRAL) {
+            if (o[0] * o[0] + o[1] * o[1] > (r + .5) * (r + .5)) break;
+            int x = cx + o[0], z = cz + o[1];
+            long k = MathX.key(x, z);
+            if (p.sent.contains(k)) continue;
+            Chunk c = p.world.chunk(x, z);
+            if (c == null) {
+                p.world.request(x, z);
+                if (++asked > 24) break;
+            } else if (sent < 5) {
+                p.send(new Packets.ChunkData(p.world.dim, x, z, ChunkCodec.encode(c)));
+                p.sent.add(k);
+                sent++;
+            } else break;
+        }
+    }
+
+    private void syncEntities(ServerWorld w) {
+        for (Entity e : w.entities()) {
+            e.moved = Math.abs(e.x - e.sentX) + Math.abs(e.y - e.sentY) + Math.abs(e.z - e.sentZ) > .004 || Math.abs(e.yaw - e.sentYaw) + Math.abs(e.pitch - e.sentPitch) > 1;
+            if (!e.moved) continue;
+            e.sentX = e.x;
+            e.sentY = e.y;
+            e.sentZ = e.z;
+            e.sentYaw = e.yaw;
+            e.sentPitch = e.pitch;
+        }
+        for (ServerPlayer p : w.players()) {
+            List<Entity> mv = new ArrayList<>();
+            double range = Math.min(96, p.view * 16);
+            java.util.Set<Integer> seen = new java.util.HashSet<>();
+            for (Entity e : w.entities()) {
+                if (e == p || e.removed || e instanceof ServerPlayer q && (!q.alive() || q.spectator()) || p.dist2(e) > range * range) continue;
+                seen.add(e.id);
+                Integer v = p.known.get(e.id);
+                if (v == null) {
+                    p.send(new Packets.Spawn(e.id, e.type.ordinal(), e.x, e.y, e.z, e.yaw, e.name(), e.data(), e instanceof Living l ? l.hp : 1, e instanceof Living l ? l.maxHp : 1));
+                    p.send(state(e));
+                    p.known.put(e.id, e.stateVersion);
+                } else {
+                    if (v != e.stateVersion) {
+                        p.send(state(e));
+                        p.known.put(e.id, e.stateVersion);
+                    }
+                    if (e.moved) mv.add(e);
+                }
+            }
+            p.known.keySet().removeIf(id -> {
+                if (seen.contains(id)) return false;
+                p.send(new Packets.Despawn(id, deadIds.contains(id) ? 1 : 0));
+                return true;
+            });
+            if (mv.isEmpty()) continue;
+            int[] ids = new int[mv.size()];
+            double[] xs = new double[ids.length * 5];
+            for (int i = 0; i < ids.length; i++) {
+                Entity e = mv.get(i);
+                ids[i] = e.id;
+                xs[i * 5] = e.x;
+                xs[i * 5 + 1] = e.y;
+                xs[i * 5 + 2] = e.z;
+                xs[i * 5 + 3] = e.yaw;
+                xs[i * 5 + 4] = e.pitch;
+            }
+            p.send(new Packets.Moves(ids, xs));
+        }
+        if (ticks % 200 == 0) deadIds.clear();
+    }
+
+    private final java.util.Set<Integer> deadIds = new java.util.HashSet<>();
+
+    /** Marca a entidade para sumir com animacao de morte. */
+    public void died(Entity e) { deadIds.add(e.id); }
+
+    private static Packets.State state(Entity e) {
+        int held = -1, off = -1;
+        int[] armor = {-1, -1, -1, -1};
+        if (e instanceof ServerPlayer p) {
+            held = p.inv.held() == null ? -1 : p.inv.held().item().id;
+            off = p.inv.offhand() == null ? -1 : p.inv.offhand().item().id;
+            for (int i = 0; i < 4; i++) if (p.inv.slots[Inventory.ARMOR + i] != null) armor[i] = p.inv.slots[Inventory.ARMOR + i].item().id;
+        } else if (e.type == EntityType.NPC_GUARDA) held = Items.get("lanca_ferro").id;
+        else if (e.type == EntityType.CASCA_OCA) held = Items.get("espada_pedra").id;
+        else if (e instanceof br.vortex.entity.ItemDrop d) held = d.stack.count();
+        return new Packets.State(e.id, e.flags(), held, off, armor, e instanceof Living l ? l.hp : 1);
+    }
+}

@@ -1,0 +1,71 @@
+package br.vortex.net;
+
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+/** Ponta de um canal ordenado e confiavel. O modo solo usa um par em memoria; a LAN usa TCP. */
+public interface Connection {
+    void send(Packet p);
+
+    /** Proximo pacote recebido ou null. Nunca bloqueia. */
+    Packet poll();
+
+    boolean open();
+
+    void close(String reason);
+
+    /** Motivo do fechamento, se houver. */
+    String reason();
+
+    String address();
+
+    /** Cria as duas pontas de um canal em memoria. */
+    static Connection[] pair() {
+        Queue<Packet> a = new ConcurrentLinkedQueue<>(), b = new ConcurrentLinkedQueue<>();
+        String[] why = {null};
+        return new Connection[]{new Local(a, b, why), new Local(b, a, why)};
+    }
+
+    final class Local implements Connection {
+        private final Queue<Packet> in, out;
+        private final String[] why;
+
+        private Local(Queue<Packet> in, Queue<Packet> out, String[] why) {
+            this.in = in;
+            this.out = out;
+            this.why = why;
+        }
+
+        @Override
+        public void send(Packet p) {
+            if (open()) out.add(p);
+        }
+
+        @Override
+        public Packet poll() { return in.poll(); }
+
+        @Override
+        public boolean open() {
+            synchronized (why) {
+                return why[0] == null;
+            }
+        }
+
+        @Override
+        public void close(String r) {
+            synchronized (why) {
+                if (why[0] == null) why[0] = r;
+            }
+        }
+
+        @Override
+        public String reason() {
+            synchronized (why) {
+                return why[0];
+            }
+        }
+
+        @Override
+        public String address() { return "local"; }
+    }
+}

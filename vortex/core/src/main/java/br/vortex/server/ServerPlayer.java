@@ -1,0 +1,695 @@
+package br.vortex.server;
+
+import br.vortex.combat.DamageType;
+import br.vortex.combat.Effect;
+import br.vortex.entity.Entity;
+import br.vortex.entity.EntityType;
+import br.vortex.entity.Living;
+import br.vortex.entity.Mob;
+import br.vortex.item.Container;
+import br.vortex.item.Inventory;
+import br.vortex.item.Item;
+import br.vortex.item.ItemStack;
+import br.vortex.net.Connection;
+import br.vortex.net.Fx;
+import br.vortex.net.Packet;
+import br.vortex.net.Packets;
+import br.vortex.rpg.Achievement;
+import br.vortex.rpg.Quest;
+import br.vortex.rpg.Skill;
+import br.vortex.save.Tag;
+import br.vortex.util.MathX;
+import br.vortex.world.Biome;
+import br.vortex.world.Block;
+import br.vortex.world.Blocks;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Estado completo de um jogador. Toda regra de sobrevivencia e progressao e decidida aqui, no servidor. */
+public final class ServerPlayer extends Living {
+    public final String name;
+    public Connection conn;
+    final GameServer server;
+    public final Inventory inv = new Inventory();
+    public ItemStack cursor;
+    public GameMode mode = GameMode.SOBREVIVENCIA;
+    public boolean op, invDirty = true;
+    int view = 8;
+    final Set<Long> sent = new HashSet<>();
+    final Map<Integer, Integer> known = new HashMap<>();
+
+    public float food = 20, water = 20, stamina = 100, temp = 50, breath = 300;
+    private float exhaustion, thirstAcc;
+    public int xp, level = 1, points;
+    public final int[] skills = new int[Skill.values().length];
+    public int questIndex, questProgress, achievements, harvests, bredCount, trades;
+    private int biomes;
+    /** Ponto de renascimento proprio (rede), ou null. */
+    public double[] bed;
+    public int ping;
+    String tokenHash = "";
+    int chatHeat;
+
+    int flags, seqTp, waitTp;
+    private double budget = 4, lift = 4;
+    private int airTicks, portalTicks, lastAttack = -100, lastUse = -100, sleepTicks;
+    private double lastGroundX, lastGroundY, lastGroundZ;
+    private boolean portalLock, sawNight;
+    int breakX, breakY = -1, breakZ, breakAt;
+    /** Bau aberto {x,y,z}, ou null. */
+    int[] chest;
+    int screen = -1;
+    /** Combustivel ja queimado e ainda nao aproveitado na fornalha. */
+    int heat;
+
+    public ServerPlayer(GameServer s, ServerWorld w, String name, Connection c) {
+        super(w, EntityType.JOGADOR);
+        server = s;
+        this.name = name;
+        conn = c;
+        recompute();
+    }
+
+    public void send(Packet p) { conn.send(p); }
+    public void message(String t, int color) { send(new Packets.Chat(t, color)); }
+    public void toast(int kind, String title, String text, Item icon) { send(new Packets.Toast(kind, title, text, icon == null ? -1 : icon.id)); }
+
+    @Override
+    public String name() { return name; }
+    public boolean spectator() { return mode == GameMode.ESPECTADOR; }
+    public boolean creative() { return mode == GameMode.CRIATIVO; }
+    public boolean vulnerable() { return alive() && (mode == GameMode.SOBREVIVENCIA || mode == GameMode.AVENTURA); }
+    public boolean sneaking() { return (flags & 4) != 0; }
+    public boolean blocking() { return (flags & 16) != 0 && shieldSlot() >= 0; }
+    public int skill(Skill s) { return skills[s.ordinal()]; }
+
+    /** Maior canal de luz dos itens nas maos. */
+    public int handLight() {
+        int m = 0;
+        for (ItemStack s : new ItemStack[]{inv.held(), inv.offhand()}) if (s != null) m = Math.max(m, Math.max(s.item().lr, Math.max(s.item().lg, s.item().lb)));
+        return m;
+    }
+
+    void recompute() {
+        float old = maxHp;
+        maxHp = 20 + 2 * skill(Skill.VIGOR);
+        if (maxHp > old) hp += maxHp - old;
+        hp = Math.min(hp, maxHp);
+    }
+
+    public float maxStamina() { return 100 + 12 * skill(Skill.FOLEGO); }
+
+    @Override
+    public int flags() {
+        return super.flags() | (sneaking() ? F_AGACHADO : 0) | (blocking() ? F_BLOQUEIO : 0) | ((flags & 2) != 0 ? F_CORRENDO : 0);
+    }
+
+    // ---- movimento
+
+    void teleport(ServerWorld w, double nx, double ny, double nz) {
+        if (world != w) {
+            world.removePlayer(this);
+            w.addPlayer(this);
+            sent.clear();
+            known.clear();
+            chest = null;
+        }
+        pos(nx, ny, nz);
+        resetFall();
+        budget = lift = 6;
+        airTicks = 0;
+        waitTp = ++seqTp;
+        send(new Packets.Teleport(w.dim, nx, ny, nz, yaw, pitch, seqTp));
+    }
+
+    void move(Packets.Move m) {
+        if (waitTp != 0 || dead) return;
+        if (!Double.isFinite(m.x()) || !Double.isFinite(m.y()) || !Double.isFinite(m.z()) || !Float.isFinite(m.yaw()) || !Float.isFinite(m.pitch()) || Math.abs(m.x()) > 3e7 || Math.abs(m.z()) > 3e7) {
+            conn.close("Movimento inválido.");
+            return;
+        }
+        yaw = MathX.wrap(m.yaw());
+        pitch = MathX.clamp(m.pitch(), -90, 90);
+        if ((flags & 22) != (m.flags() & 22)) stateVersion++;
+        flags = m.flags();
+        double dx = m.x() - x, dy = m.y() - y, dz = m.z() - z, d = Math.hypot(dx, dz);
+        double ox = x, oy = y, oz = z;
+        boolean was = collides(world);
+        if (d > budget + .1 || dy > lift + .1) {
+            teleport(world, ox, oy, oz);
+            return;
+        }
+        budget -= d;
+        if (dy > 0) lift -= dy;
+        pos(m.x(), m.y(), m.z());
+        if (!spectator() && !was && collides(world)) {
+            teleport(world, ox, oy, oz);
+            return;
+        }
+        if (d > 0 && !creative() && !spectator()) {
+            boolean run = (flags & 2) != 0;
+            exhaustion += (float) (d * (run ? .018 : .005));
+            if (run) stamina = Math.max(0, stamina - (float) d * 1.7f / (1 + .08f * skill(Skill.FOLEGO)));
+        }
+        if (dy > .3 && (flags & 1) == 0 && airTicks < 3) stamina = Math.max(0, stamina - 1.5f);
+    }
+
+    private boolean supported() {
+        double keep = y;
+        y -= .08;
+        boolean s = collides(world);
+        y = keep;
+        return s;
+    }
+
+    // ---- ciclo
+
+    @Override
+    public void tick() {
+        age++;
+        budget = Math.min(8, budget + (creative() || spectator() ? 2.2 : .62));
+        lift = Math.min(6, lift + (creative() || spectator() ? 2 : .5));
+        tickEffects();
+        if (!alive()) return;
+        sense(world);
+        onGround = supported();
+        if (onGround || inWater || onLadder || inLava) {
+            airTicks = 0;
+            lastGroundX = x;
+            lastGroundY = y;
+            lastGroundZ = z;
+        } else airTicks++;
+        if (creative() || spectator()) {
+            resetFall();
+            food = water = 20;
+            stamina = maxStamina();
+            breath = 300;
+            temp = 50;
+            if (y < -30) teleport(world, x, 110, z);
+        } else {
+            // voo sem permissao: parado no ar por tempo demais
+            if (airTicks > 60 && y >= fallTop - .5) teleport(world, lastGroundX, lastGroundY, lastGroundZ);
+            trackFall();
+            if (alive()) survive();
+            if (alive()) hazards();
+        }
+        portal();
+        if (sleepTicks > 0) sleep();
+        if (age % 20 == 0) explore();
+        if (invDirty) sendInv();
+        if (age % 4 == 0) sendStats();
+    }
+
+    private void survive() {
+        boolean run = (flags & 2) != 0;
+        if (!run) stamina = Math.min(maxStamina(), stamina + (food < 4 ? .25f : .8f) * (1 + .06f * skill(Skill.FOLEGO)));
+        float slow = 1 - .04f * skill(Skill.ROCA);
+        exhaustion += .0011f * slow * (world.dim == 1 ? 1.5f : 1);
+        if (exhaustion >= 1) {
+            exhaustion -= 1;
+            food = Math.max(0, food - slow);
+        }
+        if (server.config.thirst) {
+            thirstAcc += .0014f * (world.dim == 1 ? 1.8f : world.biome(MathX.floor(x), MathX.floor(z)).temperature > 32 ? 1.5f : 1) + (run ? .002f : 0);
+            if (thirstAcc >= 1) {
+                thirstAcc -= 1;
+                water = Math.max(0, water - 1);
+            }
+            if (water <= 0 && age % 80 == 0) hurt(DamageType.SEDE, 1, null, 0);
+        } else water = 20;
+        if (food <= 0 && age % 80 == 0 && (hp > 1 || server.config.difficulty > 1)) hurt(DamageType.FOME, 1, null, 0);
+        if (food > 14 && water > 6 && sinceHurt > 60 && age % 50 == 0 && hp < maxHp) {
+            heal(1);
+            exhaustion += .25f;
+        }
+        int ex = MathX.floor(x), ey = MathX.floor(y + 1.6), ez = MathX.floor(z);
+        if (world.block(ex, ey, ez) == Blocks.AGUA) {
+            breath = Math.max(0, breath - 1);
+            if (breath == 0 && age % 20 == 0) hurt(DamageType.AFOGAMENTO, 2, null, 0);
+        } else breath = Math.min(300, breath + 6);
+        climate(ex, MathX.floor(y), ez);
+    }
+
+    /** Temperatura do corpo: 50 e conforto; abaixo de 12 ou acima de 88 machuca. */
+    private void climate(int bx, int by, int bz) {
+        boolean dim = world.dim == 1;
+        if (!server.config.temperature && !dim) {
+            temp = 50;
+            return;
+        }
+        if (age % 10 != 0) return;
+        double t = world.biome(bx, bz).temperature;
+        if (!dim) {
+            t -= Math.max(0, by - 70) * .22;
+            if (world.night()) t -= 7;
+            if (server.weather > 0 && world.skyLight(bx, by + 1, bz) == 15) t -= 5;
+            if (by < 40) t = MathX.lerp(t, 20, .7);
+        }
+        int light = world.light(bx, by, bz);
+        t += (light & 15) > 11 ? 8 : 0;
+        if (inWater) t -= 9;
+        boolean warm = inv.slots[Inventory.ARMOR + 1] != null;
+        if (warm && t < 16) t += 7;
+        // faixa confortavel larga: so extremos preocupam
+        double goal = t < 5 ? 50 + (t - 5) * 4 : t > 38 ? 50 + (t - 38) * 4.5 : 50;
+        if (handLight() > 11 && goal < 50) goal += 14;
+        if (level(Effect.FRESCOR) > 0) goal = Math.min(goal, 50);
+        temp += (float) ((MathX.clamp(goal, 0, 100) - temp) * .012);
+        if (age % 60 == 0) {
+            if (temp > 88) hurt(DamageType.CALOR, 1.5f, null, 0);
+            else if (temp < 12) hurt(DamageType.FRIO, 1.5f, null, 0);
+        }
+    }
+
+    private void hazards() {
+        if (inLava && age % 10 == 0) {
+            hurt(DamageType.LAVA, 4, null, 0);
+            effect(Effect.FOGO, 120, 1);
+        }
+        if (y < -10) hurt(DamageType.VAZIO, 1000, null, 0);
+        if (age % 10 == 0 && alive()) {
+            double r = w / 2 + .06;
+            for (int by = MathX.floor(y - .06); by <= MathX.floor(y + 1); by++)
+                for (int bz = MathX.floor(z - r); bz <= MathX.floor(z + r); bz++)
+                    for (int bx = MathX.floor(x - r); bx <= MathX.floor(x + r); bx++) {
+                        Block b = world.block(bx, by, bz);
+                        if (b.contact > 0 && b != Blocks.LAVA) {
+                            boolean hot = b == Blocks.BRASA_VIVA || b == Blocks.FOGUEIRA;
+                            if (hot && (sneaking() || level(Effect.FRESCOR) > 0)) continue;
+                            hurt(hot ? DamageType.FOGO : DamageType.ESPINHO, b.contact, null, 0);
+                            return;
+                        }
+                    }
+        }
+    }
+
+    private void portal() {
+        boolean in = world.block(MathX.floor(x), MathX.floor(y), MathX.floor(z)) == Blocks.PORTAL || world.block(MathX.floor(x), MathX.floor(y - .3), MathX.floor(z)) == Blocks.PORTAL;
+        if (!in) {
+            portalTicks = 0;
+            portalLock = false;
+        } else if (!portalLock && ++portalTicks >= (creative() ? 10 : 40)) {
+            portalTicks = 0;
+            portalLock = true;
+            server.travel(this);
+        } else if (!portalLock && portalTicks % 10 == 1) world.fx(Fx.PORTAL, x, y, z, 0);
+    }
+
+    void lieDown(int bx, int by, int bz) {
+        bed = new double[]{world.dim, bx + .5, by + .6, bz + .5};
+        if (!world.night()) {
+            message("Rede marcada como sua. Só dá para dormir à noite.", 0xe8d9a0);
+            return;
+        }
+        for (Entity e : world.entities()) if (e instanceof Mob m && m.type.monster() && m.alive() && dist2(m) < 100) {
+            message("Tem coisa rondando. Não dá para dormir.", 0xe0876a);
+            return;
+        }
+        sleepTicks = 1;
+        message("Você se ajeita na rede...", 0xe8d9a0);
+    }
+
+    private void sleep() {
+        if (sinceHurt < 20 || !world.night()) {
+            sleepTicks = 0;
+            return;
+        }
+        if (++sleepTicks < 60) return;
+        for (ServerPlayer p : world.players()) if (p.sleepTicks < 60 && p.alive() && !p.spectator()) return;
+        server.skipNight();
+        for (ServerPlayer p : world.players()) p.sleepTicks = 0;
+    }
+
+    private void explore() {
+        Biome b = world.biome(MathX.floor(x), MathX.floor(z));
+        int bit = 1 << b.ordinal();
+        if ((biomes & bit) == 0) {
+            biomes |= bit;
+            toast(1, b.nome, b.inspiracao + "  ·  perigo " + b.danger, null);
+            gainXp(8);
+            goal(Quest.Goal.VISITAR, b.name(), 1);
+            if (Integer.bitCount(biomes) >= 10) achieve(Achievement.ANDARILHO);
+        }
+        if (world.dim == 0) {
+            if (y < 6) achieve(Achievement.PROFUNDEZA);
+            if (y > 105 && onGround) achieve(Achievement.CUME);
+        }
+        if (world.night()) sawNight = true;
+        else if (sawNight && world.dim == 0) {
+            sawNight = false;
+            achieve(Achievement.PRIMEIRA_NOITE);
+        }
+    }
+
+    // ---- dano, morte e renascimento
+
+    private int shieldSlot() {
+        for (int s : new int[]{Inventory.OFFHAND, inv.selected}) if (inv.slots[s] != null && inv.slots[s].item().kind == Item.Kind.ESCUDO) return s;
+        return -1;
+    }
+
+    @Override
+    public boolean hurt(DamageType t, float amount, Entity src, double knock) {
+        if (!vulnerable() || age < 60 && t != DamageType.VAZIO) return false;
+        if (src instanceof ServerPlayer && !server.config.pvp) return false;
+        if (t == DamageType.FOGO && level(Effect.FRESCOR) > 0) return false;
+        if (super.hurt(t, amount, src, knock)) {
+            if (knock > 0 && src != null) send(new Packets.Push(vx, vy, vz));
+            budget += 2;
+            lift += 1;
+            if (t.physical()) for (int i = 0; i < 4; i++) if (inv.slots[Inventory.ARMOR + i] != null) {
+                inv.wearSlot(Inventory.ARMOR + i, 1);
+                invDirty = true;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    protected int armor() { return inv.armor(); }
+
+    @Override
+    protected float absorb(DamageType t, float amount, Entity src) {
+        if (!blocking() || src == null || stamina < 4) return amount;
+        double a = Math.toRadians(yaw), fx = -Math.sin(a), fz = Math.cos(a), dx = src.x - x, dz = src.z - z, d = Math.max(.01, Math.hypot(dx, dz));
+        if ((fx * dx + fz * dz) / d < .25) return amount;
+        int s = shieldSlot();
+        float block = inv.slots[s].item().key.equals("escudo") ? .75f : .9f;
+        inv.wearSlot(s, Math.max(1, Math.round(amount)));
+        invDirty = true;
+        stamina = Math.max(0, stamina - 5 - amount);
+        world.fx(Fx.ESCUDO, x + fx * .6, y + 1.2, z + fz * .6, 0);
+        if (src instanceof Living l && t == DamageType.CORPO) l.push(dx, dz, .4);
+        return amount * (1 - block);
+    }
+
+    @Override
+    protected void die(DamageType t, Entity src) {
+        if (t != DamageType.VAZIO && revive()) return;
+        dead = true;
+        String cause = name + " " + t.msg + (src != null && t.physical() ? " " + (src instanceof ServerPlayer p ? p.name : src.type.nome) : "") + ".";
+        server.broadcast(cause, 0xd9806c);
+        if (!server.config.keepInventory) {
+            for (int i = 0; i < inv.slots.length; i++) {
+                world.drop(inv.slots[i], x, y + .8, z);
+                inv.slots[i] = null;
+            }
+            world.drop(cursor, x, y + .8, z);
+            cursor = null;
+            xp = xp / 2;
+        }
+        effects.clear();
+        chest = null;
+        invDirty = true;
+        sendInv();
+        sendStats();
+        send(new Packets.Dead(cause));
+        world.track(this, new Packets.Despawn(id, 1));
+        world.sound("morte", x, y, z, 1, 1);
+    }
+
+    /** Tenta gastar um item de renascimento. Maos primeiro, depois a mochila na ordem configurada. */
+    private boolean revive() {
+        if (effects.containsKey(Effect.CANSACO_ALMA)) return false;
+        int slot = -1;
+        for (int s : new int[]{inv.selected, Inventory.OFFHAND}) if (slot < 0 && canRevive(inv.slots[s])) slot = s;
+        for (String k : server.config.reviveItems) for (int i = 0; i < Inventory.MAIN && slot < 0; i++) if (inv.slots[i] != null && inv.slots[i].item().key.equals(k)) slot = i;
+        if (slot < 0) return false;
+        Item it = inv.slots[slot].item();
+        inv.slots[slot] = inv.slots[slot].withCount(inv.slots[slot].count() - 1);
+        invDirty = true;
+        hp = Math.max(1, maxHp * (it.reviveHeal > 0 ? it.reviveHeal : .3f));
+        effects.clear();
+        invuln = 40;
+        effect(Effect.PROTECAO, Math.max(60, it.reviveProtect), 1);
+        effect(Effect.REGENERACAO, 100, 1);
+        if (inLava) effect(Effect.FRESCOR, 200, 1);
+        if (server.config.reviveRest > 0) effect(Effect.CANSACO_ALMA, server.config.reviveRest * 20, 1);
+        breath = 300;
+        temp = 50;
+        world.fx(Fx.TOTEM, x, y + 1, z, it.id);
+        world.track(this, new Packets.Event(id, Fx.E_RENASCE));
+        toast(3, it.name, it.key.equals("totem_batata") ? "O bebê acordou. Ele te segurou pela mão." : "Ainda não é a sua hora.", it);
+        for (Entity e : world.entities()) if (e instanceof Mob m && m.type.monster() && dist2(m) < 36) m.push(m.x - x, m.z - z, 1);
+        achieve(Achievement.DE_VOLTA);
+        if (it.key.equals("totem_batata")) achieve(Achievement.BATATA);
+        return true;
+    }
+
+    private boolean canRevive(ItemStack s) {
+        return s != null && server.config.reviveItems.contains(s.item().key);
+    }
+
+    void respawn() {
+        if (!dead) return;
+        dead = false;
+        removed = false;
+        effects.clear();
+        recompute();
+        hp = maxHp;
+        food = 16;
+        water = 16;
+        stamina = maxStamina();
+        temp = 50;
+        breath = 300;
+        invuln = 60;
+        double[] s = server.spawnFor(this);
+        teleport(server.world((int) s[0]), s[1], s[2], s[3]);
+        stateVersion++;
+    }
+
+    // ---- progressao
+
+    public static int xpNext(int level) { return 20 + level * 12; }
+
+    public void gainXp(int n) {
+        if (n <= 0 || creative() || spectator()) return;
+        xp += server.event == WorldEvent.VAGALUMES ? n * 2 : n;
+        while (xp >= xpNext(level)) {
+            xp -= xpNext(level);
+            level++;
+            points++;
+            world.fx(Fx.NIVEL, x, y + 1, z, level);
+            toast(2, "Nível " + level, "Um ponto de habilidade para gastar.", null);
+            goal(Quest.Goal.NIVEL, "", 1);
+            if (level >= 10) achieve(Achievement.NIVEL_10);
+        }
+    }
+
+    void skillUp(int i) {
+        if (i < 0 || i >= skills.length || points <= 0 || skills[i] >= Skill.MAX) return;
+        skills[i]++;
+        points--;
+        recompute();
+        sendStats();
+    }
+
+    public Quest quest() { return questIndex < Quest.MAIN.size() ? Quest.MAIN.get(questIndex) : null; }
+
+    public void goal(Quest.Goal g, String key, int n) {
+        Quest q = quest();
+        if (q == null || q.goal() != g || !q.matches(key)) return;
+        questProgress += n;
+        if (questProgress >= q.amount()) {
+            questIndex++;
+            questProgress = 0;
+            toast(4, "Missão cumprida: " + q.title(), "+" + q.xp() + " de experiência", q.reward().length > 0 ? q.reward()[0].item() : null);
+            for (ItemStack s : q.reward()) give(s);
+            gainXp(q.xp());
+        }
+        sendQuests();
+    }
+
+    public void achieve(Achievement a) {
+        int bit = 1 << a.ordinal();
+        if ((achievements & bit) != 0 || creative() || spectator()) return;
+        achievements |= bit;
+        toast(5, a.nome, a.desc, null);
+        gainXp(15);
+        sendQuests();
+    }
+
+    public void give(ItemStack s) {
+        ItemStack rest = inv.add(s);
+        invDirty = true;
+        if (rest != null) world.drop(rest, x, y + 1, z);
+    }
+
+    public void collected(ItemStack s) { goal(Quest.Goal.COLETAR, s.item().key, s.count()); }
+
+    void crafted(ItemStack s) { goal(Quest.Goal.FABRICAR, s.item().key, s.count()); }
+
+    public void killed(Mob m) {
+        gainXp(m.type.cat == EntityType.Cat.CHEFE ? 250 : m.type.monster() ? 6 + Math.round(m.maxHp / 4) : 3);
+        if (m.type.monster()) goal(Quest.Goal.DERROTAR, quest() != null && quest().target().equals("monstro") ? "monstro" : m.type.key, 1);
+        switch (m.type) {
+            case ONCA -> achieve(Achievement.CACADOR);
+            case GUARDIAO_BURITI -> achieve(Achievement.GUARDIAO);
+            case MAE_BREU -> achieve(Achievement.BREU);
+            case SENHOR_BRASEIRO -> achieve(Achievement.SENHOR);
+            default -> { }
+        }
+    }
+
+    public void bred(EntityType t) {
+        gainXp(8);
+        goal(Quest.Goal.CRIAR_ANIMAL, t.key, 1);
+        if (++bredCount >= 5) achieve(Achievement.CRIADOR);
+    }
+
+    // ---- combate do jogador
+
+    void attack(Entity e) {
+        if (!alive() || spectator() || !(e instanceof Living l) || !l.alive() || l == this) return;
+        ItemStack held = inv.held();
+        double reach = (held == null ? 3.4 : held.item().reach) + 1 + l.w / 2;
+        double cy = MathX.clamp(y + 1.62, l.y, l.y + l.h);
+        if (Math.sqrt((l.x - x) * (l.x - x) + (l.z - z) * (l.z - z) + (y + 1.62 - cy) * (y + 1.62 - cy)) > reach || !world.sees(x, y + 1.62, z, l.x, l.y + l.h * .6, l.z)) return;
+        if (l instanceof Mob m && m.type.cat == EntityType.Cat.NPC && !creative()) {
+            message("Aqui ninguém levanta a mão para morador.", 0xe0876a);
+            return;
+        }
+        int cd = held == null ? 8 : held.item().cooldown, since = age - lastAttack;
+        lastAttack = age;
+        float charge = MathX.clamp((float) since / cd, .1f, 1);
+        float dmg = (held == null ? 1.2f : held.damage()) * (.25f + .75f * charge * charge) * (1 + .06f * skill(Skill.FORCA));
+        if (level(Effect.FORCA) > 0) dmg *= 1.35f;
+        if (level(Effect.FRAQUEZA) > 0) dmg *= .65f;
+        if (stamina < 4 && !creative()) dmg *= .6f;
+        stamina = Math.max(0, stamina - 3.5f);
+        exhaustion += .02f;
+        boolean crit = charge > .9f && (!onGround && !inWater && y < fallTop - .05 || world.rng.nextDouble() < .05 + .02 * skill(Skill.PONTARIA));
+        if (crit) dmg *= 1.6f;
+        if (held != null && held.item().tool == br.vortex.world.ToolType.MACHADO && l.type == EntityType.TOCO_VIVO) dmg *= 1.6f;
+        if (creative()) dmg = Math.max(dmg, 12);
+        boolean run = (flags & 2) != 0;
+        if (l.hurt(DamageType.CORPO, dmg, this, (run ? .62 : .42) * (.4 + .6 * charge))) {
+            if (crit) world.fx(Fx.CRITICO, l.x, l.y + l.h * .7, l.z, 0);
+            world.sound("golpe", l.x, l.y, l.z, .8f, crit ? 1.3f : 1);
+            if (held != null && held.item().tool == br.vortex.world.ToolType.ESPADA && charge > .8f)
+                for (Entity o : world.entities())
+                    if (o != l && o != this && o instanceof Mob m && m.alive() && m.owner == null && m.type.cat != EntityType.Cat.NPC && m.dist2(l) < 3.2 && m.dist2(this) < reach * reach) m.hurt(DamageType.CORPO, dmg * .4f, this, .25);
+            if (held != null && held.item().durability > 0 && !creative()) {
+                inv.wearSlot(inv.selected, 1);
+                if (inv.held() == null) world.sound("quebra_item", x, y, z, 1, 1);
+                invDirty = true;
+            }
+        }
+    }
+
+    boolean useReady(int ticks) {
+        if (age - lastUse < ticks) return false;
+        lastUse = age;
+        return true;
+    }
+
+    /** Retira n unidades do item na mao, exceto no criativo. */
+    void spendHeld(int n) {
+        if (creative()) return;
+        ItemStack h = inv.held();
+        if (h != null) inv.slots[inv.selected] = h.withCount(h.count() - n);
+        invDirty = true;
+    }
+
+    void wearHeld(int n) {
+        if (creative() || inv.held() == null || inv.held().item().durability == 0) return;
+        inv.wearSlot(inv.selected, n);
+        if (inv.held() == null) world.sound("quebra_item", x, y, z, 1, 1);
+        invDirty = true;
+    }
+
+    // ---- envio de estado
+
+    void sendInv() {
+        invDirty = false;
+        stateVersion++;
+        send(new Packets.Inv(inv.slots.clone(), cursor, inv.selected));
+        if (chest != null) {
+            Container c = world.container(chest[0], chest[1], chest[2]);
+            if (c != null) send(new Packets.Slots(c.slots.clone()));
+        }
+    }
+
+    void sendStats() {
+        int[] fx = new int[effects.size() * 3];
+        int i = 0;
+        for (var e : effects.entrySet()) {
+            fx[i++] = e.getKey().ordinal();
+            fx[i++] = e.getValue().ticks;
+            fx[i++] = e.getValue().level;
+        }
+        send(new Packets.Stats(hp, maxHp, food, water, stamina, maxStamina(), temp, breath / 300, xp, xpNext(level), level, points, inv.armor(), skills.clone(), fx));
+    }
+
+    void sendQuests() { send(new Packets.Quests(questIndex, questProgress, achievements)); }
+
+    // ---- persistencia
+
+    @Override
+    public Tag save() {
+        Tag t = super.save().put("dim", world.dim).put("pitch", pitch).put("nome", name).put("modo", mode.ordinal()).put("food", food).put("water", water).put("stamina", stamina).put("temp", temp)
+                .put("xp", xp).put("nivel", level).put("pontos", points).put("hab", skills.clone()).put("missao", questIndex).put("missaoN", questProgress).put("conq", achievements).put("biomas", biomes)
+                .put("colheitas", harvests).put("crias", bredCount).put("trocas", trades).put("sel", inv.selected).put("itens", Tag.items(inv)).put("morto", dead);
+        if (cursor != null) t.put("cursor", Tag.stack(cursor));
+        if (bed != null) t.put("cama", new int[]{(int) bed[0], MathX.floor(bed[1]), MathX.floor(bed[2]), MathX.floor(bed[3])});
+        List<Tag> fx = new ArrayList<>();
+        for (var e : effects.entrySet()) fx.add(new Tag().put("k", e.getKey().name()).put("t", e.getValue().ticks).put("n", e.getValue().level));
+        return t.put("efeitos", fx);
+    }
+
+    @Override
+    public void load(Tag t) {
+        int[] s = t.ints("hab");
+        System.arraycopy(s, 0, skills, 0, Math.min(s.length, skills.length));
+        recompute();
+        super.load(t);
+        pitch = t.f("pitch", 0);
+        mode = GameMode.of(t.i("modo", server.config.mode.ordinal()));
+        food = t.f("food", 20);
+        water = t.f("water", 20);
+        stamina = t.f("stamina", 100);
+        temp = t.f("temp", 50);
+        xp = t.i("xp", 0);
+        level = Math.max(1, t.i("nivel", 1));
+        points = t.i("pontos", 0);
+        questIndex = t.i("missao", 0);
+        questProgress = t.i("missaoN", 0);
+        achievements = t.i("conq", 0);
+        biomes = t.i("biomas", 0);
+        harvests = t.i("colheitas", 0);
+        bredCount = t.i("crias", 0);
+        trades = t.i("trocas", 0);
+        inv.selected = MathX.clamp(t.i("sel", 0), 0, 8);
+        Tag.items(inv, t.list("itens"));
+        ItemStack c = Tag.stack(t.tag("cursor"));
+        if (c != null) inv.add(c);
+        int[] b = t.ints("cama");
+        if (b.length == 4) bed = new double[]{b[0], b[1] + .5, b[2], b[3] + .5};
+        for (Tag e : t.list("efeitos")) {
+            Effect f = Effect.byKey(e.s("k", ""));
+            if (f != null) effect(f, e.i("t", 1), e.i("n", 1));
+        }
+        if (t.b("morto", false)) hp = maxHp;
+    }
+
+    boolean bedValid() {
+        if (bed == null) return false;
+        ServerWorld w = server.world((int) bed[0]);
+        int bx = MathX.floor(bed[1]), by = MathX.floor(bed[2]), bz = MathX.floor(bed[3]);
+        w.requireAround(bx, bz, 1);
+        return w.block(bx, by, bz) == Blocks.REDE || w.block(bx, by - 1, bz) == Blocks.REDE;
+    }
+
+    /** Remove o item sob o cursor devolvendo-o ao inventario (ou ao chao). */
+    void stowCursor() {
+        if (cursor == null) return;
+        ItemStack c = cursor;
+        cursor = null;
+        give(c);
+    }
+}

@@ -1,0 +1,132 @@
+package br.vortex;
+
+import br.vortex.entity.EntityType;
+import br.vortex.entity.Mob;
+import br.vortex.item.ItemStack;
+import br.vortex.net.Connection;
+import br.vortex.net.Packet;
+import br.vortex.net.Packets;
+import br.vortex.server.GameServer;
+import br.vortex.server.ServerConfig;
+import br.vortex.server.ServerPlayer;
+import br.vortex.server.ServerWorld;
+import br.vortex.world.Block;
+import br.vortex.world.Blocks;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Jogador de teste: fala com o servidor so por pacotes, como o cliente real. */
+final class Bot {
+    final GameServer s;
+    final Connection c;
+    final String name;
+    final List<Packet> got = new ArrayList<>();
+    ServerPlayer p;
+
+    Bot(GameServer s, String name, Connection client) {
+        this.s = s;
+        this.name = name;
+        this.c = client;
+    }
+
+    static ServerConfig config(long seed) {
+        ServerConfig c = new ServerConfig();
+        c.seed = seed;
+        c.viewDistance = 3;
+        c.difficulty = 2;
+        return c;
+    }
+
+    static GameServer server(Path dir) throws IOException { return new GameServer(config(42), dir); }
+
+    static Bot join(GameServer s, String name) {
+        Connection[] k = Connection.pair();
+        s.connect(k[0]);
+        Bot b = new Bot(s, name, k[1]);
+        b.hello("chave-" + name);
+        b.tick(2);
+        b.p = s.player(name);
+        return b;
+    }
+
+    void hello(String token) { c.send(new Packets.Hello(Packets.PROTOCOL, name, token, 3)); }
+
+    /** Avanca o servidor, confirmando teleportes como o cliente faz. */
+    Bot tick(int n) {
+        for (int i = 0; i < n; i++) {
+            s.tick();
+            pump();
+        }
+        return this;
+    }
+
+    void pump() {
+        for (Packet m = c.poll(); m != null; m = c.poll()) {
+            got.add(m);
+            if (m instanceof Packets.Teleport t) c.send(new Packets.TpAck(t.seq()));
+            if (m instanceof Packets.Ping t) c.send(new Packets.Pong(t.stamp()));
+        }
+    }
+
+    void send(Packet m) { c.send(m); }
+
+    <T extends Packet> T last(Class<T> k) {
+        for (int i = got.size() - 1; i >= 0; i--) if (k.isInstance(got.get(i))) return k.cast(got.get(i));
+        return null;
+    }
+
+    <T extends Packet> long count(Class<T> k) { return got.stream().filter(k::isInstance).count(); }
+
+    /** Plataforma vazia no alto, longe de interferencias do terreno, com o jogador no centro. */
+    Bot arena() { return arena(Blocks.PEDRA); }
+
+    Bot arena(Block floor) {
+        ServerWorld w = p.world;
+        s.config.difficulty = Math.max(1, s.config.difficulty);
+        int x = (int) Math.floor(p.x), z = (int) Math.floor(p.z), y = 100;
+        w.requireAround(x, z, 1);
+        for (int dx = -12; dx <= 12; dx++)
+            for (int dz = -12; dz <= 12; dz++) {
+                w.set(x + dx, y - 1, z + dz, floor);
+                for (int dy = 0; dy < 12; dy++) w.set(x + dx, y + dy, z + dz, Blocks.AR);
+            }
+        p.pos(x + .5, y, z + .5);
+        p.resetFall();
+        clear();
+        tick(1);
+        p.age = 1000;
+        return this;
+    }
+
+    void clear() {
+        for (var e : p.world.entities()) if (e != p) e.removed = true;
+    }
+
+    int bx() { return (int) Math.floor(p.x); }
+    int by() { return (int) Math.floor(p.y); }
+    int bz() { return (int) Math.floor(p.z); }
+
+    void hold(String item, int n) {
+        p.inv.slots[p.inv.selected] = ItemStack.of(item, n);
+    }
+
+    int has(String item) { return p.inv.count(br.vortex.item.Items.get(item)); }
+
+    Mob mob(EntityType t, double dx, double dz) {
+        Mob m = new Mob(p.world, t);
+        m.pos(p.x + dx, p.y + .01, p.z + dz);
+        p.world.spawn(m);
+        return m;
+    }
+
+    void use(int x, int y, int z, int nx, int ny, int nz) { send(new Packets.UseBlock(x, y, z, nx, ny, nz, .2f)); }
+
+    void dig(int x, int y, int z, int ticks) {
+        send(new Packets.BreakStart(x, y, z));
+        tick(1 + ticks);
+        send(new Packets.BreakEnd(x, y, z));
+        tick(1);
+    }
+}

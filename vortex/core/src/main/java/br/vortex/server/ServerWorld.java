@@ -1,0 +1,502 @@
+package br.vortex.server;
+
+import br.vortex.entity.Entity;
+import br.vortex.entity.EntityType;
+import br.vortex.entity.FallingBlock;
+import br.vortex.entity.ItemDrop;
+import br.vortex.entity.Mob;
+import br.vortex.gen.Generator;
+import br.vortex.gen.Placer;
+import br.vortex.gen.Portals;
+import br.vortex.item.Container;
+import br.vortex.item.ItemStack;
+import br.vortex.item.Items;
+import br.vortex.net.Fx;
+import br.vortex.net.Packet;
+import br.vortex.net.Packets;
+import br.vortex.save.SaveStore;
+import br.vortex.save.Tag;
+import br.vortex.util.MathX;
+import br.vortex.world.Block;
+import br.vortex.world.Blocks;
+import br.vortex.world.Chunk;
+import br.vortex.world.Mat;
+import br.vortex.world.World;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.PriorityQueue;
+import java.util.Set;
+import java.util.SplittableRandom;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+/** Uma dimensao simulada: chunks, entidades, fluidos, plantas e quedas. Usada so pela thread do servidor. */
+public final class ServerWorld extends World {
+    private record Due(long tick, long seq, int x, int y, int z) {}
+    private record Ready(Chunk chunk, List<Placer.Spawn> spawns, boolean saved) {}
+
+    public final GameServer server;
+    public final Generator gen;
+    public final SplittableRandom rng = new SplittableRandom();
+    private final List<Entity> entities = new ArrayList<>();
+    private final List<Entity> incoming = new ArrayList<>();
+    private final Map<Long, List<Tag>> dormant = new HashMap<>();
+    private final Set<Long> populated = new HashSet<>();
+    private final Set<Long> requested = new HashSet<>();
+    private final ConcurrentLinkedQueue<Ready> ready = new ConcurrentLinkedQueue<>();
+    private final Map<Long, Integer> idleChunks = new HashMap<>();
+    private final PriorityQueue<Due> due = new PriorityQueue<>((a, b) -> a.tick != b.tick ? Long.compare(a.tick, b.tick) : Long.compare(a.seq, b.seq));
+    private final Set<Long> dueSet = new HashSet<>();
+    private long seq, ticks;
+    final Spawner spawner = new Spawner(this);
+
+    ServerWorld(GameServer s, int dim) {
+        super(dim);
+        server = s;
+        gen = Generator.of(dim, s.config.seed);
+    }
+
+    // ---- entidades
+
+    public List<Entity> entities() { return entities; }
+
+    public List<ServerPlayer> players() {
+        List<ServerPlayer> l = new ArrayList<>();
+        for (ServerPlayer p : server.players()) if (p.world == this) l.add(p);
+        return l;
+    }
+
+    public void spawn(Entity e) {
+        incoming.add(e);
+    }
+
+    public Entity entity(int id) {
+        for (Entity e : entities) if (e.id == id && !e.removed) return e;
+        return null;
+    }
+
+    public ItemDrop drop(ItemStack s, double x, double y, double z) {
+        if (s == null) return null;
+        ItemDrop d = new ItemDrop(this, s);
+        d.pos(x, y, z);
+        d.vx = (rng.nextDouble() - .5) * .14;
+        d.vz = (rng.nextDouble() - .5) * .14;
+        d.vy = .16;
+        spawn(d);
+        return d;
+    }
+
+    public boolean night() {
+        long t = Math.floorMod(server.time, GameServer.DAY);
+        return dim == 0 && t > 13000 && t < 23200;
+    }
+
+    // ---- mensagens
+
+    /** Envia a quem ve a entidade. */
+    public void track(Entity e, Packet p) {
+        for (ServerPlayer q : players()) if (q == e || q.known.containsKey(e.id)) q.send(p);
+    }
+
+    public void near(double x, double y, double z, double radius, Packet p) {
+        for (ServerPlayer q : players()) if (q.dist2(x, y, z) < radius * radius) q.send(p);
+    }
+
+    public void fx(int kind, double x, double y, double z, int arg) {
+        near(x, y, z, 64, new Packets.Fx(kind, x, y, z, arg));
+    }
+
+    public void sound(String key, double x, double y, double z, float vol, float pitch) {
+        near(x, y, z, 32 * Math.max(1, vol), new Packets.Sound(key, x, y, z, vol, pitch));
+    }
+
+    // ---- chunks
+
+    /** Pede o chunk em segundo plano, do disco ou do gerador. */
+    void request(int cx, int cz) {
+        long k = MathX.key(cx, cz);
+        if (chunk(cx, cz) != null || !requested.add(k)) return;
+        server.workers.execute(() -> ready.add(produce(cx, cz)));
+    }
+
+    private Ready produce(int cx, int cz) {
+        if (server.store.hasChunk(dim, cx, cz)) {
+            Chunk c = server.store.readChunk(dim, cx, cz);
+            if (c != null) return new Ready(c, List.of(), true);
+        }
+        Generator.Result g = gen.generate(cx, cz);
+        return new Ready(g.chunk(), g.spawns(), false);
+    }
+
+    /** Carrega na hora; usado no ponto de renascimento, em portais e nos testes. */
+    public Chunk require(int cx, int cz) {
+        Chunk c = chunk(cx, cz);
+        if (c == null) install(produce(cx, cz));
+        return chunk(cx, cz);
+    }
+
+    public void requireAround(int x, int z, int radius) {
+        for (int dx = -radius; dx <= radius; dx++) for (int dz = -radius; dz <= radius; dz++) require((x >> 4) + dx, (z >> 4) + dz);
+    }
+
+    private void install(Ready r) {
+        Chunk c = r.chunk;
+        long k = MathX.key(c.cx, c.cz);
+        requested.remove(k);
+        if (chunk(c.cx, c.cz) != null) return;
+        addChunk(c);
+        if (!r.saved && populated.add(k) && !r.spawns.isEmpty()) {
+            for (Placer.Spawn s : r.spawns) {
+                Mob m = new Mob(this, EntityType.byKey(s.kind()));
+                m.pos(s.x(), s.y() + .05, s.z());
+                m.persistent = true;
+                m.home(s.x(), s.y(), s.z());
+                spawn(m);
+            }
+        } else populated.add(k);
+        List<Tag> l = dormant.remove(k);
+        if (l != null) for (Tag t : l) wake(t);
+    }
+
+    private void wake(Tag t) {
+        EntityType type = EntityType.byKey(t.s("t", ""));
+        if (type == null) return;
+        Entity e;
+        if (type == EntityType.ITEM) {
+            ItemStack s = Tag.stack(t.tag("item"));
+            if (s == null) return;
+            e = new ItemDrop(this, s);
+            e.age = t.i("age", 0);
+        } else if (type.cat == EntityType.Cat.COISA || type == EntityType.JOGADOR) return;
+        else e = new Mob(this, type);
+        e.load(t);
+        spawn(e);
+    }
+
+    private static boolean keeps(Entity e) {
+        return !e.removed && (e instanceof ItemDrop || e instanceof Mob m && (m.persistent || m.owner != null));
+    }
+
+    void loadState(Tag t) {
+        if (t == null) return;
+        int[] p = t.ints("povoados");
+        for (int i = 0; i + 1 < p.length; i += 2) populated.add(MathX.key(p[i], p[i + 1]));
+        for (Tag e : t.list("seres")) dormant.computeIfAbsent(MathX.key(MathX.floor(e.d("x", 0)) >> 4, MathX.floor(e.d("z", 0)) >> 4), k -> new ArrayList<>()).add(e);
+    }
+
+    void save() {
+        List<Tag> l = new ArrayList<>();
+        for (Entity e : entities) if (keeps(e)) l.add(e.save());
+        for (Entity e : incoming) if (keeps(e)) l.add(e.save());
+        for (List<Tag> d : dormant.values()) l.addAll(d);
+        int[] p = new int[populated.size() * 2];
+        int i = 0;
+        for (long k : populated) {
+            p[i++] = MathX.keyX(k);
+            p[i++] = MathX.keyZ(k);
+        }
+        server.store.writeLater("dim" + dim + "/estado.dat", new Tag().put("seres", l).put("povoados", p));
+        for (Chunk c : chunks()) if (c.modified) saveChunk(c);
+    }
+
+    private void saveChunk(Chunk c) {
+        server.store.writeLater(SaveStore.chunkName(dim, c.cx, c.cz), SaveStore.encode(c));
+        c.modified = false;
+    }
+
+    /** Descarrega chunks que ninguem usa ha alguns segundos. */
+    private void unload() {
+        Set<Long> used = new HashSet<>();
+        for (ServerPlayer p : players()) {
+            int r = p.view + 2, cx = MathX.floor(p.x) >> 4, cz = MathX.floor(p.z) >> 4;
+            for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) used.add(MathX.key(cx + dx, cz + dz));
+        }
+        for (Chunk c : new ArrayList<>(chunks())) {
+            long k = MathX.key(c.cx, c.cz);
+            if (used.contains(k)) {
+                idleChunks.remove(k);
+                continue;
+            }
+            if (idleChunks.merge(k, 1, Integer::sum) < 8) continue;
+            idleChunks.remove(k);
+            if (c.modified) saveChunk(c);
+            for (Entity e : entities) if (!(e instanceof ServerPlayer) && MathX.floor(e.x) >> 4 == c.cx && MathX.floor(e.z) >> 4 == c.cz) {
+                if (keeps(e)) dormant.computeIfAbsent(k, q -> new ArrayList<>()).add(e.save());
+                e.removed = true;
+            }
+            removeChunk(c.cx, c.cz);
+        }
+    }
+
+    // ---- simulacao
+
+    void tick(long deadline) {
+        ticks++;
+        // ao menos um por tick, o resto conforme sobrar tempo
+        for (Ready r = ready.poll(); r != null; r = ready.poll()) {
+            install(r);
+            if (System.nanoTime() > deadline) break;
+        }
+        while (!due.isEmpty() && due.peek().tick <= ticks) {
+            Due d = due.poll();
+            dueSet.remove(pack(d.x, d.y, d.z));
+            if (loaded(d.x, d.z)) update(d.x, d.y, d.z);
+        }
+        randomTicks();
+        entities.addAll(incoming);
+        incoming.clear();
+        for (Entity e : entities) {
+            if (e.removed) continue;
+            if (e instanceof ServerPlayer || loaded(MathX.floor(e.x), MathX.floor(e.z))) e.tick();
+        }
+        entities.removeIf(e -> e.removed && !(e instanceof ServerPlayer));
+        if (ticks % 20 == 7) spawner.run();
+        if (ticks % 40 == 11) unload();
+    }
+
+    void addPlayer(ServerPlayer p) {
+        p.world = this;
+        p.removed = false;
+        if (!entities.contains(p) && !incoming.contains(p)) incoming.add(p);
+    }
+
+    void removePlayer(ServerPlayer p) {
+        entities.remove(p);
+        incoming.remove(p);
+    }
+
+    public Container container(int x, int y, int z) {
+        Chunk c = chunkAt(x, z);
+        if (c == null || block(x, y, z) != Blocks.BAU) return null;
+        return c.containers.computeIfAbsent(Chunk.idx(x, y, z), k -> new Container(27));
+    }
+
+    public void touch(int x, int z) {
+        Chunk c = chunkAt(x, z);
+        if (c != null) c.modified = true;
+    }
+
+    @Override
+    protected void changed(int x, int y, int z, int old, int state) {
+        touch(x, z);
+        Packets.BlockSet p = new Packets.BlockSet(x, y, z, state);
+        long k = MathX.key(x >> 4, z >> 4);
+        for (ServerPlayer q : players()) if (q.sent.contains(k)) q.send(p);
+        if (Blocks.of(old) == Blocks.BAU && Blocks.of(state) != Blocks.BAU) {
+            Container c = chunkAt(x, z).containers.remove(Chunk.idx(x, y, z));
+            if (c != null) for (ItemStack s : c.slots) drop(s, x + .5, y + .5, z + .5);
+        }
+        if (Blocks.of(old) == Blocks.PEDRA_VORTICE) Portals.check(this, x, y, z);
+        schedule(x, y, z);
+        schedule(x + 1, y, z);
+        schedule(x - 1, y, z);
+        schedule(x, y + 1, z);
+        schedule(x, y - 1, z);
+        schedule(x, y, z + 1);
+        schedule(x, y, z - 1);
+    }
+
+    private static long pack(int x, int y, int z) {
+        return (long) (x & 0x3ffffff) << 34 | (long) (z & 0x3ffffff) << 8 | y & 0xff;
+    }
+
+    private void schedule(int x, int y, int z) {
+        if (y < 0 || y >= H) return;
+        Block b = block(x, y, z);
+        int delay = b == Blocks.AGUA ? 4 : b == Blocks.LAVA ? dim == 1 ? 8 : 16 : b.falls ? 2 : b.needsGround || b == Blocks.TOCHA || b == Blocks.TOCHA_RITUAL || b == Blocks.PORTA ? 1 : 0;
+        if (delay > 0) scheduleIn(x, y, z, delay);
+    }
+
+    private void scheduleIn(int x, int y, int z, int delay) {
+        if (dueSet.add(pack(x, y, z))) due.add(new Due(ticks + delay, seq++, x, y, z));
+    }
+
+    /** Reavalia um bloco apos mudanca nele ou no vizinho. */
+    private void update(int x, int y, int z) {
+        int s = get(x, y, z);
+        Block b = Blocks.of(s);
+        if (b.fluid()) flow(x, y, z, b, Blocks.meta(s));
+        else if (b.falls) {
+            Block u = block(x, y - 1, z);
+            if (y > 0 && u.replaceable) {
+                set(x, y, z, Blocks.AR);
+                FallingBlock f = new FallingBlock(this, s);
+                f.pos(x + .5, y, z + .5);
+                spawn(f);
+            }
+        } else if (b == Blocks.TOCHA || b == Blocks.TOCHA_RITUAL) {
+            int m = Blocks.meta(s);
+            Block h = m == 1 ? block(x, y, z - 1) : m == 2 ? block(x, y, z + 1) : m == 3 ? block(x - 1, y, z) : m == 4 ? block(x + 1, y, z) : block(x, y - 1, z);
+            if (!h.solid) breakNaturally(x, y, z);
+        } else if (b == Blocks.PORTA) {
+            boolean up = (Blocks.meta(s) & 8) != 0;
+            if (block(x, up ? y - 1 : y + 1, z) != Blocks.PORTA || !up && !block(x, y - 1, z).solid) {
+                if (up) set(x, y, z, Blocks.AR);
+                else breakNaturally(x, y, z);
+            }
+        } else if (b.needsGround) {
+            Block u = block(x, y - 1, z);
+            if (!u.solid && !(b == Blocks.CANA && u == Blocks.CANA)) breakNaturally(x, y, z);
+        } else if (b.key.startsWith("folha") && !supported(x, y, z)) breakNaturally(x, y, z);
+    }
+
+    public void breakNaturally(int x, int y, int z) {
+        Block b = block(x, y, z);
+        for (ItemStack s : drops(b, Blocks.meta(get(x, y, z)), null, 0)) drop(s, x + .5, y + .3, z + .5);
+        fx(Fx.QUEBRA, x + .5, y + .5, z + .5, b.id);
+        set(x, y, z, Blocks.AR);
+    }
+
+    /** Ao cair um tronco, as folhas em volta sao verificadas aos poucos. */
+    void logRemoved(int x, int y, int z) {
+        for (int dy = -4; dy <= 5; dy++)
+            for (int dz = -5; dz <= 5; dz++)
+                for (int dx = -5; dx <= 5; dx++)
+                    if (y + dy > 0 && y + dy < H && block(x + dx, y + dy, z + dz).key.startsWith("folha")) scheduleIn(x + dx, y + dy, z + dz, 20 + rng.nextInt(180));
+    }
+
+    private boolean supported(int x, int y, int z) {
+        for (int dy = -4; dy <= 4; dy++)
+            for (int dz = -4; dz <= 4; dz++)
+                for (int dx = -4; dx <= 4; dx++) if (block(x + dx, y + dy, z + dz).key.startsWith("tronco")) return true;
+        return false;
+    }
+
+    /** Itens que um bloco solta com a ferramenta dada. */
+    public List<ItemStack> drops(Block b, int meta, ItemStack tool, double extra) {
+        List<ItemStack> l = new ArrayList<>();
+        if (b.tier > 0 && (tool == null || tool.item().tool != b.tool || tool.item().tier < b.tier)) return l;
+        if (b.stages > 0) {
+            boolean ripe = meta >= b.stages - 1;
+            l.add(ItemStack.of(b.drop, ripe ? 2 + rng.nextInt(2) + (rng.nextDouble() < extra ? 2 : 0) : 1));
+            return l;
+        }
+        String k = b.drop == null ? b.key : b.drop;
+        if (!k.isEmpty()) {
+            int n = b.dropMin + rng.nextInt(b.dropMax - b.dropMin + 1);
+            if (b.xp > 0 && rng.nextDouble() < extra) n++;
+            if (n > 0) l.add(ItemStack.of(k, n));
+        }
+        if (b.bonus != null && rng.nextDouble() < b.bonusChance) l.add(ItemStack.of(b.bonus, 1));
+        if (b.mat == Mat.FOLHA && b.key.startsWith("folha") && tool != null && tool.item().tool == br.vortex.world.ToolType.FOICE) l.add(ItemStack.of(b.key, 1));
+        return l;
+    }
+
+    // ---- fluidos: meta 0 nascente, 1-7 corrente cada vez mais rasa, 8 coluna em queda
+
+    private void flow(int x, int y, int z, Block f, int m) {
+        int step = f == Blocks.LAVA && dim == 0 ? 2 : 1;
+        if (dim == 1 && f == Blocks.AGUA) {
+            fx(Fx.VAPOR, x + .5, y + .5, z + .5, 0);
+            set(x, y, z, Blocks.AR);
+            return;
+        }
+        if (react(x, y, z, f, m)) return;
+        if (m != 0) {
+            int want = 99, springs = 0;
+            if (block(x, y + 1, z) == f) want = 8;
+            else for (int d = 0; d < 4; d++) {
+                int n = get(x + DX[d], y, z + DZ[d]);
+                if (Blocks.of(n) != f) continue;
+                int l = Blocks.meta(n);
+                if (l == 0) springs++;
+                want = Math.min(want, (l == 8 ? 0 : l) + step);
+            }
+            Block under = block(x, y - 1, z);
+            if (f == Blocks.AGUA && springs >= 2 && (under.solid || under == f && Blocks.meta(get(x, y - 1, z)) == 0)) want = 0;
+            if (want > 8 || want == 8 && block(x, y + 1, z) != f) want = -1;
+            if (want != m) {
+                set(x, y, z, want < 0 ? 0 : Blocks.state(f, want));
+                if (want < 0) return;
+                m = want;
+            }
+        }
+        int us = get(x, y - 1, z);
+        Block u = Blocks.of(us);
+        if (y > 0 && u.replaceable && !u.fluid()) {
+            wash(x, y - 1, z, f, 8);
+            if (m != 0) return;
+        } else if (u.fluid() && u != f) {
+            react(x, y - 1, z, u, Blocks.meta(us));
+            return;
+        } else if (u == f && m != 0) return;
+        int next = (m == 8 ? 0 : m) + step;
+        if (next > 7) return;
+        for (int d = 0; d < 4; d++) {
+            int nx = x + DX[d], nz = z + DZ[d];
+            if (!loaded(nx, nz)) continue;
+            int n = get(nx, y, nz);
+            Block b = Blocks.of(n);
+            if (b.fluid() ? b == f && Blocks.meta(n) != 8 && Blocks.meta(n) > next : b.replaceable) wash(nx, y, nz, f, next);
+        }
+    }
+
+    private static final int[] DX = {1, -1, 0, 0}, DZ = {0, 0, 1, -1};
+
+    private void wash(int x, int y, int z, Block f, int meta) {
+        Block b = block(x, y, z);
+        if (b != Blocks.AR && !b.fluid()) breakNaturally(x, y, z);
+        set(x, y, z, Blocks.state(f, meta));
+    }
+
+    /** Agua encontra lava: endurece. */
+    private boolean react(int x, int y, int z, Block f, int m) {
+        if (f != Blocks.LAVA) return false;
+        for (int d = 0; d < 5; d++) {
+            Block n = d == 4 ? block(x, y + 1, z) : block(x + DX[d], y, z + DZ[d]);
+            if (n != Blocks.AGUA) continue;
+            set(x, y, z, m == 0 ? Blocks.BASALTO : Blocks.PEDRA_SOLTA);
+            fx(Fx.VAPOR, x + .5, y + 1, z + .5, 0);
+            return true;
+        }
+        return false;
+    }
+
+    // ---- crescimento
+
+    private void randomTicks() {
+        for (Chunk c : chunks())
+            for (int i = 0; i < 12; i++) {
+                int n = rng.nextInt(Chunk.SIZE), s = c.blocks[n];
+                if (s == 0) continue;
+                Block b = Blocks.of(s);
+                if (b.stages == 0 && b != Blocks.CANA && b != Blocks.TERRA) continue;
+                grow((c.cx << 4) + (n & 15), n >> 8, (c.cz << 4) + (n >> 4 & 15), b);
+            }
+    }
+
+    /** Uma chance de crescimento para a planta. */
+    public void grow(int x, int y, int z, Block b) {
+        int l = light(x, y + 1, z), lum = Math.max(l >> 12, Math.max(l & 15, l >> 4 & 15));
+        if (lum < 8 || y >= H - 2) return;
+        if (b == Blocks.TERRA) {
+            if (!block(x, y + 1, z).opaque && block(x, y + 1, z).opacity == 0 && rng.nextInt(6) == 0)
+                for (int d = 0; d < 4; d++) {
+                    Block g = block(x + DX[d], y, z + DZ[d]);
+                    if (g == Blocks.GRAMA || g == Blocks.GRAMA_MATA) {
+                        set(x, y, z, g);
+                        return;
+                    }
+                }
+            return;
+        }
+        if (b == Blocks.CANA) {
+            if (block(x, y + 1, z) == Blocks.AR && !(block(x, y - 1, z) == Blocks.CANA && block(x, y - 2, z) == Blocks.CANA)) set(x, y + 1, z, Blocks.CANA);
+            return;
+        }
+        int m = Blocks.meta(get(x, y, z));
+        if (m >= b.stages - 1 || block(x, y - 1, z) != Blocks.TERRA_ARADA) return;
+        if (watered(x, y - 1, z) || rng.nextInt(3) == 0) set(x, y, z, Blocks.state(b, m + 1));
+    }
+
+    private boolean watered(int x, int y, int z) {
+        for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) if (block(x + dx, y, z + dz) == Blocks.AGUA) return true;
+        return server.weather > 0;
+    }
+
+    public static boolean isLog(Block b) { return b.key.startsWith("tronco"); }
+
+    public ItemStack asItem(Block b) { return new ItemStack(Items.of(b), 1); }
+}

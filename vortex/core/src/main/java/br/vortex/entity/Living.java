@@ -1,0 +1,161 @@
+package br.vortex.entity;
+
+import br.vortex.combat.DamageType;
+import br.vortex.combat.Effect;
+import br.vortex.net.Fx;
+import br.vortex.net.Packets;
+import br.vortex.server.ServerWorld;
+import br.vortex.save.Tag;
+import java.util.EnumMap;
+import java.util.Map;
+
+/** Criatura com vida, efeitos e regras de dano comuns a jogadores e seres do mundo. */
+public abstract class Living extends Entity {
+    public static final int INVULN = 10;
+
+    public static final class Active {
+        public int ticks, level;
+
+        Active(int t, int l) {
+            ticks = t;
+            level = l;
+        }
+    }
+
+    public float hp, maxHp;
+    public int invuln;
+    public Living lastAttacker, lastVictim;
+    public int sinceHurt = 1000;
+    protected boolean dead;
+    protected double fallTop = Double.NaN;
+    public final Map<Effect, Active> effects = new EnumMap<>(Effect.class);
+
+    protected Living(ServerWorld w, EntityType t) {
+        super(w, t);
+        hp = maxHp = t.hp;
+    }
+
+    public boolean alive() { return !dead && !removed; }
+
+    public void effect(Effect e, int ticks, int level) {
+        if (e == Effect.FOGO && (type.fireproof() || inWater)) return;
+        if (e == Effect.FRESCOR && effects.remove(Effect.FOGO) != null) stateVersion++;
+        Active a = effects.get(e);
+        if (a == null || a.level < level || a.level == level && a.ticks < ticks) effects.put(e, new Active(ticks, level));
+        stateVersion++;
+    }
+
+    public int level(Effect e) {
+        Active a = effects.get(e);
+        return a == null ? 0 : a.level;
+    }
+
+    protected void tickEffects() {
+        if (invuln > 0) invuln--;
+        sinceHurt++;
+        if (effects.isEmpty()) return;
+        if (inWater && effects.remove(Effect.FOGO) != null) stateVersion++;
+        for (var it = effects.entrySet().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            Active a = e.getValue();
+            if (--a.ticks <= 0) {
+                it.remove();
+                stateVersion++;
+            }
+        }
+        // copia: o dano pode matar e limpar o mapa
+        Active f = effects.get(Effect.FOGO), v = effects.get(Effect.VENENO), r = effects.get(Effect.REGENERACAO);
+        if (r != null && r.ticks % Math.max(5, 40 / r.level) == 0) heal(1);
+        if (f != null && f.ticks % 20 == 0) hurt(DamageType.FOGO, f.level, null, 0);
+        if (v != null && v.ticks % 25 == 0 && hp > 1) hurt(DamageType.VENENO, Math.min(v.level, hp - .5f), null, 0);
+    }
+
+    public void heal(float n) {
+        if (alive()) hp = Math.min(maxHp, hp + n);
+    }
+
+    protected float resist(DamageType t) { return 1; }
+    protected int armor() { return 0; }
+
+    /** Reduz com a armadura: 4% por ponto, no maximo 80%. */
+    public static float mitigate(float dmg, int armor) {
+        return dmg * (1 - Math.min(.8f, armor * .04f));
+    }
+
+    /** Aplica dano. Retorna false se foi evitado. */
+    public boolean hurt(DamageType t, float amount, Entity src, double knock) {
+        if (!alive() || amount <= 0) return false;
+        boolean status = t == DamageType.FOGO || t == DamageType.VENENO || t == DamageType.FOME || t == DamageType.SEDE || t == DamageType.CALOR || t == DamageType.FRIO;
+        if (!status && invuln > 0) return false;
+        if ((t == DamageType.FOGO || t == DamageType.LAVA) && type.fireproof()) return false;
+        amount *= resist(t);
+        if (t.physical()) {
+            amount = absorb(t, amount, src);
+            if (amount <= 0) {
+                invuln = INVULN;
+                return false;
+            }
+            amount = mitigate(amount, armor());
+        }
+        if (effects.containsKey(Effect.PROTECAO)) amount *= .4f;
+        hp -= amount;
+        sinceHurt = 0;
+        if (!status) invuln = INVULN;
+        if (src instanceof Living l && l != this) {
+            lastAttacker = l;
+            l.lastVictim = this;
+        }
+        if (src != null && knock > 0) push(x - src.x, z - src.z, knock);
+        world.track(this, new Packets.Event(id, Fx.E_DANO));
+        stateVersion++;
+        onHurt(t, src);
+        if (hp <= 0 && !dead) {
+            hp = 0;
+            die(t, src);
+        }
+        return true;
+    }
+
+    public void push(double dx, double dz, double k) {
+        double d = Math.hypot(dx, dz);
+        if (d < 1e-3) return;
+        k /= Math.max(1, w * h / 1.2);
+        vx = vx * .5 + dx / d * k;
+        vz = vz * .5 + dz / d * k;
+        vy = Math.max(vy, Math.min(.36, k * .8));
+    }
+
+    /** Chance de escudo ou similar absorver o golpe. */
+    protected float absorb(DamageType t, float amount, Entity src) { return amount; }
+    protected void onHurt(DamageType t, Entity src) {}
+    protected abstract void die(DamageType t, Entity src);
+
+    /** Dano de queda a partir da altura maxima desde o ultimo apoio. */
+    protected void trackFall() {
+        if (Double.isNaN(fallTop) || inWater || inLava || onLadder || y > fallTop) fallTop = y;
+        if (onGround) {
+            double f = fallTop - y;
+            fallTop = y;
+            if (f > 3.6) hurt(DamageType.QUEDA, (float) (f - 3), null, 0);
+        }
+    }
+
+    public void resetFall() { fallTop = Double.NaN; }
+
+    @Override
+    public int flags() {
+        return (effects.containsKey(Effect.FOGO) ? F_FOGO : 0) | (effects.containsKey(Effect.PROTECAO) ? F_PROTEGIDO : 0);
+    }
+
+    @Override
+    public Tag save() {
+        return super.save().put("hp", hp);
+    }
+
+    @Override
+    public void load(Tag t) {
+        super.load(t);
+        hp = Math.min(maxHp, t.f("hp", maxHp));
+        if (hp <= 0) hp = maxHp;
+    }
+}

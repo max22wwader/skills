@@ -1,0 +1,650 @@
+package br.vortex.server;
+
+import br.vortex.combat.DamageType;
+import br.vortex.combat.Effect;
+import br.vortex.entity.Entity;
+import br.vortex.entity.EntityType;
+import br.vortex.entity.Living;
+import br.vortex.entity.Mob;
+import br.vortex.entity.Projectile;
+import br.vortex.gen.Portals;
+import br.vortex.item.Container;
+import br.vortex.item.Inventory;
+import br.vortex.item.Item;
+import br.vortex.item.ItemStack;
+import br.vortex.item.Items;
+import br.vortex.item.Mining;
+import br.vortex.item.Recipe;
+import br.vortex.item.Recipes;
+import br.vortex.net.Fx;
+import br.vortex.net.Packets;
+import br.vortex.rpg.Achievement;
+import br.vortex.rpg.Quest;
+import br.vortex.rpg.Skill;
+import br.vortex.util.MathX;
+import br.vortex.world.Block;
+import br.vortex.world.Blocks;
+import br.vortex.world.Shape;
+import br.vortex.world.ToolType;
+import br.vortex.world.World;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/** Tudo o que um jogador pede para fazer. O cliente so sugere: alcance, tempo, custo e posse sao conferidos aqui. */
+final class Actions {
+    private static final double REACH = 6.2;
+    private final GameServer server;
+
+    Actions(GameServer s) {
+        server = s;
+    }
+
+    private static boolean near(ServerPlayer p, int x, int y, int z, double r) {
+        return y >= 0 && y < World.H && p.dist2(x + .5, y + .5 - 1.6, z + .5) < r * r;
+    }
+
+    private static boolean canBuild(ServerPlayer p) {
+        return p.alive() && (p.mode == GameMode.SOBREVIVENCIA || p.mode == GameMode.CRIATIVO);
+    }
+
+    // ---- quebrar
+
+    void breakStart(ServerPlayer p, int x, int y, int z) {
+        p.breakX = x;
+        p.breakY = y;
+        p.breakZ = z;
+        p.breakAt = p.age;
+    }
+
+    void breakEnd(ServerPlayer p, int x, int y, int z) {
+        Block b = p.world.block(x, y, z);
+        boolean ok = canBuild(p) && near(p, x, y, z, REACH) && p.world.loaded(x, z) && b.shape != Shape.AIR && !b.fluid() && (b.hardness >= 0 || p.creative() && b != Blocks.ROCHA_RAIZ);
+        ItemStack tool = p.inv.held();
+        if (ok && !p.creative()) {
+            double need = Mining.ticks(b, tool, p.skill(Skill.GARIMPO));
+            ok = need <= 2 || p.breakX == x && p.breakY == y && p.breakZ == z && p.age - p.breakAt >= need * .7 - 3;
+        }
+        if (!ok) {
+            // desfaz a previsao do cliente
+            if (p.world.loaded(x, z) && y >= 0 && y < World.H) p.send(new Packets.BlockSet(x, y, z, p.world.get(x, y, z)));
+            return;
+        }
+        breakOne(p, x, y, z);
+        if (p.creative() || tool == null) return;
+        if (tool.item().key.equals("marreta") && Mining.suits(b, tool)) {
+            boolean flat = Math.abs(p.pitch) > 50, alongZ = Math.abs(MathX.wrap(p.yaw)) < 45 || Math.abs(MathX.wrap(p.yaw)) > 135;
+            for (int a = -1; a <= 1; a++)
+                for (int c = -1; c <= 1; c++) {
+                    if (a == 0 && c == 0) continue;
+                    int nx = x + (flat || alongZ ? a : 0), ny = y + (flat ? 0 : c), nz = z + (flat ? c : alongZ ? 0 : a);
+                    Block o = p.world.block(nx, ny, nz);
+                    if (p.inv.held() != null && Mining.suits(o, tool) && o.hardness >= 0 && o.hardness <= b.hardness * 2 && tool.item().tier >= o.tier) breakOne(p, nx, ny, nz);
+                }
+        } else if (tool.item().tool == ToolType.MACHADO && ServerWorld.isLog(b) && p.sneaking()) fell(p, x, y, z, b);
+    }
+
+    private void breakOne(ServerPlayer p, int x, int y, int z) {
+        ServerWorld w = p.world;
+        int s = w.get(x, y, z), meta = Blocks.meta(s);
+        Block b = Blocks.of(s);
+        if (b == Blocks.PORTA && (meta & 8) != 0) {
+            y--;
+            s = w.get(x, y, z);
+        }
+        ItemStack tool = p.inv.held();
+        w.fx(Fx.QUEBRA, x + .5, y + .5, z + .5, b.id);
+        if (!p.creative()) {
+            double extra = b.stages > 0 ? .1 * p.skill(Skill.ROCA) : .05 * p.skill(Skill.GARIMPO);
+            List<ItemStack> l = w.drops(b, meta, tool, extra);
+            for (ItemStack i : l) w.drop(i, x + .5, y + .3, z + .5);
+            if (b.xp > 0 && !l.isEmpty()) p.gainXp(b.xp);
+            if (b.hardness > 0) p.wearHeld(Mining.suits(b, tool) ? 1 : 2);
+            if (b.stages > 0 && meta >= b.stages - 1) harvested(p);
+            p.achieve(Achievement.PRIMEIRO_BLOCO);
+        }
+        w.set(x, y, z, Blocks.AR);
+        if (ServerWorld.isLog(b)) w.logRemoved(x, y, z);
+    }
+
+    private void harvested(ServerPlayer p) {
+        p.gainXp(1);
+        if (++p.harvests >= 50) p.achieve(Achievement.LAVRADOR);
+    }
+
+    private void fell(ServerPlayer p, int x, int y, int z, Block log) {
+        Deque<int[]> q = new ArrayDeque<>();
+        Set<Long> seen = new HashSet<>();
+        q.add(new int[]{x, y, z});
+        int n = 0;
+        while (!q.isEmpty() && n < 70 && p.inv.held() != null) {
+            int[] c = q.poll();
+            for (int dy = 0; dy <= 1; dy++)
+                for (int dz = -1; dz <= 1; dz++)
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int nx = c[0] + dx, ny = c[1] + dy, nz = c[2] + dz;
+                        if (Math.abs(nx - x) > 7 || Math.abs(nz - z) > 7 || !seen.add(MathX.key(nx, nz) * 131 + ny) || p.world.block(nx, ny, nz) != log) continue;
+                        breakOne(p, nx, ny, nz);
+                        q.add(new int[]{nx, ny, nz});
+                        n++;
+                    }
+        }
+    }
+
+    // ---- usar em um bloco
+
+    void useBlock(ServerPlayer p, Packets.UseBlock m) {
+        int x = m.x(), y = m.y(), z = m.z();
+        ServerWorld w = p.world;
+        if (!p.alive() || p.spectator() || !near(p, x, y, z, REACH) || !w.loaded(x, z)) return;
+        if (Math.abs(m.nx()) + Math.abs(m.ny()) + Math.abs(m.nz()) != 1) return;
+        Block b = w.block(x, y, z);
+        if (b.usable && !p.sneaking()) {
+            activate(p, x, y, z, b);
+            return;
+        }
+        if (!canBuild(p)) return;
+        ItemStack held = p.inv.held();
+        if (b.stages > 0 && Blocks.meta(w.get(x, y, z)) >= b.stages - 1 && (held == null || held.item().tool == ToolType.FOICE || held.item().block != null)) {
+            harvest(p, x, y, z, held != null && held.item().tool == ToolType.FOICE ? 1 : 0);
+            return;
+        }
+        if (held == null) return;
+        Item it = held.item();
+        if (it.tool == ToolType.ENXADA && b.mat == br.vortex.world.Mat.TERRA && !b.falls && b != Blocks.TERRA_ARADA && !w.block(x, y + 1, z).solid) {
+            if (w.block(x, y + 1, z) != Blocks.AR) w.breakNaturally(x, y + 1, z);
+            w.set(x, y, z, Blocks.TERRA_ARADA);
+            w.sound("passo_terra", x, y, z, 1, .8f);
+            p.wearHeld(1);
+            return;
+        }
+        if (it.tool == ToolType.PA && p.sneaking() && b.key.startsWith("grama")) {
+            w.set(x, y, z, Blocks.TRILHA);
+            w.sound("passo_terra", x, y, z, 1, .9f);
+            p.wearHeld(1);
+            return;
+        }
+        if (it.key.equals("chama_redemoinho")) {
+            if (b == Blocks.PEDRA_VORTICE || w.block(x, y - 1, z) == Blocks.PEDRA_VORTICE) {
+                if (Portals.ignite(w, x + m.nx(), b == Blocks.PEDRA_VORTICE && m.ny() == 1 ? y : y + m.ny(), z + m.nz()) || Portals.ignite(w, x, y, z)) {
+                    w.fx(Fx.PORTAL, x + .5, y + 1, z + .5, 1);
+                    w.sound("portal", x, y, z, 1.5f, 1);
+                    p.wearHeld(1);
+                } else p.message("O anel está incompleto: 5x5 de Pedra-Vórtice deitada, com o meio 3x3 vazio.", 0xe0b46a);
+            }
+            return;
+        }
+        if (it.key.startsWith("cabaca")) {
+            gourd(p, x, y, z, m, it);
+            return;
+        }
+        Block crop = seed(it);
+        if (crop != null && b == Blocks.TERRA_ARADA && m.ny() == 1 && w.block(x, y + 1, z) == Blocks.AR) {
+            w.set(x, y + 1, z, Blocks.state(crop, 0));
+            w.sound("passo_folha", x, y, z, .8f, 1.2f);
+            p.spendHeld(1);
+            return;
+        }
+        if (it.block != null) place(p, m, it.block);
+        else useItem(p);
+    }
+
+    private static Block seed(Item i) {
+        return switch (i.key) {
+            case "espiga_milho" -> Blocks.MILHO;
+            case "raiz_mandioca" -> Blocks.MANDIOCA;
+            case "grao_cafe" -> Blocks.CAFE;
+            case "batata" -> Blocks.BATATA;
+            default -> null;
+        };
+    }
+
+    private void harvest(ServerPlayer p, int x, int y, int z, int r) {
+        for (int dx = -r; dx <= r; dx++)
+            for (int dz = -r; dz <= r; dz++) {
+                int s = p.world.get(x + dx, y, z + dz);
+                Block b = Blocks.of(s);
+                if (b.stages == 0 || Blocks.meta(s) < b.stages - 1) continue;
+                for (ItemStack i : p.world.drops(b, Blocks.meta(s), null, .1 * p.skill(Skill.ROCA))) p.world.drop(i.withCount(Math.max(1, i.count() - 1)), x + dx + .5, y + .3, z + dz + .5);
+                p.world.fx(Fx.QUEBRA, x + dx + .5, y + .5, z + dz + .5, b.id);
+                p.world.set(x + dx, y, z + dz, Blocks.state(b, 0));
+                harvested(p);
+            }
+        if (r > 0) p.wearHeld(1);
+    }
+
+    private void gourd(ServerPlayer p, int x, int y, int z, Packets.UseBlock m, Item it) {
+        ServerWorld w = p.world;
+        int nx = x + m.nx(), ny = y + m.ny(), nz = z + m.nz();
+        if (it.key.equals("cabaca")) {
+            scoop(p, x, y, z);
+            return;
+        }
+        if (!w.block(nx, ny, nz).replaceable || ny >= World.H) return;
+        boolean water = it.key.equals("cabaca_agua");
+        if (w.block(nx, ny, nz) != Blocks.AR && !w.block(nx, ny, nz).fluid()) w.breakNaturally(nx, ny, nz);
+        w.set(nx, ny, nz, water ? Blocks.AGUA : Blocks.LAVA);
+        w.sound(water ? "agua" : "lava", nx, ny, nz, 1, 1);
+        if (!p.creative()) p.inv.slots[p.inv.selected] = ItemStack.of("cabaca", 1);
+        p.invDirty = true;
+    }
+
+    private boolean scoop(ServerPlayer p, int x, int y, int z) {
+        int s = p.world.get(x, y, z);
+        Block b = Blocks.of(s);
+        if (!b.fluid() || Blocks.meta(s) != 0) return false;
+        p.world.set(x, y, z, Blocks.AR);
+        p.inv.slots[p.inv.selected] = ItemStack.of(b == Blocks.AGUA ? "cabaca_agua" : "cabaca_lava", 1);
+        p.invDirty = true;
+        p.world.sound(b == Blocks.AGUA ? "agua" : "lava", x, y, z, 1, 1.2f);
+        return true;
+    }
+
+    private void place(ServerPlayer p, Packets.UseBlock m, Block b) {
+        ServerWorld w = p.world;
+        int x = m.x(), y = m.y(), z = m.z(), nx = m.nx(), ny = m.ny(), nz = m.nz();
+        Block at = w.block(x, y, z);
+        if (b.hardness < 0 && !p.creative()) return;
+        if (!at.replaceable || at == Blocks.AR) {
+            x += nx;
+            y += ny;
+            z += nz;
+        }
+        if (y < 1 || y >= World.H || !w.loaded(x, z) || !w.block(x, y, z).replaceable) {
+            refresh(p, x, y, z);
+            return;
+        }
+        int quarter = Math.floorMod(Math.round(p.yaw / 90), 4), dir = new int[]{2, 3, 0, 1}[quarter], meta = 0;
+        if (b == Blocks.TOCHA || b == Blocks.TOCHA_RITUAL || b == Blocks.ESCADA_MAO) {
+            meta = nz == 1 ? 1 : nz == -1 ? 2 : nx == 1 ? 3 : nx == -1 ? 4 : 0;
+            boolean ok = meta == 0 ? b != Blocks.ESCADA_MAO && w.block(x, y - 1, z).solid : w.block(x - nx, y, z - nz).opaque;
+            if (!ok) {
+                refresh(p, x, y, z);
+                return;
+            }
+        } else if (b.shape == Shape.BOXES && b.key.startsWith("laje")) meta = ny == -1 || ny == 0 && m.hy() > .5f ? 1 : 0;
+        else if (b.shape == Shape.BOXES && b.key.startsWith("degrau")) meta = dir;
+        else if (b == Blocks.PORTA) {
+            meta = new int[]{0, 1, 2, 3}[(dir + 2) & 3];
+            if (y + 1 >= World.H || !w.block(x, y + 1, z).replaceable || !w.block(x, y - 1, z).solid) {
+                refresh(p, x, y, z);
+                return;
+            }
+        }
+        if (b.needsGround && !(w.block(x, y - 1, z).solid || b == Blocks.CANA && w.block(x, y - 1, z) == Blocks.CANA)) {
+            refresh(p, x, y, z);
+            return;
+        }
+        if (b.stages > 0) meta = 0;
+        float[][] boxes = b.collision(meta, 0);
+        for (Entity e : w.entities()) if (e instanceof Living l && l.alive() && !(e instanceof ServerPlayer q && q.spectator()) && e.intersects(x, y, z, boxes)) {
+            refresh(p, x, y, z);
+            return;
+        }
+        if (w.block(x, y, z) != Blocks.AR && !w.block(x, y, z).fluid()) w.breakNaturally(x, y, z);
+        w.set(x, y, z, Blocks.state(b, meta));
+        if (b == Blocks.PORTA) w.set(x, y + 1, z, Blocks.state(b, meta | 8));
+        w.fx(Fx.COLOCA, x + .5, y + .5, z + .5, b.id);
+        p.spendHeld(1);
+    }
+
+    private static void refresh(ServerPlayer p, int x, int y, int z) {
+        if (y >= 0 && y < World.H && p.world.loaded(x, z)) p.send(new Packets.BlockSet(x, y, z, p.world.get(x, y, z)));
+        p.invDirty = true;
+    }
+
+    private void activate(ServerPlayer p, int x, int y, int z, Block b) {
+        ServerWorld w = p.world;
+        switch (b.key) {
+            case "bau" -> {
+                p.chest = new int[]{x, y, z};
+                p.screen = Packets.SCR_BAU;
+                w.sound("bau", x, y, z, 1, 1);
+                p.send(new Packets.Open(Packets.SCR_BAU, "Baú", w.container(x, y, z).slots.clone()));
+            }
+            case "bancada" -> open(p, Packets.SCR_BANCADA, "Bancada de Ofício");
+            case "fornalha" -> open(p, Packets.SCR_FORNALHA, "Fornalha de Barro");
+            case "altar" -> open(p, Packets.SCR_ALTAR, "Altar de Rezas");
+            case "forja" -> open(p, Packets.SCR_FORJA, "Forja de Aprimoramento");
+            case "porta" -> {
+                int s = w.get(x, y, z), n = Blocks.meta(s) ^ 4, oy = (n & 8) != 0 ? y - 1 : y + 1;
+                w.set(x, y, z, Blocks.state(b, n));
+                if (w.block(x, oy, z) == Blocks.PORTA) w.set(x, oy, z, Blocks.state(b, n ^ 8));
+                w.sound("porta", x, y, z, 1, (n & 4) != 0 ? 1.1f : .9f);
+            }
+            case "rede" -> p.lieDown(x, y, z);
+            case "altar_buriti" -> server.wakeBoss(p, EntityType.GUARDIAO_BURITI, x, y, z);
+            case "altar_breu" -> server.wakeBoss(p, EntityType.MAE_BREU, x, y, z);
+            case "altar_braseiro" -> server.wakeBoss(p, EntityType.SENHOR_BRASEIRO, x, y, z);
+            default -> { }
+        }
+    }
+
+    private static void open(ServerPlayer p, int kind, String title) {
+        p.screen = kind;
+        p.chest = null;
+        p.send(new Packets.Open(kind, title, new ItemStack[0]));
+    }
+
+    // ---- usar item no ar
+
+    void useItem(ServerPlayer p) {
+        ItemStack h = p.inv.held();
+        if (!p.alive() || p.spectator() || h == null) return;
+        Item it = h.item();
+        ServerWorld w = p.world;
+        switch (it.kind) {
+            case COMIDA, BEBIDA, CURA -> {
+                if (!p.useReady(12)) return;
+                boolean full = it.kind == Item.Kind.COMIDA && p.food >= 20 && it.water == 0 && it.effect == null;
+                if (full) return;
+                p.food = Math.min(20, p.food + it.food);
+                p.water = Math.min(20, p.water + it.water);
+                p.heal(it.heal);
+                if (it.effect != null) {
+                    String[] f = it.effect.split(":");
+                    if (f[0].equals("limpar")) {
+                        p.effects.remove(Effect.VENENO);
+                        p.effects.remove(Effect.FRAQUEZA);
+                        p.effects.remove(Effect.LENTIDAO);
+                    } else p.effect(Effect.byKey(f[0]), Integer.parseInt(f[1]) * 20, Integer.parseInt(f[2]));
+                }
+                w.sound(it.kind == Item.Kind.BEBIDA ? "beber" : "comer", p.x, p.y, p.z, .8f, 1);
+                boolean gourd = it.key.equals("cabaca_agua");
+                p.spendHeld(1);
+                if (gourd && !p.creative()) p.inv.slots[p.inv.selected] = ItemStack.of("cabaca", 1);
+            }
+            case ARMADURA -> {
+                int s = Inventory.ARMOR + it.slot;
+                ItemStack old = p.inv.slots[s];
+                p.inv.slots[s] = h;
+                p.inv.slots[p.inv.selected] = old;
+                p.invDirty = true;
+                w.sound("vestir", p.x, p.y, p.z, .8f, 1);
+            }
+            case MAGIA -> {
+                if (!p.useReady(it.cooldown) || p.stamina < 10 && !p.creative()) return;
+                p.stamina = Math.max(0, p.stamina - 10);
+                shoot(p, EntityType.LUME, h.damage() * (1 + .07f * p.skill(Skill.PONTARIA)), 1.1, 0);
+                w.sound("magia", p.x, p.y + 1.5, p.z, 1, 1.2f);
+                p.wearHeld(1);
+            }
+            case ESPECIAL -> {
+                if (it.key.equals("berrante")) {
+                    if (!p.useReady(60)) return;
+                    w.sound("berrante", p.x, p.y, p.z, 2, 1);
+                    for (Entity e : w.entities()) if (e instanceof Mob m && m.owner == null && m.dist2(p) < 24 * 24) {
+                        if (m.type.temper == EntityType.Temper.PREDADOR || m.type == EntityType.VULTO) m.scare(p);
+                        else m.call(p);
+                    }
+                } else if (it.key.equals("cabaca")) {
+                    World.Hit hit = fluidRay(p);
+                    if (hit != null) scoop(p, hit.x(), hit.y(), hit.z());
+                }
+            }
+            default -> {
+                if (it.key.equals("batata")) eatRaw(p, it);
+            }
+        }
+    }
+
+    private static void eatRaw(ServerPlayer p, Item it) {
+        if (p.food < 20 && p.useReady(12)) {
+            p.food = Math.min(20, p.food + it.food);
+            p.spendHeld(1);
+        }
+    }
+
+    private static World.Hit fluidRay(ServerPlayer p) {
+        double a = Math.toRadians(p.yaw), b = Math.toRadians(p.pitch), dx = -Math.sin(a) * Math.cos(b), dy = -Math.sin(b), dz = Math.cos(a) * Math.cos(b);
+        for (double t = 0; t < 5; t += .1) {
+            int x = MathX.floor(p.x + dx * t), y = MathX.floor(p.y + 1.62 + dy * t), z = MathX.floor(p.z + dz * t), s = p.world.get(x, y, z);
+            if (Blocks.of(s).fluid() && Blocks.meta(s) == 0) return new World.Hit(x, y, z, 0, 1, 0, t);
+            if (Blocks.of(s).opaque) return null;
+        }
+        return null;
+    }
+
+    void release(ServerPlayer p, float power) {
+        ItemStack h = p.inv.held();
+        if (!p.alive() || h == null || h.item().kind != Item.Kind.ARCO || !Float.isFinite(power)) return;
+        power = MathX.clamp(power, 0, 1);
+        if (power < .15f || !p.useReady(8)) return;
+        if (!p.creative() && !p.inv.take(Items.get("flecha"), 1)) {
+            p.message("Sem flechas.", 0xe0876a);
+            return;
+        }
+        boolean crit = p.world.rng.nextDouble() < .05 + .02 * p.skill(Skill.PONTARIA);
+        Projectile a = shoot(p, EntityType.FLECHA, h.damage() * (.3f + .9f * power) * (1 + .07f * p.skill(Skill.PONTARIA)) * (crit ? 1.6f : 1), .8 + 1.7 * power, .02);
+        a.crit = crit;
+        p.world.sound("arco", p.x, p.y + 1.5, p.z, 1, .8f + power * .4f);
+        p.wearHeld(1);
+        p.invDirty = true;
+    }
+
+    private static Projectile shoot(ServerPlayer p, EntityType t, float dmg, double speed, double spread) {
+        double a = Math.toRadians(p.yaw), b = Math.toRadians(p.pitch), dx = -Math.sin(a) * Math.cos(b), dy = -Math.sin(b), dz = Math.cos(a) * Math.cos(b);
+        Projectile q = new Projectile(p.world, t, p, dmg);
+        q.pos(p.x + dx * .3, p.y + 1.5 + dy * .3, p.z + dz * .3);
+        q.shoot(dx, dy, dz, speed, spread);
+        p.world.spawn(q);
+        return q;
+    }
+
+    void interact(ServerPlayer p, int id) {
+        Entity e = p.world.entity(id);
+        if (!p.alive() || p.spectator() || e == null || p.dist2(e) > 6 * 6) return;
+        if (e instanceof Mob m) {
+            if (m.type.cat == EntityType.Cat.NPC) {
+                p.goal(Quest.Goal.CONVERSAR, m.type.key, 1);
+                List<Trades.Offer> o = Trades.of(m.type);
+                ItemStack[] f = new ItemStack[o.size() * 3];
+                for (int i = 0; i < o.size(); i++) {
+                    f[i * 3] = o.get(i).a();
+                    f[i * 3 + 1] = o.get(i).b();
+                    f[i * 3 + 2] = o.get(i).out();
+                }
+                p.send(new Packets.Trades(m.id, m.type.nome, Trades.line(m.type, p.age / 60), f));
+            } else if (p.inv.held() != null && m.feed(p, p.inv.held())) p.spendHeld(1);
+            else useItem(p);
+        }
+    }
+
+    void trade(ServerPlayer p, int npc, int index) {
+        if (!(p.world.entity(npc) instanceof Mob m) || m.type.cat != EntityType.Cat.NPC || p.dist2(m) > 64 || !p.alive()) return;
+        List<Trades.Offer> l = Trades.of(m.type);
+        if (index < 0 || index >= l.size()) return;
+        Trades.Offer o = l.get(index);
+        if (p.inv.count(o.a().item()) < o.a().count() || o.b() != null && p.inv.count(o.b().item()) < o.b().count()) return;
+        p.inv.take(o.a().item(), o.a().count());
+        if (o.b() != null) p.inv.take(o.b().item(), o.b().count());
+        p.give(o.out());
+        p.gainXp(2);
+        if (++p.trades >= 10) p.achieve(Achievement.MASCATE);
+        p.world.sound("moeda", p.x, p.y, p.z, .7f, 1);
+    }
+
+    // ---- inventario
+
+    void click(ServerPlayer p, int area, int slot, int button, boolean shift) {
+        if (!p.alive()) return;
+        Container c = p.inv;
+        Container open = p.chest == null ? null : p.world.container(p.chest[0], p.chest[1], p.chest[2]);
+        if (open != null && !near(p, p.chest[0], p.chest[1], p.chest[2], 8)) open = null;
+        if (area == 1) c = open;
+        if (c == null || slot < 0 || slot >= c.slots.length) return;
+        ItemStack in = c.slots[slot], cur = p.cursor;
+        if (shift) {
+            if (in == null) return;
+            ItemStack rest;
+            if (area == 1) rest = p.inv.add(in);
+            else if (open != null) rest = open.add(in);
+            else if (slot < Inventory.ARMOR && in.item().slot >= 0 && p.inv.slots[Inventory.ARMOR + in.item().slot] == null) {
+                p.inv.slots[Inventory.ARMOR + in.item().slot] = in;
+                rest = null;
+            } else rest = slot < Inventory.HOTBAR ? p.inv.add(in, Inventory.HOTBAR, Inventory.MAIN) : slot < Inventory.MAIN ? p.inv.add(in, 0, Inventory.HOTBAR) : p.inv.add(in);
+            c.slots[slot] = rest;
+        } else if (area == 0 && !Inventory.accepts(slot, cur)) return;
+        else if (cur == null) {
+            if (in == null) return;
+            int n = button == 1 ? (in.count() + 1) / 2 : in.count();
+            p.cursor = in.withCount(n);
+            c.slots[slot] = in.withCount(in.count() - n);
+        } else if (in == null) {
+            int n = button == 1 ? 1 : cur.count();
+            c.slots[slot] = cur.withCount(n);
+            p.cursor = cur.withCount(cur.count() - n);
+        } else if (in.stacks(cur)) {
+            int n = Math.min(button == 1 ? 1 : cur.count(), in.item().maxStack - in.count());
+            if (n <= 0) return;
+            c.slots[slot] = in.withCount(in.count() + n);
+            p.cursor = cur.withCount(cur.count() - n);
+        } else {
+            c.slots[slot] = cur;
+            p.cursor = in;
+        }
+        p.invDirty = true;
+        if (open != null) {
+            p.world.touch(p.chest[0], p.chest[2]);
+            for (ServerPlayer q : p.world.players()) if (q != p && q.chest != null && java.util.Arrays.equals(q.chest, p.chest)) q.invDirty = true;
+        }
+    }
+
+    void swapHands(ServerPlayer p) {
+        if (!p.alive()) return;
+        ItemStack a = p.inv.held();
+        p.inv.slots[p.inv.selected] = p.inv.offhand();
+        p.inv.slots[Inventory.OFFHAND] = a;
+        p.invDirty = true;
+    }
+
+    void toss(ServerPlayer p, boolean all) {
+        if (!p.alive()) return;
+        ItemStack s = p.cursor != null ? p.cursor : p.inv.held();
+        if (s == null) return;
+        int n = all ? s.count() : 1;
+        if (p.cursor != null) p.cursor = s.withCount(s.count() - n);
+        else p.inv.slots[p.inv.selected] = s.withCount(s.count() - n);
+        double a = Math.toRadians(p.yaw);
+        var d = p.world.drop(s.withCount(n), p.x, p.y + 1.3, p.z);
+        d.vx = -Math.sin(a) * .3;
+        d.vz = Math.cos(a) * .3;
+        d.pickDelay = 30;
+        p.invDirty = true;
+    }
+
+    void close(ServerPlayer p) {
+        p.chest = null;
+        p.screen = -1;
+        p.stowCursor();
+        p.invDirty = true;
+    }
+
+    private static boolean stationNear(ServerPlayer p, Block st) {
+        if (st == null) return true;
+        int bx = MathX.floor(p.x), by = MathX.floor(p.y), bz = MathX.floor(p.z);
+        for (int dy = -3; dy <= 3; dy++) for (int dz = -5; dz <= 5; dz++) for (int dx = -5; dx <= 5; dx++) if (p.world.block(bx + dx, by + dy, bz + dz) == st) return true;
+        return false;
+    }
+
+    void craft(ServerPlayer p, int id, int times) {
+        Recipe r = Recipes.of(id);
+        if (r == null || !p.alive() || p.spectator()) return;
+        if (!stationNear(p, r.station())) {
+            p.message("Precisa de " + r.station().name + " por perto.", 0xe0b46a);
+            return;
+        }
+        if (p.level < r.level() && !p.creative()) {
+            p.message("Essa receita pede nível " + r.level() + ".", 0xe0b46a);
+            return;
+        }
+        times = MathX.clamp(times, 1, 64);
+        boolean fire = r.station() == Blocks.FORNALHA;
+        int made = 0;
+        for (; made < times; made++) {
+            if (!p.creative()) {
+                if (!r.canCraft(p.inv)) break;
+                if (fire && !burn(p, r)) {
+                    if (made == 0) p.message("Falta combustível: turfa, tronco, tábua ou galho.", 0xe0b46a);
+                    break;
+                }
+                for (ItemStack s : r.in()) p.inv.take(s.item(), s.count());
+            }
+            p.give(r.out());
+            p.crafted(r.out());
+        }
+        if (made == 0) return;
+        p.gainXp(Math.min(20, made * (r.level() + 1) / 2));
+        p.world.sound(fire ? "fogo" : r.station() == Blocks.ALTAR ? "magia" : "oficio", p.x, p.y, p.z, .8f, 1);
+        p.invDirty = true;
+    }
+
+    /** Gasta um ponto de combustivel; o troco fica guardado no jogador ate acabar. */
+    private boolean burn(ServerPlayer p, Recipe r) {
+        if (p.heat >= 1) {
+            p.heat--;
+            return true;
+        }
+        int best = -1;
+        for (int i = 0; i < Inventory.MAIN; i++) {
+            ItemStack s = p.inv.slots[i];
+            if (s == null || s.item().fuel == 0 || s.item().fuel > 8) continue;
+            boolean needed = false;
+            for (ItemStack n : r.in()) needed |= n.item() == s.item();
+            if (!needed && (best < 0 || s.item().fuel > p.inv.slots[best].item().fuel)) best = i;
+        }
+        if (best < 0) return false;
+        ItemStack f = p.inv.slots[best];
+        p.inv.slots[best] = f.withCount(f.count() - 1);
+        p.heat += f.item().fuel - 1;
+        return true;
+    }
+
+    /** Material da forja conforme o nivel do item. */
+    static ItemStack upgradeCost(ItemStack s) {
+        String[] m = {"barra_cobre", "barra_ferro", "barra_ouro", "turmalina", "rubi_brasa"};
+        return s.plus() >= 5 ? null : ItemStack.of(m[s.plus()], 2 + s.plus());
+    }
+
+    void upgrade(ServerPlayer p, int slot) {
+        if (!p.alive() || slot < 0 || slot >= Inventory.SIZE || !stationNear(p, Blocks.FORJA)) return;
+        ItemStack s = p.inv.slots[slot];
+        if (s == null || s.item().durability == 0 || s.plus() >= 5) return;
+        ItemStack cost = upgradeCost(s);
+        int lv = 2 + s.plus() * 2;
+        if (!p.creative()) {
+            if (p.level < lv) {
+                p.message("A forja pede nível " + lv + " para esse aprimoramento.", 0xe0b46a);
+                return;
+            }
+            if (!p.inv.take(cost.item(), cost.count())) {
+                p.message("Falta " + cost.count() + "x " + cost.item().name + ".", 0xe0b46a);
+                return;
+            }
+        }
+        p.inv.slots[slot] = new ItemStack(s.item(), 1, 0, s.plus() + 1);
+        p.invDirty = true;
+        p.world.fx(Fx.APRIMORA, p.x, p.y + 1, p.z, 0);
+        p.achieve(Achievement.FERREIRO);
+        if (s.plus() + 1 == 5) p.achieve(Achievement.MESTRE);
+    }
+
+    void creativeTake(ServerPlayer p, int id) {
+        if (!p.creative() || id < 0 || id >= Items.count()) return;
+        Item it = Items.of(id);
+        p.cursor = it.key.equals("ar") ? null : new ItemStack(it, it.maxStack);
+        p.invDirty = true;
+    }
+
+    /** Dano em area dos raios. */
+    void lightning(ServerWorld w, double x, double y, double z) {
+        w.fx(Fx.RAIO, x, y, z, 0);
+        for (Entity e : w.entities()) if (e instanceof Living l && l.dist2(x, y, z) < 9) {
+            l.hurt(DamageType.MAGIA, 6, null, 0);
+            l.effect(Effect.FOGO, 60, 1);
+        }
+    }
+
+}

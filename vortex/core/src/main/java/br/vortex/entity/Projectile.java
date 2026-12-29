@@ -1,0 +1,133 @@
+package br.vortex.entity;
+
+import br.vortex.combat.DamageType;
+import br.vortex.combat.Effect;
+import br.vortex.item.ItemStack;
+import br.vortex.net.Fx;
+import br.vortex.server.ServerPlayer;
+import br.vortex.server.ServerWorld;
+import br.vortex.world.Blocks;
+import br.vortex.world.World;
+
+public final class Projectile extends Entity {
+    public final Entity owner;
+    public float damage;
+    public boolean crit;
+    private boolean stuck;
+
+    public Projectile(ServerWorld w, EntityType t, Entity owner, float damage) {
+        super(w, t);
+        this.owner = owner;
+        this.damage = damage;
+        step = 0;
+    }
+
+    /** Lanca na direcao dada (nao precisa ser unitaria). */
+    public void shoot(double dx, double dy, double dz, double speed, double spread) {
+        double l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        vx = dx / l * speed + (world.rng.nextDouble() - .5) * spread;
+        vy = dy / l * speed + (world.rng.nextDouble() - .5) * spread;
+        vz = dz / l * speed + (world.rng.nextDouble() - .5) * spread;
+        aim();
+    }
+
+    private void aim() {
+        yaw = (float) Math.toDegrees(Math.atan2(-vx, vz));
+        pitch = (float) Math.toDegrees(Math.atan2(-vy, Math.hypot(vx, vz)));
+    }
+
+    @Override
+    public void tick() {
+        age++;
+        boolean arrow = type == EntityType.FLECHA;
+        if (stuck) {
+            if (age > 600) removed = true;
+            if (arrow && age % 4 == 0) for (ServerPlayer p : world.players())
+                if (p == owner && p.alive() && p.dist2(this) < 2.5 && p.inv.add(ItemStack.of("flecha", 1)) == null) {
+                    p.invDirty = true;
+                    removed = true;
+                    world.sound("coleta", x, y, z, .5f, 1);
+                    return;
+                }
+            return;
+        }
+        double sp = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        if (age > 200 || sp < .01) {
+            removed = true;
+            return;
+        }
+        World.Hit hit = world.raycast(x, y, z, vx, vy, vz, sp, true);
+        double reach = hit == null ? sp : hit.dist();
+        Living victim = null;
+        double best = reach;
+        for (Entity e : world.entities()) {
+            if (!(e instanceof Living l) || !l.alive() || e == owner && age < 8 || l instanceof ServerPlayer p && p.spectator()) continue;
+            if (owner instanceof Mob a && l instanceof Mob b && a.type.monster() && b.type.monster()) continue;
+            double t = rayBox(l, vx / sp, vy / sp, vz / sp);
+            if (t >= 0 && t <= best) {
+                best = t;
+                victim = l;
+            }
+        }
+        x += vx / sp * best;
+        y += vy / sp * best;
+        z += vz / sp * best;
+        if (victim != null) {
+            impact(victim);
+            return;
+        }
+        if (hit != null) {
+            if (arrow) {
+                stuck = true;
+                vx = vy = vz = 0;
+                world.sound("flecha_bate", x, y, z, .6f, 1);
+            } else burst();
+            return;
+        }
+        sense(world);
+        if (inWater && type == EntityType.BRASA) {
+            world.fx(Fx.VAPOR, x, y, z, 0);
+            removed = true;
+            return;
+        }
+        double drag = inWater ? .7 : .995;
+        vx *= drag;
+        vy = vy * drag - (arrow ? .035 : type == EntityType.ESPINHO ? .025 : type == EntityType.BRASA ? .008 : 0);
+        vz *= drag;
+        aim();
+    }
+
+    private double rayBox(Living l, double dx, double dy, double dz) {
+        double g = .12, r = l.w / 2 + g;
+        double[] o = {x, y, z}, d = {dx, dy, dz}, a = {l.x - r, l.y - g, l.z - r}, b = {l.x + r, l.y + l.h + g, l.z + r};
+        double near = 0, far = 1e9;
+        for (int i = 0; i < 3; i++) {
+            if (Math.abs(d[i]) < 1e-9) {
+                if (o[i] < a[i] || o[i] > b[i]) return -1;
+                continue;
+            }
+            double p = (a[i] - o[i]) / d[i], q = (b[i] - o[i]) / d[i];
+            near = Math.max(near, Math.min(p, q));
+            far = Math.min(far, Math.max(p, q));
+        }
+        return near <= far ? near : -1;
+    }
+
+    private void impact(Living v) {
+        DamageType t = type == EntityType.LUME ? DamageType.MAGIA : type == EntityType.BRASA ? DamageType.MAGIA : DamageType.FLECHA;
+        boolean ok = v.hurt(t, damage, owner == null ? this : owner, .35);
+        if (ok) {
+            if (crit) world.fx(Fx.CRITICO, x, y, z, 0);
+            if (type == EntityType.BRASA) v.effect(Effect.FOGO, 80, 1);
+            if (type == EntityType.ESPINHO) v.effect(Effect.VENENO, 80, 1);
+        }
+        if (type == EntityType.FLECHA) removed = true;
+        else burst();
+    }
+
+    private void burst() {
+        removed = true;
+        world.fx(type == EntityType.LUME ? Fx.LUME : type == EntityType.BRASA ? Fx.CHAMA : Fx.IMPACTO, x, y, z, 0);
+        if (type == EntityType.BRASA && world.block((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)) == Blocks.CAPIM) world.set((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z), Blocks.AR);
+    }
+}

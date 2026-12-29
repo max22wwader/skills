@@ -1,0 +1,66 @@
+package br.vortex.entity;
+
+import br.vortex.save.Tag;
+import br.vortex.server.ServerWorld;
+import br.vortex.world.Body;
+import br.vortex.world.Blocks;
+
+public abstract class Entity extends Body {
+    public static final int F_FILHOTE = 1, F_FOGO = 2, F_BLOQUEIO = 4, F_AGACHADO = 8, F_BRAVO = 16, F_PROTEGIDO = 32, F_CORRENDO = 64, F_AMOR = 128, F_DISFARCE = 256, F_MANSO = 512;
+
+    public final int id;
+    public final EntityType type;
+    public ServerWorld world;
+    public float yaw, pitch;
+    public int age;
+    public boolean removed;
+    /** Muda quando o estado visivel precisa ser reenviado. */
+    public int stateVersion;
+    /** Ultima posicao transmitida; usada pela sincronizacao. */
+    public double sentX, sentY, sentZ;
+    public float sentYaw, sentPitch;
+    public boolean moved;
+
+    protected Entity(ServerWorld w, EntityType t) {
+        this.world = w;
+        this.id = w.server.nextId();
+        this.type = t;
+        this.w = t.w;
+        this.h = t.h;
+    }
+
+    public abstract void tick();
+
+    public String name() { return ""; }
+    public int data() { return 0; }
+    public int flags() { return 0; }
+
+    public double eyeY() { return y + h * .85; }
+
+    protected void physics(double gravity, double drag) {
+        sense(world);
+        if (inLava || inWater) {
+            vy = vy * .8 - gravity * .25;
+            drag *= .82;
+        } else vy = Math.max(-3, (vy - gravity) * .98);
+        move(world, vx, vy, vz);
+        double f = onGround ? drag * .6 : drag;
+        vx *= f;
+        vz *= f;
+        if (y < -20) removed = true;
+    }
+
+    /** Empurra para fora de blocos solidos onde a entidade tenha ficado presa. */
+    protected void unstick() {
+        if (age % 10 == 0 && collides(world) && Blocks.of(world.get((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z))).solid) y += .5;
+    }
+
+    public Tag save() {
+        return new Tag().put("t", type.key).put("x", x).put("y", y).put("z", z).put("yaw", yaw);
+    }
+
+    public void load(Tag t) {
+        pos(t.d("x", 0), t.d("y", 64), t.d("z", 0));
+        yaw = t.f("yaw", 0);
+    }
+}

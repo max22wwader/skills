@@ -1,0 +1,137 @@
+package br.vortex.server;
+
+import br.vortex.entity.EntityType;
+import br.vortex.entity.Mob;
+import br.vortex.gen.BraseiroGen;
+import br.vortex.gen.OverworldGen;
+import br.vortex.gen.Sites;
+import br.vortex.item.Item;
+import br.vortex.item.ItemStack;
+import br.vortex.item.Items;
+import br.vortex.util.MathX;
+import java.util.Locale;
+
+/** Comandos de chat. Os que alteram o mundo exigem operador. */
+final class Commands {
+    private static final int OK = 0x9be08a, BAD = 0xe0876a;
+    private final GameServer s;
+
+    Commands(GameServer s) {
+        this.s = s;
+    }
+
+    void run(ServerPlayer p, String line) {
+        String[] a = line.trim().split("\\s+");
+        String c = a[0].toLowerCase(Locale.ROOT);
+        try {
+            switch (c) {
+                case "ajuda" -> {
+                    p.message("/semente  /lista  /localizar aldeia|templo|ruina|poco_breu|engenho|forte", OK);
+                    if (p.op) p.message("/modo 0-3  /hora dia|noite|N  /clima 0-2  /tp X Y Z|jogador  /dar item [n]  /invocar ser  /evento 0-4  /xp n  /dificuldade 0-3  /op  /expulsar  /banir  /salvar", OK);
+                    return;
+                }
+                case "semente" -> {
+                    p.message("Semente: " + s.config.seed, OK);
+                    return;
+                }
+                case "lista" -> {
+                    p.message("No mundo: " + String.join(", ", s.players().stream().map(q -> q.name).toList()), OK);
+                    return;
+                }
+                case "localizar" -> {
+                    Sites t = p.world.gen instanceof OverworldGen o ? o.sites() : ((BraseiroGen) p.world.gen).sites();
+                    Sites.Site f = t.nearest(a[1], MathX.floor(p.x), MathX.floor(p.z), 4);
+                    p.message(f == null ? "Nada desse tipo por perto." : a[1] + " em " + f.x() + ", " + f.y() + ", " + f.z() + " (" + (int) Math.hypot(f.x() - p.x, f.z() - p.z) + " blocos)", OK);
+                    return;
+                }
+                default -> { }
+            }
+            if (!p.op) {
+                p.message("Só operadores podem usar esse comando.", BAD);
+                return;
+            }
+            switch (c) {
+                case "modo" -> {
+                    p.mode = GameMode.of(Integer.parseInt(a[1]));
+                    p.send(new br.vortex.net.Packets.Mode(p.mode.ordinal(), p.op));
+                    p.resetFall();
+                    p.message("Modo: " + p.mode.nome, OK);
+                }
+                case "hora" -> {
+                    long base = s.time - Math.floorMod(s.time, GameServer.DAY);
+                    s.time = base + switch (a[1]) {
+                        case "dia" -> 3000;
+                        case "noite" -> 15000;
+                        default -> Math.floorMod(Integer.parseInt(a[1]), GameServer.DAY);
+                    };
+                }
+                case "clima" -> s.setWeather(MathX.clamp(Integer.parseInt(a[1]), 0, 2));
+                case "tp" -> {
+                    if (a.length >= 4) go(p, p.world, Double.parseDouble(a[1]), Double.parseDouble(a[2]), Double.parseDouble(a[3]));
+                    else {
+                        ServerPlayer q = need(a[1]);
+                        go(p, q.world, q.x, q.y, q.z);
+                    }
+                }
+                case "dar" -> {
+                    Item it = Items.find(a[1]);
+                    if (it == null) throw new IllegalArgumentException("item desconhecido: " + a[1]);
+                    int n = a.length > 2 ? MathX.clamp(Integer.parseInt(a[2]), 1, 640) : 1;
+                    while (n > 0) {
+                        int k = Math.min(n, it.maxStack);
+                        p.give(new ItemStack(it, k));
+                        n -= k;
+                    }
+                }
+                case "invocar" -> {
+                    EntityType t = EntityType.byKey(a[1]);
+                    if (t == null || t.cat == EntityType.Cat.COISA || t == EntityType.JOGADOR) throw new IllegalArgumentException("ser desconhecido: " + a[1]);
+                    Mob m = new Mob(p.world, t);
+                    double r = Math.toRadians(p.yaw);
+                    m.pos(p.x - Math.sin(r) * 4, p.y + .5, p.z + Math.cos(r) * 4);
+                    p.world.spawn(m);
+                }
+                case "evento" -> s.startEvent(WorldEvent.values()[Integer.parseInt(a[1])]);
+                case "xp" -> p.gainXp(Integer.parseInt(a[1]));
+                case "dificuldade" -> s.config.difficulty = MathX.clamp(Integer.parseInt(a[1]), 0, 3);
+                case "op" -> {
+                    ServerPlayer q = need(a[1]);
+                    q.op = !q.op;
+                    String k = q.name.toLowerCase(Locale.ROOT);
+                    if (q.op) s.config.ops.add(k);
+                    else s.config.ops.remove(k);
+                    s.config.save(s.store.dir);
+                    q.send(new br.vortex.net.Packets.Mode(q.mode.ordinal(), q.op));
+                    p.message(q.name + (q.op ? " agora é operador." : " não é mais operador."), OK);
+                }
+                case "expulsar" -> s.kick(need(a[1]), "Você foi expulso por " + p.name + ".");
+                case "banir" -> {
+                    ServerPlayer q = need(a[1]);
+                    s.config.banned.add(q.name.toLowerCase(Locale.ROOT));
+                    s.config.save(s.store.dir);
+                    s.kick(q, "Você foi banido.");
+                }
+                case "salvar" -> {
+                    s.saveAll();
+                    p.message("Mundo salvo.", OK);
+                }
+                default -> p.message("Comando desconhecido. Tente /ajuda.", BAD);
+            }
+        } catch (ArrayIndexOutOfBoundsException e) {
+            p.message("Falta informação no comando. Veja /ajuda.", BAD);
+        } catch (IllegalArgumentException | java.io.IOException e) {
+            p.message("Não deu certo: " + e.getMessage(), BAD);
+        }
+    }
+
+    private static void go(ServerPlayer p, ServerWorld w, double x, double y, double z) {
+        w.requireAround(MathX.floor(x), MathX.floor(z), 1);
+        p.teleport(w, x, y, z);
+    }
+
+    private ServerPlayer need(String n) {
+        ServerPlayer q = s.player(n);
+        if (q == null) throw new IllegalArgumentException("jogador não encontrado: " + n);
+        return q;
+    }
+}
