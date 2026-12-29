@@ -87,7 +87,7 @@ public final class Sky {
         mix(top, .085, .27, .72, up);
         mix(top, .13, .13, .36, dusk * .55);
         set(hor, .012, .021, .048);
-        mix(hor, .5 * .55 + biomeFog[0] * .4, .72 * .55 + biomeFog[1] * .4, .95 * .55 + biomeFog[2] * .4, up);
+        mix(hor, .4 * .68 + biomeFog[0] * .24, .66 * .68 + biomeFog[1] * .24, 1.0 * .68 + biomeFog[2] * .24, up);
         mix(hor, .95, .38, .16, dusk * .7 * clear);
         if (bloodMoon) {
             mix(top, .035, .004, .012, 1 - up);

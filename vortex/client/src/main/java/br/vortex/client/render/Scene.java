@@ -357,7 +357,7 @@ public final class Scene {
             return;
         }
         boolean shield = i.kind == Item.Kind.ESCUDO, bow = i.kind == Item.Kind.ARCO, tool = EntityRenderer.tool(i) && !shield;
-        b.glow = i.emitsLight() ? Batch.HOT : 0;
+        b.glow = ItemModels.hot(i) ? Batch.HOT : 0;
         if (shield) {
             m.translate(side * (.56 - block * .34), -.4 + block * .16, -.78 + block * .08).rotY(side * (-34 + block * 26)).rotZ(side * -4).scale(.72, .72, .72);
             if (sw > 0) m.translate(0, 0, -sw * .4);

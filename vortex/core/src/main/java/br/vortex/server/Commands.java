@@ -27,7 +27,7 @@ final class Commands {
             switch (c) {
                 case "ajuda" -> {
                     p.message("/semente  /lista  /localizar aldeia|templo|ruina|poco_breu|engenho|forte", OK);
-                    if (p.op) p.message("/modo 0-3  /hora dia|noite|N  /clima 0-2  /tp X Y Z|jogador  /dar item [n]  /invocar ser  /evento 0-4  /xp n  /dificuldade 0-3  /op  /expulsar  /banir  /salvar", OK);
+                    if (p.op) p.message("/modo 0-3  /hora dia|noite|N  /clima 0-2  /tp X Y Z|jogador  /dar item [n]  /invocar ser  /evento 0-4  /dimensao  /xp n  /dificuldade 0-3  /op  /expulsar  /banir  /salvar", OK);
                     return;
                 }
                 case "semente" -> {
@@ -91,6 +91,8 @@ final class Commands {
                     m.pos(p.x - Math.sin(r) * 4, p.y + .5, p.z + Math.cos(r) * 4);
                     p.world.spawn(m);
                 }
+                // muda de mundo fora do ciclo dos jogadores
+                case "dimensao" -> s.run(() -> s.travel(p));
                 case "evento" -> s.startEvent(WorldEvent.values()[Integer.parseInt(a[1])]);
                 case "xp" -> p.gainXp(Integer.parseInt(a[1]));
                 case "dificuldade" -> s.config.difficulty = MathX.clamp(Integer.parseInt(a[1]), 0, 3);

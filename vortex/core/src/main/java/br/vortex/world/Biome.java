@@ -4,7 +4,7 @@ package br.vortex.world;
 public enum Biome {
     //        nome                      inspiracao               perigo  temp   grama     neblina
     MATA_YBYRA("Mata de Ybyrá", "Floresta Amazônica", 3, 30, 0x3f8f35, 0xa9cdb4),
-    CHAPADA("Chapada Dourada", "Cerrado", 1, 29, 0xb7a045, 0xe2d3a8),
+    CHAPADA("Chapada Dourada", "Cerrado", 1, 29, 0xa49c4c, 0xe2d3a8),
     ALAGADOS("Alagados do Tuiuiú", "Pantanal", 2, 28, 0x6fa643, 0xb9d6d0),
     SERTAO("Sertão de Prata", "Caatinga", 3, 37, 0xa89a62, 0xe9d2ad),
     MATA_NEBLINA("Mata da Neblina", "Mata Atlântica", 2, 23, 0x2f7f44, 0xbcd4d2),

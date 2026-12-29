@@ -136,6 +136,7 @@ class NetTest {
         });
         s.stop();
         wait("aviso de fim", () -> !a.b.c.open() && !b.b.c.open(), a, b);
+        assertNotNull(a.b.last(Packets.Kick.class), "o fim precisa ser explicado");
     }
 
     /** O mundo continua vivo durante a comparacao: tolera poucos blocos em transito. */

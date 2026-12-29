@@ -69,6 +69,19 @@ final class Models {
         return m;
     }
 
+    /** Quem joga: tropeiro de camisa crua, poncho curto tecido, embornal e chapeu de palha. */
+    Model tropeiro(int skin, int pants, int hair, int color, int band) {
+        Model m = person(skin, 0xeadfc6, pants, hair, 0x7a4a2a);
+        m.on("corpo").skin("s_trama", color).box(0, .47, 0, .56, .34, .33).skin("s_liso", band).box(0, .29, 0, .565, .035, .335);
+        m.skin("s_casca", 0x8a5c38).box(.2, .1, -.19, .26, .24, .12).box(-.02, .4, .172, .06, .42, .012);
+        for (int i = 0; i < 2; i++) {
+            m.on(i == 0 ? "bracoE" : "bracoD").skin("s_trama", color).box(0, -.02, 0, .2, .16, .25).skin("s_liso", band).box(0, -.1, 0, .205, .03, .255);
+            m.on(i == 0 ? "pernaE" : "pernaD").skin("s_liso", skin).box(0, -.5, 0, .19, .14, .2);
+        }
+        m.part("chapeu", "cabeca", 0, .46, 0).skin("s_trama", 0xe2c27c).box(0, 0, 0, .74, .045, .74).box(0, .11, 0, .43, .18, .43).skin("s_liso", band).box(0, .05, 0, .445, .06, .445);
+        return m;
+    }
+
     private static Model hat(Model m, int c, double brim, double h) {
         return m.on("cabeca").skin("s_pano", c).box(0, .46, 0, brim, .05, brim).box(0, .46 + h / 2, 0, .4, h, .4).skin("s_liso", 0xd9572f).box(0, .5, 0, .42, .05, .42);
     }
@@ -313,7 +326,7 @@ final class Models {
             case FLECHA, ESPINHO -> { return model().part("corpo", 0, .12, 0).skin("s_casca", t == EntityType.FLECHA ? 0xa07a4a : 0xf0e6c4).box(0, 0, 0, .035, .035, .7).skin("s_osso", 0xd8d8d8).box(0, 0, .36, .07, .07, .08).skin("s_pena", 0xd9572f).box(0, 0, -.3, .13, .02, .14).box(0, 0, -.3, .02, .13, .14); }
             case LUME -> { return model().part("corpo", 0, .17, 0).glow(0x8df3f2).box(0, 0, 0, .2, .2, .2).glow(0xffffff).box(0, 0, 0, .12, .24, .12); }
             case BRASA -> { return model().part("corpo", 0, .2, 0).skin("s_brasa", 0xffffff).box(0, 0, 0, .34, .34, .34).glow(0xffb040).box(0, 0, 0, .24, .38, .24); }
-            default -> { return person(0xb07a52, 0x2f7f6b, 0x3a4a6a, 0x3a2418, 0xf2c14e); }
+            default -> { return tropeiro(0xb07a52, 0x5a4634, 0x3a2418, 0xb8452a, 0xf2c14e); }
         }
     }
 }

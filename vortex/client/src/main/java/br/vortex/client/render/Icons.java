@@ -12,7 +12,7 @@ final class Icons {
 
     private static final int OUT = 0x1d1512;
     /** {escuro, medio, claro} por nivel de material. */
-    private static final int[][] TIER = {null, {0x6b4427, 0x8c6239, 0xb08450}, {0x5d6165, 0x82878a, 0xadb1b0}, {0x9a4f28, 0xcf7a45, 0xf3b080}, {0x7f868c, 0xb4bbc0, 0xe8edef}, {0x0f6f8a, 0x1fb5c9, 0xa5f7f5}, {0x4a2fa0, 0x8a62ee, 0xe0d0ff}};
+    private static final int[][] TIER = {null, {0x6b4427, 0x8c6239, 0xb08450}, {0x5d6165, 0x82878a, 0xadb1b0}, {0x9a4f28, 0xcf7a45, 0xf3b080}, {0x7f868c, 0xb4bbc0, 0xe8edef}, {0x1f7a45, 0xe8488a, 0xffc4de}, {0x4a2fa0, 0x8a62ee, 0xe0d0ff}};
     private static final int[][] ARMOR = {{0x5a3620, 0x82532f, 0xab7748}, TIER[3], TIER[4], TIER[5], TIER[6]};
 
     static int[] particle(String k) {
@@ -208,8 +208,8 @@ final class Icons {
             case "barra_ouro" -> ingot(t, 0xa87a12, 0xe3b52c, 0xffec9a);
             case "barra_vortexita" -> ingot(t, 0x4a2fa0, 0x8a62ee, 0xe0d0ff);
             case "po_lume" -> { t.poly(0x3fa8b0, 4, 27, 11, 17, 16, 13, 22, 18, 28, 27); for (int k = 0; k < 40; k++) t.put(5 + t.r.nextInt(22), 6 + t.r.nextInt(21), Px.rgb(k % 2 == 0 ? 0xd8ffff : 0x8df3f2)); }
-            case "turmalina" -> gem(t, 0x0f6f8a, 0x1fb5c9, 0xa5f7f5);
-            case "rubi_brasa" -> gem(t, 0x8a1030, 0xe0305a, 0xffa0b0);
+            case "turmalina" -> gem(t, 0x1f7a45, 0xe8488a, 0xffc4de);
+            case "rubi_brasa" -> gem(t, 0x8a1408, 0xe8431c, 0xffbe6a);
             case "vortexita" -> gem(t, 0x4a2fa0, 0x8a62ee, 0xe0d0ff);
             case "couro" -> t.poly(0x9b6236, 5, 6, 12, 8, 16, 4, 21, 8, 28, 5, 25, 14, 28, 27, 20, 24, 16, 28, 11, 24, 4, 27, 8, 15).line(10, 11, 21, 12, 1.4, 0xbf8450);
             case "pena" -> t.poly(0x2f7fd0, 8, 26, 9, 14, 20, 4, 28, 3, 26, 12, 15, 22).poly(0xf0c830, 8, 26, 9, 18, 14, 13, 17, 20).line(5, 30, 27, 4, 1.2, 0xf4ead2);

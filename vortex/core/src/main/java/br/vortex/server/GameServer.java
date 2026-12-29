@@ -211,7 +211,7 @@ public final class GameServer {
         if (lan != null) lan.close();
         for (ServerPlayer p : new ArrayList<>(players.values())) {
             savePlayer(p);
-            p.conn.close("Servidor encerrado.");
+            refuse(p.conn, "O anfitrião encerrou o mundo. Seu personagem ficou salvo.");
         }
         workers.shutdownNow();
         try {
@@ -593,6 +593,7 @@ public final class GameServer {
             Portals.build(to, bx, Math.min(y, World.H - 8), bz);
             at = new int[]{bx, Math.min(y, World.H - 8), bz};
         }
+        p.portalLock = true;
         from.sound("portal", p.x, p.y, p.z, 1, 1);
         p.teleport(to, at[0] + .5, at[1] + 1, at[2] + .5);
         to.sound("portal", p.x, p.y, p.z, 1, .8f);

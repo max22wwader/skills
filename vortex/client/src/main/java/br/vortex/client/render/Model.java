@@ -16,6 +16,7 @@ final class Model {
         /** Pose do quadro atual, em graus, e deslocamento. */
         float rx, ry, rz, dx, dy, dz;
         final Mat4 m = new Mat4();
+        boolean hidden;
 
         Part(String n, Part parent, double x, double y, double z) {
             name = n;
@@ -96,6 +97,11 @@ final class Model {
         p.dz += (float) z;
     }
 
+    void hide(String name, boolean on) {
+        Part p = parts.get(name);
+        if (p != null) p.hidden = on;
+    }
+
     void rest() {
         for (Part p : parts.values()) p.rx = p.ry = p.rz = p.dx = p.dy = p.dz = 0;
     }
@@ -113,7 +119,7 @@ final class Model {
     void draw(Batch b, int light, float r, float g, float bl, float alpha) {
         for (Part p : parts.values())
             for (Box x : p.boxes) {
-                if (muted && x.glow) continue;
+                if (p.hidden || muted && x.glow) continue;
                 int c = x.color;
                 b.color = Batch.rgba(Math.min(255, (int) ((c >> 16) * r)) << 16 | Math.min(255, (int) ((c >> 8 & 255) * g)) << 8 | Math.min(255, (int) ((c & 255) * bl)), alpha);
                 b.light = light;

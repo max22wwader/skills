@@ -196,7 +196,7 @@ public final class Ui {
         }
         int b = i.block.id * 3;
         boolean grass = i.block.key.startsWith("grama");
-        int tint = grass ? i.block.key.equals("grama_seca") ? 0xffb7a045 : 0xff6fb54a : i.block.key.equals("folha_mata") ? 0xff5fa540 : -1;
+        int tint = grass ? i.block.key.equals("grama_seca") ? 0xffa49c4c : 0xff6fb54a : i.block.key.equals("folha_mata") ? 0xff5fa540 : -1;
         float cx = x + s / 2, k = s * .46f, q = s * .24f;
         float[][] box = i.block.shape == Shape.BOXES ? i.block.model.boxes(0, 0) : new float[][]{{0, 0, 0, 1, 1, 1}};
         for (float[] o : box) {

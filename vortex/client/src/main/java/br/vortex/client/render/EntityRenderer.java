@@ -18,10 +18,10 @@ final class EntityRenderer {
     private final Models models;
     final ItemModels items;
     private final Map<String, Model> people = new HashMap<>();
-    private static final int[] SKIN = {0xf0c8a0, 0xd8a47a, 0xb07a52, 0x8a5a3c, 0x6a4230, 0x4e3022}, HAIR = {0x17100e, 0x3a2418, 0x6a4226, 0xa87238, 0x8a2f1c, 0xd8d0c8};
-    private static final int[] SHIRT = {0x2f7f6b, 0xd9572f, 0xf2c14e, 0x3a6ab0, 0x8a4aa8, 0xb83a4a, 0x5a9a3a, 0xe08ab0}, PANTS = {0x3a4a6a, 0x4a3a2e, 0x2e3a34, 0x5a5048, 0x3a3444};
+    private static final int[] SKIN = {0xe8b48c, 0xd8a47a, 0xb07a52, 0x8a5a3c, 0x6a4230, 0x4e3022}, HAIR = {0x17100e, 0x3a2418, 0x6a4226, 0xa87238, 0x8a2f1c, 0xd8d0c8};
+    private static final int[] PONCHO = {0xb8452a, 0xe0a030, 0x2f7f4b, 0x7a3a6a, 0xd9572f, 0x8a2a3a, 0x5a7a3a, 0xf0e4c8}, PANTS = {0x6a5638, 0x4a3a2e, 0x2e3a34, 0x5a5048, 0x3a3444};
     /** Cor de cada material de armadura, na ordem de Items.ARMOR_KEY. */
-    private static final int[] METAL = {0x9a6a40, 0xc8804a, 0xc4ccd2, 0x4fc0b0, 0x8a5ad8};
+    private static final int[] METAL = {0x9a6a40, 0xc8804a, 0xc4ccd2, 0xe8588f, 0x8a5ad8};
 
     EntityRenderer(Textures t) {
         tex = t;
@@ -39,7 +39,7 @@ final class EntityRenderer {
         return people.computeIfAbsent(name, n -> {
             int h = n.hashCode() * 0x9E3779B1;
             h ^= h >>> 15;
-            return models.person(SKIN[Math.floorMod(h, 6)], SHIRT[Math.floorMod(h >> 4, 8)], PANTS[Math.floorMod(h >> 9, 5)], HAIR[Math.floorMod(h >> 14, 6)], SHIRT[Math.floorMod(h >> 19, 8)]);
+            return models.tropeiro(SKIN[Math.floorMod(h, 6)], PANTS[Math.floorMod(h >> 9, 5)], HAIR[Math.floorMod(h >> 14, 6)], PONCHO[Math.floorMod(h >> 4, 8)], PONCHO[Math.floorMod((h >> 4) + 1 + Math.floorMod(h >> 19, 7), 8)]);
         });
     }
 
@@ -57,7 +57,7 @@ final class EntityRenderer {
                 m.translate(0, .22 + Math.sin(t * .1) * .05, 0).rotY(t * 2.6);
                 int n = e.held > 32 ? 4 : e.held > 8 ? 3 : e.held > 1 ? 2 : 1;
                 double s = items.flat(i) ? .44 : .27;
-                if (i.emitsLight()) b.glow = Batch.HOT;
+                if (ItemModels.hot(i)) b.glow = Batch.HOT;
                 for (int k = 0; k < n; k++) {
                     Mat4 c = new Mat4().set(m).translate(k % 2 * .09 - (n > 1 ? .045 : 0), k * .05, k * .06 - (n - 1) * .03).scale(s, s, s);
                     items.draw(b, c, i);
@@ -81,6 +81,7 @@ final class EntityRenderer {
         EntityType t = e.type;
         Model k = t == EntityType.JOGADOR ? player(e.name) : models.get(t);
         k.rest();
+        k.hide("chapeu", t == EntityType.JOGADOR && e.armor[0] >= 0);
         float body = MathX.lerpAngle(e.oBodyYaw, e.bodyYaw, (float) a), yaw = MathX.lerpAngle(e.oyaw, e.yaw, (float) a);
         float turn = MathX.clamp(MathX.wrap(yaw - body), -70, 70), pitch = (float) MathX.lerp(e.opitch, e.pitch, a);
         m.rotY(-body);
@@ -256,8 +257,9 @@ final class EntityRenderer {
                     k.shift("bracoD", 0, -.18, .08);
                 }
                 if (e.flag(Entity.F_BLOQUEIO)) {
-                    k.rot("bracoE", -62, 24, 0);
-                    k.rot("bracoD", -20, 0, 0);
+                    boolean right = e.held >= 0 && e.held < Items.count() && Items.of(e.held).kind == Item.Kind.ESCUDO;
+                    k.rot(right ? "bracoD" : "bracoE", -66, right ? -24 : 24, 0);
+                    k.rot(right ? "bracoE" : "bracoD", -20, 0, 0);
                 }
                 if (e.held >= 0 && hit == 0) k.rot("bracoD", -14, 0, 0);
                 if (e.off >= 0 && e.off < Items.count() && Items.of(e.off).emitsLight()) k.rot("bracoE", -52, 0, 0);
@@ -295,9 +297,12 @@ final class EntityRenderer {
             Mat4 m = at(k, side == 0 ? "bracoD" : "bracoE");
             if (id < 0 || id >= Items.count() || m == null) continue;
             Item i = Items.of(id);
-            b.glow = i.emitsLight() ? Batch.HOT : 0;
+            b.glow = ItemModels.hot(i) ? Batch.HOT : 0;
+            boolean guard = i.kind == Item.Kind.ESCUDO && e.flag(Entity.F_BLOQUEIO);
             m.translate(0, drop, .06);
-            if (!items.flat(i)) m.translate(0, -.02, .14).rotY(20).scale(.28, .28, .28);
+            // na guarda o escudo cobre a frente do braco erguido
+            if (guard) m.translate(side == 0 ? .1 : -.1, -.1, 0).rotX(90).scale(.95, .95, .95);
+            else if (!items.flat(i)) m.translate(0, -.02, .14).rotY(20).scale(.28, .28, .28);
             else if (i.kind == Item.Kind.ESCUDO) m.translate(side == 0 ? -.1 : .1, .1, .06).rotY(side == 0 ? -80 : 80).scale(.85, .85, .85);
             else if (tool(i)) m.translate(0, .02, .3).rotY(-90).rotZ(-8).scale(.85, .85, .85);
             else m.translate(0, -.02, .14).rotY(-90).scale(.42, .42, .42);

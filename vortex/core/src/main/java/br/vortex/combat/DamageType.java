@@ -1,7 +1,7 @@
 package br.vortex.combat;
 
 public enum DamageType {
-    CORPO("foi vencido por"), FLECHA("foi flechado por"), MAGIA("foi desfeito por"), FOGO("virou brasa"), LAVA("nadou na lava"),
+    CORPO("tombou diante de"), FLECHA("levou uma flechada de"), MAGIA("se desfez no feitiço de"), FOGO("virou brasa"), LAVA("nadou na lava"),
     QUEDA("caiu de muito alto"), AFOGAMENTO("se afogou"), FOME("não resistiu à fome"), SEDE("não resistiu à sede"), VENENO("sucumbiu ao veneno"),
     CALOR("não aguentou o calor"), FRIO("congelou"), ESPINHO("se espetou demais"), VAZIO("sumiu no vazio");
 

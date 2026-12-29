@@ -50,7 +50,7 @@ public final class Items {
         item("barra_ferro", "Barra de Ferro");
         item("barra_ouro", "Barra de Ouro");
         item("po_lume", "Pó de Lume").light(2, 5, 6).desc("Brilha sozinho no escuro.");
-        item("turmalina", "Turmalina").light(1, 3, 5);
+        item("turmalina", "Turmalina Melancia").light(4, 1, 3);
         item("rubi_brasa", "Rubi-Brasa").light(7, 2, 2);
         item("vortexita", "Vortexita Bruta").light(4, 2, 8);
         item("barra_vortexita", "Barra de Vortexita").light(4, 2, 8);

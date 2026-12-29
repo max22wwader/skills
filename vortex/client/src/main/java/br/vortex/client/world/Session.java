@@ -81,6 +81,8 @@ public final class Session {
     private float hpBefore = 20;
     private long lastJump;
     private boolean jumpHeld;
+    /** Acabou de atravessar: o redemoinho so volta a girar depois que o jogador sair dele. */
+    private boolean crossed;
     public boolean autoJump;
     /** Outros jogadores e o proprio, para a camera em terceira pessoa. */
     public ClientEntity self;
@@ -116,6 +118,7 @@ public final class Session {
     }
 
     private void newWorld(int dim) {
+        crossed = portal > 0 || spawned;
         world = new ClientWorld(dim);
         worldSerial++;
         entities.clear();
@@ -419,7 +422,8 @@ public final class Session {
         look();
         act(dead ? new Controls() : c);
         boolean in = world.block(MathX.floor(me.x), MathX.floor(me.y), MathX.floor(me.z)) == Blocks.PORTAL || world.block(MathX.floor(me.x), MathX.floor(me.y - .3), MathX.floor(me.z)) == Blocks.PORTAL;
-        portal = MathX.clamp(portal + (in ? .025 : -.06), 0, 1);
+        if (!in) crossed = false;
+        portal = MathX.clamp(portal + (in && !crossed ? .025 : -.06), 0, 1);
         self.x = me.x;
         self.y = me.y;
         self.z = me.z;

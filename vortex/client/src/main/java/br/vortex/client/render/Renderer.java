@@ -53,8 +53,10 @@ public final class Renderer {
         q = n;
         for (Shader s : new Shader[]{solid, cut, shSolid, shCut, shSer, ser, serBlend, hand, ceu, agua, reduz, amplia, fin, fxaa}) if (s != null) s.delete();
         String sh = "SHADOW " + (q.shadow == 0 ? 0 : q.shadow <= 1024 ? 4 : q.shadow <= 2048 ? 8 : 12);
-        solid = new Shader("bloco", "bloco", sh);
-        cut = new Shader("bloco", "bloco", sh, "CUT");
+        // descartar pixels custa caro em placas fracas: so do nivel Alto para cima
+        String melt = q.clouds > 1 ? "DISSOLVE" : "MELT 0";
+        solid = new Shader("bloco", "bloco", sh, melt);
+        cut = new Shader("bloco", "bloco", sh, melt, "CUT");
         shSolid = new Shader("sombra", "sombra");
         shCut = new Shader("sombra", "sombra", "CUT");
         shSer = new Shader("sombraser", "sombra", "CUT");

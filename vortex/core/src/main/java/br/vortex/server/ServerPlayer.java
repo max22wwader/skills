@@ -58,7 +58,9 @@ public final class ServerPlayer extends Living {
     private double budget = 4, lift = 4;
     private int airTicks, portalTicks, lastAttack = -100, lastUse = -100, sleepTicks;
     private double lastGroundX, lastGroundY, lastGroundZ;
-    private boolean portalLock, sawNight;
+    /** Quem chega so volta depois de sair do redemoinho. */
+    boolean portalLock;
+    private boolean sawNight;
     int breakX, breakY = -1, breakZ, breakAt;
     /** Bau aberto {x,y,z}, ou null. */
     int[] chest;
@@ -399,7 +401,7 @@ public final class ServerPlayer extends Living {
     protected void die(DamageType t, Entity src) {
         if (t != DamageType.VAZIO && revive()) return;
         dead = true;
-        String cause = name + " " + t.msg + (src != null && t.physical() ? " " + (src instanceof ServerPlayer p ? p.name : src.type.nome) : "") + ".";
+        String cause = name + " " + (!t.physical() || t == DamageType.ESPINHO ? t.msg : src == null ? "tombou" : t.msg + " " + (src instanceof ServerPlayer p ? p.name : src.type.nome)) + ".";
         server.broadcast(cause, 0xd9806c);
         if (!server.config.keepInventory) {
             for (int i = 0; i < inv.slots.length; i++) {

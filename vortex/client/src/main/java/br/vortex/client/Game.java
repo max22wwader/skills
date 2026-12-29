@@ -245,7 +245,7 @@ public final class Game {
             dial();
         }
         if (session == null) return;
-        if (session.kick != null) fail("O anfitrião recusou", session.kick);
+        if (session.kick != null) fail(session.spawned ? "A partida terminou" : "O anfitrião recusou", session.kick);
         else if (!session.open()) {
             String why = session.conn.reason();
             boolean played = session.spawned;

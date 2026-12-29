@@ -493,7 +493,7 @@ public final class Textures {
             case "minerio_ferro" -> new int[]{0x8a6a58, 0xb8927a, 0xe0c0a8};
             case "minerio_ouro" -> new int[]{0xa87a12, 0xe3b52c, 0xffe57a};
             case "minerio_lume" -> new int[]{0x2f8f9a, 0x66d6dc, 0xd8ffff};
-            case "minerio_turmalina" -> new int[]{0x0f6f8a, 0x1fb5c9, 0x8df3f2};
+            case "minerio_turmalina" -> new int[]{0x1f7a45, 0xe8488a, 0xffc4de};
             case "minerio_rubi" -> new int[]{0x8a1030, 0xd9264e, 0xff8a9e};
             default -> new int[]{0x4a2fa0, 0x8a62ee, 0xdac6ff};
         };

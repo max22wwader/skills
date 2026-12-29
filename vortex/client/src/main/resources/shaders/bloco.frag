@@ -14,6 +14,11 @@ const vec3 NORMAL[7] = vec3[](vec3(-1, 0, 0), vec3(1, 0, 0), vec3(0, -1, 0), vec
 uniform int lavaLayer;
 
 void main() {
+#ifdef DISSOLVE
+    // o fim do alcance se desfaz em graos e deixa ver o ceu de verdade atras
+    float edge = smoothstep(fog.x * .84, fog.x * .99, length(vRel.xz));
+    if (fog.w < .5 && edge > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard;
+#endif
     vec4 t;
     if (vLayer == lavaLayer) {
         // lava escorre devagar e distorce sozinha

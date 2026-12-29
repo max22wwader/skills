@@ -52,7 +52,7 @@ public final class Blocks {
     public static final Block MIN_FERRO = b("minerio_ferro", "Minério de Ferro").hard(2.6, PICARETA, 2).drop("ferro_bruto").xp(3);
     public static final Block MIN_OURO = b("minerio_ouro", "Minério de Ouro").hard(2.6, PICARETA, 3).drop("ouro_bruto").xp(4);
     public static final Block MIN_LUME = b("minerio_lume", "Quartzo-Lume").hard(2.4, PICARETA, 2).drop("po_lume", 2, 4).xp(4).light(2, 6, 7);
-    public static final Block MIN_TURMALINA = b("minerio_turmalina", "Turmalina Azul").hard(3.2, PICARETA, 4).drop("turmalina").xp(8);
+    public static final Block MIN_TURMALINA = b("minerio_turmalina", "Turmalina Melancia").hard(3.2, PICARETA, 4).drop("turmalina").xp(8);
 
     // ---- madeira e folhas
     public static final Block TRONCO_IPE = log("ipe", "Ipê");

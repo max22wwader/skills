@@ -226,7 +226,8 @@ public final class Hud {
     private void toasts(Ui u, Session s) {
         long now = System.nanoTime();
         s.toasts.removeIf(t -> now - t.at() > (t.kind() == 1 ? 4.2e9 : 6e9));
-        float y = 46;
+        // abaixo da lista de efeitos
+        float y = 46 + Math.max(0, s.stats.effects().length / 3 - 1) * 17;
         List<Session.Toast> show = new ArrayList<>(s.toasts);
         for (Session.Toast t : show) {
             double age = (now - t.at()) / 1e9, life = t.kind() == 1 ? 4.2 : 6, k = Math.min(1, Math.min(age * 3, (life - age) * 2));

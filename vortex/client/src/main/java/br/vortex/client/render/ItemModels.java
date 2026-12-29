@@ -15,6 +15,9 @@ final class ItemModels {
         sides = new float[t.icon.length][];
     }
 
+    /** So chama e vidro aceso brilham sozinhos; o totem ilumina, mas e feito de pano e batata. */
+    static boolean hot(Item i) { return i.emitsLight() && i.kind != Item.Kind.ESCUDO && !i.key.equals("totem_batata"); }
+
     boolean flat(Item i) { return tex.icon[i.id] >= 0; }
 
     void draw(Batch b, Mat4 m, Item i) {
@@ -30,7 +33,7 @@ final class ItemModels {
         if (tint && !grass) b.color = tint(color, green);
         for (float[] x : k.shape == Shape.BOXES ? k.model.boxes(meta, 0) : Block.FULL) b.box(c, x[0], x[1], x[2], x[3], x[4], x[5], top, bottom, side, true);
         if (grass) {
-            b.color = tint(color, k.key.equals("grama_seca") ? 0xb7a045 : green);
+            b.color = tint(color, k.key.equals("grama_seca") ? 0xa49c4c : green);
             b.quad(c, new float[]{0, 1.002f, 1, 1, 1.002f, 1, 1, 1.002f, 0, 0, 1.002f, 0}, top, 0, 0, 1, 1);
             for (int d = 0; d < 6; d++) {
                 if (d == 2 || d == 3) continue;

@@ -6,7 +6,7 @@ import static br.vortex.client.render.Px.*;
 final class Skins {
     private Skins() {}
 
-    static final String[] ALL = {"s_liso", "s_pelo", "s_onca", "s_pantera", "s_vaca", "s_escama", "s_pena", "s_casca", "s_barro", "s_brasa", "s_pano", "s_breu", "s_osso", "s_listra", "s_casco", "s_batata"};
+    static final String[] ALL = {"s_liso", "s_pelo", "s_onca", "s_pantera", "s_vaca", "s_escama", "s_pena", "s_casca", "s_barro", "s_brasa", "s_pano", "s_breu", "s_osso", "s_listra", "s_casco", "s_batata", "s_trama"};
 
     static int[] paint(String k) {
         Px t = new Px(k);
@@ -67,6 +67,11 @@ final class Skins {
             case "s_casco" -> t.fill((x, y) -> {
                 int hx = x % 11, hy = y % 11;
                 return hx == 0 || hy == 0 ? rgb(0x3a3a2a) : shade(rgb(0xffffff), 1.1 - Math.hypot(hx - 5.5, hy - 5.5) * .07);
+            });
+            // faixa tecida: losangos e linhas, em cinzas que recebem a cor da peca
+            case "s_trama" -> t.fill((x, y) -> {
+                int m = y % 16, z = Math.abs(x % 8 - 4) + Math.abs(m % 8 - 4);
+                return shade(rgb(m == 0 || m == 8 ? 0x5a5a5a : z < 2 ? 0x6a6a6a : z == 4 ? 0x8a8a8a : 0xffffff), .94 + t.noise(x, y, 8, 8, 0) * .06);
             });
             case "s_batata" -> {
                 t.fill((x, y) -> ramp(t.grain(x, y, 8, 0), 0xc9995a, 0xdaae6e, 0xe8c285));
