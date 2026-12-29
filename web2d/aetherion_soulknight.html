@@ -1544,6 +1544,11 @@ function menuPedestal(){const m=menuMap(),sc=m.dh/270;
  g.addColorStop(0,'rgba(12,8,20,.92)');g.addColorStop(.6,'rgba(12,8,20,.7)');g.addColorStop(1,'rgba(12,8,20,0)');
  ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,a.body*.95,0,6.283);ctx.fill();ctx.restore();
  const p=clampN((G.t-MPED.t0)/.18,0,1),cur=menuSel();
+ // o Tecedor e escuro: luz suave atras dele (acompanha o fade da troca)
+ const luz=cur===0?p:MPED.prev===0?1-p:0;
+ if(luz>0){ctx.save();ctx.globalAlpha=luz;ctx.translate(a.x,a.y-a.body*.52);ctx.scale(.72,1);const l=ctx.createRadialGradient(0,0,0,0,0,a.body*.8);
+  l.addColorStop(0,'rgba(214,190,226,.85)');l.addColorStop(.45,'rgba(176,146,196,.62)');l.addColorStop(1,'rgba(120,90,150,0)');
+  ctx.fillStyle=l;ctx.beginPath();ctx.arc(0,0,a.body*.8,0,6.283);ctx.fill();ctx.restore()}
  if(MPED.prev!=null&&p<1)menuDesenhaPers(MPED.prev,a,1-p,0);
  menuDesenhaPers(cur,a,p,(1-p)*4*sc);
  txtO(KSK[cur].name.split(' ')[0],a.x,a.y+.06*m.dh,'#E09F3E',1,'c')}
