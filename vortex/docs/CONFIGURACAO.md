@@ -27,4 +27,4 @@ porco = carne_porco:2:4:1.0, couro:1:1:0.5
 O arquivo padrão completo está em `core/src/main/resources/drops.properties`.
 
 ## `opcoes.properties`
-Gravado pelo jogo na pasta de dados. Se for apagado, volta ao padrão. Contém a `chave` que identifica você nos servidores: não a compartilhe.
+Gravado pelo jogo na pasta de dados. Se for apagado, volta ao padrão. Contém a `chave`, o segredo que identifica você nos servidores: não a compartilhe. Para jogar com o mesmo personagem em outro computador, leve este arquivo.

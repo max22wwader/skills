@@ -58,7 +58,7 @@ fun pacote(nome: String, tipo: String) = tasks.register<Exec>(nome) {
     }
     val c = mutableListOf(Path.of(System.getProperty("java.home"), "bin", if (win) "jpackage.exe" else "jpackage").toString(), "--type", tipo, "--name", "Vortex", "--app-version", "$version", "--vendor", "Projeto Vortex",
         "--description", "VORTEX: sobrevivencia e exploracao em um Brasil de blocos", "--input", entrada.path, "--main-jar", "client-$version.jar", "--main-class", "br.vortex.client.Main",
-        "--add-modules", "java.base,jdk.unsupported", "--jlink-options", "--strip-debug --no-header-files --no-man-pages --compress=zip-6",
+        "--add-modules", "java.base,jdk.unsupported,jdk.crypto.ec", "--jlink-options", "--strip-debug --no-header-files --no-man-pages --compress=zip-6",
         "--java-options", "-Xmx2g", "--java-options", "-XX:+UseZGC", "--java-options", "-XX:+ZGenerational", "--java-options", "-Dfile.encoding=UTF-8",
         "--add-launcher", "VortexServidor=$entrada/servidor.properties", "--icon", layout.buildDirectory.file(if (win) "icone/vortex.ico" else "icone/vortex.png").get().asFile.path, "--dest", saida.path)
     if (win && tipo != "app-image") c += listOf("--win-per-user-install", "--win-shortcut", "--win-menu", "--win-menu-group", "Vortex", "--win-dir-chooser", "--win-upgrade-uuid", "6d0a3c52-7f41-4b0e-9d5b-2f8a61c7e9b4")

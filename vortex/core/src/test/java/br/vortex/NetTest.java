@@ -399,4 +399,52 @@ class NetTest {
         assertTrue(a.got.stream().anyMatch(p -> p instanceof Packets.Despawn q && q.id() == id));
         s.stop();
     }
+
+    /** Quem conhece o nome e a chave publica de Ana, mas nao o segredo, nao entra como ela. */
+    @ParameterizedTest
+    @ValueSource(strings = {"sem_segredo", "vazia", "repetida", "embaralhada", "chave_torta"})
+    void t31_t32_naoSePassaPorOutro(String trick, @TempDir Path d) throws Exception {
+        GameServer s = host(d);
+        int port = s.openLan(0);
+        Client ana = enter(s, port, "Ana");
+        byte[] seen = ana.b.id.sign(ana.b.last(Packets.Challenge.class).nonce());
+        var other = br.vortex.net.Identity.create();
+        try (var pool = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            String why = pool.submit(() -> {
+                TcpConnection c = TcpConnection.connect("127.0.0.1", port);
+                byte[] key = ana.b.id.open();
+                if (trick.equals("chave_torta")) key = new byte[]{1, 2, 3};
+                c.send(new Packets.Hello(Packets.PROTOCOL, "Ana", key, 3));
+                for (long end = System.nanoTime() + 10_000_000_000L; System.nanoTime() < end; Thread.sleep(5)) {
+                    var p = c.poll();
+                    if (p instanceof Packets.Welcome) return "ENTROU";
+                    if (p instanceof Packets.Kick q) return q.reason();
+                    if (p instanceof Packets.Challenge q) {
+                        byte[] sig = other.sign(q.nonce());
+                        if (trick.equals("vazia")) sig = new byte[0];
+                        if (trick.equals("repetida")) sig = seen;
+                        if (trick.equals("embaralhada")) new java.util.Random(1).nextBytes(sig);
+                        c.send(new Packets.Proof(sig));
+                    }
+                }
+                return "SILENCIO";
+            }).get();
+            assertTrue(why.contains("identidade"), why);
+        }
+        ana.pump();
+        assertTrue(ana.b.c.open(), "a verdadeira Ana continua jogando");
+        s.stop();
+    }
+
+    @Test
+    void t31_identidadeGuardadaVoltaIgual() {
+        var a = br.vortex.net.Identity.create();
+        var b = br.vortex.net.Identity.parse(a.save());
+        assertArrayEquals(a.open(), b.open());
+        byte[] n = {4, 5, 6};
+        assertTrue(br.vortex.net.Identity.verify(a.open(), n, b.sign(n)));
+        assertFalse(br.vortex.net.Identity.verify(a.open(), new byte[]{4, 5, 7}, b.sign(n)));
+        String x = br.vortex.net.Identity.create().save();
+        for (String bad : new String[]{"", ".", "abc", "a.b", a.save().substring(9), a.save().split("\\.")[0] + "." + x.split("\\.")[1]}) assertNull(br.vortex.net.Identity.parse(bad), bad);
+    }
 }

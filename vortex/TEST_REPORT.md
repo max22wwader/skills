@@ -6,6 +6,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | Bateria | O que faz |
 |---|---|
 | `WorldTest`, `PlayTest`, `LifeTest` | regras do jogo com servidor real e jogadores automáticos ligados por conexão em memória |
+| `SoakTest` | quatro jogadores agindo ao acaso por cinco minutos de jogo, três vezes |
 | `NetTest` | vários jogadores por TCP real, com quedas, dados inválidos e disputas |
 | `DedicatedTest` | servidor dedicado em processo separado, inclusive encerrado à força |
 | `InputTest` | teclado, mouse, controle simulado, opções e medição de cada som |
@@ -44,11 +45,11 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 25 | IA dos monstros | 29 | 29 | 0 | 0 |
 | 26 | Entrada na dimensão | 11 | 11 | 0 | 0 |
 | 27 | Retorno da dimensão | 10 | 10 | 0 | 0 |
-| 28 | Multiplayer em rede local | 30 | 30 | 0 | 0 |
+| 28 | Multiplayer em rede local | 34 | 34 | 0 | 0 |
 | 29 | Sincronização de blocos | 12 | 12 | 0 | 0 |
 | 30 | Sincronização de inventário | 35 | 35 | 0 | 0 |
-| 31 | Reconexão | 10 | 10 | 0 | 0 |
-| 32 | Conflitos entre jogadores | 31 | 31 | 0 | 0 |
+| 31 | Reconexão | 16 | 16 | 0 | 0 |
+| 32 | Conflitos entre jogadores | 39 | 39 | 0 | 0 |
 | 33 | Teclado e mouse | 60 | 60 | 0 | 0 |
 | 34 | Controle | 49 | 49 | 0 | 0 |
 | 35 | Qualidade gráfica | 34 | 34 | 0 | 0 |
@@ -64,12 +65,14 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | DedicatedTest | 10 | 10 | 0 | 0 |
 | InputTest | 250 | 250 | 0 | 0 |
 | LifeTest | 218 | 218 | 0 | 0 |
-| NetTest | 82 | 82 | 0 | 0 |
+| NetTest | 88 | 88 | 0 | 0 |
 | PlayTest | 283 | 283 | 0 | 0 |
+| ProtocolTest | 1 | 1 | 0 | 0 |
 | SmokeTest | 1 | 1 | 0 | 0 |
+| SoakTest | 3 | 3 | 0 | 0 |
 | VideoTest | 29 | 29 | 0 | 0 |
 | WorldTest | 68 | 68 | 0 | 0 |
-| **Total** | **964** | **964** | **0** | **0** |
+| **Total** | **974** | **974** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

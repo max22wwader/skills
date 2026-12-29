@@ -46,12 +46,19 @@ final class Bot {
         s.connect(k[0]);
         Bot b = new Bot(s, name, k[1]);
         b.hello("chave-" + name);
-        b.tick(2);
+        b.tick(3);
         b.p = s.player(name);
         return b;
     }
 
-    void hello(String token) { c.send(new Packets.Hello(Packets.PROTOCOL, name, token, 3)); }
+    private static final java.util.Map<String, br.vortex.net.Identity> IDS = new java.util.concurrent.ConcurrentHashMap<>();
+    br.vortex.net.Identity id;
+
+    /** Apresenta-se com a identidade de apelido dado; o mesmo apelido e sempre a mesma pessoa. */
+    void hello(String who) {
+        id = IDS.computeIfAbsent(who, k -> br.vortex.net.Identity.create());
+        c.send(new Packets.Hello(Packets.PROTOCOL, name, id.open(), 3));
+    }
 
     /** Avanca o servidor, confirmando teleportes como o cliente faz. */
     Bot tick(int n) {
@@ -65,6 +72,7 @@ final class Bot {
     void pump() {
         for (Packet m = c.poll(); m != null; m = c.poll()) {
             got.add(m);
+            if (m instanceof Packets.Challenge t) c.send(new Packets.Proof(id.sign(t.nonce())));
             if (m instanceof Packets.Teleport t) c.send(new Packets.TpAck(t.seq()));
             if (m instanceof Packets.Ping t) c.send(new Packets.Pong(t.stamp()));
         }

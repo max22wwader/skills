@@ -138,7 +138,7 @@ class InputTest {
             assertEquals(s.padInvertY, other.padInvertY);
             assertEquals(s.master, q.master);
             assertEquals(s.name, q.name);
-            assertEquals(s.token, q.token);
+            assertEquals(s.identity.save(), q.identity.save());
             assertArrayEquals(in.binds.get(Action.PULAR), other.binds.get(Action.PULAR));
         }
     }

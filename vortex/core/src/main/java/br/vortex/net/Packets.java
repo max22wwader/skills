@@ -6,10 +6,12 @@ import br.vortex.item.ItemStack;
 public final class Packets {
     private Packets() {}
 
-    public static final int PROTOCOL = 1, PORT = 27420, DISCOVERY_PORT = 27421;
+    public static final int PROTOCOL = 2, PORT = 27420, DISCOVERY_PORT = 27421;
 
     // ---- cliente -> servidor
-    public record Hello(int protocol, String name, String token, int view) implements Packet {}
+    public record Hello(int protocol, String name, byte[] key, int view) implements Packet {}
+    /** Assinatura do Challenge recebido. */
+    public record Proof(byte[] signature) implements Packet {}
     /** flags: 1 chao, 2 correndo, 4 agachado, 8 voando, 16 bloqueando. */
     public record Move(double x, double y, double z, float yaw, float pitch, int flags) implements Packet {}
     public record TpAck(int seq) implements Packet {}
@@ -39,6 +41,8 @@ public final class Packets {
     public record View(int chunks) implements Packet {}
 
     // ---- servidor -> cliente
+    /** Numero sorteado que o cliente precisa assinar para provar que a chave e dele. */
+    public record Challenge(byte[] nonce) implements Packet {}
     public record Welcome(int id, String world, String[] players) implements Packet {}
     public record Kick(String reason) implements Packet {}
     public record ChunkData(int dim, int cx, int cz, byte[] data) implements Packet {}
@@ -77,7 +81,7 @@ public final class Packets {
     /** Telas abertas pelo servidor. */
     public static final int SCR_BAU = 0, SCR_BANCADA = 1, SCR_FORNALHA = 2, SCR_ALTAR = 3, SCR_FORJA = 4;
 
-    static final Class<?>[] ALL = {Hello.class, Move.class, TpAck.class, BreakStart.class, BreakEnd.class, UseBlock.class, UseItem.class, Release.class, Interact.class, Attack.class,
+    static final Class<?>[] ALL = {Hello.class, Proof.class, Challenge.class, Move.class, TpAck.class, BreakStart.class, BreakEnd.class, UseBlock.class, UseItem.class, Release.class, Interact.class, Attack.class,
             Swing.class, Select.class, Click.class, Throw.class, SwapHands.class, CloseScreen.class, Craft.class, Upgrade.class, SkillUp.class, Trade.class, CreativeTake.class,
             Say.class, RespawnReq.class, Pong.class, View.class, Welcome.class, Kick.class, ChunkData.class, ChunkDrop.class, BlockSet.class, Spawn.class, Despawn.class, Moves.class,
             State.class, Event.class, Stats.class, Inv.class, Open.class, Slots.class, Trades.class, Chat.class, Toast.class, Env.class, Fx.class, Sound.class, Teleport.class,

@@ -2,6 +2,7 @@ package br.vortex.dedicated;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import br.vortex.net.Identity;
 import br.vortex.net.Packet;
 import br.vortex.net.Packets;
 import br.vortex.net.TcpConnection;
@@ -34,6 +35,13 @@ class DedicatedTest {
         throw new AssertionError("o servidor nao anunciou a porta:\n" + all);
     }
 
+    private static final Identity ANA = Identity.create(), OTHER = Identity.create();
+
+    private static void hello(TcpConnection c, Identity who) throws Exception {
+        c.send(new Packets.Hello(Packets.PROTOCOL, "Ana", who.open(), 3));
+        c.send(new Packets.Proof(who.sign(await(c, Packets.Challenge.class).nonce())));
+    }
+
     private static <T extends Packet> T await(TcpConnection c, Class<T> k) throws Exception {
         long end = System.nanoTime() + 20_000_000_000L;
         while (System.nanoTime() < end) {
@@ -54,7 +62,7 @@ class DedicatedTest {
         Process p = launch(d);
         try (BufferedReader out = p.inputReader(StandardCharsets.UTF_8); BufferedWriter in = p.outputWriter(StandardCharsets.UTF_8)) {
             TcpConnection c = TcpConnection.connect("127.0.0.1", port(out));
-            c.send(new Packets.Hello(Packets.PROTOCOL, "Ana", "k", 3));
+            hello(c, ANA);
             assertEquals("Vila " + q.seed, await(c, Packets.Welcome.class).world());
             assertNotNull(await(c, Packets.ChunkData.class));
             in.write("lista\n");
@@ -78,9 +86,11 @@ class DedicatedTest {
         Process p = launch(d);
         try (BufferedReader out = p.inputReader(StandardCharsets.UTF_8)) {
             TcpConnection c = TcpConnection.connect("127.0.0.1", port(out));
-            c.send(new Packets.Hello(Packets.PROTOCOL, "Ana", "k", 3));
+            hello(c, ANA);
             await(c, Packets.Teleport.class);
-            Thread.sleep(300);
+            Path file = d.resolve("jogadores").resolve("ana.dat");
+            for (int i = 0; i < 200 && !Files.exists(file); i++) Thread.sleep(50);
+            assertTrue(Files.exists(file), "quem chega precisa ser gravado logo");
         } finally {
             p.destroyForcibly();
         }
@@ -88,7 +98,7 @@ class DedicatedTest {
         Process q = launch(d);
         try (BufferedReader out = q.inputReader(StandardCharsets.UTF_8)) {
             TcpConnection c = TcpConnection.connect("127.0.0.1", port(out));
-            c.send(new Packets.Hello(Packets.PROTOCOL, "Ana", "outra-chave", 3));
+            hello(c, OTHER);
             assertFalse(await(c, Packets.Kick.class).reason().isBlank(), "o nome de Ana ja estava reservado");
         } finally {
             q.destroyForcibly();
@@ -102,9 +112,10 @@ class DedicatedTest {
             int port = port(out);
             p.getOutputStream().close();
             TcpConnection c = TcpConnection.connect("127.0.0.1", port);
-            c.send(new Packets.Hello(Packets.PROTOCOL, "Ana", "k", 3));
+            hello(c, ANA);
             await(c, Packets.Teleport.class);
-            Thread.sleep(300);
+            Path file = d.resolve("jogadores").resolve("ana.dat");
+            for (int i = 0; i < 200 && !Files.exists(file); i++) Thread.sleep(50);
             p.destroy();
             assertTrue(p.waitFor(20, TimeUnit.SECONDS));
         } finally {
@@ -114,7 +125,7 @@ class DedicatedTest {
         Process q = launch(d);
         try (BufferedReader out = q.inputReader(StandardCharsets.UTF_8)) {
             TcpConnection c = TcpConnection.connect("127.0.0.1", port(out));
-            c.send(new Packets.Hello(Packets.PROTOCOL, "Ana", "outra-chave", 3));
+            hello(c, OTHER);
             assertFalse(await(c, Packets.Kick.class).reason().isBlank(), "a chave de Ana precisa ter sido gravada");
         } finally {
             q.destroyForcibly();

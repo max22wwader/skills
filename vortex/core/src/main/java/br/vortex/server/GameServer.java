@@ -27,7 +27,6 @@ import br.vortex.world.Biome;
 import br.vortex.world.Chunk;
 import br.vortex.world.World;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -74,7 +73,20 @@ public final class GameServer {
     private long ticks;
     private volatile double mspt;
 
-    private record Pending(Connection c, long since) {}
+    /** Conexao ainda sem jogador. hello e nonce so existem depois da apresentacao. */
+    private static final class Pending {
+        final Connection c;
+        final long since;
+        Packets.Hello hello;
+        byte[] nonce;
+
+        Pending(Connection c, long since) {
+            this.c = c;
+            this.since = since;
+        }
+    }
+
+    private final java.security.SecureRandom dice = new java.security.SecureRandom();
 
     public GameServer(ServerConfig config, Path dir) throws IOException {
         this.config = config;
@@ -293,8 +305,21 @@ public final class GameServer {
                 if (System.nanoTime() - h.since > 10_000_000_000L) h.c.close("Tempo esgotado.");
                 return !h.c.open();
             }
-            if (p instanceof Packets.Hello m) join(h.c, m);
-            else h.c.close("Apresentação inválida.");
+            if (h.hello == null && p instanceof Packets.Hello m) {
+                if (m.protocol() != Packets.PROTOCOL) {
+                    refuse(h.c, "Versão diferente do jogo. Use a mesma versão do anfitrião.");
+                    return true;
+                }
+                h.hello = m;
+                h.nonce = new byte[32];
+                dice.nextBytes(h.nonce);
+                h.c.send(new Packets.Challenge(h.nonce));
+                return false;
+            }
+            if (h.hello != null && p instanceof Packets.Proof m) {
+                if (br.vortex.net.Identity.verify(h.hello.key(), h.nonce, m.signature())) join(h.c, h.hello);
+                else refuse(h.c, "Não foi possível confirmar sua identidade.");
+            } else h.c.close("Apresentação inválida.");
             return true;
         });
     }
@@ -304,19 +329,15 @@ public final class GameServer {
         c.close(why);
     }
 
-    static String hash(String token) {
+    static String hash(byte[] key) {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(key));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
     }
 
     private void join(Connection c, Packets.Hello m) {
-        if (m.protocol() != Packets.PROTOCOL) {
-            refuse(c, "Versão diferente do jogo. Use a mesma versão do anfitrião.");
-            return;
-        }
         String name = m.name().trim();
         if (!name.matches("[\\p{L}\\p{N}_-]{2,16}")) {
             refuse(c, "Nome inválido: use de 2 a 16 letras, números, _ ou -.");
@@ -326,7 +347,7 @@ public final class GameServer {
             refuse(c, "Você foi banido deste mundo.");
             return;
         }
-        String th = hash(m.token());
+        String th = hash(m.key());
         ServerPlayer old = player(name);
         if (old != null) {
             if (!old.tokenHash.equals(th)) {

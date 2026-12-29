@@ -87,10 +87,13 @@ public final class Session {
     /** Outros jogadores e o proprio, para a camera em terceira pessoa. */
     public ClientEntity self;
 
-    public Session(Connection c, Sounds s, String name, String token, int view) {
+    private final br.vortex.net.Identity who;
+
+    public Session(Connection c, Sounds s, String name, br.vortex.net.Identity who, int view) {
         conn = c;
+        this.who = who;
         sounds = s;
-        c.send(new Packets.Hello(Packets.PROTOCOL, name, token, view));
+        c.send(new Packets.Hello(Packets.PROTOCOL, name, who.open(), view));
     }
 
     public boolean open() { return conn.open(); }
@@ -128,6 +131,7 @@ public final class Session {
 
     private void handle(Packet m) {
         switch (m) {
+            case Packets.Challenge p -> conn.send(new Packets.Proof(who.sign(p.nonce())));
             case Packets.Welcome p -> {
                 id = p.id();
                 worldName = p.world();

@@ -121,7 +121,7 @@ public final class Game {
     private int wanted() { return settings.quality.view + 1; }
 
     private void enter(Connection c) {
-        session = new Session(c, sounds, playerName(), settings.token, wanted());
+        session = new Session(c, sounds, playerName(), settings.identity, wanted());
         session.particles.amount = settings.quality.particles;
         session.autoJump = settings.autoJump;
         ambience = new Ambience();

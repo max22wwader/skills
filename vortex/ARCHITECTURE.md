@@ -47,7 +47,7 @@ Cada arquivo leva identificação, tamanho e CRC32. A gravação vai para um tem
 ## Rede
 - TCP 27420 para o jogo; UDP 27421 para anunciar mundos.
 - Pacotes são `record`s com leitura limitada em tamanho; valor inválido encerra só aquela conexão.
-- O nome fica preso à chave de quem entrou primeiro. O servidor guarda apenas o SHA-256.
+- Cada jogador tem um par de chaves Ed25519 (`Identity`). Na entrada o servidor sorteia um número e o cliente devolve a assinatura; o nome fica preso à chave pública de quem o usou primeiro.
 - Quem reconecta com a mesma chave assume a sessão anterior, sem duplicar o personagem.
 
 ## Quadro

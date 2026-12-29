@@ -16,4 +16,6 @@ Primeira versão completa de ponta a ponta.
 - `/dimensao` devolvia o jogador ao ponto de partida; o efeito do portal continuava após a chegada.
 - Quem estava na rede via "Reconectando" quando o anfitrião encerrava; agora recebe o motivo.
 - Desligar o computador com o jogo aberto não salvava o mundo.
+- A mesma chave de identidade era enviada a todos os anfitriões; agora cada entrada é assinada e o segredo não é enviado.
+- Um servidor encerrado à força podia não reabrir logo em seguida no Windows; um jogador novo só era gravado depois de um minuto.
 - Raios de sol lavavam a imagem; totem estourava de brilho na mão.

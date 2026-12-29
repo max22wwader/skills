@@ -3,6 +3,7 @@ package br.vortex.client;
 import br.vortex.client.input.Action;
 import br.vortex.client.input.Input;
 import br.vortex.client.render.Quality;
+import br.vortex.net.Identity;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -11,7 +12,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Properties;
-import java.util.UUID;
 
 /** Preferencias do jogador, guardadas em opcoes.properties. */
 public final class Settings {
@@ -24,7 +24,7 @@ public final class Settings {
     public boolean invertX, invertY, padInvertY;
     public String name = "", lastHost = "";
     /** Segredo local que prova a identidade ao reconectar; nunca aparece na tela. */
-    public String token = UUID.randomUUID().toString();
+    public Identity identity;
     private final Path file;
     private Properties extra = new Properties();
 
@@ -106,7 +106,8 @@ public final class Settings {
         padInvertY = flag(p, "inverter_y_controle", false);
         name = p.getProperty("nome", "");
         lastHost = p.getProperty("ultimo_servidor", "");
-        token = p.getProperty("chave", token);
+        identity = Identity.parse(p.getProperty("chave", ""));
+        if (identity == null) identity = Identity.create();
         for (Action a : Action.values()) {
             int[] b = in.binds.get(a);
             b[0] = num(p, "tecla." + a.name(), a.key, 0, Input.CODES - 1);
@@ -132,7 +133,7 @@ public final class Settings {
                 "suavizar", q.fxaa, "luzes", q.lights, "particulas", q.particles, "escala", q.scale, "tela_cheia", fullscreen, "vsync", vsync, "balanco", bob, "tremor", shake, "pulo_automatico", autoJump, "dicas", hints,
                 "legendas", subtitles, "fps", fps, "campo_visao", fov, "tamanho_interface", gui, "brilho", brightness, "volume", master, "musica", music, "efeitos", effects, "ambiente", ambient,
                 "sensibilidade", sensitivity, "sensibilidade_controle", padSensitivity, "zona_morta", deadZone, "inverter_x", invertX, "inverter_y", invertY, "inverter_y_controle", padInvertY,
-                "nome", name, "ultimo_servidor", lastHost, "chave", token};
+                "nome", name, "ultimo_servidor", lastHost, "chave", identity.save()};
         for (int i = 0; i < kv.length; i += 2) p.setProperty((String) kv[i], String.valueOf(kv[i + 1]));
         in.binds.forEach((a, b) -> {
             p.setProperty("tecla." + a.name(), "" + b[0]);

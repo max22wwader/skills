@@ -9,7 +9,7 @@
 
 **Do jogo**
 - Só rede local. Servidor dedicado e reconexão existem, mas não há contas, criptografia nem travessia de roteador: não é um modo online.
-- A chave de identidade é a mesma para todos os anfitriões. Quem hospeda um mundo mal-intencionado poderia se passar por você em outro. Jogue com quem confia.
+- A identidade usa assinatura digital e o segredo não sai do seu computador, mas a conexão em si não é protegida: quem controla a rede ou o mundo em que você está pode interferir naquela partida.
 - Altura do mundo: 128 blocos.
 - Reflexo da água usa o que está na tela; o que está fora dela reflete só o céu.
 - Só português.
