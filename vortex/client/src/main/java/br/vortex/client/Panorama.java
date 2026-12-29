@@ -33,7 +33,6 @@ public final class Panorama {
             }
         }, "vortex-panorama");
         t.setDaemon(true);
-        t.setPriority(Thread.MIN_PRIORITY);
         t.start();
     }
 

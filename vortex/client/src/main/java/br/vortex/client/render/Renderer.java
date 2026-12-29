@@ -92,7 +92,7 @@ public final class Renderer {
         for (int i = 0; i < mips.length; i++) mips[i] = new Target(sw >> i + 1, sh >> i + 1, true, false, false);
     }
 
-    private double reach() { return q.view * 16.0; }
+    private double reach() { return Math.min(q.view * 16.0, loaded); }
 
     private Shader frame(Shader s, View v, Mat4 vp, Mat4 inv, Mat4 shadowMat, double radius, List<Light> near) {
         s.use().set("viewProj", vp).set("invViewProj", inv).set("time", v.time % 3600).set("wind", v.wind).set("camMod", mod(v.x), v.y, mod(v.z));
@@ -149,7 +149,16 @@ public final class Renderer {
         return m;
     }
 
+    private double loaded = 48;
+
+    /** A neblina acompanha o que ja foi montado do mundo, para nunca mostrar a borda. */
+    private void open(View v, double dt) {
+        double r = Math.max(28, sections.open(v.x, v.z, q.view));
+        loaded += (r - loaded) * Math.min(1, dt * (r < loaded ? 6 : 1.5));
+    }
+
     public void render(View v, int w, int h, double dt) {
+        open(v, dt);
         size(w, h);
         camera(v);
         double far = reach() + 260;
@@ -288,7 +297,10 @@ public final class Renderer {
     }
 
     /** Pula a adaptacao do olho (entrada no mundo, testes). */
-    public void settle() { exposure = 1; }
+    public void settle() {
+        loaded = 48;
+        exposure = 1;
+    }
 
     public Quality quality() { return q; }
 

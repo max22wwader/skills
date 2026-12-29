@@ -53,6 +53,11 @@ jobs:
           $b = New-Object System.Drawing.Bitmap $r.Width, $r.Height
           [System.Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
           $b.Save("$PWD/janela.png")
+          # uma tela preta ou de erro tem poucas cores; a paisagem do menu tem centenas
+          $cores = @{}
+          for ($x = 0; $x -lt $r.Width; $x += 9) { for ($y = 0; $y -lt $r.Height; $y += 9) { $cores[$b.GetPixel($x, $y).ToArgb()] = 1 } }
+          Write-Host "cores na tela: $($cores.Count)"
+          if ($cores.Count -lt 400) { throw 'o jogo nao desenhou a abertura' }
           if (Test-Path "$env:APPDATA/Vortex/erro.txt") { Get-Content "$env:APPDATA/Vortex/erro.txt"; throw 'o jogo parou com erro' }
           if ($p.HasExited) { throw "o jogo fechou sozinho: $($p.ExitCode)" }
           if (-not (Test-Path "$env:APPDATA/Vortex/mundos/mundo-de-exemplo/mundo.dat")) { throw 'mundo de exemplo nao instalado' }
@@ -68,9 +73,10 @@ jobs:
           $saida = "lista`nparar`n" | & $d.FullName "$env:RUNNER_TEMP\mundo" 27555 | Out-String
           Write-Host $saida
           if ($saida -notmatch '27555') { throw 'servidor nao abriu' }
-          $u = Get-ChildItem HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall, HKLM:/Software/Microsoft/Windows/CurrentVersion/Uninstall | Where-Object { $_.GetValue('DisplayName') -eq 'Vortex' } | Select-Object -First 1
-          if (-not $u) { throw 'sem entrada de desinstalacao' }
-          Start-Process msiexec -ArgumentList '/x', $u.PSChildName, '/qn' -Wait
+          Write-Host "instalado em $($d.FullName)"
+          $u = Get-CimInstance Win32_Product -Filter "Name='Vortex'"
+          if (-not $u) { throw 'o Windows nao registrou o programa' }
+          Start-Process msiexec -ArgumentList '/x', $u.IdentifyingNumber, '/qn' -Wait
           if (Test-Path $d.FullName) { throw 'a desinstalacao deixou o programa' }
       - if: ${{ !cancelled() }}
         run: Compress-Archive build/pacote/app-image/Vortex build/pacote/Vortex-portatil.zip

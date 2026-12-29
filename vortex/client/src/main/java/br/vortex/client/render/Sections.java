@@ -21,6 +21,8 @@ public final class Sections {
         final Mesh[] mesh = new Mesh[8], water = new Mesh[8];
         final int[] split = new int[8], version = new int[8];
         int building;
+        /** Secoes montadas ao menos uma vez. */
+        int built;
 
         Col(int cx, int cz) {
             this.cx = cx;
@@ -80,6 +82,19 @@ public final class Sections {
         cols.clear();
         world = w;
         if (w != null) w.chunks().forEach(c -> w.dirty.put(MathX.key(c.cx, c.cz), 255));
+    }
+
+    /** Distancia ate onde o terreno em volta ja aparece sem buracos. */
+    public double open(double px, double pz, int view) {
+        int cx = MathX.floor(px) >> 4, cz = MathX.floor(pz) >> 4;
+        double best = view * 16.0;
+        for (int z = -view; z <= view; z++)
+            for (int x = -view; x <= view; x++) {
+                Col c = cols.get(MathX.key(cx + x, cz + z));
+                if (c != null && c.built == 255) continue;
+                best = Math.min(best, Math.hypot((cx + x) * 16 + 8 - px, (cz + z) * 16 + 8 - pz) - 8);
+            }
+        return best;
     }
 
     public int pending() { return inFlight + (world == null ? 0 : world.dirty.size()); }
@@ -169,6 +184,7 @@ public final class Sections {
     }
 
     private void store(Col c, int s, int[] geo, int split, int[] wat) {
+        c.built |= 1 << s;
         c.split[s] = split;
         c.mesh[s] = put(c.mesh[s], geo);
         c.water[s] = put(c.water[s], wat);

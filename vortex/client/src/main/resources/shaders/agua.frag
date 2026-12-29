@@ -90,7 +90,7 @@ void main() {
             }
         }
     }
-    vec2 bend = n.xz * .045 / (1. + length(vRel) * .06);
+    vec2 bend = n.xz * .08 / (1. + length(vRel) * .03);
     vec2 ru = clamp(uv + (vNormal == 3 ? bend : vec2(0.)), .001, .999);
     vec3 hit = at(ru);
     if (length(hit) < length(vRel)) {
@@ -98,7 +98,7 @@ void main() {
         hit = at(uv);
     }
     float path = below ? 0. : max(length(hit) - length(vRel), 0.);
-    vec3 tr = exp(-path * (vec3(.52, .2, .15) * (1.15 - tint) + .025));
+    vec3 tr = exp(-path * (vec3(.52, .2, .15) * (1.15 - tint) * 1.7 + .07));
     vec3 body = tint * lit * .5;
     vec3 c = mix(body, texture(sceneCol, ru).rgb * mix(vec3(1.), tint * 1.4 + .3, .35), tr);
     // espuma onde a agua encosta na margem
