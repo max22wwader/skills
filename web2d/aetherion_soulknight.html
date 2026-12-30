@@ -1120,6 +1120,7 @@ function drawPlayer(){
  // arma na mão (gira 360 e mira)
  if(p.swing>0&&!toolInHand()&&GVIS[curW()]&&!corpoComArma()&&!armaConjurada())drawGolpeArma(p,lift);
  else if(!atkSheet&&!toolInHand()&&!corpoComArma()&&!armaConjurada()&&(curW()==='cajado_elemental'||curW()==='fogo')&&FR[curW()]&&GVIS[curW()].im.complete)drawFramesIdle(p,lift,curW());
+ else if(!toolInHand()&&!corpoComArma()&&!armaConjurada()&&img._u&&PARADO_TAB[curW()]&&GVIS[curW()]&&GVIS[curW()].im.complete)drawParadoTab(p,lift,GVIS[curW()],PARADO_TAB[curW()]);
  else if(!atkSheet&&!toolInHand()&&!corpoComArma()&&!armaConjurada()){const id=curW(),s=SP['w_'+id],a=p.aim;let ang=a;
   if(p.swing>0&&WD_[id].type==='melee'){const t=1-p.swing/.2;ang=a+p.swDir*(-1.2+2.4*t)}
   const vert=id==='livro'&&Math.abs(Math.sin(a))>.7;
@@ -1161,6 +1162,11 @@ const GOLPE_HAND={gelo:[6,-7],espada_obscura:[6,-7],cetro_aurora:[6,-7],adaga_va
 function drawGolpeTab(p,lift,g,K){const t=Math.min(1,Math.max(0,1-p.swing/.2))*3,i=Math.min(2,Math.floor(t)),f=t-i,a=K[i],c=K[i+1];
  const ang=(a[0]+(c[0]-a[0])*f)*Math.PI/180,dx=a[1]+(c[1]-a[1])*f,dy=a[2]+(c[2]-a[2])*f;
  const sc=p.face<0?-1:1;ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y+3-lift));ctx.scale(sc,1);const hp=GOLPE_HAND[curW()]||[5,-12];ctx.translate(hp[0]+dx,hp[1]+dy);ctx.rotate(ang+Math.PI/2);ctx.drawImage(g.im,-g.gx,-g.gy,g.w,g.h);ctx.restore()}
+// parado e andando: a mesma arte do golpe, no mesmo tamanho e na mesma mao [angulo em graus, x, y da mao]; balanca com o passo
+const PARADO_TAB={gelo:[-80,8,-8],espada_obscura:[-40,6,-8],cetro_aurora:[-78,9,-8],adaga_vazio:[-78,8,-8]};
+function drawParadoTab(p,lift,g,K){const sc=p.face<0?-1:1,m=p.moving,ph=G.t*11,by=m?-Math.abs(Math.sin(ph))*1.2:Math.sin(G.t*3)*.4,x=K[1],y=K[2]+by;
+ ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y+3-lift));ctx.scale(sc,1);ctx.translate(x,y);ctx.rotate((K[0]+90)*Math.PI/180+(m?Math.sin(ph)*.06:0));ctx.drawImage(g.im,-g.gx,-g.gy,g.w,g.h);ctx.restore();
+ rarAura(curW(),p.x+sc*x,p.y+3-lift+y,Math.atan2(Math.sin(K[0]*Math.PI/180),Math.cos(K[0]*Math.PI/180)*sc))}
 function drawGolpeArma(p,lift){const g=GVIS[curW()];if(!g||!g.im.complete||!g.im.naturalWidth)return;
  if(GOLPE_TAB[curW()])return drawGolpeTab(p,lift,g,GOLPE_TAB[curW()]);
  const t=Math.min(.999,Math.max(0,1-p.swing/.2)),i=Math.floor(t*GOLPE_ANG.length),a=p.aim;
@@ -3598,7 +3604,7 @@ const skArte=sk=>VIS['skin_'+sk]?null:persFr('j'+sk);
 function jogArte(p){const sk=SAVE.skin;if(!skArte(sk))return null;const A=PERS_AN[sk];
  if(p.swing>(p._sw||0)+.01){p._at=G.t;p._am=p.magT>0&&G.t-p.magT<.05}p._sw=p.swing;
  const q=p._am?A.mag:A.atq,k=(G.t-(p._at===undefined?-9:p._at))/.34;let i=0;
- if(p.swing>0&&GVIS[curW()]&&!(sk<2&&p._am))i=sk<2?[[7,8,9,10],[5,6,7,8]][sk][Math.min(3,Math.floor((1-p.swing/.2)*4))]:sk===2&&window.CORPO_VIG&&curW()==='gelo'?[1,2,3,4,5,6,7,8][Math.min(7,Math.floor((1-p.swing/.2)*8))]:A.anda[0];else if(k>=0&&k<1)i=q[Math.floor(k*q.length)];else if(p.dashT>0||p.jumpT>0)i=!(p.dashT>0)&&A.pulo!==undefined?A.pulo:A.imp;else if(p.moving)i=A.anda[Math.floor(p.anim)%A.anda.length];
+ if(p.swing>0&&GVIS[curW()]&&!(sk<2&&p._am))i=sk<2?[[7,8,9,10],[5,6,7,8]][sk][Math.min(3,Math.floor((1-p.swing/.2)*4))]:sk===2&&window.CORPO_VIG&&curW()==='gelo'?[1,2,3,4,5,6,7,8][Math.min(7,Math.floor((1-p.swing/.2)*8))]:A.anda[0];else if(k>=0&&k<1&&(p._am||!PARADO_TAB[curW()]))i=q[Math.floor(k*q.length)];else if(p.dashT>0||p.jumpT>0)i=!(p.dashT>0)&&A.pulo!==undefined?A.pulo:A.imp;else if(p.moving)i=A.anda[Math.floor(p.anim)%A.anda.length];
  return persImg(sk===2&&window.CORPO_VIG&&curW()!=='gelo'?'d2b':'d'+sk,i)}
 const pjU=im=>im._u||[-9,-20,im.width,im.height];
 // desenha o jogador (ou uma copia tingida dele) com o pe na origem

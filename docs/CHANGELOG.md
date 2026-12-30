@@ -16,6 +16,7 @@ Não registrar credenciais ou informações secretas.
 - Historia: prologo, texto de entrada e de vitoria por reino, falas dos chefes por fase, falas da vila que mudam a cada fio, desfecho com escolha e tres missoes novas (`h1` a `h3`). O save so ganha `SAVE.hist`.
 - Uma arma por vez ao lancar poder nas seis classes: a arma da mao se recolhe enquanto a conjurada aparece.
 - Sombra oval no lugar da faixa retangular. Tela de vitoria mostra o nome do chefe vencido.
+- Arma na mao (Lamina Sombria, Cavaleiro, Vazio): parado, andando e golpeando usam o mesmo desenho e tamanho (`PARADO_TAB`); antes a arma parada era outra, pequena e flutuando. Depois do golpe o corpo nao pula mais para a pose de soco. Teste: `arma_na_mao_teste.js`.
 - Visual: brilho somado em tochas, tiros, portais e golpes, e vinheta nas bordas; desligados na qualidade ECONOMICO. Paineis do HUD ficam translucidos quando o jogador, o chefe ou os golpes dele passam por baixo. Luz atras do personagem na mochila e na tela de personagens.
 - Limpeza: removidas cinco funcoes sem uso (`bossLine`, `drawGrimorioIdle`, `glowBlob`, `menuHit`, `sfxOld`). `fatiar_personagens.py` preserva a correcao manual de `d4` e `d5` (use `--refazer` para recortar de novo).
 - `jornada_teste.js`: percorre os 5 reinos, 18 andares, pelas portas, ate a vitoria.
