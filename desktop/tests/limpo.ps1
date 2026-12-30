@@ -65,9 +65,9 @@ try {
     Start-Sleep 5; $t2 = Tela $w; $m = Muda $t1 $t2; Write-Host "   $como mudou $m% da tela"
     PassarPrologo; $t2 = Tela $w; Tecla 0x44 0x20 1200; $m2 = Muda $t2 (Tela $w); Write-Host "   andar mudou $m2% da tela"; Foto $(if ($l -eq $desk) { 'jogo1' } else { 'jogo2' })
     $fg = [T]::GetForegroundWindow()
-    if ($fg -ne $p.MainWindowHandle -and $rep -lt 3) { # outra janela roubou o foco no meio da partida: repete do zero
+    if (($fg -ne $p.MainWindowHandle -or $m2 -le 10) -and $rep -lt 3) { # outra janela roubou o foco no meio da partida (e pode ja ter fechado, deixando o jogo em pausa): repete do zero
       $rep++; $dono = Get-Process | Where-Object { $_.MainWindowHandle -eq $fg } | Select-Object -First 1; Write-Host "   partida interrompida por '$($dono.Name)' ($($dono.MainWindowTitle)); repetindo"
-      $null = [T]::ShowWindow($fg, 6); $null = $p.CloseMainWindow(); Ok (Ate 20 { -not (Get-Process $N -EA SilentlyContinue) }) 'fecha por completo'; continue
+      if ($fg -ne $p.MainWindowHandle) { $null = [T]::ShowWindow($fg, 6) }; $null = $p.CloseMainWindow(); Ok (Ate 20 { -not (Get-Process $N -EA SilentlyContinue) }) 'fecha por completo'; continue
     }
     # navegador novo so e aceito se nao veio do jogo e nao tem janela (tarefas do proprio Windows); quem abriu fica no log
     $jogo = @((Get-Process $N).Id)

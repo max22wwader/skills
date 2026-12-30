@@ -40,8 +40,8 @@ try {
   for ($rep = 0; ; $rep++) {
     $p = Abrir; if (-not $rep) { Foto 'menu' }
     $w = Frente $p; $t1 = Tela $w; Tecla 0x0D 0x1C 80; Start-Sleep 5; $t2 = Tela $w; $m = Muda $t1 $t2; PassarPrologo; $t2 = Tela $w; Tecla 0x44 0x20 1200; $m2 = Muda $t2 (Tela $w); Foto 'jogo'
-    if ([T]::GetForegroundWindow() -eq $p.MainWindowHandle -or $rep -ge 3) { break }
-    Write-Host '   outra janela do Windows roubou o foco; repetindo'; $null = [T]::ShowWindow([T]::GetForegroundWindow(), 6); $null = $p.CloseMainWindow(); Ok (Fechado) 'fecha por completo'
+    if (([T]::GetForegroundWindow() -eq $p.MainWindowHandle -and $m2 -gt 10) -or $rep -ge 3) { break } # sem andar: o foco pode ter sido roubado e devolvido, com o jogo em pausa
+    Write-Host '   outra janela do Windows roubou o foco; repetindo'; if ([T]::GetForegroundWindow() -ne $p.MainWindowHandle) { $null = [T]::ShowWindow([T]::GetForegroundWindow(), 6) }; $null = $p.CloseMainWindow(); Ok (Fechado) 'fecha por completo'
   }
   Write-Host "   Enter mudou $m%, andar mudou $m2% da tela"; Ok ($m -gt 50) 'Enter inicia a partida'; Ok ($m2 -gt 10) 'o personagem anda pelo teclado'
   Religar; Write-Host 'ok - partida sem internet; rede religada'
