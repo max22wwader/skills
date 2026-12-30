@@ -1,0 +1,35 @@
+# Desempenho da versão de navegador
+
+Objetivo da 0.18.0: menos trabalho por quadro que a 0.17.0 com a mesma imagem. Não vale reduzir textura, sombra, efeito, resolução nem distância de visão.
+
+## Como medir
+`node web/src/test/navegador/desempenho.js pagina.html [cenas] [segundos]` conta por fora chamadas, desenhos, bytes, objetos vivos da placa e tempo de processador, então serve para qualquer versão. Referência: a 0.17.0 do commit `856572d`. Comparar na mesma máquina, uma página por vez, alternando a ordem.
+
+## Primeira medição da 0.17.0
+Preliminar: placa simulada por software e outros processos rodando. As contagens valem; os tempos serão refeitos com a máquina livre, e o intervalo entre quadros aqui não representa uma placa de vídeo.
+
+| Cena | Processador por quadro (mediana / 95%) | Chamadas à placa | Desenhos | KB enviados por quadro | Objetos criados em 6 s |
+|---|---|---|---|---|---|
+| Vegetação | 5,2 / 19 ms | 2355 | 707 | 414 | 22 |
+| Girando a câmera | 6,1 / 30 ms | 2505 | 754 | 332 | 6 |
+| Explorando chunks novos | 5,2 / 19 ms | 2517 | 494 | 2116 | 2094 |
+| Mochila aberta | **44 / 83 ms** | 2311 | 671 | 444 | 18 |
+
+## O que a leitura do código mostrou
+- `stream()` não é o gargalo: cria 5 lotes uma única vez, na abertura, e os reaproveita. O custo está em `fill()` e `V.batch()`, que copiam os vértices duas vezes e os reenviam a cada quadro.
+- `geometry()` cria e destrói um buffer e um VAO por seção a cada malha refeita ou descarregada.
+- `drawFigure()` redesenha o boneco da mochila e lê a imagem de volta da placa 11 vezes por segundo.
+- Colunas distantes já são descarregadas e só seções alteradas são refeitas; falta provar que nada sobra depois de ir e voltar.
+
+## Plano, por ganho esperado
+1. Boneco da mochila sem leitura de volta da placa.
+2. Reaproveitar buffers e VAOs de seções descarregadas, com limite.
+3. Enviar os lotes de seres sem cópias intermediárias.
+4. Menos chamadas: guardar valores de shader já enviados e ordenar por programa e VAO.
+5. Mapa de sombra: não redesenhar o que não mudou, só se a imagem ficar idêntica.
+6. Fila de malhas: mais perto e à frente primeiro, com orçamento por quadro.
+7. Seções escondidas por terreno não são desenhadas, só se não causar sumiço visível.
+8. Gravar apenas o que mudou, fora do quadro.
+9. Painel de diagnóstico nas configurações: quadros por segundo, tempo de desenho e de processamento, memória quando o navegador informa, chunks, seres, desenhos e estado do WebGL; desligado não custa nada.
+
+Cada passo exige medição antes e depois e comparação de imagem. Passo sem ganho medido é desfeito.
