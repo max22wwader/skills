@@ -172,6 +172,10 @@ public final class Blocks {
     public static final Block MUDA_IPE = sapling("ipe", "Ipê"), MUDA_MANGUEIRA = sapling("mangueira", "Mangueira"), MUDA_LARANJEIRA = sapling("laranjeira", "Laranjeira"),
             MUDA_MACIEIRA = sapling("macieira", "Macieira"), MUDA_PEREIRA = sapling("pereira", "Pereira"), MUDA_CAJUEIRO = sapling("cajueiro", "Cajueiro"), MUDA_COQUEIRO = sapling("coqueiro", "Coqueiro");
 
+    // ---- acampamento (0.18.0); texturas emprestadas ate terem as suas
+    public static final Block SACO_DORMIR = b("saco_dormir", "Saco de Dormir").hard(.2, NENHUMA, 0).mat(Mat.FOLHA).use().ground().tex("rede").boxes(.02, 0, .2, .98, .16, .8);
+    public static final Block FOGUEIRA_APAGADA = b("fogueira_apagada", "Fogueira Apagada").hard(.6, MACHADO, 0).mat(Mat.MADEIRA).use().ground().drop("fogueira").tex("tronco_ipe").boxes(.1, 0, .1, .9, .3, .9).ghost();
+
     private static final Block[] ARR = LIST.toArray(new Block[0]);
 
     private static Block air() {

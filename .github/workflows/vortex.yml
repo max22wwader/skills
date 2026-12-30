@@ -29,6 +29,9 @@ jobs:
         if: always()
         with: { name: vortex-relatorio, path: 'vortex/TEST_REPORT.md', retention-days: 14 }
       - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: vortex-quedas, path: 'vortex/**/hs_err_pid*.log', retention-days: 14, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v4
         with: { name: vortex-html, path: 'vortex/build/html/vortex.html', retention-days: 14 }
   windows:
     runs-on: windows-2022

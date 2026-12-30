@@ -110,14 +110,15 @@ public final class Projectile extends Entity {
 
     private double rayBox(Living l, double dx, double dy, double dz) {
         double g = .12, r = l.w / 2 + g;
-        double[] o = {x, y, z}, d = {dx, dy, dz}, a = {l.x - r, l.y - g, l.z - r}, b = {l.x + r, l.y + l.h + g, l.z + r};
         double near = 0, far = 1e9;
         for (int i = 0; i < 3; i++) {
-            if (Math.abs(d[i]) < 1e-9) {
-                if (o[i] < a[i] || o[i] > b[i]) return -1;
+            double d = i == 0 ? dx : i == 1 ? dy : dz, o = i == 0 ? x : i == 1 ? y : z;
+            double a = i == 0 ? l.x - r : i == 1 ? l.y - g : l.z - r, b = i == 0 ? l.x + r : i == 1 ? l.y + l.h + g : l.z + r;
+            if (Math.abs(d) < 1e-9) {
+                if (o < a || o > b) return -1;
                 continue;
             }
-            double p = (a[i] - o[i]) / d[i], q = (b[i] - o[i]) / d[i];
+            double p = (a - o) / d, q = (b - o) / d;
             near = Math.max(near, Math.min(p, q));
             far = Math.min(far, Math.max(p, q));
         }

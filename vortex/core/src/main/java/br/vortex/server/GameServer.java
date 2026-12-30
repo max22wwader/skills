@@ -129,6 +129,7 @@ public final class GameServer {
     public int nextId() { return ids.getAndIncrement(); }
     public ServerWorld world(int d) { return worlds[d == 1 ? 1 : 0]; }
     public Collection<ServerPlayer> players() { return players.values(); }
+    void recount() { for (ServerWorld w : worlds) w.recount(); }
     public double mspt() { return mspt; }
     public long ticks() { return ticks; }
     public double[] spawnPoint() { return spawn.clone(); }
@@ -365,6 +366,7 @@ public final class GameServer {
         }
         w.requireAround(MathX.floor(p.x), MathX.floor(p.z), 1);
         players.put(name.toLowerCase(java.util.Locale.ROOT), p);
+        recount();
         p.send(new Packets.Welcome(p.id, config.name, names()));
         p.send(new Packets.Mode(p.mode.ordinal(), p.op));
         w.addPlayer(p);
@@ -396,6 +398,7 @@ public final class GameServer {
         p.world.removePlayer(p);
         p.world.track(p, new Packets.Despawn(p.id, 0));
         players.remove(p.name.toLowerCase(java.util.Locale.ROOT));
+        recount();
         if (say) broadcast(p.name + " saiu.", 0xb9b2a0);
         roster();
     }
@@ -533,6 +536,16 @@ public final class GameServer {
         }
     }
 
+    /** Cochilo de dia: chega ate a beira do anoitecer, que acontece logo depois do jeito de sempre. */
+    void skipDay() {
+        long left = 12900 - Math.floorMod(time, DAY);
+        if (left <= 0) return;
+        time += left;
+        weatherLeft = (int) Math.max(1, weatherLeft - left);
+        for (ServerPlayer p : players.values()) env(p);
+        broadcast("A tarde passou. Logo escurece.", 0xf2c14e);
+    }
+
     void skipNight() {
         time += DAY - Math.floorMod(time, DAY) + 200;
         if (weather > 0) setWeather(0);
@@ -650,6 +663,9 @@ public final class GameServer {
         }
     }
 
+    private final List<Entity> moving = new ArrayList<>();
+    private long looks;
+
     private void syncEntities(ServerWorld w) {
         for (Entity e : w.entities()) {
             e.moved = Math.abs(e.x - e.sentX) + Math.abs(e.y - e.sentY) + Math.abs(e.z - e.sentZ) > .004 || Math.abs(e.yaw - e.sentYaw) + Math.abs(e.pitch - e.sentPitch) > 1;
@@ -661,12 +677,15 @@ public final class GameServer {
             e.sentPitch = e.pitch;
         }
         for (ServerPlayer p : w.players()) {
-            List<Entity> mv = new ArrayList<>();
+            List<Entity> mv = moving;
+            mv.clear();
             double range = Math.min(96, p.view * 16);
-            java.util.Set<Integer> seen = new java.util.HashSet<>();
+            int seen = 0;
+            long stamp = ++looks;
             for (Entity e : w.entities()) {
                 if (e == p || e.removed || e instanceof ServerPlayer q && (!q.alive() || q.spectator()) || p.dist2(e) > range * range) continue;
-                seen.add(e.id);
+                seen++;
+                e.seen = stamp;
                 Integer v = p.known.get(e.id);
                 if (v == null) {
                     p.send(new Packets.Spawn(e.id, e.type.ordinal(), e.x, e.y, e.z, e.yaw, e.name(), e.data(), e instanceof Living l ? l.hp : 1, e instanceof Living l ? l.maxHp : 1));
@@ -681,11 +700,12 @@ public final class GameServer {
                     if (e.moved) mv.add(e);
                 }
             }
-            p.known.keySet().removeIf(id -> {
-                if (seen.contains(id)) return false;
-                p.send(new Packets.Despawn(id, deadIds.contains(id) ? 1 : 0));
-                return true;
-            });
+            // todo visto e conhecido: contas iguais = ninguem sumiu
+            if (p.known.size() > seen) {
+                java.util.Set<Integer> now = new java.util.HashSet<>();
+                for (Entity e : w.entities()) if (e.seen == stamp) now.add(e.id);
+                forget(p, now);
+            }
             if (mv.isEmpty()) continue;
             int[] ids = new int[mv.size()];
             double[] xs = new double[ids.length * 5];
@@ -704,6 +724,14 @@ public final class GameServer {
     }
 
     private final java.util.Set<Integer> deadIds = new java.util.HashSet<>();
+
+    private void forget(ServerPlayer p, java.util.Set<Integer> now) {
+        p.known.keySet().removeIf(id -> {
+            if (now.contains(id)) return false;
+            p.send(new Packets.Despawn(id, deadIds.contains(id) ? 1 : 0));
+            return true;
+        });
+    }
 
     /** Marca a entidade para sumir com animacao de morte. */
     public void died(Entity e) { deadIds.add(e.id); }

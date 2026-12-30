@@ -358,7 +358,14 @@ class LifeTest {
         b.tick(1);
         b.p.pitch = (float) Math.toDegrees(Math.atan2(1.5 - .9 - d * .012, d));
         b.send(new Packets.Release(1));
-        b.until(30, () -> m.hp < m.maxHp, "flecha a " + d);
+        double x = m.x, z = m.z;
+        b.until(30, () -> {
+            if (m.hp < m.maxHp) return true;
+            // alvo parado: uma vaca que pula deixa a flecha passar por baixo
+            m.pos(x, b.p.y, z);
+            m.vx = m.vy = m.vz = 0;
+            return false;
+        }, "flecha a " + d);
         assertEquals(2, b.has("flecha"));
     }
 

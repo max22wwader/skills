@@ -39,6 +39,7 @@ final class LightEngine {
 
     private final World w;
     private final Queue add = new Queue(), rem = new Queue();
+    private int[] lamps = new int[64];
     private Chunk cur;
 
     LightEngine(World w) {
@@ -67,8 +68,17 @@ final class LightEngine {
 
     void chunkAdded(Chunk c) {
         cur = null;
-        int H = c.height(), bx = c.cx << 4, bz = c.cz << 4;
         java.util.Arrays.fill(c.light, (short) 0);
+        boolean back = false;
+        for (int k = 0; k < 4; k++) {
+            Chunk n = w.chunk(c.cx + SX[k], c.cz + SZ[k]);
+            if (n == null || (n.stale & 1 << k) == 0) continue;
+            forget(n, k);
+            back = true;
+        }
+        if (back) java.util.Arrays.fill(c.light, (short) 0);
+        // so agora: a luz de cor dos vizinhos pode ter aumentado a altura do chunk
+        int H = c.height(), bx = c.cx << 4, bz = c.cz << 4;
         int[] h = new int[256];
         int maxH = 0;
         for (int z = 0; z < 16; z++)
@@ -95,9 +105,20 @@ final class LightEngine {
             }
         pull(nb, bx, bz, SKY);
         spread(SKY);
+        // uma so passada acha quem brilha; quase todo chunk nao tem nenhum
+        int n = 0;
+        short[] bs = c.blocks;
+        for (int i = 0; i < bs.length; i++) {
+            if (bs[i] == 0) continue;
+            Block b = Blocks.of(bs[i] & 0xffff);
+            if ((b.lr | b.lg | b.lb) == 0) continue;
+            if (n == lamps.length) lamps = java.util.Arrays.copyOf(lamps, n * 2);
+            lamps[n++] = i;
+        }
+        if (n == 0 && !tinted(nb)) return;
         for (int ch = 0; ch < 3; ch++) {
-            for (int i = 0, n = c.blocks.length; i < n; i++) {
-                int e = emit(Blocks.of(c.at(i)), ch);
+            for (int j = 0; j < n; j++) {
+                int i = lamps[j], e = emit(Blocks.of(c.at(i)), ch);
                 if (e > 0) {
                     c.light[i] |= (short) (e << (ch << 2));
                     add.push(bx + (i & 15), i >> 8, bz + (i >> 4 & 15), 0);
@@ -108,9 +129,68 @@ final class LightEngine {
         }
     }
 
+    /** Alguma luz de cor na borda dos vizinhos? */
+    private static boolean tinted(Chunk[] nb) {
+        for (int k = 0; k < 4; k++) {
+            if (nb[k] == null) continue;
+            short[] l = nb[k].light;
+            for (int y = 0; y < l.length; y += 256)
+                for (int i = 0; i < 16; i++) if ((l[y | (k == 0 ? i << 4 : k == 1 ? i << 4 | 15 : k == 2 ? i : 240 | i)] & 0xfff) != 0) return true;
+        }
+        return false;
+    }
+
+    /** Lados: leste, oeste, sul, norte, na ordem de {@code chunkAdded}. */
+    static final int[] SX = {1, -1, 0, 0}, SZ = {0, 0, 1, -1};
+
+    /**
+     * O chunk do lado saiu e agora volta: a luz que entrou por ali pode nao existir mais.
+     * Apaga a que so pode ter vindo dele e refaz a partir do que sobra, antes de o que volta ceder a sua.
+     */
+    private void forget(Chunk n, int k) {
+        n.stale &= ~(1 << k);
+        int bx = n.cx << 4, bz = n.cz << 4;
+        int any = 0;
+        for (int y = 0; y < n.height(); y++)
+            for (int j = 0; j < 16; j++) {
+                int l = n.lightAt(y << 8 | (k < 2 ? j << 4 | (k == 0 ? 0 : 15) : k == 2 ? j : 240 | j)) & 0xffff;
+                any |= l >> 12 == 15 ? l & 0xfff : l;
+            }
+        for (int ch = 0; ch < 4; ch++) {
+            if ((any >> (ch << 2) & 15) == 0) continue;
+            for (int y = 0; y < n.height(); y++)
+                for (int j = 0; j < 16; j++) {
+                    int x = k == 0 ? 0 : k == 1 ? 15 : j, z = k < 2 ? j : k == 2 ? 0 : 15, i = Chunk.idx(x, y, z), v = lvl(n, i, ch);
+                    if (v == 0 || ch == SKY && v == 15) continue;
+                    int e = emit(Blocks.of(n.at(i)), ch);
+                    if (v == e || fed(bx + x, y, bz + z, ch, v, Math.max(1, Blocks.of(n.at(i)).opacity), n.cx - SX[k], n.cz - SZ[k])) continue;
+                    put(n, i, ch, e, bx + x, y, bz + z);
+                    rem.push(bx + x, y, bz + z, v);
+                    if (e > 0) add.push(bx + x, y, bz + z, 0);
+                }
+            erase(ch);
+            spread(ch);
+        }
+    }
+
+    /**
+     * Outro vizinho, fora do chunk que volta, sustenta este nivel? Quem sustenta e sempre mais claro: a corrente
+     * acaba numa fonte de verdade ou numa celula que sera apagada, e ai esta se apaga junto.
+     */
+    private boolean fed(int x, int y, int z, int ch, int v, int loss, int cx, int cz) {
+        for (int d = 0; d < 6; d++) {
+            int nx = x + DX[d], ny = y + DY[d], nz = z + DZ[d];
+            if (ny < 0 || ny >= Chunk.H || nx >> 4 == cx && nz >> 4 == cz) continue;
+            Chunk n = at(nx, nz);
+            if (n != null && lvl(n, Chunk.idx(nx, ny, nz), ch) - loss >= v) return true;
+        }
+        return false;
+    }
+
     /** Semeia a fila com as bordas iluminadas dos vizinhos ja carregados. */
     private void pull(Chunk[] nb, int bx, int bz, int ch) {
-        int top = 0;
+        // acima do topo de um vizinho o ceu e aberto e tambem entra de lado: vai ate a altura do proprio chunk
+        int top = ch == SKY ? w.chunk(bx >> 4, bz >> 4).height() : 0;
         for (Chunk n : nb) if (n != null) top = Math.max(top, n.height());
         for (int y = 0; y < top; y++)
             for (int i = 0; i < 16; i++) {

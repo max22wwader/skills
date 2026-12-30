@@ -5,16 +5,59 @@ import br.vortex.world.Block;
 import br.vortex.world.Blocks;
 import br.vortex.world.World;
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Deque;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.PriorityQueue;
 
 /** A* curto para criaturas de chao: anda, sobe 1 bloco e desce ate 3. */
 public final class Pathfinder {
     private Pathfinder() {}
 
-    private record Node(long key, double f) {}
+    private record Node(int at, double f) {}
+
+    /** Celulas ja vistas: chave, posicao, custo e de onde se veio, por numero de chegada. Sem caixas. */
+    private static final class Cells {
+        long[] key = new long[128];
+        int[] x = new int[128], y = new int[128], z = new int[128], from = new int[128], slot = new int[512];
+        double[] cost = new double[128];
+        int n;
+
+        /** Numero da celula, criada com custo infinito se for nova. */
+        int of(int cx, int cy, int cz) {
+            long k = key(cx, cy, cz);
+            int h = (int) (k ^ k >>> 21 ^ k >>> 40) * 0x9E3779B1 >>> 8 & slot.length - 1;
+            for (; slot[h] != 0; h = h + 1 & slot.length - 1) if (key[slot[h] - 1] == k) return slot[h] - 1;
+            if (n == key.length) {
+                grow();
+                return of(cx, cy, cz);
+            }
+            slot[h] = n + 1;
+            key[n] = k;
+            x[n] = cx;
+            y[n] = cy;
+            z[n] = cz;
+            cost[n] = 1e9;
+            from[n] = -1;
+            return n++;
+        }
+
+        private void grow() {
+            int m = n * 2;
+            key = Arrays.copyOf(key, m);
+            x = Arrays.copyOf(x, m);
+            y = Arrays.copyOf(y, m);
+            z = Arrays.copyOf(z, m);
+            from = Arrays.copyOf(from, m);
+            cost = Arrays.copyOf(cost, m);
+            slot = new int[m * 4];
+            for (int i = 0; i < n; i++) {
+                long k = key[i];
+                int h = (int) (k ^ k >>> 21 ^ k >>> 40) * 0x9E3779B1 >>> 8 & slot.length - 1;
+                while (slot[h] != 0) h = h + 1 & slot.length - 1;
+                slot[h] = i + 1;
+            }
+        }
+    }
 
     private static long key(int x, int y, int z) {
         return (long) (x & 0x3ffffff) << 34 | (long) (z & 0x3ffffff) << 8 | y & 0xff;
@@ -34,38 +77,33 @@ public final class Pathfinder {
     public static Deque<int[]> find(World w, Entity e, double tx, double ty, double tz, int budget) {
         int sx = MathX.floor(e.x), sy = MathX.floor(e.y + .2), sz = MathX.floor(e.z), gx = MathX.floor(tx), gy = MathX.floor(ty + .2), gz = MathX.floor(tz);
         int tall = (int) Math.ceil(e.h);
-        Map<Long, Double> cost = new HashMap<>();
-        Map<Long, int[]> pos = new HashMap<>();
-        Map<Long, Long> from = new HashMap<>();
+        Cells c = new Cells();
         PriorityQueue<Node> open = new PriorityQueue<>((a, b) -> Double.compare(a.f, b.f));
-        long s = key(sx, sy, sz);
-        cost.put(s, 0.0);
-        pos.put(s, new int[]{sx, sy, sz});
+        int s = c.of(sx, sy, sz), best = s;
+        c.cost[s] = 0;
         open.add(new Node(s, 0));
-        long best = s;
         double bh = 1e9;
         while (!open.isEmpty() && budget-- > 0) {
             Node n = open.poll();
-            int[] p = pos.get(n.key);
-            double g = cost.get(n.key), h = Math.abs(p[0] - gx) + Math.abs(p[2] - gz) + Math.abs(p[1] - gy) * .5;
+            int px = c.x[n.at], py = c.y[n.at], pz = c.z[n.at];
+            double g = c.cost[n.at], h = Math.abs(px - gx) + Math.abs(pz - gz) + Math.abs(py - gy) * .5;
             if (h < bh) {
                 bh = h;
-                best = n.key;
+                best = n.at;
             }
             if (h <= 1) break;
             for (int d = 0; d < 4; d++) {
-                int nx = p[0] + (d == 0 ? 1 : d == 1 ? -1 : 0), nz = p[2] + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                int nx = px + (d == 0 ? 1 : d == 1 ? -1 : 0), nz = pz + (d == 2 ? 1 : d == 3 ? -1 : 0);
                 for (int dy = 1; dy >= -3; dy--) {
-                    int ny = p[1] + dy;
+                    int ny = py + dy;
                     if (ny < 1 || !walkable(w, nx, ny, nz, tall)) continue;
-                    if (dy == 1 && w.block(p[0], p[1] + tall, p[2]).solid) break;
-                    long k = key(nx, ny, nz);
-                    double c = g + 1 + (dy != 0 ? .4 : 0);
-                    if (c < cost.getOrDefault(k, 1e9)) {
-                        cost.put(k, c);
-                        pos.put(k, new int[]{nx, ny, nz});
-                        from.put(k, n.key);
-                        open.add(new Node(k, c + Math.abs(nx - gx) + Math.abs(nz - gz) + Math.abs(ny - gy) * .5));
+                    if (dy == 1 && w.block(px, py + tall, pz).solid) break;
+                    int k = c.of(nx, ny, nz);
+                    double t = g + 1 + (dy != 0 ? .4 : 0);
+                    if (t < c.cost[k]) {
+                        c.cost[k] = t;
+                        c.from[k] = n.at;
+                        open.add(new Node(k, t + Math.abs(nx - gx) + Math.abs(nz - gz) + Math.abs(ny - gy) * .5));
                     }
                     break;
                 }
@@ -73,7 +111,7 @@ public final class Pathfinder {
         }
         if (best == s) return null;
         Deque<int[]> path = new ArrayDeque<>();
-        for (Long k = best; k != null && k != s; k = from.get(k)) path.addFirst(pos.get(k));
+        for (int k = best; k >= 0 && k != s; k = c.from[k]) path.addFirst(new int[]{c.x[k], c.y[k], c.z[k]});
         return path;
     }
 }
