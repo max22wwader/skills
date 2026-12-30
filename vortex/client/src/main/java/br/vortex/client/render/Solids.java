@@ -1073,7 +1073,7 @@ public final class Solids {
                     double q = Math.pow(s, .8);
                     p[0] = x * q * .17;
                     p[1] = y * q * .17;
-                    p[2] = Math.cos(Math.PI * v) * .085;
+                    p[2] = -Math.cos(Math.PI * v) * .085;
                 }, (x, y, z, a, v) -> {
                     double n = Math.abs(Clay.wave(x * 26, y * 26, z * 26));
                     return n < .09 ? 0xffe070 : n < .18 ? 0xff9a2a : Clay.mix(0x8a1c0c, 0xd8400f, n);

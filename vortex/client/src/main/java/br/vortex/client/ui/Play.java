@@ -557,6 +557,8 @@ public final class Play {
                     if (u.button("Desistir", x + w - 76, ry + 2, 54, 15, true, false)) s.conn.send(new Packets.Favor(0, Packets.FAVOR_DESISTIR));
                 } else if (at >= Quest.MAIN.size()) u.text("Todas as missões principais foram cumpridas.", x + w / 2, y + h - 24, 9, Ui.IPE, 1);
             } else {
+                // a lista ja mostra o que o cartao diria
+                g.session.toasts.removeIf(q -> q.kind() == 5);
                 board.draw(g, u, x + 14, t - 4, w - 28, h - 62);
             }
         }

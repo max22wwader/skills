@@ -1498,7 +1498,7 @@ function cheer(a) {
   cheerAt = performance.now() + 7000;
   setTimeout(() => vanish(d), 7000);
 }
-function openFeats() { if (paused) pause(false); tab = 2; cheerAt = 0; show('diario'); }
+function openFeats() { document.querySelectorAll('.recado.feito').forEach(vanish); if (paused) pause(false); tab = 2; cheerAt = 0; show('diario'); }
 /** Fagulhas que saltam do resultado ao fabricar. */
 function sparks(at) {
   if (cfg.calmo || !at) return;

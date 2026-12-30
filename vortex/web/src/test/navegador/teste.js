@@ -751,7 +751,7 @@ const parts = {
     // cabe em todas as telas
     for (const [w, h] of [[390, 780], [740, 360], [960, 540], [1920, 1080]]) {
       await p.setViewportSize({ width: w, height: h }); await p.click('#abrePersonagem'); await tab('Roupa'); await still(); await wait(250);
-      const bad = await p.evaluate(() => [...document.querySelectorAll('#roupa button')].filter(e => { if (e.closest('#roupaPartes')) return false; const r = e.getBoundingClientRect(); return r.width < 20 || r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight; }).map(e => e.textContent)), r = await p.evaluate(() => [document.getElementById('boneco').clientHeight, document.getElementById('roupaPartes').clientHeight]);
+      const bad = await p.evaluate(() => [...document.querySelectorAll('#roupa button')].filter(e => { if (e.closest('#roupaPartes')) return false; const r = e.getBoundingClientRect(), o = e.closest('section').getBoundingClientRect(); return r.right > o.right + 1 || r.width < 20 || r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight; }).map(e => e.textContent)), r = await p.evaluate(() => [document.getElementById('boneco').clientHeight, document.getElementById('roupaPartes').clientHeight]);
       ok(`cabe em ${w}x${h}`, !bad.length && r[0] > 110 && r[1] > 90, [bad, r]); await p.screenshot({ path: `${shots}/roupa-${w}.png` }); await p.keyboard.press('Escape');
     }
     await p.setViewportSize({ width: 960, height: 540 });

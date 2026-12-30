@@ -20,6 +20,8 @@ public final class Dresser extends Screen {
     private int named = -1, row;
     private boolean sure;
     private float grab = -1;
+    /** Quanto as partes ja subiram, quando nao cabem todas. */
+    private float pull;
 
     public Dresser(Screen from) { this.from = from; }
 
@@ -49,11 +51,28 @@ public final class Dresser extends Screen {
             row = 0;
             sure = false;
             trial = null;
+            pull = 0;
         }
-        if (tab == GALERIA) gallery(u, r, rx, y + 68, rw, y + h - 32);
+        float top = y + 66, end = y + h - (trial != null && tab != GALERIA ? 64 : 34);
+        if (g.in.scroll != 0 && u.hover(rx, top, rw, end - top)) pull -= (float) (Math.signum(g.in.scroll) * 24);
+        if (Math.abs(g.in.axes[3]) > .3) pull += g.in.axes[3] * 5;
+        u.clip(rx - 2, top, rw + 4, end - top);
+        float all;
+        if (tab == GALERIA) all = gallery(u, r, rx, y + 68 - pull, rw) + pull;
         else {
-            float at = y + 68;
+            float at = y + 68 - pull;
             for (Look.Slot s : Wardrobe.TABS.get(tab).slots()) at = choices(u, r, s, rx, at, rw);
+            all = at + pull;
+        }
+        u.unclip();
+        float over = Math.max(0, all - end), tall = end - top;
+        pull = Math.clamp(pull, 0, over);
+        if (over > 0) {
+            u.rect(rx + rw - 1, top, 2.5f, tall, 0xff0c1613);
+            float k = tall * tall / (tall + over);
+            u.rect(rx + rw - 1, top + (tall - k) * pull / over, 2.5f, k, Ui.IPE);
+        }
+        if (tab != GALERIA) {
             if (trial != null) {
                 u.plate(rx, y + h - 60, rw - 3, 24, 4, 0xff2a2018);
                 lock(u, rx + 6, y + h - 54);
@@ -89,6 +108,7 @@ public final class Dresser extends Screen {
         if (over && g.in.scroll != 0) near *= Math.pow(1.18, Math.signum(g.in.scroll));
         if (g.in.code(Action.Code.pad(GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER))) to -= 4;
         if (g.in.code(Action.Code.pad(GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER))) to += 4;
+        if (Math.abs(g.in.axes[2]) > .3) to += g.in.axes[2] * 5;
         near = Math.clamp(near, LONGE, PERTO);
         turn += (to - turn) * .22;
         zoom += (near - zoom) * .22;
@@ -138,7 +158,7 @@ public final class Dresser extends Screen {
             boolean free = r.free(k), o = card(u, cx, cy, ow, oh, i == sel);
             if (words) u.text(k.nome(), cx + 8, cy + 4, 8.5f, free ? Ui.PAPEL : Ui.CINZA, 0);
             else {
-                thumb(u, now.with(s, i), s, i, cx + ow / 2 - 25, cy + 1, 50, 58, free ? -1 : 0xff6a7470);
+                thumb(u, now.with(s, i), s, i, cx + ow / 2 - Math.min(50, ow - 4) / 2, cy + 1 + (50 - Math.min(50, ow - 4)) * .58f, Math.min(50, ow - 4), Math.min(50, ow - 4) * 1.16f, free ? -1 : 0xff6a7470);
                 fit(u, k.nome(), cx + ow / 2, cy + oh - 9.5f, ow - 4, i == sel ? Ui.IPE : free ? Ui.PAPEL : Ui.CINZA);
             }
             if (!free) lock(u, cx + ow - 13, cy + 4);
@@ -167,9 +187,8 @@ public final class Dresser extends Screen {
         if (Math.abs(a) > 100 && Math.cos(Math.toRadians(turn)) > .2) to = turn + br.vortex.util.MathX.wrap((float) (a - turn));
     }
 
-    private void gallery(Ui u, Wardrobe r, float x, float y, float w, float bottom) {
-        int n = r.saved.size(), rows = (n + 5) / 6, show = Math.max(1, (int) ((bottom - y - 118) / 72));
-        if (g.in.scroll != 0 && u.hover(x, y, w, show * 72 + 12)) row -= (int) Math.signum(g.in.scroll);
+    private float gallery(Ui u, Wardrobe r, float x, float y, float w) {
+        int n = r.saved.size(), rows = (n + 5) / 6, show = Math.min(rows, 2);
         row = Math.clamp(row, 0, Math.max(0, rows - show));
         u.text("Suas aparências  " + n + "/" + Wardrobe.MAX, x, y, 8.5f, Ui.IPE, 0);
         if (rows > show) {
@@ -211,11 +230,12 @@ public final class Dresser extends Screen {
             r.add(Wardrobe.READY.get(i).name(), Wardrobe.READY.get(i).look());
             g.sounds.ui("vestir");
         }
+        return y + 72;
     }
 
     private boolean outfit(Ui u, Wardrobe.Outfit o, float x, float y, float w, float h, boolean on) {
         boolean over = card(u, x, y, w, h, on);
-        thumb(u, o.look(), Look.Slot.TITULO, 0, x + w / 2 - 25, y + 1, 50, 58, -1);
+        thumb(u, o.look(), Look.Slot.TITULO, 0, x + w / 2 - Math.min(50, w - 4) / 2, y + 1 + (50 - Math.min(50, w - 4)) * .58f, Math.min(50, w - 4), Math.min(50, w - 4) * 1.16f, -1);
         fit(u, o.name(), x + w / 2, y + h - 9.5f, w - 4, on ? Ui.IPE : Ui.PAPEL);
         if (!over || !u.clicked) return false;
         u.clicked = false;
