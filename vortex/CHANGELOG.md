@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.24.3
+**Texto maior (navegador):**
+- Menu, Criar mundo, Aparência, Diário e Configurações cabem na tela. Antes, botões como Configurações e Criar mundo podiam ficar fora dela, sem como alcançar.
+- A mensagem da bancada ganha a largura toda.
+
 ## 0.24.2
 **Celular (navegador):**
 - A tela de Aparência volta a mostrar as opções em celulares pequenos deitados. Antes, a lista ficava com altura zero.
