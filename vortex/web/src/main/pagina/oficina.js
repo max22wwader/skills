@@ -125,6 +125,13 @@
   const fail = e => post({ t: 'erro', m: String(e && e.message || e) });
   const chan = new MessageChannel();
   let run = 0;
+  /** Sons de fundo: cada um custa uns 100 ms, entao esperam o terreno, ate 4 s. */
+  const beds = [];
+  function sound(m) {
+    let a = null;
+    try { a = V.sound(m.k, m.v); } catch { }
+    post({ t: 'som', k: m.k, v: m.v, a }, a ? [a.buffer] : []);
+  }
   function loop(id) {
     if (!open || id !== run) return;
     let more = false;
@@ -134,6 +141,7 @@
       const end = Math.min(performance.now() + 12, Math.max(next, performance.now() + 3));
       more = true;
       while (more && performance.now() < end) more = work();
+      if (beds.length && (!more && built.size > 60 || performance.now() > beds[0][1])) { sound(beds.shift()[0]); more = true; }
     } catch (e) { fail(e); }
     if (more) chan.port2.postMessage(id);
     else setTimeout(loop, Math.max(0, next - performance.now()), id);
@@ -159,9 +167,8 @@
         post({ t: 'aberta' });
         loop(++run);
       } else if (m.t === 'som') {
-        let a = null;
-        try { a = V.sound(m.k, m.v); } catch { }
-        post({ t: 'som', k: m.k, v: m.v, a }, a ? [a.buffer] : []);
+        if (m.late) { beds.push([m, performance.now() + 4000]); setTimeout(() => { while (!open && beds.length) sound(beds.shift()[0]); }, 1500); }
+        else sound(m);
       } else if (m.t === 'musica') {
         const a = V.compose(m.m, m.n);
         post({ t: 'musica', k: m.m + m.n, a }, [a.buffer]);

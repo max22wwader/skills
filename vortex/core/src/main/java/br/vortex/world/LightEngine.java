@@ -9,7 +9,8 @@ final class LightEngine {
     private static final int DOWN = 3, SKY = 3;
 
     private static final class Queue {
-        long[] a = new long[4096];
+        // tres inteiros por celula, e nao um de 64 bits: no navegador as contas de 64 bits sao simuladas
+        int[] a = new int[4096 * 3];
         int head, tail;
 
         void push(int x, int y, int z, int v) {
@@ -20,7 +21,9 @@ final class LightEngine {
                     head = 0;
                 } else a = java.util.Arrays.copyOf(a, a.length * 2);
             }
-            a[tail++] = (long) (x + (1 << 25)) << 38 | (long) (z + (1 << 25)) << 12 | (long) y << 4 | v;
+            a[tail++] = x;
+            a[tail++] = z;
+            a[tail++] = y << 4 | v;
         }
 
         boolean empty() {
@@ -29,13 +32,12 @@ final class LightEngine {
             return true;
         }
 
-        long pop() { return a[head++]; }
+        /** Lugar da celula em a; ler antes de empilhar outra. */
+        int pop() {
+            head += 3;
+            return head - 3;
+        }
     }
-
-    private static int qx(long v) { return (int) (v >>> 38) - (1 << 25); }
-    private static int qz(long v) { return (int) (v >>> 12 & 0x3ffffff) - (1 << 25); }
-    private static int qy(long v) { return (int) (v >>> 4 & 0xff); }
-    private static int qv(long v) { return (int) (v & 15); }
 
     private final World w;
     private final Queue add = new Queue(), rem = new Queue();
@@ -203,8 +205,7 @@ final class LightEngine {
 
     private void spread(int ch) {
         while (!add.empty()) {
-            long q = add.pop();
-            int x = qx(q), y = qy(q), z = qz(q);
+            int q = add.pop(), x = add.a[q], y = add.a[q + 2] >> 4, z = add.a[q + 1];
             Chunk c = at(x, z);
             if (c == null) continue;
             int v = lvl(c, Chunk.idx(x, y, z), ch);
@@ -226,8 +227,7 @@ final class LightEngine {
 
     private void erase(int ch) {
         while (!rem.empty()) {
-            long q = rem.pop();
-            int x = qx(q), y = qy(q), z = qz(q), v = qv(q);
+            int q = rem.pop(), x = rem.a[q], y = rem.a[q + 2] >> 4, z = rem.a[q + 1], v = rem.a[q + 2] & 15;
             for (int d = 0; d < 6; d++) {
                 int nx = x + DX[d], ny = y + DY[d], nz = z + DZ[d];
                 if (ny < 0 || ny >= Chunk.H) continue;

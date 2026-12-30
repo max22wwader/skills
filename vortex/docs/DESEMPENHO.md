@@ -119,6 +119,12 @@ O que não melhorou:
 - A mediana do processador varia cerca de 1 ms entre voltas; diferenças desse tamanho não provam nada.
 - A memória da placa é reservada em blocos de 6 MB, então pode sobrar espaço vazio.
 
+### Abertura do mundo (0.22.2)
+Do clique até poder jogar, semente 4242, visão 8, janela pequena, placa por software, quatro aberturas de cada versão alternadas: 2,25 a 2,67 s na 0.22.1 e 1,88 a 2,07 s na 0.22.2.
+- Os sons de fundo eram sintetizados antes de o mundo abrir (cerca de 0,5 s). Agora esperam o terreno em volta, até 4 s.
+- A placa compila os shaders no primeiro desenho. Um quadro é feito e apagado enquanto o terreno chega, e não na hora de entrar.
+- Cavernas, luz, copas e paredes sem contas de 64 bits nem trabalho repetido por bloco. 1296 chunks por dimensão, em 4 sementes e nas regras 1 e 2, têm a mesma soma de conferência antes e depois.
+
 ### Sugestões de fora conferidas
 Uma análise que só viu o CSS da página sugeriu mudanças; cada uma foi medida no menu real, em duas voltas:
 

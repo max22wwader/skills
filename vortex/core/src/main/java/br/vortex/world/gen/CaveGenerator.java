@@ -98,12 +98,30 @@ public final class CaveGenerator {
                     nh[n] = hallAt(x, j * 4, z);
                 }
         byte[] out = new byte[(top + 1) * SIDE * SIDE];
+        double[] la = new double[rows], lb = new double[rows], lh = new double[rows];
         for (int z = -1; z <= 16; z++)
             for (int x = -1; x <= 16; x++) {
                 Column c = cols[(z + 1) * SIDE + x + 1];
-                for (int y = FLOOR; y <= c.h; y++) if (!c.sealed(y)) out[index(x, y, z)] = c.at(y, mix(na, x + 4, y, z + 4), mix(nb, x + 4, y, z + 4), mix(nh, x + 4, y, z + 4));
+                // a parte plana da interpolacao vale para a coluna toda: uma conta por nivel da malha, e nao por bloco
+                int n = (z + 4 >> 2) * 7 + (x + 4 >> 2), last = (c.h >> 2) + 1;
+                double u = (x + 4 & 3) / 4.0, w = (z + 4 & 3) / 4.0;
+                for (int j = 0; j <= last; j++, n += 49) {
+                    la[j] = flat(na, n, u, w);
+                    lb[j] = flat(nb, n, u, w);
+                    lh[j] = flat(nh, n, u, w);
+                }
+                for (int y = FLOOR; y <= c.h; y++) {
+                    if (c.sealed(y)) continue;
+                    int j = y >> 2;
+                    double v = (y & 3) / 4.0;
+                    out[index(x, y, z)] = c.at(y, MathX.lerp(la[j], la[j + 1], v), MathX.lerp(lb[j], lb[j + 1], v), MathX.lerp(lh[j], lh[j + 1], v));
+                }
             }
         return out;
+    }
+
+    private static double flat(double[] g, int n, double u, double w) {
+        return MathX.lerp(MathX.lerp(g[n], g[n + 1], u), MathX.lerp(g[n + 7], g[n + 8], u), w);
     }
 
     private static double mix(double[] g, int x, int y, int z) {

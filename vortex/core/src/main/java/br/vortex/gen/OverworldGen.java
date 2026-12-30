@@ -305,6 +305,8 @@ public final class OverworldGen implements Generator {
                 for (int x = 0; x < 16; x++) {
                     int i = CaveGenerator.index(x, y, z);
                     if (cave[i] != CaveGenerator.ROCHA) continue;
+                    // quase toda rocha esta cercada de rocha (0)
+                    if ((cave[i + 1] | cave[i - 1] | cave[i + 18] | cave[i - 18] | cave[i + 324] | cave[i - 324]) == 0) continue;
                     boolean open = false, wet = false;
                     for (int d : AROUND) {
                         byte v = cave[i + d];
@@ -438,8 +440,7 @@ public final class OverworldGen implements Generator {
 
     private static boolean holds(Chunk c, int x, int y, int z) {
         if ((x | z) >> 4 != 0 || y >= c.height()) return false;
-        Block b = of(c.get(x, y, z));
-        return b.key.startsWith("folha") || b.key.startsWith("tronco");
+        return of(c.get(x, y, z)).branch;
     }
 
     /** Cachoeiras: nascente na borda de um degrau do terreno, coluna de queda e poca embaixo. */

@@ -446,12 +446,12 @@ function wakeAudio() {
 }
 for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, wakeAudio, { capture: true, passive: true });
 const volume = () => { if (master) master.gain.value = (cfg.vol / 100) ** 1.6; };
-function fetchSound(k, v, then) {
+function fetchSound(k, v, then, late) {
   const n = k + v, b = sounds.get(n);
   if (b !== undefined) { if (b && then) then(b); return; }
   if (waiting.has(n)) { if (then) waiting.set(n, then); return; }
   waiting.set(n, then);
-  worker.postMessage({ t: 'som', k, v });
+  worker.postMessage({ t: 'som', k, v, late });
 }
 function gotSound(m) {
   let b = null;
@@ -489,7 +489,7 @@ function ambience(l) {
       const s = ac.createBufferSource(), g = ac.createGain();
       s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(master); s.start();
       loops[k] = g;
-    });
+    }, true);
   });
 }
 // ---------- musica
@@ -1948,6 +1948,17 @@ function loop(now) {
   step(now);
   probe.end(now);
 }
+/** A placa so compila de verdade os shaders no primeiro desenho. Um quadro e feito e apagado enquanto o terreno ainda chega, para nao travar na entrada. */
+let warm = false;
+function warmUp() {
+  warm = true;
+  const was = [loadedR, exposure];
+  resize();
+  render(V.frame(0, .0001, T.scene.w, T.scene.h), .0001);
+  [loadedR, exposure] = was; cast = null;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+}
 function step(now) {
   const real = (now - last) / 1000, dt = Math.min(.1, Math.max(.0001, real));
   last = now;
@@ -1971,6 +1982,7 @@ function step(now) {
     const cx = Math.floor(P[0]) >> 4, cz = Math.floor(P[2]) >> 4;
     for (let x = -1; x < 2; x++) for (let z = -1; z < 2; z++) if (sections.has(key(cx + x, cz + z))) n++;
     $('espera').querySelector('i').style.width = n / 9 * 100 + '%';
+    if (n && P[8] && I && !warm) warmUp();
     if (n < 9 || !P[8] || !I) return;
     open = true;
     $('espera').classList.add('oculto');

@@ -36,12 +36,16 @@ final class Trees {
 
     private static void blob(Placer p, SplittableRandom r, double cx, double cy, double cz, double rx, double ry, Block leaf) {
         long s = r.nextLong();
+        int low = (int) s, high = (int) (s >>> 32);
         int ix = (int) Math.ceil(rx), iy = (int) Math.ceil(ry), bx = (int) Math.round(cx), by = (int) Math.round(cy), bz = (int) Math.round(cz);
         for (int dy = -iy; dy <= iy; dy++)
             for (int dz = -ix; dz <= ix; dz++)
                 for (int dx = -ix; dx <= ix; dx++) {
                     double d = (dx * dx + dz * dz) / (rx * rx) + dy * dy / (ry * ry);
-                    double j = ((s >>> ((dx * 7 + dy * 13 + dz * 29) & 31)) & 7) / 7.0 * .35;
+                    if (d > 1.12) continue;
+                    // tres bits de s, sem conta de 64 bits
+                    int k = dx * 7 + dy * 13 + dz * 29 & 31;
+                    double j = ((k == 0 ? low : low >>> k | high << 32 - k) & 7) / 7.0 * .35;
                     if (d + j <= 1.12) p.soft(bx + dx, by + dy, bz + dz, leaf);
                 }
     }

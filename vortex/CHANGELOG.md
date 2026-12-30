@@ -1,5 +1,8 @@
 # Mudanças
 
+## 0.22.2
+**Navegador:** abrir um mundo leva cerca de meio segundo a menos. O terreno é exatamente o mesmo.
+
 ## 0.22.1
 **Navegador:** o menu abre cerca de 0,3 s mais cedo. Os ícones em 3D são desenhados depois que ele aparece.
 

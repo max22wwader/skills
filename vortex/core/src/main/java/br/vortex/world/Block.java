@@ -14,6 +14,8 @@ public final class Block {
 
     public final int id;
     public final String key, name;
+    /** Fruta no pe; folha ou tronco, que a seguram. */
+    public final boolean fruit, branch;
     public Shape shape = Shape.CUBE;
     public boolean solid = true, opaque = true, translucent, falls, climb, connects, sway, replaceable, needsGround, usable;
     /** Emissao de luz por canal, 0 a 15. */
@@ -39,6 +41,8 @@ public final class Block {
     Block(int id, String key, String name) {
         this.id = id;
         this.key = key;
+        fruit = key.startsWith("fruto_");
+        branch = key.startsWith("folha") || key.startsWith("tronco");
         this.name = name;
         top = bottom = side = key;
     }

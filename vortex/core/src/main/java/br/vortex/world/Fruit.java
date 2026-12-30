@@ -14,7 +14,7 @@ public final class Fruit {
     /** Centro do cabo dentro do bloco, giro em graus e escala. O cabo encosta no teto do bloco, onde esta a folha. */
     public record Pose(float x, float y, float z, float yaw, float scale) {}
 
-    public static boolean is(Block b) { return b.key.startsWith("fruto_"); }
+    public static boolean is(Block b) { return b.fruit; }
     public static int stage(int state) { return Blocks.meta(state) & 3; }
     public static boolean ripe(int state) { return stage(state) == MADURA; }
     /** Fase seguinte: flor, verde, de vez, madura. */
@@ -29,7 +29,7 @@ public final class Fruit {
         return palm(v.block(x, y, z)) && (holds(v.block(x + 1, y, z)) || holds(v.block(x - 1, y, z)) || holds(v.block(x, y, z + 1)) || holds(v.block(x, y, z - 1)));
     }
 
-    private static boolean holds(Block b) { return b.key.startsWith("folha") || b.key.startsWith("tronco") || b == Blocks.ROCHA_RAIZ; }
+    private static boolean holds(Block b) { return b.branch || b == Blocks.ROCHA_RAIZ; }
 
     public static Pose pose(int x, int y, int z) {
         int h = x * 374761393 + y * 668265263 + z * 1274126177;
