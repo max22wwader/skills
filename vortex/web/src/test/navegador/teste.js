@@ -1225,6 +1225,13 @@ const parts = {
     const pc = path.join(path.dirname(__filename), '../../../../client/src/test/resources/copia-computador.zip');
     ok('abre a copia do programa de computador', /foi trazido/.test(await give(o, pc)), await o.textContent('#copiaDiz'));
     await back(o); ok('com o personagem que veio nela', await has(o, 'moeda', 7), (await info(o)).bar); await out(o);
+    // as regras que a pagina nao mostra valem nela e voltam inteiras
+    const ruled = path.join(shots, 'regras.zip'); fs.copyFileSync(pc, ruled);
+    require('child_process').execFileSync('python3', ['-I', '-c', "import sys,zipfile\nz=zipfile.ZipFile(sys.argv[1]);d={i:z.read(i) for i in z.namelist()};z.close()\nd['regras.properties']=b'nome=Regrado\\nsemente=42\\nmodo=0\\ndificuldade=1\\nsede=false\\nmanter_inventario=true\\noperadores=ana,z\\\\u00e9\\n'\no=zipfile.ZipFile(sys.argv[1],'w')\nfor i in d:o.writestr(i,d[i])\no.close()", ruled]);
+    await give(o, ruled); await o.setViewportSize({ width: 960, height: 540 }); await back(o); await say(o, '/modo 0', '/dificuldade 0'); const q = (await info(o)).pos; await go(o, q[0], q[1] + 80, q[2]); await o.waitForSelector('#morte', { state: 'visible', timeout: 25000 }); await o.click('#renasce'); await until(o, () => VORTEX.info().life === 20); await wait(900);
+    ok('manter itens ao morrer vale no navegador', await has(o, 'moeda', 7), (await info(o)).bar); await out(o);
+    const [again] = await save(o), text = require('child_process').execFileSync('python3', ['-I', '-c', "import sys,zipfile;sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read('regras.properties'))", again]).toString();
+    ok('e as regras voltam na copia', ['nome=Regrado', 'sede=false', 'manter_inventario=true', 'operadores=ana,zé', 'dificuldade=0'].every(l => text.split('\n').includes(l)), text);
     // mundo enorme: acima de 65535 arquivos o zip muda de formato, e nada pode faltar
     const zlib = require('zlib'), many = path.join(shots, 'enorme.zip'), crc = zlib.crc32, parts = [], dir = []; let at = 0, total = 0;
     const put = (n, d) => { const m = Buffer.from(n), h = Buffer.alloc(30), c = Buffer.alloc(46), k = crc(d); h.writeUInt32LE(0x04034b50); c.writeUInt32LE(0x02014b50); for (const [x, o] of [[h, 14], [c, 16]]) { x.writeUInt32LE(k, o); x.writeUInt32LE(d.length, o + 4); x.writeUInt32LE(d.length, o + 8); x.writeUInt16LE(m.length, o + 12); } c.writeUInt32LE(at, 42); parts.push(h, m, d); dir.push(c, m); at += 30 + m.length + d.length; total++; };

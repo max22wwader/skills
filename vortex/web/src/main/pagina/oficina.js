@@ -160,7 +160,7 @@
         } else for (const [k, b] of m.files) V.putFile(k, b);
         r = m.r;
         spiral(r);
-        V.openWorld(m.seed, m.mode, m.dif, r + 2);
+        V.openWorld(m.seed, m.mode, m.dif, r + 2, m.regras || '');
         [dim, cx, cz] = V.serverPlace();
         open = true;
         next = performance.now();

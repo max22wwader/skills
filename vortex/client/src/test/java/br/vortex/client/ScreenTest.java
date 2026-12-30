@@ -474,7 +474,12 @@ class ScreenTest extends Stage {
         g.session.ripples.add(8.5, 11, 99.9, 1.5);
         frames(8);
         // o tempo parado (dt 0) deixa o anel como unica diferenca entre as imagens
+        // se o servidor manda a hora entre as duas, o sol anda e o reflexo muda: espera uma dupla sem aviso no meio
         BufferedImage a = still(), b = still();
+        for (int i = 0; i < 20 && diff(a, b) > 0; i++) {
+            a = b;
+            b = still();
+        }
         for (int i = 0; i < Ripples.LIFE; i++) g.session.ripples.tick();
         BufferedImage c = still();
         g.hideHud = false;
@@ -498,8 +503,9 @@ class ScreenTest extends Stage {
             for (var e : p.world.entities()) if (e.type == br.vortex.entity.EntityType.PORCO && e.y > 98) ((br.vortex.entity.Living) e).hurt(br.vortex.combat.DamageType.CORPO, 1000, p, .5);
             return 0;
         });
-        until(60, () -> g.session.entities.values().stream().anyMatch(e -> e.corpse != null), "tombar");
-        var e = g.session.entities.values().stream().filter(k -> k.corpse != null).findFirst().orElseThrow();
+        // la embaixo uma raposa pode abater outro animal na mesma hora: vale so o da plataforma
+        until(60, () -> g.session.entities.values().stream().anyMatch(e -> e.corpse != null && e.y > 98), "tombar");
+        var e = g.session.entities.values().stream().filter(k -> k.corpse != null && k.y > 98).findFirst().orElseThrow();
         frames(30);
         assertEquals(90, e.corpse.lean, 1);
         assertEquals(100, e.corpse.y, .05);

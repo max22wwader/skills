@@ -148,11 +148,21 @@ final class Host {
     private ServerPlayer player;
     private Line line;
 
-    void open(String seed, int mode, int difficulty, int view) throws IOException {
-        ServerConfig c = new ServerConfig();
+    void open(String seed, int mode, int difficulty, int view) throws IOException { open(seed, mode, difficulty, view, ""); }
+
+    /** rules: linhas nome=valor com as regras que vieram de um mundo do computador. */
+    void open(String seed, int mode, int difficulty, int view, String rules) throws IOException {
+        var p = new java.util.Properties();
+        for (String l : rules.split("\n")) {
+            int i = l.indexOf('=');
+            if (i > 0) p.setProperty(l.substring(0, i), l.substring(i + 1));
+        }
+        ServerConfig c = ServerConfig.read(p);
+        // quem abre o arquivo no proprio navegador e o dono
+        c.banned.clear();
         c.name = seed;
         c.seed = Hash.seedFromText(seed);
-        c.mode = GameMode.of(mode);
+        if (!p.containsKey("modo")) c.mode = GameMode.of(mode);
         c.difficulty = difficulty;
         c.viewDistance = 24;
         server = new GameServer(c, files, jobs::add, jobs::clear);

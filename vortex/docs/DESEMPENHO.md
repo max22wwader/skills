@@ -144,6 +144,10 @@ Três voltas alternadas com a 0.17.0, uma página por vez, sem placa de vídeo:
 - Terreno (225 chunks, quatro voltas): metade chega em 1,85 a 2,13 s, contra 2,37 a 2,53 s na 0.17.0; 95% chegam em 3,1 a 3,4 s nas duas.
 - A página se declara aberta cerca de 0,1 s depois da 0.17.0, porque prepara os shaders antes; o medidor passou a informar também `imagemMs`, quando há imagem na tela.
 
+### Memória em sessão longa (navegador)
+- Repetindo por 7 minutos o mesmo passeio, com telas e Submundo: 46 a 47 MB após a coleta, com o mesmo número de objetos na placa e de elementos na página.
+- Explorando 36,8 mil blocos sempre novos: a oficina fica entre 100 e 160 MB e volta a 66 MB ao regressar. A página sobe de 47 para cerca de 95 MB nos primeiros 19 mil blocos e estabiliza aí: o mapa guarda até 160 folhas prontas (42 MB) e descarta as mais antigas.
+
 ### Sugestões de fora conferidas
 Uma análise que só viu o CSS da página sugeriu mudanças; cada uma foi medida no menu real, em duas voltas:
 

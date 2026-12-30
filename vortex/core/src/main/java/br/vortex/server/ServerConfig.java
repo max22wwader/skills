@@ -29,15 +29,20 @@ public final class ServerConfig {
     public final Set<String> ops = new LinkedHashSet<>(), banned = new LinkedHashSet<>();
 
     public static ServerConfig load(Path dir) throws IOException {
-        ServerConfig c = new ServerConfig();
         Path f = dir.resolve("regras.properties");
-        if (!Files.exists(f)) return c;
+        if (!Files.exists(f)) return new ServerConfig();
         Properties p = new Properties();
         try (Reader r = Files.newBufferedReader(f)) {
             p.load(r);
         } catch (IllegalArgumentException e) {
             throw new IOException("regras.properties ilegível", e);
         }
+        return read(p);
+    }
+
+    /** Regras ja lidas; o que falta ou esta errado vale o padrao. */
+    public static ServerConfig read(Properties p) {
+        ServerConfig c = new ServerConfig();
         c.name = p.getProperty("nome", c.name);
         c.seed = num(p, "semente", 0);
         c.mode = GameMode.of((int) num(p, "modo", 0));

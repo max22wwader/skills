@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.3
+**Cópias de mundos (navegador):**
+- As regras do mundo feitas no computador (sede, temperatura, manter itens ao morrer, renascimento, operadores e outras) valem no navegador e voltam inteiras na próxima cópia. Antes viravam o padrão.
+
 ## 0.25.2
 - A dificuldade mudada por `/dificuldade` fica gravada no mundo; antes voltava à antiga ao reabrir.
 - `/clima` aceita `limpo`, `chuva` e `tempestade`, além de números.

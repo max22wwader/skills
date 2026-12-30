@@ -66,5 +66,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Cópias de mundos entre navegador e computador (0.25.0)
 - [x] Firefox: funções principais, três qualidades de imagem e cópias (`firefox.js`)
 - [x] Conversa sem cobrir medidores, dificuldade gravada e comandos em português (0.25.2)
+- [x] Sessão longa no navegador sem vazamento de memória; regras do mundo na cópia (0.25.3)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

@@ -94,7 +94,7 @@ public final class Web {
     public static void putFile(String name, Int8Array b) { host.files.all.put(name, b.copyToJavaArray()); }
 
     @JSExport
-    public static void openWorld(String seed, int mode, int difficulty, int view) throws IOException { host.open(seed, mode, difficulty, view); }
+    public static void openWorld(String seed, int mode, int difficulty, int view, String rules) throws IOException { host.open(seed, mode, difficulty, view, rules); }
 
     /** Nome do proximo arquivo a guardar, ou vazio. */
     @JSExport

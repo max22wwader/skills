@@ -29,7 +29,7 @@
 ## Versão de navegador
 - A galeria de personagens fica no navegador usado; limpar os dados dele apaga a galeria e os mundos. "Guardar cópia" salva os mundos, não a galeria.
 - Uma pessoa só: sem rede. As teclas podem ser trocadas; os botões do controle, não. O nome do mundo é escrito no teclado.
-- Mundos passam para o programa e voltam por cópia, não sozinhos. A cópia do navegador leva um só personagem; sede, temperatura e as outras regras do mundo voltam ao padrão, e a miniatura não vai junto.
+- Mundos passam para o programa e voltam por cópia, não sozinhos. A cópia do navegador leva um só personagem, e a miniatura não vai junto.
 - O navegador guarda cópia de mundos com até 65.535 arquivos; acima disso avisa. O programa não tem esse limite.
 - Salvar o arquivo da cópia em um celular real não foi testado.
 - Três níveis de imagem, sem os recursos mais pesados do programa: luz rebatida, relevo profundo, feixes de luz e desfoque de movimento.

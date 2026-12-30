@@ -15,6 +15,7 @@ import br.vortex.item.Recipes;
 import br.vortex.net.ChunkCodec;
 import br.vortex.net.Packets;
 import br.vortex.server.GameMode;
+import br.vortex.server.ServerConfig;
 import br.vortex.util.Hash;
 import br.vortex.world.Blocks;
 import br.vortex.world.Chunk;
@@ -254,5 +255,19 @@ class HostTest {
             while (s.charAt(i) != '"') i += s.charAt(i) == '\\' ? 2 : 1;
             i++;
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {"sede=false|sede", "temperatura=false|temperatura", "manter_inventario=true|manter", "renascimento.descanso=5|descanso", "modo=2|modo", "banidos=viajante|banido", "lixo|nada", "sede=talvez|sede"})
+    void t81_regrasDoComputadorValemNaPagina(String rules, String what) throws Exception {
+        Host h = new Host();
+        h.open("42", 0, 2, 4, rules);
+        ServerConfig c = h.world().server.config;
+        assertEquals(!what.equals("sede"), c.thirst);
+        assertEquals(!what.equals("temperatura"), c.temperature);
+        assertEquals(what.equals("manter"), c.keepInventory);
+        assertEquals(what.equals("descanso") ? 5 : 300, c.reviveRest);
+        assertEquals(what.equals("modo") ? GameMode.of(2) : GameMode.of(0), c.mode);
+        assertEquals(42, c.seed);
     }
 }

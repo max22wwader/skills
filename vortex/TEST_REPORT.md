@@ -101,7 +101,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 78 | Ganhos do aprimoramento na forja | 17 | 17 | 0 | 0 |
 | 79 | Desfazer aprimoramento na forja | 15 | 15 | 0 | 0 |
 | 80 | Bênçãos no Altar de Rezas | 13 | 13 | 0 | 0 |
-| 81 | Cópias de mundos entre navegador e computador | 23 | 23 | 0 | 0 |
+| 81 | Cópias de mundos entre navegador e computador | 31 | 31 | 0 | 0 |
 | 82 | Comandos: mensagens, clima por nome e dificuldade gravada | 21 | 21 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
@@ -124,7 +124,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | GainsTest | 11 | 11 | 0 | 0 |
 | GridTest | 343 | 343 | 0 | 0 |
 | HollowTest | 12 | 12 | 0 | 0 |
-| HostTest | 46 | 46 | 0 | 0 |
+| HostTest | 54 | 54 | 0 | 0 |
 | HuntTest | 13 | 13 | 0 | 0 |
 | InfiniteWorldTest | 147 | 147 | 0 | 0 |
 | InputTest | 268 | 268 | 0 | 0 |
@@ -159,7 +159,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **2921** | **2921** | **0** | **0** |
+| **Total** | **2929** | **2929** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

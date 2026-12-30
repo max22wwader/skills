@@ -613,6 +613,7 @@ async function listWorlds() {
 
 // ---------- copias: um zip igual a pasta de mundo do programa de computador
 const GZIP = 0x56545832, DEFLATE = 0x56545831, COPY = /^(regras\.properties|mundo\.dat|dim[01]\/(estado\.dat|c\.-?\d{1,8}\.-?\d{1,8}\.vxc)|jogadores\/[\p{L}\p{N}_-]{1,32}\.dat|mapa-[\p{L}\p{N}_-]{1,32}\/d[01]\.-?\d{1,8}\.-?\d{1,8}\.map)$/u;
+const OTHER = ['modo', 'sede', 'temperatura', 'manter_inventario', 'pvp', 'amigos_no_mapa', 'distancia_visao', 'max_jogadores', 'renascimento.itens', 'renascimento.descanso', 'operadores', 'banidos'];
 const copySay = (t, bad) => { const p = $('copiaDiz'); p.textContent = t; p.classList.toggle('ruim', !!bad); };
 const crcTable = Uint32Array.from({ length: 256 }, (_, i) => { for (let k = 0; k < 8; k++) i = i & 1 ? i >>> 1 ^ 0xedb88320 : i >>> 1; return i; });
 const crc32 = b => { let c = -1; for (let i = 0; i < b.length; i++) c = crcTable[(c ^ b[i]) & 255] ^ c >>> 8; return ~c >>> 0; };
@@ -666,7 +667,7 @@ async function keepCopy(w) {
   const files = await disk.chunks(w.id);
   if (!files.some(f => f[0] === 'mundo.dat')) throw Error('Entre uma vez neste mundo e saia; depois guarde a cópia.');
   const esc = s => s.replace(/[\\=:#!]/g, '\\$&').replace(/[\r\n]/g, ' ').replace(/^ /, '\\ ');
-  const l = [['regras.properties', new TextEncoder().encode(`nome=${esc(w.nome || 'Semente ' + w.seed)}\nsemente=${V.seedNumber(w.seed)}\nmodo=${w.mode === 'criar' ? 1 : 0}\ndificuldade=${w.dif ?? 2}\n`)]];
+  const l = [['regras.properties', new TextEncoder().encode(`nome=${esc(w.nome || 'Semente ' + w.seed)}\nsemente=${V.seedNumber(w.seed)}\nmodo=${w.mode === 'criar' ? 1 : 0}\ndificuldade=${w.dif ?? 2}\n${(w.regras || '').split('\n').filter(l => /=/.test(l)).map(l => { const i = l.indexOf('='); return l.slice(0, i) + '=' + esc(l.slice(i + 1)) + '\n'; }).join('')}`)]];
   for (const [n, x] of files) {
     const b = raw(x);
     if (n.startsWith('mapa/')) { l.push(['mapa-viajante/' + n.slice(5), b]); continue; }
@@ -700,6 +701,8 @@ async function openCopy(file) {
   if (!seed) throw Error('A cópia está danificada.');
   if (seed === 'novo') throw Error('A cópia veio de uma versão mais nova do Vortex.');
   const at = Date.now(), w = { id: 'm' + at.toString(36), v: 2, nome: (rules.nome || 'Mundo').trim().slice(0, 30) || 'Mundo', seed: /^-?[1-9]\d{0,18}$/.test(rules.semente || '') ? rules.semente : seed, mode: rules.modo === '1' ? 'criar' : 'explorar', dif: /^[0-3]$/.test(rules.dificuldade || '') ? +rules.dificuldade : 2, at };
+  // regras que a pagina nao mostra: valem aqui e voltam com a proxima copia
+  w.regras = OTHER.filter(k => k in rules && rules[k].length < 2000 && (k !== 'modo' || /^[23]$/.test(rules[k]))).map(k => k + '=' + rules[k].replace(/[\r\n]/g, ' ')).join('\n');
   // o mundo so aparece na lista depois que tudo coube
   try { for (let i = 0; i < out.length; i += 200) await disk.files(w.id, out.slice(i, i + 200)); await disk.put(w); }
   catch { await disk.remove(w.id).catch(() => { }); throw Error('Não coube: falta espaço neste navegador.'); }
@@ -739,7 +742,7 @@ async function enter(w) {
   P = V.me(); I = null; bagText = stateText = ''; owned = null; known = -1; learned.k = ''; look3();
   exposure = 1; loadedR = 30; acc = 0;
   playing = true; open = false; paused = false; clock = 0; marksText = '';
-  worker.postMessage({ t: 'abre', seed: w.seed, mode: w.mode === 'criar' ? 1 : 0, dif: w.dif ?? 2, files, old, r: cfg.r });
+  worker.postMessage({ t: 'abre', seed: w.seed, mode: w.mode === 'criar' ? 1 : 0, dif: w.dif ?? 2, regras: w.regras, files, old, r: cfg.r });
   document.body.classList.toggle('toque', touch);
   $('toque').classList.toggle('oculto', !touch);
 }
