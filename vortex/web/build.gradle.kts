@@ -96,6 +96,7 @@ tasks.register("html") {
     val fonts = file("../client/src/main/resources/fonts")
     val js = layout.buildDirectory.file("generated/teavm/js/vortex.js")
     val out = rootProject.layout.buildDirectory.file("html/vortex.html")
+    inputs.property("versao", project.version.toString())
     inputs.dir(shaders); inputs.dir(fonts); inputs.dir(page); inputs.file(js); outputs.file(out)
     doLast {
         fun safe(s: String) = s.replace("</script", "<\\/script")
