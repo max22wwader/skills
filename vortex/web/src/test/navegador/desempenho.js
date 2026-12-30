@@ -77,8 +77,11 @@ const say = async (p, ...l) => { for (const t of l) { await p.evaluate(t => VORT
   await p.click('#novo');
   await p.waitForFunction(() => VORTEX.info().open, null, { timeout: 90000 });
   const mundo = Date.now() - t1;
+  // "aberto" nao e imagem: a 0.17.0 abria e so entao compilava os shaders, no primeiro quadro
+  await p.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))));
+  const imagem = Date.now() - t1;
   await settle(p);
-  console.log(JSON.stringify({ cena: 'abertura', menuMs: menu, mundoMs: mundo, completoMs: Date.now() - t1 }));
+  console.log(JSON.stringify({ cena: 'abertura', menuMs: menu, mundoMs: mundo, imagemMs: imagem, completoMs: Date.now() - t1 }));
   await p.evaluate(() => VORTEX.look(35, 12));
   await say(p, '/hora dia', '/clima 0', '/dificuldade 0');
   const at = (await p.evaluate(() => VORTEX.info().pos)).map(Math.floor);

@@ -61,5 +61,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Conversa, comandos e tela de queda no celular (0.24.5)
 - [x] Metade, Soltar e agachar preso no toque (0.24.6)
 - [x] Entradas ao acaso também pelo toque: `macaco.js … toque`, 14 mundos sem erro
+- [x] Desempenho da 0.24.6 conferido contra a 0.17.0 e a 0.23.0, sem piora
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

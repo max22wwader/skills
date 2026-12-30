@@ -128,6 +128,22 @@ Do clique até poder jogar, semente 4242, visão 8, janela pequena, placa por so
 ### Imagem em lote e empates (0.23.0)
 Onde duas superfícies têm exatamente a mesma profundidade, a ordem do desenho decide o ponto. Isso já acontecia uma a uma: só inverter a ordem muda até 140 valores de cor em 900 mil. O lote segue outra ordem e, em 30 quadros medidos, um teve 1 ponto diferente (7 de 255). O teste agora desenha nas duas ordens e exige que cada ponto do lote seja igual a uma delas.
 
+### Conferência da 0.24.6
+Três voltas alternadas com a 0.17.0, uma página por vez, sem placa de vídeo:
+
+| Medida | 0.17.0 | 0.24.6 |
+|---|---|---|
+| Chamadas à placa por quadro | 2315 a 2476 | 312 a 352 |
+| Ordens de desenho por quadro | 690 a 740 | 49 a 56 |
+| Processador com a mochila aberta (mediana) | 41 a 46 ms | 6,5 a 8,8 ms |
+| Processador na vegetação (mediana) | 7,1 a 8,3 ms | 6,1 a 6,9 ms |
+| Do clique à imagem do mundo (quatro voltas) | 2,07 a 2,20 s | 1,93 a 2,17 s |
+
+- Girando a câmera e na aldeia, a mediana do processador é igual dentro da variação da máquina.
+- Contra a 0.23.0 não há diferença além dessa variação: as mudanças de tela da 0.24 não pesam.
+- Terreno (225 chunks, quatro voltas): metade chega em 1,85 a 2,13 s, contra 2,37 a 2,53 s na 0.17.0; 95% chegam em 3,1 a 3,4 s nas duas.
+- A página se declara aberta cerca de 0,1 s depois da 0.17.0, porque prepara os shaders antes; o medidor passou a informar também `imagemMs`, quando há imagem na tela.
+
 ### Sugestões de fora conferidas
 Uma análise que só viu o CSS da página sugeriu mudanças; cada uma foi medida no menu real, em duas voltas:
 
