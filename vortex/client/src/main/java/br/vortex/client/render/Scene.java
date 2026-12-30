@@ -332,13 +332,14 @@ public final class Scene {
         b.quad(ID, p, layer, u, v, u + .19f, v + .19f);
     }
 
-    private static float[][] fruit(World.Hit h, int st) {
+    private static float[][] fruit(ClientWorld w, World.Hit h, int st) {
         String key = Blocks.of(st).key.substring(6);
-        Fruit.Pose p = Fruit.pose(h.x(), h.y(), h.z());
+        double[] o = w.hook(st, h.x(), h.y(), h.z());
+        boolean flower = Fruit.stage(st) == Fruit.FLOR;
         Clay.Solid q = Solids.hung(key, Fruit.stage(st));
-        float s = p.scale() * (Fruit.stage(st) == Fruit.FLOR ? 1 : Fruit.SIZE[Fruit.stage(st)]), r = Math.max(Math.max(-q.x0, q.x1), Math.max(-q.z0, q.z1)) * s + .02f;
-        float top = br.vortex.client.world.ClientWorld.HANG, low = top + (q.y0 - (Fruit.stage(st) == Fruit.FLOR ? 0 : q.top)) * s - .02f;
-        return new float[][]{{p.x() - r, low, p.z() - r, p.x() + r, top, p.z() + r}};
+        float s = (float) o[4] / (flower ? Fruit.SIZE[Fruit.FLOR] : 1), r = Math.max(Math.max(-q.x0, q.x1), Math.max(-q.z0, q.z1)) * s + .02f;
+        float x = (float) o[0] - h.x(), y = (float) o[1] - h.y(), z = (float) o[2] - h.z(), low = y + (q.y0 - (flower || Solids.palm(key) ? 0 : q.top)) * s - .02f;
+        return new float[][]{{x - r, low, z - r, x + r, y, z + r}};
     }
 
     private static final Mat4 ID = new Mat4();
@@ -353,7 +354,7 @@ public final class Scene {
         float[][] boxes = k.outline(st >> 10 & 63, 0);
         // a fruta nao e caixa: quem a segue e o contorno justo
         boolean fruit = Fruit.is(k);
-        if (fruit && !Solids.palm(k.key.substring(6))) boxes = fruit(h, st);
+        if (fruit) boxes = fruit(s.world, h, st);
         b.light = -1;
         b.glow = Batch.GLOW;
         int[] c = s.cracking();

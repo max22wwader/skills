@@ -78,7 +78,7 @@ public final class Solids {
     }
 
     /** Distancia do cacho ao tronco. */
-    static final float REACH = .3f;
+    static final float REACH = br.vortex.client.world.ClientWorld.REACH;
 
     static boolean palm(String fruit) { return fruit.equals("banana") || fruit.equals("coco") || fruit.equals("acai"); }
 

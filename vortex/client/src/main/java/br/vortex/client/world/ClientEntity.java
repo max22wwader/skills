@@ -89,6 +89,8 @@ public final class ClientEntity {
     public Corpse corpse;
     /** Item solto: giro no ar em graus e quanto ja deitou (0 a 1). */
     public float roll, oRoll, lie, oLie;
+    /** Cacho que caiu do pe: 0 inteiro, 1 ja na forma do item; so anda depois de tocar o chao. */
+    public float shed, oShed;
     boolean wet;
     /** Item que era fruta no pe: de onde pendia (ClientWorld.plucked); looked diz que ja se procurou. */
     public double[] branch;
@@ -111,6 +113,8 @@ public final class ClientEntity {
         oLie = lie;
         boolean air = Math.abs(y - oy) > .012 || Math.hypot(x - ox, z - oz) > .06;
         lie = air ? lie * .55f : Math.min(1, lie + .2f);
+        oShed = shed;
+        if (shed > 0 || !air && age > 6) shed = Math.min(1, shed + .17f);
         if (air) roll += 17 + (id & 7) * 2;
         else {
             // assenta na volta completa mais proxima

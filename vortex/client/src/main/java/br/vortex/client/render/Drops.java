@@ -73,12 +73,12 @@ final class Drops {
         long now = System.nanoTime();
         for (ClientWorld.Loose l : world.loose()) {
             if (now - l.at() > 150_000_000L) continue;
-            Fruit.Pose p = Fruit.pose(l.x(), l.y(), l.z());
+            double[] h = l.hook();
             Clay.Solid q = Solids.hung(l.key(), l.stage());
             boolean flower = l.stage() == Fruit.FLOR;
-            double s = p.scale() * (flower ? 1 : Fruit.SIZE[l.stage()]);
+            double s = flower ? h[4] / Fruit.SIZE[Fruit.FLOR] : h[4];
             b.light = EntityRenderer.light(world, l.x(), l.y(), l.z());
-            b.solid(new Mat4().translate(l.x() + p.x() - cx, l.y() + ClientWorld.HANG - cy, l.z() + p.z() - cz).rotY(p.yaw()).scale(s, s, s).translate(0, flower || Solids.palm(l.key()) ? 0 : -q.top, 0), q, items.skins);
+            b.solid(new Mat4().translate(h[0] - cx, h[1] - cy, h[2] - cz).rotY(h[3]).scale(s, s, s).translate(0, flower || Solids.palm(l.key()) ? 0 : -q.top, 0), q, items.skins);
         }
         for (Ghost g : ghosts) {
             double k = g.t / FLY, x = g.e.px(a), y = g.e.py(a), z = g.e.pz(a), s = 1 - k * k;
@@ -105,11 +105,29 @@ final class Drops {
         double age = e.age + a, back = e.branch == null || flying ? 0 : 1 - Math.min(1, age / 7), scale = grow * MathX.clamp((FAR - dist) / (FAR - FADE), 0, 1);
         if (e.branch == null) scale *= .25 + .75 * (1 - Math.pow(1 - Math.min(1, age / 5), 3));
         if (scale < .02) return;
+        if (e.branch != null && Solids.palm(Solids.name(i.key))) {
+            // o cacho cai inteiro e so no chao encolhe ate virar o item
+            double k = flying ? 1 : MathX.lerp(e.oShed, e.shed, a);
+            k = k * k * (3 - 2 * k);
+            if (k < 1) bunch(b, Solids.hung(Solids.name(i.key), (int) e.branch[5]), e, a, m, scale * (1 - k), MathX.clamp(age / 5, 0, 1));
+            if (k == 0) return;
+            scale *= k;
+            back = 0;
+        }
         if (ItemModels.hot(i)) b.glow = Batch.HOT;
         int n = e.held > 32 ? 4 : e.held > 8 ? 3 : e.held > 1 ? 2 : 1;
         if (Solids.has(i)) solid(b, Solids.of(i.key, dist < NEAR ? 1 : 0), e, a, m, scale, back * back * (3 - 2 * back), n, time, physics);
         else plate(b, i, e, a, m, scale, n, time, physics);
         b.glow = 0;
+    }
+
+    /** Cacho em queda: parte do engaco no mesmo tamanho e giro, e desce em pe ate se apoiar. */
+    private void bunch(Batch b, Clay.Solid q, ClientEntity e, double a, Mat4 m, double k, double off) {
+        double[] o = e.branch;
+        double s = o[4] * k, w = 1 - off;
+        Mat4 r = new Mat4().rotY(o[3]).rotX(Math.sin(e.age + a) * 5 * off * (1 - MathX.lerp(e.oLie, e.lie, a)));
+        Mat4 c = new Mat4().set(m).translate((o[0] - e.px(a)) * w, (o[1] - e.py(a)) * w + q.foot(r) * s * off, (o[2] - e.pz(a)) * w);
+        b.solid(Mat4.mul(c, r).scale(s, s, s), q, items.skins);
     }
 
     private void solid(Batch b, Clay.Solid q, ClientEntity e, double a, Mat4 m, double scale, double back, int n, double time, boolean physics) {
