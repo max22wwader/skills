@@ -4,7 +4,7 @@
 Uso: python3 -I scripts/fatiar_personagens.py "<pasta 'Pngs aetherion mundo aberto/Npcs'>" web2d/personagens.js
 Os originais sao abertos so para leitura. Os pixels nao sao redesenhados nem redimensionados (WebP sem perda).
 """
-import base64, io, json, os, sys
+import base64, io, json, os, re, sys
 import numpy as np
 from PIL import Image
 
@@ -125,6 +125,14 @@ def main(pasta, saida):
         out.update(fatia_prof(os.path.join(pasta, f), ref, linhas))
     out.update(fatia_sem(os.path.join(pasta, *SEM)))
     assert len(out) == 57, len(out)
+    # d4 (Cavaleiro) e d5 (Vazio) tem recorte corrigido a mao (brilho sem fundo preto, arco inteiro, celulas de 152 px):
+    # vale o que ja esta no arquivo; use --refazer para recortar de novo da folha original
+    if os.path.exists(saida) and '--refazer' not in sys.argv:
+        atual = open(saida, encoding='utf-8').read()
+        for k in ('d4', 'd5'):
+            m = re.search(r'"%s":(\{[^{}]*\})' % k, atual)
+            if m:
+                out[k] = json.loads(m[1])
     with open(saida, 'w') as g:
         g.write('// GERADO por scripts/fatiar_personagens.py. Copias recortadas (sem redesenho) das folhas do autor.\n')
         g.write('// j0..j5 = jogaveis; d0..d5 = os mesmos sem arma; v_ = Vila de Aetherion; s_ = Safe Zone; p_ = moradores e professores. h0 = altura do corpo; pe = linhas abaixo do pe; 10 quadros iguais.\n')

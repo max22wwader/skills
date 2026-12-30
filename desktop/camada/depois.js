@@ -24,7 +24,7 @@
 
   /* ---- foco e save ---- */
   const jogando = () => !G.hudEdit && G.scene === 'play' && !G.modal && !G.dlg && !G.over && !G.dying && !G.fade;
-  desktop.aoFoco(f => { if (!f && DK.cfg.pausarSemFoco && jogando() && !G.paused) { G.paused = true; G.pm = 0; } });
+  desktop.aoFoco(f => { if (!f && DK.cfg.pausarSemFoco && jogando() && !G.paused && !G.hist) { G.paused = true; G.pm = 0; } });
   DK.telaCheia = () => muda({ modo: DK.cfg.modo === 'telaCheia' ? 'janela' : 'telaCheia' });
   let ultimo = 0;
   const copia = () => { if (SAVE_READY && SAVE._t && SAVE._t !== ultimo) { ultimo = SAVE._t; desktop.gravarSave(JSON.stringify(SAVE)); } };

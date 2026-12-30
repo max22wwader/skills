@@ -7,12 +7,12 @@ const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_
   const pg = await b.newPage({ viewport: { width: 1344, height: 756 } }); const errs = []; pg.on('pageerror', e => errs.push(String(e)));
   await pg.goto(URL); await pg.waitForTimeout(1500);
   const out = {};
-  // menu: onde o JOGAR terminava antes (borda esquerda, x=300) nao clica mais; dentro do botao reduzido clica
+  // menu: logo a esquerda do JOGAR (x 272 a 424) nao clica; dentro do botao clica
   const cena = () => pg.evaluate(() => G.scene);
   const antes = await cena();
-  await pg.mouse.click(305 * 2.8, 218 * 2.8); await pg.waitForTimeout(250);
+  await pg.mouse.click(262 * 2.8, 238 * 2.8); await pg.waitForTimeout(250);
   out.menuForaNaoClica = (await cena()) === antes;
-  await pg.mouse.click(325 * 2.8, 215 * 2.8); await pg.waitForTimeout(900);
+  await pg.mouse.click(348 * 2.8, 238 * 2.8); await pg.waitForTimeout(900);
   out.menuJogarClica = (await cena()) === 'play';
   Object.assign(out, await pg.evaluate(async () => {
     const r = {}, espera = ms => new Promise(f => setTimeout(f, ms)), nomes = Object.keys(MB_ART);

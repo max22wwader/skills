@@ -41,7 +41,8 @@ const vigia = setTimeout(() => { console.error('tempo esgotado'); process.exit(1
   await tecla('F10'); A.ok(await ev(() => __painel.on)); await dorme(200); await foto('opcoes');
   await tecla('q'); await dorme(200); await foto('teclas'); await tecla('Escape'); A.ok(!await ev(() => __painel.on)); ok('painel de opcoes abre e fecha');
 
-  await tecla('Enter'); await p.waitForFunction(() => G.scene === 'play' && !G.fade); let x0 = await ev(() => P.x);
+  await tecla('Enter'); await p.waitForFunction(() => G.scene === 'play' && !G.fade);
+  A.ok(await ev(() => !!G.hist && SAVE.hist.intro === 1)); await foto('prologo'); await tecla('Escape'); A.ok(await ev(() => !G.hist && !G.paused)); ok('prologo abre na primeira partida e Esc pula'); let x0 = await ev(() => P.x);
   await p.keyboard.down('d'); await dorme(600); await p.keyboard.up('d'); A.ok(await ev(x => Math.abs(P.x - x) > 5, x0)); ok('iniciar partida e mover pelo teclado'); await foto('vila');
   // som de verdade saindo do misturador do jogo (a maquina de teste pode nao ter alto-falante)
   const som = await ev(async () => { const n = AC.createAnalyser(), d = new Float32Array(n.fftSize); AB.master.connect(n); let pico = 0;
