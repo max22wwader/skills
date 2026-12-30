@@ -21,7 +21,7 @@
     for (let s = 0; s < 16; s++) {
       if (!(bits >> s & 1)) continue;
       const g = V.mesh(x, s, z), [k, far, near] = V.splits(), w = V.meshWater();
-      parts.push({ s, g, k, far, near, w });
+      parts.push({ s, g, k, far, near, w, v: V.hollow(x, s, z) });
       move.push(g.buffer, w.buffer);
     }
     move.push(l.buffer);

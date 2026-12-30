@@ -4,6 +4,7 @@ import br.vortex.client.audio.Composer;
 import br.vortex.client.audio.Mix;
 import br.vortex.client.audio.SoundForge;
 import br.vortex.client.audio.Sounds;
+import br.vortex.client.render.Hollow;
 import br.vortex.client.render.Figure;
 import br.vortex.client.render.Mesher;
 import br.vortex.client.render.Sky;
@@ -166,6 +167,12 @@ public final class Web {
     /** Onde comecam os recortados e quantas faces tem as frutas simples e as finas. */
     @JSExport
     public static Int32Array splits() { return Int32Array.copyFromJavaArray(split); }
+
+    private static final Hollow hollow = new Hollow();
+
+    /** Pares de lados da secao que se veem um do outro, para a pagina pular o que esta fechado. */
+    @JSExport
+    public static int hollow(int cx, int sy, int cz) { return hollow.of(host.world().chunk(cx, cz), sy); }
 
     @JSExport
     public static Int32Array meshWater() { return Int32Array.copyFromJavaArray(mesher.water.copy()); }

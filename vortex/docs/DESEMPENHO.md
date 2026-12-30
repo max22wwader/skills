@@ -34,10 +34,27 @@ Preliminar: placa simulada por software e outros processos rodando. As contagens
 
 Cada passo exige medição antes e depois e comparação de imagem. Passo sem ganho medido é desfeito.
 
-## Peças prontas, ainda não ligadas ao jogo
-- `placa.js`: fila de buffers e VAOs, cache de valores de shader, retrato sem espera. Teste: `placa.js` em `web/src/test/navegador` (21 casos).
-- `diagnostico.js`: painel de diagnóstico. Teste de mesmo nome (19 casos), que confere também que desligado ele não faz nada.
-- `macaco.js`: entradas ao acaso com semente, à procura de exceções, erros do WebGL e quadro parado. Na 0.17.0: 349 passos em duas partidas, nenhum erro.
+## Ligado na 0.18.0 (navegador)
+| Mudança | Como se sabe que a imagem não muda |
+|---|---|
+| Fila de buffers e VAOs, valores de shader enviados só quando mudam (`placa.js`) | 21 casos de teste, sem erro do WebGL |
+| Lotes de seres enviados sem duas cópias; contas da câmera sem criar listas | mesmos dados, partes do navegador |
+| Boneco da mochila desenhado em um retrato próprio, sem parar o processador | revisão por imagem |
+| Frutas distantes e sombras com malha simples, ainda em volume | revisão por imagem |
+| Descarte do que a rocha esconde da câmera e do sol (`Hollow.java`, `visao.js`) | mesmo quadro com e sem descarte: 141 quadros em 4 sementes e 2 dimensões, 0 pixels diferentes |
+| Painel de diagnóstico em Configurações, Tela | 19 casos; desligado, não faz nada |
+
+Mesma cena (vegetação, semente 4242, 960x540), contagens por quadro:
+| | 0.17.0 | 0.18.0 antes do descarte | 0.18.0 |
+|---|---|---|---|
+| Triângulos | 447.541 | 493.505 | 375.621 |
+| Desenhos | 688 | 708 | 520 |
+| Chamadas | 2.318 | 2.379 | 1.720 |
+
+Com a mochila aberta, a mediana do processador caiu de 52,7 para 14 ms por quadro. Os tempos têm ruído (placa simulada, máquina dividida) e serão refeitos no fechamento; as contagens não.
+
+O descarte se desliga quando a câmera está dentro de um cubo de rocha (espectador), porque dali se enxerga através do terreno.
+`macaco.js`: entradas ao acaso com semente, à procura de exceções, erros do WebGL e quadro parado.
 
 ## Defeito antigo achado durante a medição: luz errada em bordas de chunk
 O teste das cópias do mundo falhava em cerca de 1 a cada 20 voltas, também na 0.17.0 (não veio das otimizações). Duas causas, reproduzidas sem servidor nem relógio:

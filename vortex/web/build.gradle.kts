@@ -7,7 +7,7 @@ plugins { id("org.teavm") version "0.17.1" }
 // O navegador usa as mesmas classes do jogo que nao falam com placa de video, arquivos ou rede.
 val shared = objects.sourceDirectorySet("compartilhado", "classes do cliente").apply {
     srcDir("../client/src/main/java")
-    for (c in listOf("Textures", "Px", "Clay", "Solids", "Drops", "Dress", "Figure", "Mesher", "Plants", "Icons", "Skins", "Materials", "Sky", "Joins", "Batch", "Model", "Models", "ItemModels", "EntityRenderer", "Scene", "View", "Quality")) include("br/vortex/client/render/$c.java")
+    for (c in listOf("Textures", "Px", "Clay", "Solids", "Drops", "Dress", "Figure", "Mesher", "Hollow", "Plants", "Icons", "Skins", "Materials", "Sky", "Joins", "Batch", "Model", "Models", "ItemModels", "EntityRenderer", "Scene", "View", "Quality")) include("br/vortex/client/render/$c.java")
     for (c in listOf("IntList", "Mat4")) include("br/vortex/client/engine/$c.java")
     for (c in listOf("ClientWorld", "PlayerController", "ClientEntity", "Corpse", "Particles", "Ripples", "Session", "Touch", "Ambience", "Cine", "Wardrobe")) include("br/vortex/client/world/$c.java")
     for (c in listOf("Synth", "SoundForge", "Voices", "Sounds", "Composer", "Mix")) include("br/vortex/client/audio/$c.java")
@@ -109,7 +109,7 @@ tasks.register("html") {
             .replace("/*SHADERS*/", safe("const SHADERS={$lib};"))
             .replace("/*NUCLEO*/", safe(js.get().asFile.readText()))
             .replace("/*OFICINA*/", safe(file("$page/oficina.js").readText()))
-            .replace("/*JOGO*/", safe(file("$page/placa.js").readText() + file("$page/diagnostico.js").readText() + file("$page/roupa.js").readText() + file("$page/jogo.js").readText()))
+            .replace("/*JOGO*/", safe(file("$page/placa.js").readText() + file("$page/diagnostico.js").readText() + file("$page/visao.js").readText() + file("$page/roupa.js").readText() + file("$page/jogo.js").readText()))
             .replace("@CAPA@", "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(file("$page/capa.jpg").readBytes()))
             .replace("@VERSAO@", project.version.toString())
         out.get().asFile.apply { parentFile.mkdirs(); writeText(html) }

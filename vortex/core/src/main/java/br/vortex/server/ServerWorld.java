@@ -258,7 +258,8 @@ public final class ServerWorld extends World {
 
     /** Descarrega chunks que ninguem usa ha alguns segundos. */
     private void unload() {
-        for (Chunk c : chunks()) {
+        // copia: no navegador o mapa nao aceita perder chunks durante a volta
+        for (Chunk c : new ArrayList<>(chunks())) {
             if (used(c)) {
                 if (!idleChunks.isEmpty()) idleChunks.remove(MathX.key(c.cx, c.cz));
                 continue;

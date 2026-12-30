@@ -220,7 +220,7 @@ const full = () => { gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3
 
 // ---------- malhas
 const sections = new Map(), quads = gl.createBuffer();
-let quadCap = 0, landRev = 0;
+let quadCap = 0, landRev = 0, meshRev = 0;
 function growQuads(n) {
   if (n <= quadCap) return;
   quadCap = Math.max(4096, 1 << Math.ceil(Math.log2(n)));
@@ -239,18 +239,21 @@ function dropColumn(k) {
   for (const s of c.values()) { freeGeo(s.g); freeGeo(s.w); }
   sections.delete(k);
   landRev++;
+  meshRev++;
 }
 function putMesh(cols) {
   for (const { x, z, parts } of cols) {
     const k = key(x, z);
-    if (!sections.has(k)) { sections.set(k, new Map()); landRev++; }
+    if (!sections.has(k)) { const m = new Map(); m.v = new Uint16Array(16).fill(32767); sections.set(k, m); landRev++; }
+    meshRev++;
     const c = sections.get(k);
     c.born ??= performance.now();
     for (const p of parts) {
       const o = c.get(p.s);
+      c.v[p.s] = p.v;
       if (o) { freeGeo(o.g); freeGeo(o.w); }
       if (!p.g.length && !p.w.length) { c.delete(p.s); continue; }
-      c.set(p.s, { x, z, s: p.s, k: p.k, far: p.far, near: p.near, g: p.g.length ? geometry(p.g) : null, w: p.w.length ? geometry(p.w) : null });
+      c.set(p.s, { x, z, s: p.s, k: p.k, far: p.far, near: p.near, seen: true, lit: true, g: p.g.length ? geometry(p.g) : null, w: p.w.length ? geometry(p.w) : null });
     }
   }
 }
@@ -1641,6 +1644,26 @@ function drawTags(vp) {
   });
 }
 
+// o que a rocha esconde da camera e da luz; so se refaz quando muda a secao da camera, o lado da luz ou uma malha
+const sight = visao(), eyeAt = {}, sunAt = {};
+let sift = true;
+const hollowOf = (x, z) => sections.get(key(x, z))?.v;
+function sightOf(cx, cs, cz, ex, ey, ez) {
+  // espectador dentro da rocha enxerga atraves dela
+  const deep = blocks[V.blockId(V.get(Math.floor(ex), Math.floor(ey), Math.floor(ez)))]?.shape === 'CUBE';
+  if (eyeAt.x === cx && eyeAt.s === cs && eyeAt.z === cz && eyeAt.rev === meshRev && eyeAt.on === sift && eyeAt.deep === deep) return;
+  Object.assign(eyeAt, { x: cx, s: cs, z: cz, rev: meshRev, on: sift, deep });
+  const all = !sift || deep || cs < 0 || cs > 15;
+  for (const c of sections.values()) for (const q of c.values()) q.seen = all;
+  if (!all) sight.eye(cx, cs, cz, cfg.r + 4, hollowOf, (x, s, z) => { const q = sections.get(key(x, z))?.get(s); if (q) q.seen = true; });
+}
+function sunOf(cx, cz, n) {
+  const on = sift && !eyeAt.deep, k = (n[0] < 0) + 2 * (n[1] < 0) + 4 * (n[2] < 0);
+  if (sunAt.x === cx && sunAt.z === cz && sunAt.k === k && sunAt.rev === meshRev && sunAt.on === on) return;
+  Object.assign(sunAt, { x: cx, z: cz, k, rev: meshRev, on });
+  for (const c of sections.values()) for (const q of c.values()) q.lit = !on;
+  if (on) sight.light(cx, cz, cfg.r + 4, n[0], n[1], n[2], hollowOf, (x, s, z) => { const q = sections.get(key(x, z))?.get(s); if (q) q.lit = true; });
+}
 const edge = {}, vis = [], all = [], wv = [], planes = new Float32Array(16), byNear = (m, n) => m.d - n.d;
 function render(c, dt) {
   const ex = c[0], ey = c[1], ez = c[2], r = [c[3], c[4], c[5]], u = [c[6], c[7], c[8]], f = [c[9], c[10], c[11]], fov = c[12] * Math.PI / 180, sub = c[13], wet = c[14], skyExp = c[17], buried = c[18], blockExp = c[19], time = c[26] % 3600, bras = c[27] === 1;
@@ -1659,6 +1682,7 @@ function render(c, dt) {
   const reach = Math.min(cfg.r * 16, loadedR), asp = T.scene.w / T.scene.h;
   const vp = M.mul(M.persp(fov, asp, .06, reach + 260), view), inv = M.inv(vp);
   for (let i = 0; i < 16; i++) planes[i] = vp[(i & 3) * 4 + 3] + (i & 4 ? -1 : 1) * vp[(i & 3) * 4 + (i >> 3)];
+  sightOf(pcx, Math.floor(ey) >> 4, pcz, ex, ey, ez);
   vis.length = all.length = wv.length = 0;
   total = 0;
   for (const c of sections.values()) for (const q of c.values()) {
@@ -1667,6 +1691,7 @@ function render(c, dt) {
     if (d > reach + 14) continue;
     q.ox = x; q.oy = y; q.oz = z; q.d = Math.hypot(x + 8, y + 8, z + 8);
     all.push(q);
+    if (!q.seen) continue;
     let i = 0;
     while (i < 16) { const a = planes[i], b = planes[i + 1], e = planes[i + 2]; if (a * (a > 0 ? x + 17 : x - 1) + b * (b > 0 ? y + 17 : y - 1) + e * (e > 0 ? z + 17 : z - 1) + planes[i + 3] <= 0) break; i += 4; }
     if (i === 16) vis.push(q);
@@ -1696,7 +1721,8 @@ function render(c, dt) {
       gl.disable(gl.CULL_FACE);
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1.6, 2);
-      const near = all.filter(q => q.g && Math.hypot(sm[0] * (q.ox + 8) + sm[4] * (q.oy + 8) + sm[8] * (q.oz + 8), sm[1] * (q.ox + 8) + sm[5] * (q.oy + 8) + sm[9] * (q.oz + 8)) < 1.25);
+      sunOf(pcx, pcz, n);
+      const near = all.filter(q => q.g && q.lit && Math.hypot(sm[0] * (q.ox + 8) + sm[4] * (q.oy + 8) + sm[8] * (q.oz + 8), sm[1] * (q.ox + 8) + sm[5] * (q.oy + 8) + sm[9] * (q.oz + 8)) < 1.25);
       S.shSolid.use().set('shadowMat', sm).set('tex', 0);
       for (const q of near) if (q.k > q.near) { S.shSolid.at(q); drawGeo(q.g, 0, q.k - q.near); }
       S.shCut.use().set('shadowMat', sm).set('tex', 0);
@@ -1881,6 +1907,20 @@ await listWorlds();
 }
 // para testes automaticos: leitura do estado e comandos que o jogador tambem pode digitar na conversa
 window.VORTEX = {
+  /** O mesmo quadro com e sem o descarte do que a rocha esconde; diz quantos pixels mudam. */
+  same: () => {
+    const was = [Q.shadow, loadedR, exposure], shot = on => {
+      sift = on; cast = null; [, loadedR, exposure] = was;
+      render(lastCam, 0);
+      const n = [vis.length, all.filter(q => q.g && q.lit).length], a = new Uint8Array(canvas.width * canvas.height * 4);
+      gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, a);
+      return [n, a];
+    }, [n1, a] = shot(false), [, z] = shot(false), [n2, b] = shot(true);
+    let d = 0, most = 0, noise = 0;
+    for (let i = 0; i < a.length; i++) if (a[i] !== z[i]) noise++;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { d++; most = Math.max(most, Math.abs(a[i] - b[i])); }
+    return { ruido: noise, rocha: eyeAt.deep, sem: n1, com: n2, diferentes: d, maior: most, claros: a.filter(v => v > 40).length };
+  },
   V, dress, figure: drawFigure, toast, info: () => ({ open, pos: playing ? [...V.me()] : null, sections: sections.size, total, drawn, fps, life: I && I.hp, order: I && I.enc >= 0 ? { n: C.encomendas[I.enc].n, item: items[C.encomendas[I.enc].i]?.k } : null, state: I, bag: B, bar: B.vagas.slice(0, 9).map(s => s && { k: items[s[0]].k, n: s[1] }), aim: playing && V.aim().length ? [...V.aim()] : null, beings: playing ? V.beings().map(l => { const p = l.split('|'); return { id: +p[0], k: p[1], x: +p[2], y: +p[3], z: +p[4], hp: +p[5], d: +p[6], dead: +p[7] }; }) : [], quads: batches.map(b => b.q), screen: screen && screen.k, mode: W && W.mode, err: gl.getError(), apart, db: !!db }),
   frame: () => [...lastCam], cine: () => [...cine], turn, save: saveAll, gl, crisp, crispStep, size: () => [T.scene.w, T.scene.h, canvas.width, canvas.height],
   sound: () => ({ state: ac && ac.state, mood: music.mood, busy: music.busy, on: !!music.src, music: music.gain && music.gain.gain.value, beds: Object.fromEntries(Object.entries(loops).map(([k, g]) => [k, +g.gain.value.toFixed(3)])), want: V.beds(playing && open) }), music,
