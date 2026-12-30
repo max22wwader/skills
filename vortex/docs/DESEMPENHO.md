@@ -41,17 +41,43 @@ Cada passo exige medição antes e depois e comparação de imagem. Passo sem ga
 | Lotes de seres enviados sem duas cópias; contas da câmera sem criar listas | mesmos dados, partes do navegador |
 | Boneco da mochila desenhado em um retrato próprio, sem parar o processador | revisão por imagem |
 | Frutas distantes e sombras com malha simples, ainda em volume | revisão por imagem |
-| Descarte do que a rocha esconde da câmera e do sol (`Hollow.java`, `visao.js`) | mesmo quadro com e sem descarte: 141 quadros em 4 sementes e 2 dimensões, 0 pixels diferentes |
+| Descarte do que a rocha esconde da câmera e do sol (`Hollow.java`, `visao.js`) | mesmo quadro com e sem descarte: 189 quadros em 5 sementes e 2 dimensões, 0 pixels diferentes |
+| Frutas finas só nas 3x3 colunas em volta do jogador, as únicas que chegam a desenhá-las | mesma regra de distância; 12 casos comparam as malhas |
+| Miniatura do mundo sem parar a placa | conferida lado a lado |
 | Painel de diagnóstico em Configurações, Tela | 19 casos; desligado, não faz nada |
 
-Mesma cena (vegetação, semente 4242, 960x540), contagens por quadro:
-| | 0.17.0 | 0.18.0 antes do descarte | 0.18.0 |
-|---|---|---|---|
-| Triângulos | 447.541 | 493.505 | 375.621 |
-| Desenhos | 688 | 708 | 520 |
-| Chamadas | 2.318 | 2.379 | 1.720 |
+### 0.17.0 contra 0.18.0
+Semente 4242, 960x540, placa simulada por software, máquina livre, média de duas voltas alternadas de 7 s. Valores por quadro.
 
-Com a mochila aberta, a mediana do processador caiu de 52,7 para 14 ms por quadro. Os tempos têm ruído (placa simulada, máquina dividida) e serão refeitos no fechamento; as contagens não.
+| Cena | Processador, mediana (ms) | Chamadas | Desenhos | Triângulos (mil) | Objetos criados em 7 s |
+|---|---|---|---|---|---|
+| Vegetação | 5,3 → 6,3 | 2320 → 1775 | 691 → 538 | 449 → 392 | 22 → 1 |
+| Mochila aberta | 40,7 → 7,2 | 2373 → 1744 | 691 → 520 | 449 → 375 | 30 → 21 |
+| Girando a câmera | 4,9 → 6,3 | 2500 → 1799 | 752 → 544 | 551 → 474 | 7 → 1 |
+| Muitos animais | 6,8 → 5,2 | 2303 → 1731 | 683 → 524 | 450 → 384 | 37 → 1 |
+| Chunks novos | 5,7 → 4,0 | 2743 → 1854 | 560 → 422 | 423 → 406 | 2091 → 759 |
+| Aldeia | 4,5 → 3,3 | 1692 → 1185 | 479 → 341 | 350 → 334 | 38 → 1 |
+
+O que piorou, porque a 0.18.0 tem mais coisas no mundo:
+- Abertura do mundo: 4,9 → 5,1 s.
+- Malha enviada ao abrir: 39 → 44 MB. Seria 68 MB se toda seção guardasse as frutas finas; só as colunas em volta do jogador as guardam.
+- A mediana do processador em vegetação e giro subiu cerca de 1 ms nesta medição. No perfil de 12 s, sem a miniatura, as duas versões empatam (5,6 a 6,2 contra 5,5 a 6,3 ms).
+- Num percurso fixo, os bytes de malha sobem de 1% a 26%; o tempo até o terreno assentar é o mesmo, cerca de 5 s.
+
+Engasgo corrigido: a miniatura do mundo copiava a tela inteira a cada 9 s e parava tudo por cerca de 200 ms nesta máquina. Agora a placa reduz a imagem e entrega depois. No perfil, o trabalho médio caiu de 22 a 24 para cerca de 6 ms por quadro.
+
+Nada disso foi medido em placa de vídeo real: quadros por segundo no seu computador só o painel de diagnóstico pode dizer.
+
+### Núcleo (servidor), melhor de três
+| Tarefa | 0.17.0 | 0.18.0 |
+|---|---|---|
+| Gerar um chunk | 2297 µs | 1842 µs |
+| 1000 passos de colisão | 796 µs | 383 µs |
+| Um caminho de criatura | 116 µs | 40 µs |
+| Um tick com 200 seres | 254 µs | 166 µs |
+| Gravar mundo reaberto sem mudanças | 49411 µs | 109 µs |
+
+O mundo gerado é igual ao da 0.17.0 em 486 chunks, fora a luz corrigida.
 
 O descarte se desliga quando a câmera está dentro de um cubo de rocha (espectador), porque dali se enxerga através do terreno.
 `macaco.js`: entradas ao acaso com semente, à procura de exceções, erros do WebGL e quadro parado.

@@ -64,6 +64,7 @@ function placa(gl, quads, spare = 512) {
     return {
       get busy() { return !!fence; },
       get size() { return [w, h]; },
+      get target() { return fb; },
       /** Prepara o alvo; quem chama desenha em seguida. */
       begin(W, H) {
         if (W !== w || H !== h) {

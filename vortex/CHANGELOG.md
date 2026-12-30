@@ -18,6 +18,7 @@
 **Desempenho, com a mesma imagem:** o navegador deixa de desenhar o que a rocha esconde, reaproveita a memória da placa de vídeo e não repete comandos; o servidor gera, ilumina e grava mais rápido. Números em `docs/DESEMPENHO.md`. Em Configurações, Tela, há um painel de diagnóstico opcional.
 
 **Corrigido**
+- Navegador: o jogo engasgava a cada 9 segundos para tirar a miniatura do mundo.
 - Luz errada em alguns cantos sob saliências e em áreas que saíam e voltavam à memória. Existia também na 0.17.0.
 - O modelo do Coração de Brasa aparecia pelo avesso.
 

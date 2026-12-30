@@ -606,11 +606,22 @@ let snapAt = 0;
 const saveAll = () => { if (W && open && !lost) { worker.postMessage({ t: 'grava' }); keepMap(W); disk.put(plain(W)).catch(() => { }); } };
 /** Pede a gravacao e espera o banco confirmar. */
 const flush = w => new Promise(ok => { w.done = ok; worker.postMessage({ t: 'grava' }); setTimeout(ok, 4000); });
-/** Miniatura do mundo para a lista. */
+/** Miniatura do mundo para a lista. A placa reduz e entrega quando puder: copiar a tela aqui parava o jogo ate ela terminar. */
+const photo = { shot: card.portrait(), raw: el('canvas'), c: Object.assign(el('canvas'), { width: 172, height: 98 }), of: null };
 function snap() {
-  const c = snap.c ??= Object.assign(el('canvas'), { width: 172, height: 98 }), k = Math.max(172 / canvas.width, 98 / canvas.height), w = canvas.width * k, h = canvas.height * k;
-  c.getContext('2d').drawImage(canvas, (172 - w) / 2, (98 - h) / 2, w, h);
-  if (W) W.foto = c.toDataURL('image/jpeg', .7);
+  const k = Math.min(canvas.width / 172, canvas.height / 98), w = Math.round(172 * k), h = Math.round(98 * k), x = canvas.width - w >> 1, y = canvas.height - h >> 1;
+  photo.shot.begin(344, 196);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+  gl.blitFramebuffer(x, y, x + w, y + h, 0, 0, 344, 196, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, photo.shot.target);
+  photo.shot.end(photo.raw);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  photo.of = W;
+}
+function snapped() {
+  if (!photo.shot.poll() || !photo.of || photo.of !== W) return;
+  photo.c.getContext('2d').drawImage(photo.raw, 0, 0, 172, 98);
+  W.foto = photo.c.toDataURL('image/jpeg', .7);
 }
 /** Leva ao banco as folhas do mapa que mudaram. O mapa e so desenho: se falhar, volta a ser feito andando. */
 async function keepMap(w) {
@@ -1873,6 +1884,7 @@ function step(now) {
   lastCam = c;
   ear = [c[0], c[1], c[2], c[3], c[4], c[5]];
   figure.poll();
+  snapped();
   if (screen && screen.k !== 'mapa' && screen.k !== 'diario' && now > figureAt && !dress.isOpen()) { figureAt = now + 90; drawFigure(now); }
   render(c, dt);
   scenes();

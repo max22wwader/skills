@@ -86,7 +86,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 63 | Telas de personagem e conquistas | 25 | 25 | 0 | 0 |
 | 64 | Saco de dormir, cochilo e fogueira | 35 | 35 | 0 | 0 |
 | 65 | Desempenho do núcleo | 26 | 26 | 0 | 0 |
-| 66 | Descarte do que a rocha esconde | 12 | 12 | 0 | 0 |
+| 66 | O que não se vê não pesa: rocha fechada e frutas distantes | 25 | 25 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -95,6 +95,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | CineTest | 12 | 12 | 0 | 0 |
 | ControlTest | 31 | 31 | 0 | 0 |
 | DedicatedTest | 10 | 10 | 0 | 0 |
+| DetailTest | 12 | 12 | 0 | 0 |
 | FeatsTest | 27 | 27 | 0 | 0 |
 | FigureTest | 34 | 34 | 0 | 0 |
 | GridTest | 339 | 339 | 0 | 0 |
@@ -122,11 +123,11 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | SmokeTest | 1 | 1 | 0 | 0 |
 | SoakTest | 3 | 3 | 0 | 0 |
 | SolidsTest | 431 | 431 | 0 | 0 |
-| VideoTest | 39 | 39 | 0 | 0 |
+| VideoTest | 40 | 40 | 0 | 0 |
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **2493** | **2493** | **0** | **0** |
+| **Total** | **2506** | **2506** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela
