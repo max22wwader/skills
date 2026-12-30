@@ -12,14 +12,14 @@ import java.util.SplittableRandom;
 final class Structures {
     private Structures() {}
 
-    static void build(Placer p, Sites.Site s) {
+    static void build(Placer p, Sites.Site s, int rules) {
         SplittableRandom r = new SplittableRandom(s.seed());
         switch (s.kind()) {
             case "aldeia" -> village(p, r, s.x(), s.y(), s.z());
             case "templo" -> temple(p, r, s.x(), s.y(), s.z());
-            case "ruina" -> ruin(p, r, s.x(), s.y(), s.z());
+            case "ruina" -> ruin(p, r, s.x(), s.y(), s.z(), rules);
             case "poco_breu" -> breu(p, r, s.x(), s.y(), s.z());
-            case "engenho" -> mill(p, r, s.x(), s.y(), s.z());
+            case "engenho" -> mill(p, r, s.x(), s.y(), s.z(), rules);
             case "forte" -> fort(p, r, s.x(), s.y(), s.z());
             case "farol" -> lighthouse(p, s.x(), s.y(), s.z());
             case "acampamento" -> camp(p, r, s.x(), s.y(), s.z());
@@ -48,6 +48,12 @@ final class Structures {
                 }
                 case "farol", "palafita" -> {
                     if (Math.abs(dx) <= 8 && Math.abs(dz) <= 8) return true;
+                }
+                case "engenho" -> {
+                    if (Math.abs(dx) <= 13 && Math.abs(dz) <= 10) return true;
+                }
+                case "forte" -> {
+                    if (dx * dx + dz * dz < 420) return true;
                 }
                 default -> { }
             }
@@ -254,7 +260,7 @@ final class Structures {
         }
     }
 
-    private static void ruin(Placer p, SplittableRandom r, int x, int y, int z) {
+    private static void ruin(Placer p, SplittableRandom r, int x, int y, int z, int rules) {
         int w = 5 + r.nextInt(3);
         for (int dx = -w; dx <= w; dx++)
             for (int dz = -w; dz <= w; dz++) {
@@ -268,6 +274,8 @@ final class Structures {
                 }
             }
         for (int a = -2; a <= 2; a++) p.set(x + a, y + 5, z - w, PEDRA_LAVRADA);
+        // a verga se apoia em dois pilares
+        if (rules > 2) for (int i = 0; i < 5; i++) for (int a = -2; a < 3; a += 4) if (p.get(x + a, y + i, z - w) == 0) p.set(x + a, y + i, z - w, PEDRA_LAVRADA);
         p.chest(x, y, z, "bau_ruina");
         p.set(x + 1, y, z, LAMPARINA);
         // porao
@@ -456,7 +464,7 @@ final class Structures {
     }
 
     /** Engenho abandonado: paredes, chamine, moenda e fornalhas ainda acesas. */
-    private static void mill(Placer p, SplittableRandom r, int x, int y, int z) {
+    private static void mill(Placer p, SplittableRandom r, int x, int y, int z, int rules) {
         for (int dx = -10; dx <= 10; dx++)
             for (int dz = -7; dz <= 7; dz++) {
                 p.found(x + dx, y - 1, z + dz, TIJOLO_BRASA);
@@ -465,7 +473,8 @@ final class Structures {
                 int h = edge ? (dx + dz) % 4 == 0 ? 6 : 2 + r.nextInt(4) : 0;
                 for (int i = 0; i < 9; i++) p.set(x + dx, y + i, z + dz, i < h ? TIJOLO_BRASA : AR);
             }
-        for (int h = 0; h < 4; h++) for (int d = -1; d <= 1; d++) p.set(x + d, y + h, z + 7, AR);
+        // a entrada e um rombo na parede: nada sobra por cima
+        for (int h = 0; h < (rules > 2 ? 9 : 4); h++) for (int d = -1; d <= 1; d++) p.set(x + d, y + h, z + 7, AR);
         for (int h = 0; h < 16; h++)
             for (int dx = -1; dx <= 1; dx++)
                 for (int dz = -1; dz <= 1; dz++) p.set(x - 7 + dx, y + h, z - 4 + dz, dx == 0 && dz == 0 ? h == 0 ? BRASA_VIVA : AR : TIJOLO);

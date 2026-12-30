@@ -50,5 +50,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Desenho do mundo em lote e frutas finas enviadas à parte no navegador (0.22.0)
 - [x] Barra de tempo dos efeitos e ganhos em números na forja (0.22.0)
 - [ ] Ideias: desfazer um aprimoramento na forja devolvendo parte do material; bênçãos próprias no altar
-- [ ] Fila: mais mundos ao acaso; olhar templo, ruína, mina e Braseiro em vários mundos
+- [x] Busca de blocos soltos em todas as construções, 14 mundos cada, nas duas dimensões (0.22.1)
+- [ ] Fila: mais mundos ao acaso; abertura do mundo e do terreno mais rápida
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

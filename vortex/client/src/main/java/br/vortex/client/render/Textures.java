@@ -15,7 +15,32 @@ import java.util.Map;
 /** Pinta por codigo todas as texturas do jogo: blocos, peles, icones e particulas. */
 public final class Textures {
     private final Map<String, Integer> index = new HashMap<>();
-    public final List<int[]> layers = new ArrayList<>();
+    /** Os icones que sao foto de um modelo 3D custam caro: so sao pintados quando alguem pede. */
+    public final List<int[]> layers = new Late();
+    private final Map<Integer, Item> late = new HashMap<>();
+
+    private final class Late extends java.util.AbstractList<int[]> {
+        private final List<int[]> made = new ArrayList<>();
+
+        @Override
+        public int[] get(int i) {
+            int[] px = made.get(i);
+            if (px == null) {
+                made.set(i, px = Icons.paint(late.get(i)));
+                late.remove(i);
+            }
+            return px;
+        }
+
+        @Override
+        public boolean add(int[] px) { return made.add(px); }
+
+        @Override
+        public int size() { return made.size(); }
+    }
+
+    /** Ainda nao foi pintada; pedir a camada a pinta. */
+    public boolean late(int layer) { return late.containsKey(layer); }
     /** Camadas por bloco: [id*3] topo, base, lado. */
     public final int[] block;
     /** Icone de cada item, ou -1 se o item e desenhado como bloco. */
@@ -66,6 +91,10 @@ public final class Textures {
         for (String k : Skins.ALL) add(k, Skins.paint(k));
         for (String k : new String[]{"ponto", "brilho", "fumaca", "chama", "coracao", "estrela", "gota"}) add("fx_" + k, Icons.particle(k));
         for (Item i : Items.all()) {
+            if (Solids.has(i)) {
+                late.put(icon[i.id] = add("i_" + i.key, null), i);
+                continue;
+            }
             int[] px = i.key.equals("ar") ? null : Icons.paint(i);
             icon[i.id] = px == null ? -1 : add("i_" + i.key, px);
         }
@@ -84,6 +113,16 @@ public final class Textures {
 
     /** Relevo, aspereza e metal de cada camada. */
     public List<int[]> materials() { return Materials.all(layers, index); }
+
+    private String[] names;
+
+    public int[] material(int layer) {
+        if (names == null) {
+            names = new String[layers.size()];
+            index.forEach((k, i) -> names[i] = k);
+        }
+        return Materials.of(names[layer], layers.get(layer));
+    }
 
     public int get(String k) {
         Integer i = index.get(k);

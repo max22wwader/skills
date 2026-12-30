@@ -287,10 +287,10 @@ public final class OverworldGen implements Generator {
         ores(p, r, bx, bz);
         walls(c, cave, bx, bz);
         List<Sites.Site> here = sites.near(cx, cz, 48);
-        for (Sites.Site s : here) if (OLD.contains(s.kind())) Structures.build(p, s);
+        for (Sites.Site s : here) if (OLD.contains(s.kind())) Structures.build(p, s, rules);
         for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) trees(p, soil, cx + dx, cz + dz);
         // aldeia e demais construcoes habitadas vem por ultimo, para limpar arvores que cairiam sobre elas
-        for (Sites.Site s : here) if (!OLD.contains(s.kind())) Structures.build(p, s);
+        for (Sites.Site s : here) if (!OLD.contains(s.kind())) Structures.build(p, s, rules);
         falls(p, r, cols, bx, bz);
         plants(p, r, cols, bx, bz);
         loose(c, here.stream().anyMatch(s -> !OLD.contains(s.kind())));

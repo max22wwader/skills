@@ -592,13 +592,14 @@ public final class Web {
     @JSExport
     public static Int32Array pixels(int layer) { return Int32Array.copyFromJavaArray(tex.layers.get(layer)); }
 
-    private static java.util.List<int[]> mats;
+    /** Falta pintar esta camada; pedir os pixels a pinta. */
+    @JSExport
+    public static boolean late(int layer) { return tex.late(layer); }
 
     /** Relevo, aspereza e metal da camada. */
     @JSExport
     public static Int32Array material(int layer) {
-        if (mats == null) mats = tex.materials();
-        return Int32Array.copyFromJavaArray(mats.get(layer));
+        return Int32Array.copyFromJavaArray(tex.material(layer));
     }
 
     @JSExport

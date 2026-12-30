@@ -329,15 +329,16 @@ class InfiniteWorldTest {
 
     /** O mundo guarda as regras com que nasceu; quem veio antes delas continua com as antigas. */
     @ParameterizedTest
-    @CsvSource({"novo,2", "de antes,1", "sem mundo.dat,1"})
+    @CsvSource({"novo,3", "de antes,1", "da 0.22.0,2", "sem mundo.dat,1"})
     void t45_cadaMundoGuardaSuasRegras(String what, int want, @org.junit.jupiter.api.io.TempDir java.nio.file.Path d) throws Exception {
         var s = Bot.server(d);
-        assertEquals(2, s.rules);
+        assertEquals(br.vortex.gen.Generator.RULES, s.rules);
         s.stop();
         var f = new br.vortex.save.SaveStore(d);
         var t = f.read("mundo.dat");
-        assertEquals(2, t.i("geracao", 0));
+        assertEquals(br.vortex.gen.Generator.RULES, t.i("geracao", 0));
         if (what.equals("de antes")) f.write("mundo.dat", new br.vortex.save.Tag().put("versao", t.i("versao", 0)).put("semente", t.l("semente", 0)).put("hora", 1L));
+        if (what.equals("da 0.22.0")) f.write("mundo.dat", t.put("geracao", 2));
         f.close();
         if (what.startsWith("sem")) try (var l = java.nio.file.Files.list(d)) {
             for (var q : l.filter(q -> q.getFileName().toString().startsWith("mundo.dat")).toList()) java.nio.file.Files.delete(q);
@@ -378,6 +379,44 @@ class InfiniteWorldTest {
             assertTrue(held, "tronco no ar em " + x + " " + y + " " + z);
         }
         assertTrue(trunks > 0);
+    }
+
+    /** Verga de ruina, parede de engenho e arvore perto do forte: nada do que foi construido flutua. As ilhas de rocha do Braseiro sao de proposito. */
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"2,ruina", "11,ruina", "12,ruina", "13,ruina", "1,engenho", "2,engenho", "3,engenho", "5,engenho", "6,engenho", "7,engenho", "8,engenho", "9,engenho", "2,forte", "3,forte", "5,forte", "7,forte"})
+    void t45_nadaConstruidoFlutua(long seed, String kind) {
+        boolean over = kind.equals("ruina");
+        br.vortex.gen.Generator g = br.vortex.gen.Generator.of(over ? 0 : 1, seed);
+        var s = (over ? ((OverworldGen) g).sites() : ((br.vortex.gen.BraseiroGen) g).sites()).nearest(kind, 0, 0, 4);
+        World w = new World(over ? 0 : 1);
+        for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) w.addChunk(g.generate((s.x() >> 4) + i, (s.z() >> 4) + j).chunk());
+        Set<Long> seen = new HashSet<>();
+        int made = 0;
+        for (int x = s.x() - 22; x <= s.x() + 22; x++) for (int z = s.z() - 22; z <= s.z() + 22; z++) for (int y = s.y() - 2; y < s.y() + 20; y++) {
+            if (!built(w, x, y, z)) continue;
+            made++;
+            if (!seen.add(at(s, x, y, z))) continue;
+            var q = new java.util.ArrayDeque<int[]>(List.of(new int[]{x, y, z}));
+            boolean held = false;
+            while (!q.isEmpty()) {
+                int[] p = q.poll();
+                for (int i = 0; i < 27; i++) {
+                    int a = p[0] + i % 3 - 1, b = p[1] + i / 9 - 1, c = p[2] + i / 3 % 3 - 1;
+                    Block k = Blocks.of(w.get(a, b, c));
+                    // o chao e as ilhas seguram; folha nao
+                    if (!built(w, a, b, c)) held |= !w.loaded(a, c) || k.solid && k.mat != br.vortex.world.Mat.FOLHA;
+                    else if (b < s.y()) held = true;
+                    else if (seen.add(at(s, a, b, c))) q.add(new int[]{a, b, c});
+                }
+            }
+            assertTrue(held, "solto em " + x + " " + y + " " + z + ": " + Blocks.of(w.get(x, y, z)).key);
+        }
+        assertTrue(made > 40, "" + made);
+    }
+
+    private static boolean built(World w, int x, int y, int z) {
+        String k = Blocks.of(w.get(x, y, z)).key;
+        return k.startsWith("tronco") || k.equals("pedra_lavrada") || k.equals("pedra_musgo") || k.equals("tijolo_brasa");
     }
 
     private static boolean log(World w, int x, int y, int z) { return Blocks.of(w.get(x, y, z)).key.startsWith("tronco"); }

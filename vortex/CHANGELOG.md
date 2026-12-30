@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.22.1
+**Navegador:** o menu abre cerca de 0,3 s mais cedo. Os ícones em 3D são desenhados depois que ele aparece.
+
+**Mundos novos:** ruínas e engenhos sem pedras soltas no ar, e árvores do Braseiro não são mais cortadas por engenhos e fortes. Mundos já criados continuam com o mesmo terreno.
+
 ## 0.22.0
 **Navegador mais leve, com a mesma imagem:** o mundo é desenhado com cerca de um décimo dos comandos à placa de vídeo, e explorar quase não repete envio de dados. Resolução, texturas, sombras, efeitos e distância de visão não mudaram. Medições em `docs/DESEMPENHO.md`.
 

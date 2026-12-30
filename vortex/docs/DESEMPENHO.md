@@ -115,7 +115,7 @@ Sessão contínua de 4 min em ida e volta por 660 blocos: memória do JavaScript
 
 O que não melhorou:
 - **Quadros por segundo não mudaram nesta máquina** (cerca de 3 por segundo): sem placa de vídeo, quase todo o tempo é pintar pixels, que são os mesmos. O ganho esperado é onde o processador ou o driver limita, e só pode ser confirmado em um computador com placa real, pelo painel de diagnóstico.
-- O menu ainda abre 0,35 s depois do da 0.17.0: há mais itens, e o ícone de cada um é desenhado em 3D na abertura.
+- O menu da 0.22.0 abria 0,35 s depois do da 0.17.0, por causa dos ícones em 3D. Na 0.22.1 eles são pintados depois que o menu aparece: 0,74 a 1,03 s na 0.17.0, 1,08 a 1,45 s na 0.22.0 e 0,81 a 1,04 s na 0.22.1 (três voltas alternadas). A parte `camadas` confere que as 477 texturas na placa são iguais às pintadas.
 - A mediana do processador varia cerca de 1 ms entre voltas; diferenças desse tamanho não provam nada.
 - A memória da placa é reservada em blocos de 6 MB, então pode sobrar espaço vazio.
 

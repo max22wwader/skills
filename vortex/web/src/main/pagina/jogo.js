@@ -113,16 +113,31 @@ function halfTex(p, s) {
 }
 const pick = (p, s) => { const h = s >> 1, o = new Int32Array(h * h); for (let y = 0; y < h; y++) for (let x = 0; x < h; x++) o[y * h + x] = p[y * 2 * s + x * 2]; return o; };
 const bytes = p => { const b = new Uint8Array(p.length * 4); for (let i = 0; i < p.length; i++) { const c = p[i]; b[i * 4] = c >> 16; b[i * 4 + 1] = c >> 8; b[i * 4 + 2] = c; b[i * 4 + 3] = c >>> 24; } return b; };
+function texLayer(i, p, down) {
+  for (let l = 0, s = 32; l < 5; l++, s >>= 1) {
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, l, 0, 0, i, s, s, 1, gl.RGBA, gl.UNSIGNED_BYTE, bytes(p));
+    if (l < 4) p = down(p, s);
+  }
+}
+/** Camadas dos icones 3D, que o menu nao usa: entram aos poucos depois que ele aparece, ou todas ao entrar num mundo. */
+const waits = new Set();
+for (let i = 0; i < V.layers(); i++) if (V.late(i)) waits.add(i);
+function fillLayers(ms) {
+  const end = performance.now() + ms;
+  for (const i of waits) {
+    if (performance.now() > end) { setTimeout(fillLayers, 30, 8); return; }
+    gl.activeTexture(gl.TEXTURE0); texLayer(i, V.pixels(i), halfTex);
+    if (matsOn) { gl.activeTexture(gl.TEXTURE4); texLayer(i, V.material(i), pick); }
+    waits.delete(i);
+  }
+}
 function texArray(unit, get, down) {
   const n = V.layers(), t = gl.createTexture(), G = gl.TEXTURE_2D_ARRAY;
   if (n > gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS)) throw new Error('a placa de vídeo aceita poucas camadas de textura (são necessárias ' + n + ')');
   gl.activeTexture(gl.TEXTURE0 + unit);
   gl.bindTexture(G, t);
   gl.texStorage3D(G, 5, gl.RGBA8, 32, 32, n);
-  for (let i = 0; i < n; i++) for (let l = 0, s = 32, p = get(i); l < 5; l++, s >>= 1) {
-    gl.texSubImage3D(G, l, 0, 0, i, s, s, 1, gl.RGBA, gl.UNSIGNED_BYTE, bytes(p));
-    if (l < 4) p = down(p, s);
-  }
+  for (let i = 0; i < n; i++) if (!waits.has(i)) texLayer(i, get(i), down);
   gl.texParameteri(G, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_LINEAR);
   gl.texParameteri(G, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   gl.texParameteri(G, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -593,6 +608,7 @@ async function listWorlds() {
 $('modo').onchange = () => $('rotuloDif').classList.toggle('oculto', $('modo').value === 'criar');
 $('novo').onclick = () => enter({ id: 'm' + Date.now().toString(36), v: 2, nome: $('nomeMundo').value.trim() || undefined, seed: $('semente').value.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]), mode: $('modo').value, dif: +$('dificuldade').value, at: Date.now() });
 async function enter(w) {
+  fillLayers(1e9);
   wakeAudio();
   $('menu').classList.add('oculto'); page('inicio');
   $('hud').classList.remove('oculto');
@@ -1985,6 +2001,7 @@ gl.clearColor(0, 0, 0, 1);
 if (!db) note('Sem gravação neste navegador', 'O mundo some ao fechar a página.');
 applyCfg();
 await listWorlds();
+setTimeout(fillLayers, 200, 8);
 {
   // vaga-lumes sobre a capa
   const a = $('ar'), g = a.getContext('2d'), l = [...Array(34)].map(() => [Math.random(), Math.random(), Math.random() * 6.3, .4 + Math.random()]);

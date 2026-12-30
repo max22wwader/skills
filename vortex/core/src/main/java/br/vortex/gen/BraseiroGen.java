@@ -16,10 +16,14 @@ import java.util.SplittableRandom;
 public final class BraseiroGen implements Generator {
     public static final int LAVA_SEA = 30;
     private final long seed;
+    private final int rules;
     private final Noise base, mesa, arch, arch2, kind, det;
     private final Sites sites;
 
-    public BraseiroGen(long seed) {
+    public BraseiroGen(long seed) { this(seed, RULES); }
+
+    public BraseiroGen(long seed, int rules) {
+        this.rules = rules;
         this.seed = seed ^ 0x5bd1e995L;
         Noise[] n = new Noise[6];
         for (int i = 0; i < n.length; i++) n[i] = new Noise(Hash.of(this.seed, i, 7, 2000));
@@ -86,6 +90,7 @@ public final class BraseiroGen implements Generator {
                     if (d > .34) p.soft(gx, y, gz, ROCHA_BRASA);
                 }
             }
+        List<Sites.Site> built = sites.near(cx, cz, 24 + Structures.REACH);
         Block[] host = {ROCHA_BRASA, BASALTO};
         OverworldGen.vein(p, r, bx, bz, MIN_TURFA, 8, 12, 10, 80, host);
         OverworldGen.vein(p, r, bx, bz, MIN_OURO, 7, 7, 8, 60, host);
@@ -98,12 +103,13 @@ public final class BraseiroGen implements Generator {
                 for (int i = 0; i < 6; i++) {
                     int x = (cx + dx) * 16 + t.nextInt(16), z = (cz + dz) * 16 + t.nextInt(16), h = height(x, z);
                     SplittableRandom q = t.split();
+                    if (rules > 2 && Structures.clears(built, x, z)) continue;
                     Biome b = biome(x, z, h);
                     if (h > LAVA_SEA + 1 && (b == Biome.MATA_CARVAO || b == Biome.CAATINGA_CINZAS && i == 0)) Trees.grow(p, q, "carvoeira", x, h + 1, z);
                     else if (h > LAVA_SEA + 1 && b == Biome.CAMPOS_RUBROS && i < 2) crystal(p, q, x, h + 1, z);
                 }
             }
-        for (Sites.Site s : sites.near(cx, cz, 40)) Structures.build(p, s);
+        for (Sites.Site s : sites.near(cx, cz, 40)) Structures.build(p, s, rules);
         for (int z = 0; z < 16; z++)
             for (int x = 0; x < 16; x++) {
                 int h = hs[z << 4 | x], gx = bx + x, gz = bz + z;

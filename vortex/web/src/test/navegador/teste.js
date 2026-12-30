@@ -1105,6 +1105,41 @@ const parts = {
       await c.close();
     }
   },
+  /** Os icones 3D entram na placa depois do menu: la tem de chegar o mesmo que foi pintado. */
+  async camadas(b) {
+    const check = p => p.evaluate(() => {
+      const { gl, V } = VORTEX, f = gl.createFramebuffer(), was = gl.getParameter(gl.FRAMEBUFFER_BINDING), bad = [], got = new Uint8Array(4096);
+      let blank = 0;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+      for (const [unit, get] of [[0, i => V.pixels(i)], [4, i => V.material(i)]]) {
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        const t = gl.getParameter(gl.TEXTURE_BINDING_2D_ARRAY);
+        for (let i = 0; i < V.layers(); i++) {
+          gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, 0, i);
+          gl.readPixels(0, 0, 32, 32, gl.RGBA, gl.UNSIGNED_BYTE, got);
+          const px = get(i);
+          if (got.every(v => !v)) blank++;
+          if (px.some((c, k) => got[k * 4] !== (c >> 16 & 255) || got[k * 4 + 1] !== (c >> 8 & 255) || got[k * 4 + 2] !== (c & 255) || got[k * 4 + 3] !== c >>> 24)) bad.push([unit, i]);
+        }
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, was);
+      return { bad: bad.slice(0, 5), blank, n: V.layers() };
+    });
+    const late = p => p.evaluate(() => { let n = 0; for (let i = 0; i < VORTEX.V.layers(); i++) if (VORTEX.V.late(i)) n++; return n; });
+    const p = await open(b, { q: 2, r: 4 }), n = await late(p);
+    ok('o menu abre antes de pintar os icones 3D', n > 20, n);
+    ok('eles chegam sozinhos com o menu parado', await until(p, () => { for (let i = 0; i < VORTEX.V.layers(); i++) if (VORTEX.V.late(i)) return false; return true; }, null, 20000));
+    await wait(300);
+    const a = await check(p);
+    ok('menu parado: placa igual ao pintado', !a.bad.length && a.blank < 3, a);
+    ok('sem erros no menu', !p.bad.length && await p.evaluate(() => VORTEX.gl.getError()) === 0, p.bad);
+    const q = await open(b, { q: 2, r: 4 });
+    await create(q, '5', 'criar');
+    ok('entrando logo, nada fica para tras', await late(q) === 0);
+    const z = await check(q);
+    ok('entrando logo: placa igual ao pintado', !z.bad.length && z.blank < 3, z);
+    ok('sem erros no mundo', !q.bad.length && (await info(q)).err === 0, q.bad);
+  },
   async efeitos(b) {
     const p = await open(b, { q: 0, r: 4 });
     await create(p, '4242', 'explorar');

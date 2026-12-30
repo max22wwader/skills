@@ -15,12 +15,13 @@ public interface Generator {
     /**
      * Regras de geracao, gravadas em cada mundo: quem ja existe continua com as suas, para o terreno novo encaixar no ja explorado.
      * 1: ate a 0.21.0. 2: nao nasce arvore onde uma construcao abriria espaco.
+     * 3 (0.22.1): o mesmo no Braseiro; ruina e engenho sem pedras soltas no ar.
      */
-    int RULES = 2;
+    int RULES = 3;
 
     static Generator of(int dim, long seed) { return of(dim, seed, RULES); }
 
     static Generator of(int dim, long seed, int rules) {
-        return dim == 0 ? new OverworldGen(seed, rules) : new BraseiroGen(seed);
+        return dim == 0 ? new OverworldGen(seed, rules) : new BraseiroGen(seed, rules);
     }
 }
