@@ -49,7 +49,8 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Árvores cortadas por aldeia, acampamento, farol e palafita (só em mundos novos)
 - [x] Desenho do mundo em lote e frutas finas enviadas à parte no navegador (0.22.0)
 - [x] Barra de tempo dos efeitos e ganhos em números na forja (0.22.0)
-- [ ] Ideias: desfazer um aprimoramento na forja devolvendo parte do material; bênçãos próprias no altar
+- [x] Desfazer aprimoramento na forja devolvendo metade do material (0.23.0)
+- [ ] Ideia: bênçãos próprias no altar
 - [x] Busca de blocos soltos em todas as construções, 14 mundos cada, nas duas dimensões (0.22.1)
 - [x] Abertura do mundo mais rápida no navegador (0.22.2)
 - [ ] Fila: mais mundos ao acaso

@@ -75,3 +75,4 @@
 76 Braseiro com quatro jogadores
 77 Comércio, encomendas e criação entre jogadores
 78 Ganhos do aprimoramento na forja
+79 Desfazer aprimoramento na forja

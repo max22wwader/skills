@@ -97,6 +97,8 @@ function placa(gl, quads, PAGE = 65536) {
   const lot = {
     /** Para comparar imagens: uma secao por chamada, na ordem da lista. */
     single: false,
+    /** Tambem so para comparar: a lista ao contrario mostra onde a ordem decide um empate de profundidade. */
+    back: false,
     begin(shader, inOrder, count) { sh = shader; ordered = inOrder || lot.single; tell = count; last = null; line.length = 0; },
     add(g, from, n, x, y, z) {
       if (n <= 0) return;

@@ -467,6 +467,9 @@ public final class Web {
     @JSExport
     public static void arrange(int recipe, int times) { send(new Packets.Arrange(recipe, times)); }
     @JSExport
+    public static Int32Array undo(int slot) { return Int32Array.copyFromJavaArray(guest.undo(slot)); }
+
+    @JSExport
     public static void upgrade(int slot) { send(new Packets.Upgrade(slot)); }
     @JSExport
     public static void skillUp(int skill) { send(new Packets.SkillUp(skill)); }

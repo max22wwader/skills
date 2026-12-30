@@ -125,6 +125,9 @@ Do clique até poder jogar, semente 4242, visão 8, janela pequena, placa por so
 - A placa compila os shaders no primeiro desenho. Um quadro é feito e apagado enquanto o terreno chega, e não na hora de entrar.
 - Cavernas, luz, copas e paredes sem contas de 64 bits nem trabalho repetido por bloco. 1296 chunks por dimensão, em 4 sementes e nas regras 1 e 2, têm a mesma soma de conferência antes e depois.
 
+### Imagem em lote e empates (0.23.0)
+Onde duas superfícies têm exatamente a mesma profundidade, a ordem do desenho decide o ponto. Isso já acontecia uma a uma: só inverter a ordem muda até 140 valores de cor em 900 mil. O lote segue outra ordem e, em 30 quadros medidos, um teve 1 ponto diferente (7 de 255). O teste agora desenha nas duas ordens e exige que cada ponto do lote seja igual a uma delas.
+
 ### Sugestões de fora conferidas
 Uma análise que só viu o CSS da página sugeriu mudanças; cada uma foi medida no menu real, em duas voltas:
 

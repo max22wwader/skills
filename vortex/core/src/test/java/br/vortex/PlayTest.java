@@ -258,6 +258,41 @@ class PlayTest {
     }
 
     @ParameterizedTest
+    @CsvSource({"1,0,1", "2,0,1", "3,0,2", "4,0,2", "5,0,3", "1,100,1", "3,190,2", "5,240,3", "1,200,-1", "5,900,-1", "0,0,-1"})
+    void t79_desfazerDevolveMetadeESemConsertar(int plus, int wear, int back) {
+        put(2, 0, 2, Blocks.FORJA);
+        ItemStack a = b.p.inv.slots[0] = new ItemStack(Items.get("espada_ferro"), 1, wear, plus);
+        b.send(new Packets.Upgrade(~0));
+        b.tick(1);
+        ItemStack z = b.p.inv.slots[0];
+        if (back < 0) {
+            assertEquals(a, z);
+            return;
+        }
+        assertEquals(plus - 1, z.plus());
+        assertEquals(back, b.has(Actions.upgradeCost(z).item().key));
+        assertTrue(z.wear() * (long) a.maxWear() >= wear * (long) z.maxWear() && z.wear() < z.maxWear(), "nao conserta");
+        assertTrue(Actions.upgradeCost(z).count() > back, "ida e volta sempre custa");
+    }
+
+    @Test
+    void t79_desfazerPedeForjaENaoDaNadaNoCriativo() {
+        ItemStack a = b.p.inv.slots[0] = new ItemStack(Items.get("espada_ferro"), 1, 0, 2);
+        b.send(new Packets.Upgrade(~0));
+        b.tick(1);
+        assertEquals(a, b.p.inv.slots[0], "longe da forja");
+        put(2, 0, 2, Blocks.FORJA);
+        for (int slot : new int[]{Integer.MIN_VALUE, -9999, ~1, ~40}) b.send(new Packets.Upgrade(slot));
+        b.tick(1);
+        assertEquals(a, b.p.inv.slots[0], "vaga vazia ou absurda");
+        b.p.mode = GameMode.CRIATIVO;
+        b.send(new Packets.Upgrade(~0));
+        b.tick(1);
+        assertEquals(1, b.p.inv.slots[0].plus());
+        assertEquals(0, b.has("barra_ferro"));
+    }
+
+    @ParameterizedTest
     @CsvSource({"tocha,11", "lanterna,12", "lamparina,11", "tocha_ritual,8", "lanterna_almas,12", "lamparina_vo,12"})
     void t14_luzNaMaoENoChao(String key, int min) {
         b.hold(key, 1);

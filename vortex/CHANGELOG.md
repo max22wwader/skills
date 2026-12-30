@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.23.0
+**Forja:** agora dá para desfazer o último aprimoramento. A peça volta um nível e metade do material usado é devolvida. O jogo explica antes e só faz depois de confirmar. Peças com mais de um quarto gasto não aceitam, para que desfazer e refazer não vire conserto barato.
+**Navegador:** no celular em pé, as vagas de equipamento ficaram maiores e os nomes não se sobrepõem mais.
+
 ## 0.22.2
 **Navegador:** abrir um mundo leva cerca de meio segundo a menos. O terreno é exatamente o mesmo.
 

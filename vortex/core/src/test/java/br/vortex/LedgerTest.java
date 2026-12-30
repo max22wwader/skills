@@ -170,6 +170,8 @@ class LedgerTest {
                 if (act == 0 && rec.station() == Blocks.FORNALHA) p.inv.add(ItemStack.of("turfa", 2));
             }
             int errand = p.errand;
+            boolean undo = act == 3 && r.nextBoolean();
+            if (undo && r.nextBoolean()) p.inv.slots[slot] = new ItemStack(Items.get("espada_ferro"), 1, r.nextInt(400), 1 + r.nextInt(5));
             ItemStack forged = p.inv.slots[slot];
             Recipes.Match match = Recipes.match(p.grid);
             Map<String, Integer> before = count();
@@ -177,7 +179,7 @@ class LedgerTest {
                 case 0 -> b.send(new Packets.Craft(rec.id(), times));
                 case 1 -> b.send(new Packets.Trade(npc.id, deal));
                 case 2 -> b.send(new Packets.Favor(npc.id, r.nextInt(20) == 0 ? Packets.FAVOR_DESISTIR : r.nextInt(2)));
-                case 3 -> b.send(new Packets.Upgrade(slot));
+                case 3 -> b.send(new Packets.Upgrade(undo ? ~slot : slot));
                 case 4 -> b.send(new Packets.Arrange(rec.id(), times));
                 default -> b.send(new Packets.Click(2, 9, 0, r.nextBoolean()));
             }
@@ -205,7 +207,7 @@ class LedgerTest {
                     p.favorsToday = 0;
                 }
                 case 3 -> {
-                    assertEquals(rule(1, new ItemStack[]{Actions.upgradeCost(forged)}), d, what);
+                    assertEquals(undo ? rule(1, new ItemStack[0], Actions.undoGain(forged)) : rule(1, new ItemStack[]{Actions.upgradeCost(forged)}), d, what);
                     upgrades++;
                 }
                 case 4 -> fail("arrumar a grade " + what);

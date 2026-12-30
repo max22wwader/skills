@@ -35,6 +35,7 @@ public final class Packets {
     public record Craft(int recipe, int times) implements Packet {}
     /** Grade: receita >= 0 arruma os ingredientes da mochila para fazer essa quantidade; -1 devolve tudo. */
     public record Arrange(int recipe, int times) implements Packet {}
+    /** ~vaga (negativo) desfaz o ultimo aprimoramento; servidores ate a 0.22.2 ignoram. */
     public record Upgrade(int slot) implements Packet {}
     public record SkillUp(int skill) implements Packet {}
     /** Escolha na lista do marco de viagem aberto. */

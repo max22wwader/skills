@@ -883,8 +883,39 @@ public final class Actions {
         return s.plus() >= 5 ? null : ItemStack.of(m[s.plus()], 2 + s.plus());
     }
 
+    /** O que volta ao desfazer o ultimo aprimoramento: metade do material dele. Nulo se nao ha o que desfazer. */
+    public static ItemStack undoGain(ItemStack s) {
+        if (s == null || s.item().durability == 0 || s.plus() < 1) return null;
+        ItemStack c = upgradeCost(new ItemStack(s.item(), 1, 0, s.plus() - 1));
+        return c.withCount(c.count() / 2);
+    }
+
+    /** Aprimorar deixa a peca nova; se a gasta pudesse voltar atras, desfazer e refazer seria um conserto quase de graca. */
+    public static boolean undoFit(ItemStack s) { return s.wear() * 4 <= s.maxWear(); }
+
+    private void undo(ServerPlayer p, int slot) {
+        if (!p.alive() || slot >= Inventory.SIZE || !stationNear(p, Blocks.FORJA)) return;
+        ItemStack s = p.inv.slots[slot], back = undoGain(s);
+        if (back == null) return;
+        if (!undoFit(s)) {
+            p.message("A peça está gasta demais para desfazer.", 0xe0b46a);
+            return;
+        }
+        ItemStack o = new ItemStack(s.item(), 1, 0, s.plus() - 1);
+        // a mesma parte gasta, arredondada contra o jogador
+        p.inv.slots[slot] = new ItemStack(s.item(), 1, (s.wear() * o.maxWear() + s.maxWear() - 1) / s.maxWear(), s.plus() - 1);
+        p.invDirty = true;
+        if (!p.creative()) p.give(back);
+        p.world.fx(Fx.APRIMORA, p.x, p.y + 1, p.z, 0);
+    }
+
+    /** slot negativo (~vaga) desfaz o ultimo aprimoramento. */
     void upgrade(ServerPlayer p, int slot) {
-        if (!p.alive() || slot < 0 || slot >= Inventory.SIZE || !stationNear(p, Blocks.FORJA)) return;
+        if (slot < 0) {
+            undo(p, ~slot);
+            return;
+        }
+        if (!p.alive() || slot >= Inventory.SIZE || !stationNear(p, Blocks.FORJA)) return;
         ItemStack s = p.inv.slots[slot];
         if (s == null || s.item().durability == 0 || s.plus() >= 5) return;
         ItemStack cost = upgradeCost(s);

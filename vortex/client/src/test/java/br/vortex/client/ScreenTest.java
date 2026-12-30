@@ -96,6 +96,33 @@ class ScreenTest extends Stage {
         g.open(null);
     }
 
+    /** Clicar em Desfazer so pergunta; em Confirmar, a peca volta um nivel e a metade do material chega. */
+    @ParameterizedTest
+    @ValueSource(ints = {1, 3, 5})
+    void t79_desfazerNaTelaDaForja(int plus) throws Exception {
+        on(() -> {
+            p.world.set(10, 100, 8, Blocks.FORJA);
+            p.inv.slots[9] = new ItemStack(br.vortex.item.Items.get("espada_ferro"), 1, 0, plus);
+            p.invDirty = true;
+            return 0;
+        });
+        until(60, () -> g.session.inv.slots[9] != null, "item chegar");
+        g.open(new br.vortex.client.ui.Play.Forge());
+        frames(2);
+        float w = 9 * 22 + 22, x = g.ui.w / 2 - w / 2, y = g.ui.h / 2 - 115;
+        click(Action.Code.mouse(0), x + 20, y + 125);
+        frames(2);
+        click(Action.Code.mouse(0), x + w - 40, y + 88);
+        frames(12);
+        assertEquals(plus, g.session.inv.slots[9].plus(), "um clique so pergunta");
+        br.vortex.client.engine.Gpu.screenshot(W, H, Path.of("/tmp/claude-0/s/937621095255/scratchpad/web/desf" + plus + ".png"));
+        click(Action.Code.mouse(0), x + w - 40, y + 88);
+        until(60, () -> g.session.inv.slots[9].plus() == plus - 1, "voltar um nivel");
+        ItemStack c = br.vortex.server.Actions.upgradeCost(g.session.inv.slots[9]);
+        until(60, () -> g.session.inv.count(c.item()) == c.count() / 2, "material de volta");
+        g.open(null);
+    }
+
     @Test
     void t48_minimapaAcompanhaOMundo() throws Exception {
         until(200, () -> g.mini.map.at(0, 8, 8) != 0, "chão no mapa");

@@ -460,6 +460,12 @@ final class Guest {
     }
 
     /** Custo de aprimorar o que esta na vaga: item, quantos, nivel pedido; vazio se nao da. */
+    /** [item, quantos, 1 se a peca ainda aceita] que voltam ao desfazer; vazio se nao ha o que desfazer. */
+    int[] undo(int slot) {
+        ItemStack k = slot < 0 || slot >= Inventory.MAIN ? null : s.inv.slots[slot], b = Actions.undoGain(k);
+        return b == null ? new int[0] : new int[]{b.item().id, b.count(), Actions.undoFit(k) ? 1 : 0};
+    }
+
     String gains(int slot) { return slot < 0 || slot >= Inventory.MAIN || s.inv.slots[slot] == null ? "" : s.inv.slots[slot].gains(); }
 
     int[] forge(int slot) {

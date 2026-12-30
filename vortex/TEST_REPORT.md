@@ -99,6 +99,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 76 | Braseiro com quatro jogadores | 19 | 19 | 0 | 0 |
 | 77 | Comércio, encomendas e criação entre jogadores | 24 | 24 | 0 | 0 |
 | 78 | Ganhos do aprimoramento na forja | 17 | 17 | 0 | 0 |
+| 79 | Desfazer aprimoramento na forja | 15 | 15 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -138,10 +139,10 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | PacketsTest | 68 | 68 | 0 | 0 |
 | ParityTest | 11 | 11 | 0 | 0 |
 | PhysicsTest | 25 | 25 | 0 | 0 |
-| PlayTest | 304 | 304 | 0 | 0 |
+| PlayTest | 316 | 316 | 0 | 0 |
 | ProtocolTest | 1 | 1 | 0 | 0 |
 | RandomTest | 10 | 10 | 0 | 0 |
-| ScreenTest | 42 | 42 | 0 | 0 |
+| ScreenTest | 45 | 45 | 0 | 0 |
 | SharedTest | 24 | 24 | 0 | 0 |
 | SightTest | 10 | 10 | 0 | 0 |
 | SmokeTest | 1 | 1 | 0 | 0 |
@@ -153,7 +154,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **2848** | **2848** | **0** | **0** |
+| **Total** | **2863** | **2863** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

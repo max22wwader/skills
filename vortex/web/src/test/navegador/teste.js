@@ -734,7 +734,12 @@ const parts = {
     await has(p, cost);
     await p.locator('#lado button', { hasText: 'Aprimorar' }).click();
     ok('aprimora a espada', await until(p, () => VORTEX.info().bag.vagas.some(v => v && v[4] === 1)));
-    await p.screenshot({ path: shots + '/forja.png' });
+    await p.locator('#desfaz').click();
+    ok('desfazer explica antes', await p.evaluate(() => { const a = document.querySelector('#lado .ganho'), r = a.getBoundingClientRect(), l = document.querySelector('#lado').getBoundingClientRect(), k = document.querySelector('#desfaz').getBoundingClientRect(); return /devolve 1/.test(a.textContent) && r.height > 0 && r.bottom <= l.bottom && k.bottom <= l.bottom + 1; }) && await p.evaluate(() => VORTEX.info().bag.vagas.some(v => v && v[4] === 1)));
+    await p.screenshot({ path: shots + '/forja.png' }); await p.setViewportSize({ width: 390, height: 780 }); await wait(500); ok('equipamento cabe no celular em pe', await p.evaluate(() => { const l = [...document.querySelectorAll('#equipo .vaga')]; return l.length === 5 && l.every(v => v.getBoundingClientRect().width >= 32 && v.scrollWidth <= v.clientWidth + 1); }), await p.evaluate(() => [...document.querySelectorAll('#equipo .vaga')].map(v => [v.getBoundingClientRect().width, v.scrollWidth, v.clientWidth]))); await p.screenshot({ path: shots + '/forja-celular.png' }); await p.setViewportSize({ width: 960, height: 540 }); await wait(300);
+    const n0 = await p.evaluate(k => VORTEX.info().bag.vagas.reduce((s, v) => s + (v && VORTEX.items[v[0]].k === k ? v[1] : 0), 0), cost);
+    await p.locator('#desfaz').click();
+    ok('confirmar volta o nivel e devolve metade', await until(p, () => !VORTEX.info().bag.vagas.some(v => v && v[4] === 1)) && await has(p, cost, n0 + 1));
     await p.keyboard.press('Escape');
     await p.keyboard.press('KeyK');
     ok('abre o diario', await p.isVisible('#diario') && await p.locator('#diario .item').count() > 3);
@@ -1093,14 +1098,14 @@ const parts = {
       for (const [a, i] of [[20, 10], [200, 35]]) {
         await p.evaluate(([a, i]) => VORTEX.look(a, i), [a, i]); await wait(700);
         const r = await p.evaluate(() => VORTEX.lots());
-        ok(`${name}: olhando a ${a}, nenhum pixel diferente`, r.diferentes === 0 && r.claros > 50000 && r.secoes > 10, r);
+        ok(`${name}: olhando a ${a}, nenhum pixel alem dos empates de profundidade`, r.fora === 0 && r.diferentes < 60 && r.claros > 50000 && r.secoes > 10, r);
       }
       // longe e de volta: as malhas vivas sao so as que o mapa tem
       for (const d of [400, 0]) { await go(p, at[0] + d, 110, at[2]); await wait(2500); }
       const m = await p.evaluate(() => { const c = VORTEX.card, q = c.pages.reduce((s, p) => s + p.used, 0); return { ...c.made, usados: q, paginas: c.pages.length, mb: c.pages.reduce((s, p) => s + p.cap, 0) * 96 / 1048576 }; });
       ok(name + ': memoria sem sobra', m.usados === m.quads && m.pages === m.paginas && m.pages < 14, m);
       const r = await p.evaluate(() => VORTEX.lots());
-      ok(name + ': de volta, imagem igual', r.diferentes === 0 && r.claros > 20000, r);
+      ok(name + ': de volta, imagem igual salvo empates', r.fora === 0 && r.diferentes < 60 && r.claros > 20000, r);
       ok(name + ': sem erros', !bad.length && (await info(p)).err === 0, bad);
       await c.close();
     }

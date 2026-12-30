@@ -417,6 +417,8 @@ public final class Play {
 
     public static final class Forge extends Slots {
         private int pick = -1;
+        /** Peca que espera a confirmacao para voltar um nivel. */
+        private ItemStack sure;
 
         @Override
         public void draw(Ui u) {
@@ -430,6 +432,17 @@ public final class Play {
             else {
                 u.slot(k, x + 14, y + 34, 32, true, null);
                 u.text(k.label(), x + 54, y + 34, 10, Ui.IPE, 0);
+                ItemStack back = Actions.undoGain(k);
+                if (!k.equals(sure)) sure = null;
+                float half = back == null ? 0 : 74;
+                if (back != null) {
+                    boolean fit = Actions.undoFit(k);
+                    if (u.button(!fit ? "Muito gasta" : sure != null ? "Confirmar" : "Desfazer", x + w - 14 - half + 4, y + 78, half - 4, 20, fit, false)) {
+                        if (sure != null) s.conn.send(new Packets.Upgrade(~pick));
+                        sure = sure == null ? k : null;
+                    }
+                }
+                if (sure != null) u.text("Volta a +" + (k.plus() - 1) + " e devolve " + back.count() + " " + back.item().name + ".", x + w / 2, y + 100, 7.5f, 0xffffc07a, 1);
                 if (k.plus() >= 5) u.text("Já está no auge.", x + 54, y + 50, 9, 0xffa8f070, 0);
                 else {
                     ItemStack c = Actions.upgradeCost(k);
@@ -437,8 +450,8 @@ public final class Play {
                     u.item(c.item(), x + 54, y + 48, 14);
                     u.text(have + "/" + c.count() + " " + c.item().name, x + 71, y + 50, 8.5f, have >= c.count() ? 0xffa8f070 : 0xffff9a80, 0);
                     u.text("Nível " + lv, x + 54, y + 63, 8.5f, s.stats.level() >= lv ? 0xffa8f070 : 0xffff9a80, 0);
-                    u.text(k.gains(), x + w / 2, y + 100, 7.5f, Ui.PAPEL, 1);
-                    if (u.button("Aprimorar para +" + (k.plus() + 1), x + 14, y + 78, w - 28, 20, s.creative() || have >= c.count() && s.stats.level() >= lv, false)) s.conn.send(new Packets.Upgrade(pick));
+                    if (sure == null) u.text(k.gains(), x + w / 2, y + 100, 7.5f, Ui.PAPEL, 1);
+                    if (u.button("Aprimorar para +" + (k.plus() + 1), x + 14, y + 78, w - 28 - half, 20, s.creative() || have >= c.count() && s.stats.level() >= lv, false)) s.conn.send(new Packets.Upgrade(pick));
                 }
             }
             for (int i = 0; i < 36; i++) {

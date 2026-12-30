@@ -1011,14 +1011,27 @@ function forge(g) {
   g.append(paint(el('span', 'vaga'), s));
   p.textContent = items[s[0]].n + (s[4] ? ' +' + s[4] : '');
   g.append(p);
-  if (!c.length) { p.textContent += ': já está no auge.'; return; }
+  // desfazer: o primeiro toque explica, o segundo faz
+  const u = V.undo(forgeSlot), row = el('div', 'linha'), gain = el('p', 'ganho');
+  if (u.length) {
+    const k = el('button'), slot = forgeSlot; let sure = false;
+    k.id = 'desfaz'; k.textContent = u[2] ? 'Desfazer' : 'Gasta demais para desfazer'; k.disabled = !u[2];
+    k.onclick = () => {
+      if (sure) { V.upgrade(~slot); send(); return; }
+      sure = true; k.textContent = 'Confirmar';
+      gain.textContent = `Volta a +${s[4] - 1} e devolve ${u[1]} ${items[u[0]].n}.`;
+    };
+    row.append(k);
+  }
+  if (!c.length) { p.textContent += ': já está no auge.'; g.append(gain, row); return; }
   const has = count(c[0]), b = el('button', 'forte'), q = el('p');
   q.textContent = `${items[c[0]].n}: ${has}/${c[1]} · Nível ${I.nivel}/${c[2]}`;
   b.textContent = 'Aprimorar para +' + (s[4] + 1);
   b.disabled = !creative() && (has < c[1] || I.nivel < c[2]);
   b.onclick = () => { V.upgrade(forgeSlot); send(); };
-  const gain = el('p', 'ganho'); gain.textContent = V.gains(forgeSlot);
-  g.append(q, gain, b);
+  gain.textContent = V.gains(forgeSlot);
+  row.prepend(b);
+  g.append(q, gain, row);
 }
 function market(g) {
   const d = screen.data, p = el('p'), m = el('p');
@@ -1853,6 +1866,7 @@ function render(c, dt) {
   gl.enable(gl.CULL_FACE);
   frame(S.solid).set('swayOn', 1).set('lavaLayer', lava).set('veins', veins);
   // fruta: modelo fino so onde ela ocupa mais que poucos pixels
+  if (lot.back) vis.reverse();
   lot.begin(S.solid, false, tally);
   for (const q of vis) if (q.g && q.k) { const fine = q.d < 24 && q.n, from = fine ? q.far : 0; lot.add(q.g, from, q.k - from, q.ox, q.oy, q.oz); if (fine) lot.add(q.n, 0, q.n.q, q.ox, q.oy, q.oz); }
   lot.end();
@@ -2045,18 +2059,18 @@ window.VORTEX = {
     for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { d++; most = Math.max(most, Math.abs(a[i] - b[i])); }
     return { ruido: noise, rocha: eyeAt.deep, sem: n1, com: n2, diferentes: d, maior: most, claros: a.filter(v => v > 40).length };
   },
-  /** O mesmo quadro com as secoes em lote e uma a uma, na ordem de antes. */
+  /** O mesmo quadro com as secoes em lote e uma a uma, na ordem de antes e ao contrario. fora = o que nao bate com nenhuma das duas ordens. */
   lots: () => {
-    const was = [loadedR, exposure], shot = one => {
-      lot.single = one; cast = null; [loadedR, exposure] = was;
+    const was = [loadedR, exposure], shot = (one, back) => {
+      lot.single = one; lot.back = !!back; cast = null; [loadedR, exposure] = was;
       render(lastCam, 0);
       const a = new Uint8Array(canvas.width * canvas.height * 4);
       gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, a);
       return a;
-    }, a = shot(true), z = shot(true), b = shot(false);
-    let d = 0, most = 0, noise = 0, bright = 0;
-    for (let i = 0; i < a.length; i++) { if (a[i] !== z[i]) noise++; if (a[i] > 40) bright++; if (a[i] !== b[i]) { d++; most = Math.max(most, Math.abs(a[i] - b[i])); } }
-    return { ruido: noise, diferentes: d, maior: most, claros: bright, secoes: vis.length };
+    }, a = shot(true), z = shot(true), r = shot(true, true), b = shot(false);
+    let d = 0, most = 0, noise = 0, bright = 0, out = 0;
+    for (let i = 0; i < a.length; i++) { if (a[i] !== z[i]) noise++; if (a[i] > 40) bright++; if (a[i] !== b[i]) { d++; if (r[i] !== b[i]) out++; most = Math.max(most, Math.abs(a[i] - b[i])); } }
+    return { ruido: noise, diferentes: d, fora: out, maior: most, claros: bright, secoes: vis.length };
   }, card,
   V, dress, figure: drawFigure, toast, info: () => ({ open, pos: playing ? [...V.me()] : null, sections: sections.size, total, drawn, fps, life: I && I.hp, order: I && I.enc >= 0 ? { n: C.encomendas[I.enc].n, item: items[C.encomendas[I.enc].i]?.k } : null, state: I, bag: B, bar: B.vagas.slice(0, 9).map(s => s && { k: items[s[0]].k, n: s[1] }), aim: playing && V.aim().length ? [...V.aim()] : null, beings: playing ? V.beings().map(l => { const p = l.split('|'); return { id: +p[0], k: p[1], x: +p[2], y: +p[3], z: +p[4], hp: +p[5], d: +p[6], dead: +p[7] }; }) : [], quads: batches.map(b => b.q), screen: screen && screen.k, mode: W && W.mode, err: gl.getError(), apart, db: !!db }),
   frame: () => [...lastCam], cine: () => [...cine], turn, save: saveAll, gl, crisp, crispStep, size: () => [T.scene.w, T.scene.h, canvas.width, canvas.height],
