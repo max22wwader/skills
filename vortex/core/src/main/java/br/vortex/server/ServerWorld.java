@@ -512,6 +512,15 @@ public final class ServerWorld extends World {
         } else if (b.key.startsWith("folha") && !supported(x, y, z)) breakNaturally(x, y, z);
     }
 
+    /** Folha que desceu com a arvore: solta o que soltaria, sem estalo proprio. */
+    void fallen(int x, int y, int z) {
+        Block b = block(x, y, z);
+        if (!b.key.startsWith("folha")) return;
+        for (ItemStack s : drops(b, Blocks.meta(get(x, y, z)), null, 0)) drop(s, x + .5, y + .3, z + .5);
+        drop(seedling(x, y, z), x + .5, y + .3, z + .5);
+        set(x, y, z, Blocks.AR);
+    }
+
     public void breakNaturally(int x, int y, int z) {
         Block b = block(x, y, z);
         if (Fruit.is(b)) shed(x, y, z, 0);

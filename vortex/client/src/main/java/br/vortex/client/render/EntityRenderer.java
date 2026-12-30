@@ -3,12 +3,14 @@ package br.vortex.client.render;
 import br.vortex.client.engine.Mat4;
 import br.vortex.client.world.ClientEntity;
 import br.vortex.client.world.Corpse;
+import br.vortex.client.world.Treefall;
 import br.vortex.entity.Entity;
 import br.vortex.entity.EntityType;
 import br.vortex.item.Item;
 import br.vortex.item.Items;
 import br.vortex.rpg.Look;
 import br.vortex.util.MathX;
+import br.vortex.world.Block;
 import br.vortex.world.Blocks;
 import br.vortex.world.World;
 import java.util.HashMap;
@@ -55,6 +57,38 @@ final class EntityRenderer {
     Model player(ClientEntity e) { return person(look(e, names)); }
 
     Model person(Look l) { return people.computeIfAbsent(l, q -> Dress.make(tex, q)); }
+
+    /** Arvore tombando: a mesma aparencia dos blocos, girada em torno do pe. */
+    void tree(Batch b, World w, Treefall t, double a, double cx, double cy, double cz) {
+        double lean = MathX.lerp(t.oLean, t.lean, a), size = t.size(a);
+        double[] o = t.at(0, 0, 0, lean), px = t.at(1, 0, 0, lean), py = t.at(0, 1, 0, lean), pz = t.at(0, 0, 1, lean);
+        Mat4 base = new Mat4();
+        for (int i = 0; i < 3; i++) {
+            base.m[i] = (float) (px[i] - o[i]);
+            base.m[4 + i] = (float) (py[i] - o[i]);
+            base.m[8 + i] = (float) (pz[i] - o[i]);
+            base.m[12 + i] = (float) (o[i] - new double[]{cx, cy, cz}[i]);
+        }
+        b.glow = 0;
+        for (Treefall.Part p : t.parts) {
+            Block k = Blocks.of(p.state());
+            boolean leaf = k.mat == br.vortex.world.Mat.FOLHA;
+            int l = p.light();
+            b.light = (l & 15) * 17 | (l >> 4 & 15) * 17 << 8 | (l >> 8 & 15) * 17 << 16 | (l >> 12 & 15) * 17 << 24;
+            b.color = k == Blocks.FOLHA_MATA ? Batch.rgb(0x5fa540) : -1;
+            Mat4 m = new Mat4().set(base).translate(p.x() + .5, p.y() + .5, p.z() + .5).scale(size, size, size).translate(-.5, -.5, -.5);
+            int side = tex.block[k.id * 3 + 2];
+            b.box(m, 0, 0, 0, 1, 1, 1, tex.block[k.id * 3], tex.block[k.id * 3 + 1], side, true, size < 1 ? 63 : p.faces());
+            if (leaf) for (int q = 0; q < 2; q++) {
+                // ramos cruzados, como nas copas em pe
+                float dx = .55f, dz = q == 0 ? .55f : -.55f;
+                float[] f = {.5f - dx, -.22f, .5f - dz, .5f + dx, -.22f, .5f + dz, .5f + dx, 1.22f, .5f + dz, .5f - dx, 1.22f, .5f - dz};
+                b.quad(m, f, side, 0, 0, 1, 1);
+                b.quad(m, new float[]{f[3], f[4], f[5], f[0], f[1], f[2], f[9], f[10], f[11], f[6], f[7], f[8]}, side, 0, 0, 1, 1);
+            }
+        }
+        b.color = -1;
+    }
 
     void draw(Batch b, World w, ClientEntity e, double a, double cx, double cy, double cz, double time) {
         Corpse fall = e.dead > 0 ? e.corpse : null;

@@ -18,7 +18,7 @@ public final class SoundForge {
     /** Todas as chaves de efeito, para pre-carga e testes. */
     public static List<String> keys() {
         List<String> l = new ArrayList<>(List.of("clique", "passa", "item", "fabrica", "nivel", "lugar", "aviso", "arco", "bau", "berrante", "chefe", "coleta", "comer", "mastiga", "beber", "flecha_bate", "golpe", "magia", "moeda", "morte", "porta",
-            "portal", "quebra_item", "vestir", "agua", "lava", "fogo", "jogador_dano", "ataque", "trovao", "totem_batata", "renasce", "critico", "forja", "chia", "falha", "onda", "escudo", "mergulho", "vento", "crepita", "rede", "amanhece", "entardece", "combina", "feito_0", "feito_1", "feito_2", "feito_3", "feito_4"));
+            "portal", "quebra_item", "vestir", "agua", "lava", "fogo", "jogador_dano", "ataque", "trovao", "totem_batata", "renasce", "critico", "forja", "chia", "falha", "onda", "escudo", "mergulho", "vento", "crepita", "rede", "amanhece", "entardece", "combina", "arvore_range", "arvore_tomba", "feito_0", "feito_1", "feito_2", "feito_3", "feito_4"));
         for (String m : MATS) l.addAll(List.of("quebra_" + m, "coloca_" + m, "bate_" + m, "passo_" + m));
         for (EntityType t : EntityType.values()) if (t.living() && t != EntityType.JOGADOR) l.addAll(List.of("voz_" + t.key, "voz_" + t.key + "_dor", "voz_" + t.key + "_morre"));
         return l;
@@ -62,6 +62,8 @@ public final class SoundForge {
             case "feito_4" -> -15;
             case "critico", "renasce", "escudo" -> -16;
             case "totem_batata", "chefe", "onda" -> -12;
+            case "arvore_range" -> -19;
+            case "arvore_tomba" -> -13;
             case "trovao" -> -11;
             default -> -20;
         };
@@ -169,6 +171,13 @@ public final class SoundForge {
             }
             case "chia" -> new Synth(.8, seed).noise(0, .8, line(5200, 3000), .7, pluck(.05, 4)).loud(level(k)).a;
             case "falha" -> new Synth(.5, seed).tri(0, .2, line(240, 180), pluck(.03, 4)).tri(.18, .3, line(170, 110), pluck(.03, 4)).loud(level(k)).a;
+            // madeira cedendo: estalos que se apressam sobre um gemido grave
+            case "arvore_range" -> {
+                Synth y = new Synth(1.5, seed).tri(.1, 1.3, line(74, 58, 96), swell(1.2)).noise(.2, 1.3, line(300, 900), 2, swell(1.4));
+                for (int i = 0; i < 9; i++) y.noise(1.35 * (1 - Math.pow(1 - i / 9.0, 1.7)), .06, line(1500 + i * 130, 500), 2, pluck(.01, 5));
+                yield y.loud(level(k)).a;
+            }
+            case "arvore_tomba" -> new Synth(1.3, seed).sine(0, .5, line(88, 34), pluck(.01, 5)).noise(0, .35, line(700, 120), 1, pluck(.01, 5)).noise(.03, 1.2, line(3200, 1500), .8, pluck(.04, 4)).loud(level(k)).a;
             case "onda" -> new Synth(1.3, seed).sine(0, 1, line(90, 32), pluck(.01, 4)).noise(0, 1, line(600, 90), .7, pluck(.02, 4)).drive(2).loud(level(k)).a;
             case "escudo" -> new Synth(.4, seed).noise(0, .06, line(900), 1, pluck(.01, 5)).tri(0, .3, line(310, 280), pluck(.01, 7)).tri(0, .3, line(743), t -> .4 * Math.exp(-t * 9)).loud(level(k)).a;
             case "vento" -> new Synth(.25, seed).noise(0, .24, line(500, 1300, 600), 1.6, swell(1.6)).loud(level(k)).a;

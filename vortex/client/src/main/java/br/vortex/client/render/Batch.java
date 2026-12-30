@@ -79,10 +79,14 @@ public final class Batch {
     }
 
     /** Caixa com uma camada por grupo de faces {topo, base, lados}; uv em blocos, repetindo por face. */
-    public void box(Mat4 m, float x0, float y0, float z0, float x1, float y1, float z1, int top, int bottom, int side, boolean unitUv) {
+    public void box(Mat4 m, float x0, float y0, float z0, float x1, float y1, float z1, int top, int bottom, int side, boolean unitUv) { box(m, x0, y0, z0, x1, y1, z1, top, bottom, side, unitUv, 63); }
+
+    /** faces: bits das que se desenham, na ordem de Mesher.DIR. */
+    void box(Mat4 m, float x0, float y0, float z0, float x1, float y1, float z1, int top, int bottom, int side, boolean unitUv, int faces) {
         float[] b = {x0, y0, z0, x1, y1, z1};
         float[] p = new float[12];
         for (int d = 0; d < 6; d++) {
+            if ((faces >> d & 1) == 0) continue;
             for (int c = 0; c < 4; c++) for (int k = 0; k < 3; k++) p[c * 3 + k] = b[k + 3 * Mesher.CORNER[d][c][k]];
             int layer = d == 3 ? top : d == 2 ? bottom : side;
             if (unitUv) {

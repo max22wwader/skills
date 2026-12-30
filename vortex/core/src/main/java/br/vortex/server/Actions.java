@@ -26,13 +26,10 @@ import br.vortex.util.MathX;
 import br.vortex.world.Block;
 import br.vortex.world.Blocks;
 import br.vortex.world.Shape;
+import br.vortex.world.Timber;
 import br.vortex.world.ToolType;
 import br.vortex.world.World;
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /** Tudo o que um jogador pede para fazer. O cliente so sugere: alcance, tempo, custo e posse sao conferidos aqui. */
 public final class Actions {
@@ -87,7 +84,9 @@ public final class Actions {
         } else if (tool.item().tool == ToolType.MACHADO && ServerWorld.isLog(b) && p.sneaking()) fell(p, x, y, z, b);
     }
 
-    private void breakOne(ServerPlayer p, int x, int y, int z) {
+    private void breakOne(ServerPlayer p, int x, int y, int z) { breakOne(p, x, y, z, false); }
+
+    private void breakOne(ServerPlayer p, int x, int y, int z, boolean quiet) {
         ServerWorld w = p.world;
         int s = w.get(x, y, z), meta = Blocks.meta(s);
         Block b = Blocks.of(s);
@@ -100,7 +99,7 @@ public final class Actions {
             s = w.get(x, y, z);
         }
         ItemStack tool = p.inv.held();
-        w.fx(Fx.QUEBRA, x + .5, y + .5, z + .5, b.id);
+        if (!quiet) w.fx(Fx.QUEBRA, x + .5, y + .5, z + .5, b.id);
         if (!p.creative()) {
             double extra = b.stages > 0 ? .1 * p.skill(Skill.ROCA) : .05 * p.skill(Skill.GARIMPO);
             List<ItemStack> l = w.drops(b, meta, tool, extra);
@@ -122,22 +121,17 @@ public final class Actions {
     }
 
     private void fell(ServerPlayer p, int x, int y, int z, Block log) {
-        Deque<int[]> q = new ArrayDeque<>();
-        Set<Long> seen = new HashSet<>();
-        q.add(new int[]{x, y, z});
-        int n = 0;
-        while (!q.isEmpty() && n < 70 && p.inv.held() != null) {
-            int[] c = q.poll();
-            for (int dy = 0; dy <= 1; dy++)
-                for (int dz = -1; dz <= 1; dz++)
-                    for (int dx = -1; dx <= 1; dx++) {
-                        int nx = c[0] + dx, ny = c[1] + dy, nz = c[2] + dz;
-                        if (Math.abs(nx - x) > 7 || Math.abs(nz - z) > 7 || !seen.add(MathX.key(nx, nz) * 131 + ny) || p.world.block(nx, ny, nz) != log) continue;
-                        breakOne(p, nx, ny, nz);
-                        q.add(new int[]{nx, ny, nz});
-                        n++;
-                    }
+        ServerWorld w = p.world;
+        ItemStack axe = p.inv.held();
+        Timber t = Timber.of(w, x, y, z, log);
+        // o machado aguenta a arvore toda? entao ela tomba inteira; senao fica o que faltou cortar
+        boolean whole = !t.logs.isEmpty() && axe != null && axe.maxWear() - axe.wear() > t.logs.size();
+        if (whole) w.fx(Fx.TOMBA, x + .5, y + .5, z + .5, Timber.pack(p.yaw, log));
+        for (int[] c : t.logs) {
+            if (p.inv.held() == null) return;
+            breakOne(p, c[0], c[1], c[2], whole);
         }
+        if (whole) for (int[] c : t.leaves) w.fallen(c[0], c[1], c[2]);
     }
 
     // ---- usar em um bloco

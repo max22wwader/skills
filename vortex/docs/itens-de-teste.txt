@@ -64,3 +64,4 @@
 65 Desempenho do núcleo
 66 O que não se vê não pesa: rocha fechada e frutas distantes
 67 Água e folhas: o que boia, o que afunda e o que amortece
+68 Árvore cortada tomba inteira

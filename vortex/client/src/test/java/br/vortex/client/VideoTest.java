@@ -296,4 +296,32 @@ class VideoTest extends Stage {
         g.settings.quality.shadow = shade;
         g.applyVideo();
     }
+
+    @Test
+    void t68_arvoreTombaNaTela() throws Exception {
+        int bx = 8, by = 100, bz = 13;
+        on(() -> {
+            for (int h = 0; h < 5; h++) p.world.set(bx, by + h, bz, Blocks.TRONCO_IPE);
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int h = 4; h < 6; h++) if (p.world.block(bx + x, by + h, bz + z) == Blocks.AR) p.world.set(bx + x, by + h, bz + z, Blocks.FOLHA_IPE_ROXO);
+            return null;
+        });
+        until(60, () -> g.session.world.block(bx, by + 4, bz) == Blocks.TRONCO_IPE, "arvore chegar");
+        on(() -> {
+            p.world.set(bx, by, bz, Blocks.AR);
+            p.world.fx(br.vortex.net.Fx.TOMBA, bx + .5, by + .5, bz + .5, br.vortex.world.Timber.pack(90, Blocks.TRONCO_IPE));
+            for (int h = 1; h < 6; h++) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) p.world.set(bx + x, by + h, bz + z, Blocks.AR);
+            return null;
+        });
+        until(40, () -> !g.session.falls.isEmpty(), "tombo comecar");
+        until(60, () -> g.session.falls.isEmpty() || g.session.falls.getFirst().lean > 45, "inclinar");
+        assertEquals(1, g.session.falls.size());
+        BufferedImage mid = shot();
+        until(60, () -> g.session.falls.isEmpty(), "sumir");
+        frames(60);
+        BufferedImage end = shot();
+        int moved = 0;
+        for (int y = 0; y < H * 2 / 3; y++) for (int x = 0; x < W; x++) if (Math.abs((mid.getRGB(x, y) >> 8 & 255) - (end.getRGB(x, y) >> 8 & 255)) > 24) moved++;
+        assertTrue(moved > 1500, "a arvore aparece caindo: " + moved);
+        assertEquals(0, org.lwjgl.opengl.GL11.glGetError());
+    }
 }

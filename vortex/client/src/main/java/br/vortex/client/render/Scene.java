@@ -161,6 +161,7 @@ public final class Scene {
 
         // ---- entidades
         double far = renderer.quality().view * 16 * .8;
+        for (br.vortex.client.world.Treefall t : s.falls) ents.tree(v.solid, world, t, a, v.x, v.y, v.z);
         ents.drops.sweep(world, s.entities, s.ghost() ? null : s.self, dt);
         ents.drops.ghosts(v.solid, a, v.x, v.y, v.z, v.time, o.physics);
         for (ClientEntity e : s.entities.values()) {

@@ -59,6 +59,7 @@ public final class Session {
     /** Cacos, tombos, itens que rolam e aneis na agua. */
     public boolean physics = true;
     public final Ripples ripples = new Ripples();
+    public final java.util.List<Treefall> falls = new java.util.ArrayList<>();
     public final Map<Integer, ClientEntity> entities = new HashMap<>();
     public int id = -1;
     public String worldName = "";
@@ -161,6 +162,7 @@ public final class Session {
         world = new ClientWorld(dim, lit);
         worldSerial++;
         entities.clear();
+        falls.clear();
         particles.list.clear();
         spawned = false;
     }
@@ -283,6 +285,8 @@ public final class Session {
             case Packets.Trades p -> trades = p;
             case Packets.Chat p -> say(p.text(), p.color());
             case Packets.Toast p -> {
+                // um letreiro de lugar por vez: quem cruza duas regioes depressa ve so a ultima
+                if (p.kind() == 1) toasts.removeIf(t -> t.kind() == 1);
                 toasts.add(new Toast(p.kind(), p.title(), p.text(), p.item(), System.nanoTime()));
                 sounds.ui(p.kind() == 2 ? "nivel" : p.kind() == 1 ? "lugar" : "aviso");
             }
@@ -442,8 +446,29 @@ public final class Session {
                 q.burst(Look.ESTRELA, 0xcfe8ff, x, y, z, 10, .15, .1, true);
                 sounds.play("escudo", x, y, z, .9, .95 + q.r.nextDouble() * .1);
             }
+            case Fx.TOMBA -> {
+                int bx = MathX.floor(x), by = MathX.floor(y), bz = MathX.floor(z);
+                sounds.play("arvore_range", x, y + 2, z, 1.3, .92 + q.r.nextDouble() * .16);
+                Treefall t = new Treefall(world, br.vortex.world.Timber.of(world, bx, by, bz, br.vortex.world.Timber.log(f.arg())), bx, by, bz, br.vortex.world.Timber.yaw(f.arg()));
+                if (t.parts.isEmpty()) return;
+                if (physics) falls.add(t);
+                else thud(t);
+            }
             default -> { }
         }
+    }
+
+    /** Baque da arvore: estilhacos e folhas ao longo de onde ela deitou. */
+    private void thud(Treefall t) {
+        int step = Math.max(1, t.parts.size() / 40);
+        for (int i = particles.r.nextInt(step); i < t.parts.size(); i += step) {
+            Treefall.Part p = t.parts.get(i);
+            double[] c = t.at(p.x() + .5, p.y() + .5, p.z() + .5, t.lean);
+            particles.bits(Blocks.of(p.state()), c[0], c[1], c[2], 6, .5, .07);
+        }
+        double[] c = t.at(.5, t.tall * .6, .5, t.lean);
+        sounds.play("arvore_tomba", c[0], c[1], c[2], 1.5, 1.15 - Math.min(.4, t.tall * .025));
+        shake = Math.max(shake, Math.min(.7, t.tall * .06) - Math.sqrt(me.dist2(c[0], c[1], c[2])) / 24);
     }
 
     private void lightning(double x, double y, double z) {
@@ -515,6 +540,8 @@ public final class Session {
         });
         if (self != null && spawned && !ghost()) stir(self);
         ripples.tick();
+        for (Treefall t : falls) if (t.tick(world)) thud(t);
+        falls.removeIf(Treefall::gone);
         particles.kx = me.x;
         particles.ky = ghost() ? -1e9 : me.y;
         particles.kz = me.z;

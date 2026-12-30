@@ -83,11 +83,12 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 60 | Galinha, ovelha e itens no chão | 24 | 24 | 0 | 0 |
 | 61 | Modelos 3D de frutas, itens e seres | 435 | 435 | 0 | 0 |
 | 62 | Personagem: imagem da aparência | 34 | 34 | 0 | 0 |
-| 63 | Telas de personagem e conquistas | 25 | 25 | 0 | 0 |
+| 63 | Telas de personagem e conquistas | 26 | 26 | 0 | 0 |
 | 64 | Saco de dormir, cochilo e fogueira | 35 | 35 | 0 | 0 |
 | 65 | Desempenho do núcleo | 26 | 26 | 0 | 0 |
 | 66 | O que não se vê não pesa: rocha fechada e frutas distantes | 36 | 36 | 0 | 0 |
 | 67 | Água e folhas: o que boia, o que afunda e o que amortece | 26 | 26 | 0 | 0 |
+| 68 | Árvore cortada tomba inteira | 23 | 23 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -105,12 +106,12 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | HostTest | 46 | 46 | 0 | 0 |
 | HuntTest | 13 | 13 | 0 | 0 |
 | InfiniteWorldTest | 106 | 106 | 0 | 0 |
-| InputTest | 266 | 266 | 0 | 0 |
+| InputTest | 268 | 268 | 0 | 0 |
 | JoinsTest | 22 | 22 | 0 | 0 |
 | LifeTest | 275 | 275 | 0 | 0 |
 | LightTest | 4 | 4 | 0 | 0 |
 | LoadTest | 22 | 22 | 0 | 0 |
-| LookTest | 25 | 25 | 0 | 0 |
+| LookTest | 26 | 26 | 0 | 0 |
 | MapTest | 25 | 25 | 0 | 0 |
 | MaterialsTest | 9 | 9 | 0 | 0 |
 | NetTest | 88 | 88 | 0 | 0 |
@@ -126,11 +127,13 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | SmokeTest | 1 | 1 | 0 | 0 |
 | SoakTest | 3 | 3 | 0 | 0 |
 | SolidsTest | 431 | 431 | 0 | 0 |
-| VideoTest | 41 | 41 | 0 | 0 |
+| TimberTest | 13 | 13 | 0 | 0 |
+| TreefallTest | 9 | 9 | 0 | 0 |
+| VideoTest | 42 | 42 | 0 | 0 |
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **2543** | **2543** | **0** | **0** |
+| **Total** | **2569** | **2569** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

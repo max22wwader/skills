@@ -148,6 +148,7 @@ public final class AudioEngine implements Sounds, Game.Mixer, AutoCloseable {
             case "jogador_dano" -> "Dor";
             case "escudo" -> "Golpe no escudo";
             case "quebra_item" -> "Algo se partiu";
+            case "arvore_range" -> "Árvore caindo";
             case "totem_batata" -> "O totem desperta";
             default -> null;
         };

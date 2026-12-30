@@ -314,4 +314,18 @@ class LookTest extends Stage {
         double after = tile(a, shot(), bx, by);
         assertTrue(after < .02, "e some logo: " + lit + " " + after);
     }
+
+    @Test
+    void t63_umLetreiroDeLugarPorVez() throws Exception {
+        g.session.toasts.clear();
+        on(() -> {
+            p.toast(1, "Primeira", "a", null);
+            p.toast(0, "Aviso", "b", null);
+            p.toast(1, "Segunda", "c", null);
+            return null;
+        });
+        until(40, () -> g.session.toasts.stream().anyMatch(t -> t.title().equals("Segunda")), "letreiro chega");
+        assertEquals(java.util.List.of("Aviso", "Segunda"), g.session.toasts.stream().map(t -> t.title()).toList());
+        g.session.toasts.clear();
+    }
 }
