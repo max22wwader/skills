@@ -49,6 +49,14 @@ public final class Item {
     Item revive(double heal, int protect) { reviveHeal = (float) heal; reviveProtect = protect; return this; }
     Item fuel(int f) { fuel = f; return this; }
 
+    /** Boia na agua: madeira, folhas, comida, couro e panos. Pedra, metal, terra e joias afundam. */
+    public boolean floats() {
+        if (block != null) return block.mat == br.vortex.world.Mat.MADEIRA || block.mat == br.vortex.world.Mat.FOLHA;
+        if (tier > 1 || key.equals("moeda") || key.equals("cabaca_lava")) return false;
+        for (String s : new String[]{"cobre", "ferro", "ouro", "vortexita", "turmalina", "rubi", "silex", "argila", "osso", "presa", "pedra", "sentinela", "lanterna", "coracao"}) if (key.contains(s)) return false;
+        return true;
+    }
+
     public boolean emitsLight() { return (lr | lg | lb) != 0; }
 
     /** Velocidade de mineracao da ferramenta contra o tipo certo de bloco. */

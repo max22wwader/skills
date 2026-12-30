@@ -1,5 +1,12 @@
 # Mudanças
 
+## Próxima versão (em preparo)
+**Água:** madeira, folhas, comida, lã e ferramentas de madeira boiam; pedra, terra, metal e joias vão ao fundo.
+
+**Queda:** cair sobre folhagem ou palha machuca bem menos (40% do dano).
+
+**Desempenho no programa de computador, com a mesma imagem:** deixa de desenhar o que a rocha esconde, como já fazia o navegador.
+
 ## 0.18.0
 **Frutas em 3D:** maçã, laranja, pera, manga, caju, cacau, açaí, coco e banana pendem dos galhos como modelos de verdade, com cor e tamanho por maturação (flor, verde, de vez, madura) e balanço no vento. Colher faz a fruta cair com física; ela rola, assenta no chão e é apanhada dali. O pé volta a dar em cerca de dois dias. Plantar a muda dá uma árvore inteira.
 
@@ -15,7 +22,7 @@
 
 **Minérios que brilham:** as gemas de Quartzo-Lume, Rubi-Brasa e Vortexita têm luz própria, com um clarão lento que percorre o veio. A rocha em volta continua escura.
 
-**Desempenho, com a mesma imagem:** o jogo deixa de desenhar o que a rocha esconde, no programa e no navegador; o navegador, reaproveita a memória da placa de vídeo e não repete comandos; o servidor gera, ilumina e grava mais rápido. Números em `docs/DESEMPENHO.md`. Em Configurações, Tela, há um painel de diagnóstico opcional.
+**Desempenho, com a mesma imagem:** o navegador deixa de desenhar o que a rocha esconde, reaproveita a memória da placa de vídeo e não repete comandos; o servidor gera, ilumina e grava mais rápido. Números em `docs/DESEMPENHO.md`. Em Configurações, Tela, há um painel de diagnóstico opcional.
 
 **Corrigido**
 - Navegador: o jogo engasgava a cada 9 segundos para tirar a miniatura do mundo.

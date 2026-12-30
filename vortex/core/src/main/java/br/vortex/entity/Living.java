@@ -6,6 +6,9 @@ import br.vortex.net.Fx;
 import br.vortex.net.Packets;
 import br.vortex.server.ServerWorld;
 import br.vortex.save.Tag;
+import br.vortex.util.MathX;
+import br.vortex.world.Block;
+import br.vortex.world.Mat;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -136,8 +139,18 @@ public abstract class Living extends Entity {
         if (onGround) {
             double f = fallTop - y;
             fallTop = y;
-            if (f > 3.6) hurt(DamageType.QUEDA, (float) (f - 3), null, 0);
+            if (f > 3.6) {
+                boolean soft = onLeaves();
+                if (soft) world.fx(Fx.QUEBRA, x, y, z, world.block(MathX.floor(x), MathX.floor(y - .1), MathX.floor(z)).id);
+                // folhagem e palha seguram boa parte do tombo
+                hurt(DamageType.QUEDA, (float) (f - 3) * (soft ? .4f : 1), null, 0);
+            }
         }
+    }
+
+    private boolean onLeaves() {
+        Block b = world.block(MathX.floor(x), MathX.floor(y - .1), MathX.floor(z));
+        return b.solid && b.mat == Mat.FOLHA;
     }
 
     public void resetFall() { fallTop = Double.NaN; }

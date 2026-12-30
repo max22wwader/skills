@@ -87,9 +87,11 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 64 | Saco de dormir, cochilo e fogueira | 35 | 35 | 0 | 0 |
 | 65 | Desempenho do núcleo | 26 | 26 | 0 | 0 |
 | 66 | O que não se vê não pesa: rocha fechada e frutas distantes | 36 | 36 | 0 | 0 |
+| 67 | Água e folhas: o que boia, o que afunda e o que amortece | 26 | 26 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
+| BuoyTest | 26 | 26 | 0 | 0 |
 | CampTest | 27 | 27 | 0 | 0 |
 | CanoeTest | 21 | 21 | 0 | 0 |
 | CineTest | 12 | 12 | 0 | 0 |
@@ -128,7 +130,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **2517** | **2517** | **0** | **0** |
+| **Total** | **2543** | **2543** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

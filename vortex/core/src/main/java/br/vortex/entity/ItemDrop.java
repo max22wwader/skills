@@ -8,12 +8,14 @@ import br.vortex.server.ServerPlayer;
 import br.vortex.server.ServerWorld;
 import br.vortex.util.MathX;
 import br.vortex.world.BlockView;
+import br.vortex.world.Blocks;
 import java.util.Set;
 
 public final class ItemDrop extends Entity {
     private static final Set<String> RARE = Set.of("turmalina", "rubi_brasa", "vortexita", "barra_vortexita", "barra_ouro", "ouro_bruto", "coracao_brasa", "seiva_guardia", "essencia_breu", "presa", "moeda");
 
     public ItemStack stack;
+    private final boolean floats;
     public int pickDelay = 8;
     /** Caiu da mochila de quem morreu: nunca e descartado por falta de espaco. */
     public boolean kept;
@@ -23,6 +25,7 @@ public final class ItemDrop extends Entity {
     public ItemDrop(ServerWorld w, ItemStack s) {
         super(w, EntityType.ITEM);
         stack = s;
+        floats = s.item().floats();
     }
 
     @Override
@@ -46,6 +49,7 @@ public final class ItemDrop extends Entity {
         // parado no chao: basta conferir de vez em quando se o apoio continua la
         if (!onGround || Math.abs(vx) + Math.abs(vz) > 1e-3 || (age + id) % 4 == 0) {
             physics(.04, .98);
+            if (inWater) swim();
             if (collides(world)) free();
         }
         if (inLava && !stack.item().key.contains("brasa") && !stack.item().key.contains("vortexita")) {
@@ -83,6 +87,24 @@ public final class ItemDrop extends Entity {
                 vz += (p.z - z) * s;
             }
         }
+    }
+
+    /** O leve sobe e descansa na superficie; o pesado vai logo ao fundo. */
+    private void swim() {
+        if (!floats) {
+            vy = Math.max(vy - .03, -.3);
+            return;
+        }
+        int bx = MathX.floor(x), by = MathX.floor(y + .1), bz = MathX.floor(z);
+        if (world.block(bx, by, bz) != Blocks.AGUA) return;
+        if (world.block(bx, by + 1, bz) == Blocks.AGUA) {
+            vy = Math.min(.12, vy + .03);
+            return;
+        }
+        // a gravidade do proximo passo ja entra na conta: parado e parado mesmo
+        double want = by + .62 - y;
+        vy = (MathX.clamp(want * .25, -.1, .1) + .01) / .8;
+        if (Math.abs(want) < .02) vy = .01 / .8;
     }
 
     /** Dentro de algo firme (bloco posto em cima, porta que fechou): sobe para o topo dele ou sai pelo lado. */
