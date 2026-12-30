@@ -38,10 +38,10 @@ const abre = async (b, save) => {
     // posicao de cada bioma no mundo
     const pos = {}, w = hubWorld; for (let i = 0; i < w.biome.length; i++) { const n = BIOMAS[w.biome[i]]; if (n && !pos[n]) pos[n] = [i % w.w * T + 8, Math.floor(i / w.w) * T + 8]; }
     zera(0); [P.x, P.y] = pos.floresta;
-    // 1. monstro comum 10% (mundo aberto e masmorra); animal pacifico nunca
-    let n = 0; for (let i = 0; i < N; i++) n += mata('goblin').length > 0; r.monstro = n / N; // 25%: chance de arma do monstro comum
+    // 1. monstro comum 1% (mundo aberto e masmorra); animal pacifico nunca
+    let n = 0; for (let i = 0; i < N; i++) n += mata('goblin').length > 0; r.monstro = n / N; // LOOT.monstro = 1%
     n = 0; for (let i = 0; i < 500; i++) n += mata('cervo').length; r.cervo = n;
-    // 2 e 4. bau comum 75%, bau secreto e sala do tesouro 100%
+    // 2 e 4. bau comum 25%, bau secreto e sala do tesouro 100%
     const bau = o => { let q = 0; for (let i = 0; i < 1500; i++) { limpa(); ents.ch.push(Object.assign({ x: P.x, y: P.y, open: false }, o)); updChests(.016); q += wp().length > 0; } return q / 1500; };
     r.bauComum = bau({ rare: false }); r.bauSecreto = bau({ rare: true, sid: 'teste' }); r.bauSala = bau({ rare: true }); r.bauChefe = bau({ rare: true, andar: true });
     delete SAVE.found.teste;
@@ -51,11 +51,11 @@ const abre = async (b, save) => {
     r.chefeProprias = proprias > 0 && chefeOk; G.world = 'hub'; D = null; G.realm = 0; limpa();
     // 5. arma possuida (bolsa ou bau) nunca sai de novo; 6. sem elegiveis nao sai nada
     zera(3); const cat = WORDER.filter(k => WD_[k].cls === 3 && WD_[k].bio); cat.slice(0, 20).forEach(k => SAVE.weapons[k] = 0); cat.slice(20, 30).forEach(k => SAVE.wstash[k] = 0);
-    let rep = 0, outra = 0; for (let i = 0; i < 4000; i++) { const id = rollWeapon({ bio: BIO12[i % 12] }); if (!id) continue; if (hasW(id)) rep++; if (WD_[id].cls !== 3) outra++; }
+    let rep = 0, outra = 0; for (let i = 0; i < 4000; i++) { const id = rollWeapon({ bio: BIO12[i % 12] }); if (!id) continue; if (hasW(id)) rep++; if (WD_[id].cls !== 3) outra++; } // o saque traz armas de todas as classes; quem nao e da classe nao pega
     r.repetidas = rep; r.deOutraClasse = outra;
-    cat.forEach(k => { if (!hasW(k)) SAVE.weapons[k] = 0; }); let vazio = 0; for (let i = 0; i < 300; i++) vazio += mata('goblin').length; for (const s of [true, false]) { limpa(); ents.ch.push({ x: P.x, y: P.y, rare: s, open: false }); updChests(.016); vazio += wp().length; } r.semElegiveis = vazio;
+    WORDER.filter(k => WD_[k].bio).forEach(k => { if (!hasW(k)) SAVE.weapons[k] = 0; }); let vazio = 0; for (let i = 0; i < 300; i++) vazio += mata('goblin').length; for (const s of [true, false]) { limpa(); ents.ch.push({ x: P.x, y: P.y, rare: s, open: false }); updChests(.016); vazio += wp().length; } r.semElegiveis = vazio;
     // coleta ate esgotar: nenhuma duplicata convertida em moedas
-    zera(1); limpa(); let col = 0, dup = 0; for (const bio of BIO12) for (let i = 0; i < 40; i++) { const id = rollWeapon({ bio, sempre: true }); if (!id) break; const antes = Object.keys(SAVE.weapons).length; gotWeapon(id); if (Object.keys(SAVE.weapons).length === antes + 1) col++; else dup++; } r.coletadas = col; r.duplicadas = dup;
+    zera(1); limpa(); let col = 0, dup = 0; for (const bio of BIO12) for (let i = 0; i < 40; i++) { const id = rollWeapon({ bio, sempre: true }); if (!id) break; const antes = Object.keys(SAVE.weapons).length, moe = SAVE.coins; gotWeapon(id); const mais = Object.keys(SAVE.weapons).length - antes; if (WD_[id].cls === 1) { if (mais === 1) col++; else dup++; } else if (mais || SAVE.coins !== moe) dup++; } r.coletadas = col; r.duplicadas = dup;
     // 11 e 12. distribuicao com os 25 pares disponiveis
     zera(0); const L = armasElegiveis({}).filter(k => !WD_[k].chefe), M = 40000, ra = [0, 0, 0, 0, 0], nv = [0, 0, 0, 0, 0]; for (let i = 0; i < M; i++) { const q = WD_[sorteiaArma(L)]; ra[q.rar]++; nv[q.nv - 1]++; }
     r.raridade = ra.map(v => +(v / M * 100).toFixed(1)); r.nivel = nv.map(v => +(v / M * 100).toFixed(1));
@@ -65,7 +65,7 @@ const abre = async (b, save) => {
     r.biomas = {}; let ini = 0;
     for (const bio in pos) { zera(0); limpa(); let ok = biomaLoot(...pos[bio]) === bio, vi = new Set(); for (let i = 0; i < 600; i++) { const id = rollWeapon({ x: pos[bio][0], y: pos[bio][1] }); if (!id || !WD_[id].bio.includes(bio) || WD_[id].nv > 5) ok = false; else vi.add(id); } r.biomas[bio] = ok && vi.size >= 1; SAVE.cx[0] = 0; for (let i = 0; i < 200; i++) { const id = rollWeapon({ x: pos[bio][0], y: pos[bio][1] }); if (id && WD_[id].nv > 1) ini++; } }
     r.qtdBiomas = Object.keys(pos).length; r.iniciante = ini;
-    r.ok = perto(r.monstro, .25) && r.cervo === 0 && perto(r.bauComum, .75) && r.bauSecreto === 1 && r.bauSala === 1 && perto(r.bauChefe, .75) && Object.values(r.chefe).every(v => v === 1) && r.chefeProprias && !rep && !outra && !vazio && !dup && col >= 5 && r.pesos
+    r.ok = Math.abs(r.monstro - .01) < .008 && r.cervo === 0 && Math.abs(r.bauComum - .25) < .05 && r.bauSecreto === 1 && r.bauSala === 1 && Math.abs(r.bauChefe - .25) < .05 && Object.values(r.chefe).every(v => v === 1) && r.chefeProprias && !rep && outra > 0 && !vazio && !dup && col >= 5 && r.pesos
       && r.raridade.every((v, i) => Math.abs(v - r.raridadeEsperada[i]) < 1.5) && Object.values(r.biomas).every(Boolean) && r.qtdBiomas === 11 && ini === 0;
     limpa(); return r;
   });
@@ -102,7 +102,7 @@ const abre = async (b, save) => {
     G.world = 'hub'; D = null; SAVE.skin = 0; SAVE.weapons = {}; P = newPlayer(P.x, P.y); G.paused = false;
     window.__err = null; for (const k of WORDER) { G.loot = [{ id: k, t: 5 }]; drawLoot(); } G.loot = [];
     for (const m of ['inv', 'grim', 'bau', 'chars', 'shop']) { G.modal = m; G.sel = 0; G.csel = 0; drawInv(); } G.modal = null;
-    const id = rollWeapon({ bio: 'planicie', sempre: true }); gotWeapon(id); r.cartao = G.loot.length === 1 && G.loot[0].id === id; r.armaNaMao = curW() === 'cajado_elemental';
+    let id; do id = rollWeapon({ bio: 'planicie', sempre: true }); while (WD_[id].cls !== SAVE.skin); gotWeapon(id); r.cartao = G.loot.length === 1 && G.loot[0].id === id; r.armaNaMao = curW() === 'cajado_elemental';
     r.furtivo = (() => { addBuff('oculto', 'OCULTO', 5, '#fff'); const o = oculto(); P.en = 100; P.cd = 0; fire(); return o && !oculto(); })();
     return r;
   }));

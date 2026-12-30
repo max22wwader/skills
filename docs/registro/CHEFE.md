@@ -1,27 +1,75 @@
-# Chefe Ashen Weaver (trama)
+# Poderes dos chefes
 
-Gerado por `scripts/registro/chefe.js` a partir do código (`updBoss`, `updFx`, `updHazards`, `BPAT`). Não editar à mão.
+Gerado por `scripts/registro/chefe.js` a partir do jogo (`CPOD`). Nao editar a mao.
 
-Chefe com 700 PV. Contato: dano 1 (sem contato durante a introdução).
-Invencibilidade de 0,9 s após cada dano recebido. A armadura absorve dano antes da vida.
+Todos: 700 PV de base, contato 1. Fase 2 abaixo de 50% e furia abaixo de 25%. Cada fase estreia um poder novo. O jogador fica 0,9 s invencivel apos cada dano.
 
-## Fases
+## ASHEN WEAVER (trama)
 
-| Fase | Limite de PV | Padrões possíveis | Velocidade | Ao entrar |
-|---|---|---|---|---|
-| 1 | acima de 50% | correntes, ondas, chamas, rajada | ×1,00 | - |
-| 2 | 25% a 50% | correntes, ondas, chamas, rajada, espiral, salto | ×1,28 | onda de 100 px/s, 2 cultistas |
-| 3 (fúria) | abaixo de 25% | correntes, ondas, chamas, espiral, salto, rajada | ×1,56 | onda de 100 px/s com dano 2, 1 cultista |
+| Poder | Aparece | Fase medida | Aviso minimo | Dano maximo | Duracao | Pecas |
+|---|---|---|---|---|---|---|
+| TEIA DE CINZAS | fase 1 | 1 | 1,05 s | 1 | 3,2 s | 6 faixa |
+| TEIA DE CINZAS | fase 1 | 3 | 0,86 s | 1 | 2,68 s | 10 faixa |
+| CHUVA DE AGULHAS | fase 1 | 1 | 0,95 s | 1 | 2,3 s | 16 faixa |
+| CHUVA DE AGULHAS | fase 1 | 3 | 0,78 s | 1 | 2,74 s | 24 faixa |
+| SOPRO DO TEAR | fase 1 | 1 | 0,85 s | 1 | 2,45 s | 5 cone |
+| SOPRO DO TEAR | fase 1 | 3 | 0,7 s | 1 | 2,78 s | 7 cone |
+| COSTURA | fase 2 | 2 | 0,66 s | 1 | 3,17 s | 1 faixa |
+| COSTURA | fase 2 | 3 | 0,59 s | 1 | 3,86 s | 1 faixa |
+| MUNDO EM CINZAS | fase 3 | 3 | 2 s | 2 | 2,7 s | 1 sala inteira com 2 abrigos |
 
-## Ataques
+## RAINHA DO GELO RACHADO (gelo)
 
-| Padrão | Efeito | Dano | Quantidade (fase 1/2/3) | Cadência e duração |
-|---|---|---|---|---|
-| correntes | braços giram em volta do chefe, alcance até 160 px; na fase 2+ lançam lanças | 1 por contato; lança 1 | braços 3/4/5; lanças na fase 2+ | lanças após 0,85 s de telegrafia, a cada 0,43 s (fase 2) e 0,35 s (fúria); braços por 4,2 s |
-| ondas | anéis com abertura de passagem | 1 (fase 1-2); 2 (fúria) | 3/4/5 ondas | intervalo 0,95 s ÷ (1 + 0,15 × fase); velocidade 85/95/105 px/s; abertura 1,15 rad (fase 1-2) ou 0,9 rad (fúria) |
-| chamas | marca 3/5/7 pontos (o primeiro sobre o jogador); ao explodir, zona de fogo | explosão 2 em raio 24 px; fogo: dano 1 a cada 0,7 s por 2,6 s, raio 18 px | 3/5/7 explosões | telegrafia de 0,9 s + 0,12 s por marca; duração 2,3 s |
-| espiral | tiros em espiral girando | 1 por tiro | 2 tiros (fase 1); 3 (fases 2 e 3) por disparo | disparo a cada 0,07 s (fase 1), 0,05 s (fase 2), 0,04 s (fúria); 3 s de duração; velocidade 78 |
-| rajada | anel de tiros | 1 por tiro | 14/16/18 tiros | disparo a cada 0,6 s (fase 1), 0,47 s (fase 2), 0,38 s (fúria); 1,9 s de duração; velocidade 62 |
-| salto | pousa sobre a posição do jogador e cria onda | pouso 2 em raio 33 px (marca 28 px + jogador 5 px); onda 1 (fase 2) ou 2 (fúria) | 1 pouso | marca no chão de 1,05 s; voo entre 0,15 s e 1,16 s do ataque (pouso no fim); duração 1,3 s |
+| Poder | Aparece | Fase medida | Aviso minimo | Dano maximo | Duracao | Pecas |
+|---|---|---|---|---|---|---|
+| LANCAS GLACIAIS | fase 1 | 1 | 0,7 s | 1 | 1,9 s | 33 circulo |
+| LANCAS GLACIAIS | fase 1 | 3 | 0,57 s | 1 | 1,77 s | 77 circulo |
+| SALAO DE ESPELHOS | fase 1 | 1 | 1,1 s | 1 | 2,9 s | 3 faixa |
+| SALAO DE ESPELHOS | fase 1 | 3 | 0,9 s | 1 | 3,09 s | 5 faixa |
+| GELO RACHADO | fase 1 | 1 | 0,85 s | 1 | 3,05 s | 4 anel |
+| GELO RACHADO | fase 1 | 3 | 0,7 s | 1 | 3,77 s | 7 anel |
+| CERCO DE INVERNO | fase 2 | 2 | 0,82 s | 1 | 4,2 s | 2 cerco com saida |
+| CERCO DE INVERNO | fase 2 | 3 | 0,74 s | 1 | 5,4 s | 3 cerco com saida |
+| NEVASCA CORTANTE | fase 3 | 3 | 0,8 s | 1 | 2,6 s | 5 corpo movel |
 
-Observação: a velocidade da fase também acelera as cadências (lanças, espiral e rajada). Ataques não se repetem em sequência (o último padrão sai do sorteio).
+## MATRIARCA DAS RAIZES (selva)
+
+| Poder | Aparece | Fase medida | Aviso minimo | Dano maximo | Duracao | Pecas |
+|---|---|---|---|---|---|---|
+| RAIZES FAMINTAS | fase 1 | 1 | 0,72 s | 1 | 2,42 s | 39 circulo |
+| RAIZES FAMINTAS | fase 1 | 3 | 0,59 s | 1 | 2,29 s | 65 circulo |
+| SEMENTES EXPLOSIVAS | fase 1 | 1 | 1,1 s | 1 | 2,44 s | 4 circulo |
+| SEMENTES EXPLOSIVAS | fase 1 | 3 | 0,9 s | 1 | 2,56 s | 6 circulo |
+| CIPO CHICOTE | fase 1 | 1 | 1,1 s | 1 | 3,2 s | 2 cone |
+| CIPO CHICOTE | fase 1 | 3 | 0,9 s | 1 | 4,35 s | 4 cone |
+| FLORADA TOXICA | fase 2 | 2 | 0,9 s | 1 | 2,4 s | 3 corpo movel |
+| FLORADA TOXICA | fase 2 | 3 | 0,9 s | 1 | 2,4 s | 4 corpo movel |
+| JAULA VIVA | fase 3 | 3 | 0,8 s | 2 | 2,5 s | 9 circulo |
+
+## COLOSSO DE MALAKOR (deserto)
+
+| Poder | Aparece | Fase medida | Aviso minimo | Dano maximo | Duracao | Pecas |
+|---|---|---|---|---|---|---|
+| PUNHO DO COLOSSO | fase 1 | 1 | 0,75 s | 2 | 2,2 s | 3 faixa |
+| PUNHO DO COLOSSO | fase 1 | 3 | 0,62 s | 2 | 2,42 s | 7 faixa |
+| DANCA DOS TORNADOS | fase 1 | 1 | 0,85 s | 1 | 2,4 s | 3 corpo movel |
+| DANCA DOS TORNADOS | fase 1 | 3 | 0,7 s | 1 | 2,4 s | 5 corpo movel |
+| DUNA ERRANTE | fase 1 | 1 | 1 s | 1 | 5,2 s | 2 muro com passagem |
+| DUNA ERRANTE | fase 1 | 3 | 1 s | 1 | 8,2 s | 4 muro com passagem |
+| OLHO DE MALAKOR | fase 2 | 2 | 1,1 s | 1 | 5,2 s | 1 raio giratorio |
+| OLHO DE MALAKOR | fase 2 | 3 | 1,1 s | 1 | 5,2 s | 1 raio giratorio |
+| SORVEDOURO | fase 3 | 3 | 2,2 s | 2 | 2,9 s | 1 circulo |
+
+## DEVORADOR DE GEODAS (masmorra)
+
+| Poder | Aparece | Fase medida | Aviso minimo | Dano maximo | Duracao | Pecas |
+|---|---|---|---|---|---|---|
+| GEODAS PARTIDAS | fase 1 | 1 | 1,05 s | 1 | 2,51 s | 6 faixa |
+| GEODAS PARTIDAS | fase 1 | 3 | 0,86 s | 1 | 2,96 s | 10 faixa |
+| MORDIDA ABISSAL | fase 1 | 1 | 1,05 s | 2 | 3,2 s | 1 circulo |
+| MORDIDA ABISSAL | fase 1 | 3 | 0,86 s | 2 | 5,44 s | 1 circulo |
+| PISO FAMINTO | fase 1 | 1 | 1,05 s | 1 | 2,6 s | 2 piso alternado |
+| PISO FAMINTO | fase 1 | 3 | 0,86 s | 1 | 3,94 s | 4 piso alternado |
+| COLAPSO | fase 2 | 2 | 2 s | 2 | 2,7 s | 1 anel |
+| COLAPSO | fase 2 | 3 | 2 s | 2 | 2,7 s | 1 anel |
+| ECLIPSE | fase 3 | 3 | 1,1 s | 1 | 5,6 s | 1 raio giratorio |

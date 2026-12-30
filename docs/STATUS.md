@@ -30,6 +30,10 @@ Atualizar somente após mudanças relevantes.
 - Pendente: HUD e demais seções do pedido original que vieram cortadas (a mensagem terminava no HUD); áudio é só síntese simples; sem integração com `data/` ainda (valores no código).
 - O arquivo 3D original não foi alterado.
 
+### Reconstrucao de 2026-12-30
+- Poderes dos cinco chefes refeitos (`CPOD`, `docs/registro/CHEFE.md`), historia completa (`HIST`), brilho e vinheta. Relatorio: `docs/RELATORIO_RECONSTRUCAO.md`.
+- A secao abaixo descreve os padroes ANTIGOS do Ashen Weaver, removidos nessa data.
+
 ### Chefe Ashen Weaver refinado (web2d/aetherion_soulknight.html)
 - 3 fases (100% / <50% "FASE 2" / <25% "FÚRIA"), intro de 1,2 s, sem repetir padrão, ataques mais rápidos por fase.
 - Padrões: **correntes em espiral** (braços giratórios com telégrafo), **ondas de fogo no chão** (anéis expansivos com abertura segura), **chamas** (deixam chão em brasa), **salto** (sombra de pouso + onda na fase 2+), espiral e rajada de projéteis.

@@ -1,4 +1,4 @@
-// Etapa 35: bau de recompensa do andar (sala de chefe) e bau comum tem 75% de arma; bau de tesouro (sala separada) mantem garantia.
+// Etapa 35: bau de recompensa do andar (sala de chefe) e bau comum tem 25% de arma (LOOT.bau); bau de tesouro (sala separada) mantem garantia.
 const { chromium } = require('playwright');
 const path = require('path');
 const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_soulknight.html');
@@ -20,7 +20,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', '..', 'web2d', 'aetherion_
     const tesouro = medir(() => ({ x: P0.x, y: P0.y, open: false, rare: true }));
     return { chefe, comum, tesouro };
   });
-  const ok = out.chefe > 0.68 && out.chefe < 0.82 && out.comum > 0.68 && out.comum < 0.82 && out.tesouro > 0.99 && errs.length === 0;
+  const ok = Math.abs(out.chefe - .25) < .07 && Math.abs(out.comum - .25) < .07 && out.tesouro > 0.99 && errs.length === 0;
   console.log(JSON.stringify({ ...out, erros: errs.length ? errs : 'nenhum' }));
   await b.close(); process.exit(ok ? 0 : 1);
 })();

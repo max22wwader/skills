@@ -22,9 +22,9 @@ $a = Instalar; $antes = @((Navs).ProcessId)
 for ($rep = 0; ; $rep++) {
   $p = Abrir $a; $null = (New-Object -ComObject WScript.Shell).AppActivate($p.Id); Start-Sleep 1; $w = New-Object T+R; $null = [T]::GetWindowRect($p.MainWindowHandle, [ref]$w)
   if ([T]::GetForegroundWindow() -ne $p.MainWindowHandle) { Tecla 0x1B 0x01 80; Start-Sleep 1; $null = [T]::SetCursorPos($w.L + 300, $w.T + 14); [T]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 80; [T]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep 2 }
-  $t1 = Tela $w; Tecla 0x0D 0x1C 80; Start-Sleep 5; $t2 = Tela $w; $m1 = Muda $t1 $t2; Tecla 0x44 0x20 1200; $m2 = Muda $t2 (Tela $w); Foto 'loja'
-  if ([T]::GetForegroundWindow() -eq $p.MainWindowHandle -or $rep -ge 3) { break }
-  Write-Host '   outra janela do Windows roubou o foco; repetindo'; $null = [T]::ShowWindow([T]::GetForegroundWindow(), 6); Fechar $p
+  $t1 = Tela $w; Tecla 0x0D 0x1C 80; Start-Sleep 5; $t2 = Tela $w; $m1 = Muda $t1 $t2; PassarPrologo; $t2 = Tela $w; Tecla 0x44 0x20 1200; $m2 = Muda $t2 (Tela $w); Foto 'loja'
+  if (([T]::GetForegroundWindow() -eq $p.MainWindowHandle -and $m2 -gt 10) -or $rep -ge 3) { break } # sem andar: o foco pode ter sido roubado e devolvido, com o jogo em pausa
+  Write-Host '   outra janela do Windows roubou o foco; repetindo'; if ([T]::GetForegroundWindow() -ne $p.MainWindowHandle) { $null = [T]::ShowWindow([T]::GetForegroundWindow(), 6) }; Fechar $p
 }
 Write-Host "   Enter mudou $m1%, andar mudou $m2% da tela"; Ok ($m1 -gt 50) 'Enter inicia a partida'; Ok ($m2 -gt 10) 'o personagem anda pelo teclado'
 $ids = @((Get-Process $N).Id); Ok (-not (Navs | Where-Object { $antes -notcontains $_.ProcessId -and $ids -contains $_.ParentProcessId })) 'nao abre navegador'

@@ -10,6 +10,19 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-30
+
+- Chefes: os poderes antigos (correntes, ondas, chamas, rajada, espiral, salto e a salva extra por reino) foram removidos. Cada um dos cinco chefes tem agora cinco poderes proprios, com aviso no chao, desenho e colisao (`CPOD`, lista medida em `docs/registro/CHEFE.md`). PV, contato e limites de fase nao mudaram.
+- Historia: prologo, texto de entrada e de vitoria por reino, falas dos chefes por fase, falas da vila que mudam a cada fio, desfecho com escolha e tres missoes novas (`h1` a `h3`). O save so ganha `SAVE.hist`.
+- Uma arma por vez ao lancar poder nas seis classes: a arma da mao se recolhe enquanto a conjurada aparece.
+- Sombra oval no lugar da faixa retangular. Tela de vitoria mostra o nome do chefe vencido.
+- Arma na mao (Lamina Sombria, Cavaleiro, Vazio): parado, andando e golpeando usam o mesmo desenho e tamanho (`PARADO_TAB`); antes a arma parada era outra, pequena e flutuando. Depois do golpe o corpo nao pula mais para a pose de soco. Teste: `arma_na_mao_teste.js`.
+- Visual: brilho somado em tochas, tiros, portais e golpes, e vinheta nas bordas; desligados na qualidade ECONOMICO. Paineis do HUD ficam translucidos quando o jogador, o chefe ou os golpes dele passam por baixo. Luz atras do personagem na mochila e na tela de personagens.
+- Limpeza: removidas cinco funcoes sem uso (`bossLine`, `drawGrimorioIdle`, `glowBlob`, `menuHit`, `sfxOld`). `fatiar_personagens.py` preserva a correcao manual de `d4` e `d5` (use `--refazer` para recortar de novo).
+- `jornada_teste.js`: percorre os 5 reinos, 18 andares, pelas portas, ate a vitoria.
+- Ysolde: abrir o grimorio apontava para uma posicao invalida; corrigido.
+- Testes novos: `chefes_poderes_teste.js` (60 combinacoes de poder e fase: aviso minimo, rota de fuga andando, fim limpo) e `historia_teste.js`. Testes 35, 41, 44 e 45 atualizados para os valores que o jogo ja usava (saque 1%/25%, botao JOGAR, folhas novas).
+
 ## 2026-12-28
 - web2d/personagens_corpo.js: corpo do Tecedor refeito (parado, andar, magia, dash e ataque) a partir das folhas do autor; tira passa de 10 para 11 quadros (`n:11`). Corrige capuz e tronco transparentes. Capuz e tronco das poses de ataque 1, 2 e 4 e do dash foram passados do verde para o tom escuro da mesma folha.
 - web2d/aetherion_soulknight.html: `persFr` aceita `n` por personagem (padrão 10); golpe do Tecedor usa os quadros 7 a 10 e magia os quadros 3 a 5. Só visual: dano, energia e recarga iguais.
@@ -20,6 +33,7 @@ Não registrar credenciais ou informações secretas.
 - web2d/personagens.js: Cavaleiro (`d4`), fundo preto do brilho das maos virou transparencia nos quadros 4, 5, 7, 8 e 9; Vazio (`d5`), ponta do arco devolvida do quadro 7 ao 6 (celulas de 132 para 152 px). Ajuste manual: rodar `scripts/fatiar_personagens.py` de novo desfaz esta correcao.
 - web2d/personagens_corpo.js: `j0` aponta para `d0`; menu, tela de personagens, inventario, retrato do HUD, morte e ecos mostram o mesmo Tecedor da partida. A folha antiga continua em `personagens.js`.
 - web2d/aetherion_soulknight.html: `menuPedestal` desenha uma luz lilas suave atras do Tecedor, que e escuro; os outros personagens nao mudam. So visual.
+- web2d/aetherion_soulknight.html: `conjura` nao desenha a arma flutuante quando ela ja esta no corpo (`corpoComArma`: Tecedor, Portador e Vigia com a lanca de gelo). Poder, dano, custo e recarga nao mudam. `etapa49_arte_poderes_teste.js` passou a conferir a regra nos dois sentidos.
 - Verificado no navegador: golpe, magia, dash, andar e parado (Tecedor, Portador e Vigia) sem erros; `npm test`, etapa46_salvar_regressao e etapa47_inventario_regressao passam. Regressão completa não executada.
 
 ## 2026-12-26

@@ -63,11 +63,11 @@ try {
     if ($l -eq $desk) { $como = 'tecla Enter'; Tecla 0x0D 0x1C 80 }
     else { $como = 'clique em JOGAR'; $null = [T]::SetCursorPos([int]($w.L + ($w.Ri - $w.L) * .716), [int]($w.T + ($w.B - $w.T) * .888)); Start-Sleep -Milliseconds 300; [T]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 80; [T]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero) }
     Start-Sleep 5; $t2 = Tela $w; $m = Muda $t1 $t2; Write-Host "   $como mudou $m% da tela"
-    Tecla 0x44 0x20 1200; $m2 = Muda $t2 (Tela $w); Write-Host "   andar mudou $m2% da tela"; Foto $(if ($l -eq $desk) { 'jogo1' } else { 'jogo2' })
+    PassarPrologo; $t2 = Tela $w; Tecla 0x44 0x20 1200; $m2 = Muda $t2 (Tela $w); Write-Host "   andar mudou $m2% da tela"; Foto $(if ($l -eq $desk) { 'jogo1' } else { 'jogo2' })
     $fg = [T]::GetForegroundWindow()
-    if ($fg -ne $p.MainWindowHandle -and $rep -lt 3) { # outra janela roubou o foco no meio da partida: repete do zero
+    if (($fg -ne $p.MainWindowHandle -or $m2 -le 10) -and $rep -lt 3) { # outra janela roubou o foco no meio da partida (e pode ja ter fechado, deixando o jogo em pausa): repete do zero
       $rep++; $dono = Get-Process | Where-Object { $_.MainWindowHandle -eq $fg } | Select-Object -First 1; Write-Host "   partida interrompida por '$($dono.Name)' ($($dono.MainWindowTitle)); repetindo"
-      $null = [T]::ShowWindow($fg, 6); $null = $p.CloseMainWindow(); Ok (Ate 20 { -not (Get-Process $N -EA SilentlyContinue) }) 'fecha por completo'; continue
+      if ($fg -ne $p.MainWindowHandle) { $null = [T]::ShowWindow($fg, 6) }; $null = $p.CloseMainWindow(); Ok (Ate 20 { -not (Get-Process $N -EA SilentlyContinue) }) 'fecha por completo'; continue
     }
     # navegador novo so e aceito se nao veio do jogo e nao tem janela (tarefas do proprio Windows); quem abriu fica no log
     $jogo = @((Get-Process $N).Id)
