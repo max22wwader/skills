@@ -42,6 +42,7 @@ public final class Hud {
         xp += (nx < xp - .2 ? nx - xp : (nx - xp) * Math.min(1, dt * 6));
         boolean play = g.screen == null;
         boolean edit = g.screen instanceof LayoutEditor;
+        if (play) cards.clear();
         tags(u, s);
         if (play && g.settings.layout.on(Part.MARCOS)) marks(u, s);
         if (play && g.scene.camera == 0 && !s.dead) cross(u, s);
@@ -399,10 +400,7 @@ public final class Hud {
         u.text("Conquista " + a.rarity.nome.toLowerCase(java.util.Locale.ROOT), x + 40, y + 4, 7.5f, c, 0);
         u.text(a.nome, x + 40, y + 12.5f, 11, Ui.PAPEL, 0);
         u.text(a.desc, x + 40, y + 27, Math.min(7.5f, 7.5f * (w - 48) / Math.max(1, u.width(a.desc, 7.5f))), Ui.CINZA, 0);
-        if (over && u.clicked) {
-            u.clicked = false;
-            g.open(new Play.Journal(2));
-        }
+        cards.add(new float[]{x, y, w, h});
         return h + 9;
     }
 
@@ -503,6 +501,28 @@ public final class Hud {
         return null;
     }
 
+    /** Onde estao os cartoes de conquista, para o clique chegar antes da tela de baixo. */
+    private final List<float[]> cards = new ArrayList<>();
+
+    /** Com uma tela aberta o cartao fica por cima dela. */
+    public void over(Ui u) {
+        cards.clear();
+        float y = 6;
+        for (Session.Toast t : g.session.toasts) {
+            Achievement a = t.kind() == 5 ? named(t.title()) : null;
+            double age = (System.nanoTime() - t.at()) / 1e9;
+            if (a != null && age < 6) y += feat(u, t, a, y, age);
+        }
+    }
+
+    public void press(Ui u) {
+        if (u.clicked) for (float[] c : cards) if (g.session.toasts.stream().anyMatch(t -> t.kind() == 5) && u.hover(c[0], c[1], c[2], c[3])) {
+            u.clicked = false;
+            g.open(new Play.Journal(2));
+            return;
+        }
+    }
+
     private void toasts(Ui u, Session s) {
         long now = System.nanoTime();
         s.toasts.removeIf(t -> now - t.at() > (t.kind() == 1 ? 4.2e9 : 6e9));
@@ -514,7 +534,8 @@ public final class Hud {
             if (t.kind() == 1) continue;
             Achievement a = t.kind() == 5 ? named(t.title()) : null;
             if (a != null) {
-                y += feat(u, t, a, y, age);
+                if (g.screen == null) y += feat(u, t, a, y, age);
+                else y += 49;
                 continue;
             }
             float w = Math.max(130, Math.max(u.width(t.title(), 9.5f), u.width(t.text(), 8)) + 40), x = u.w - (w + 8) * (float) k;

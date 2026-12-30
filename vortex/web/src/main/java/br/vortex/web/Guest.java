@@ -5,11 +5,13 @@ import br.vortex.client.audio.Sounds;
 import br.vortex.client.map.MapFrame;
 import br.vortex.client.map.Shelf;
 import br.vortex.client.map.WorldMap;
+import br.vortex.client.render.Figure;
 import br.vortex.client.render.Batch;
 import br.vortex.client.render.Renderer;
 import br.vortex.client.render.Scene;
 import br.vortex.client.render.Textures;
 import br.vortex.client.render.View;
+import br.vortex.client.world.Wardrobe;
 import br.vortex.client.world.Ambience;
 import br.vortex.client.world.ClientEntity;
 import br.vortex.client.world.Session;
@@ -26,6 +28,7 @@ import br.vortex.net.Connection;
 import br.vortex.net.Packet;
 import br.vortex.net.Packets;
 import br.vortex.rpg.Achievement;
+import br.vortex.rpg.Look;
 import br.vortex.rpg.Errand;
 import br.vortex.rpg.Quest;
 import br.vortex.rpg.Skill;
@@ -120,11 +123,59 @@ final class Guest {
     final Batch figure = new Batch();
     boolean calm;
 
-    /** Provisorio: conquistas antigas em bits, ate a tela nova. */
-    private int bits() {
-        int b = 0;
-        for (int i = 0; i < 21; i++) if (s.when(Achievement.values()[i]) != 0) b |= 1 << i;
-        return b;
+    /** Aparencias e conquistas deste navegador; a pagina guarda o texto. */
+    Wardrobe wardrobe = new Wardrobe();
+    /** Opcao trancada que o editor esta so experimentando. */
+    Look trial;
+    private Look worn;
+    private Packets.Feats seen;
+    /** Sobe a cada remessa de conquistas do servidor. */
+    private int feats;
+
+    /** Veste o boneco no mundo aberto e recolhe conquistas novas. */
+    private void dress() {
+        if (!s.spawned) return;
+        if (s.feats != seen) {
+            seen = s.feats;
+            feats++;
+            for (Achievement a : Achievement.values()) if (s.when(a) != 0) wardrobe.earn(a);
+        }
+        if (!wardrobe.look().equals(worn)) s.dress(worn = wardrobe.look());
+    }
+
+    /** Aparencias guardadas e o que ja foi liberado. */
+    String closet() {
+        Json j = new Json().raw("{").put("cur", wardrobe.current()).key("l").raw("[");
+        for (Wardrobe.Outfit o : wardrobe.saved) j.next().raw("{").put("n", o.name()).put("c", o.look().code()).put("v", picks(o.look())).raw("}");
+        j.raw("]").key("tem").raw("[");
+        for (Achievement a : wardrobe.earned) j.next().raw("" + a.ordinal());
+        j.raw("]");
+        if (trial != null) j.put("prova", picks(trial));
+        return j.raw("}").b.toString();
+    }
+
+    private static int[] picks(Look l) {
+        int[] v = new int[Look.Slot.values().length];
+        for (Look.Slot k : Look.Slot.values()) v[k.ordinal()] = l.get(k);
+        return v;
+    }
+
+    /** Quando cada conquista saiu e quanto ja se tem de cada uma. */
+    String feats() { return new Json().raw("{").put("q", s.feats.when()).put("h", s.feats.have()).raw("}").b.toString(); }
+
+    /** Nomes sobre itens e jogadores: x, y e z a partir do olho, nome e titulo, uma linha cada. */
+    String tags() {
+        StringBuilder b = new StringBuilder();
+        View v = scene.view;
+        ClientEntity d = scene.near(s);
+        if (d != null) tag(b, v, d, .62, Scene.label(d), "");
+        for (ClientEntity e : s.entities.values()) if (e.type == EntityType.JOGADOR && e.dead == 0 && s.me.dist2(e.x, e.y, e.z) < (e.flag(Entity.F_AGACHADO) ? 100 : 48 * 48))
+            tag(b, v, e, e.type.h + .35, e.name, e.look == null || e.look.get(Look.Slot.TITULO) == 0 ? "" : e.look.option(Look.Slot.TITULO).nome());
+        return b.toString();
+    }
+
+    private static void tag(StringBuilder b, View v, ClientEntity e, double up, String name, String title) {
+        b.append((float) (e.x - v.x)).append('|').append((float) (e.y + up - v.y)).append('|').append((float) (e.z - v.z)).append('|').append(name.replace('|', ' ')).append('|').append(title).append('\n');
     }
 
     Guest(Textures t, Sounds sounds) {
@@ -135,7 +186,15 @@ final class Guest {
 
     void enter() {
         line = new Line();
-        s = new Session(line, sounds);
+        worn = null;
+        seen = null;
+        s = new Session(line, new Sounds() {
+            @Override
+            public void play(String key, double x, double y, double z, double volume, double pitch) { sounds.play(key, x, y, z, volume, pitch); }
+
+            @Override
+            public void ui(String key) { sounds.ui(key.equals("aviso") && !s.toasts.isEmpty() ? Wardrobe.chime(s.toasts.getLast()) : key); }
+        });
         ambience = new Ambience();
         map = new MapFrame(sheets, tex);
         scene.forget();
@@ -156,6 +215,7 @@ final class Guest {
 
     void tick(boolean act) {
         s.tick(act ? keys : new Session.Controls());
+        dress();
         if (s.spawned) ambience.tick(s);
         keys.attackHit = keys.useHit = keys.pick = false;
         // so o renderizador do programa consome estas listas
@@ -308,13 +368,33 @@ final class Guest {
         j.raw("]").key("habilidades").raw("[");
         for (Skill k : Skill.values()) j.next().raw("{").put("n", k.nome).put("d", k.desc).put("max", Skill.MAX).raw("}");
         j.raw("]").key("conquistas").raw("[");
-        for (Achievement a : Achievement.values()) j.next().raw("{").put("n", a.nome).put("d", a.desc).raw("}");
-        j.raw("]").key("efeitos").raw("[");
+        for (Achievement a : Achievement.values()) j.next().raw("{").put("n", a.nome).put("d", a.desc).put("g", a.cat.ordinal()).put("r", a.rarity.nome).put("rr", a.rarity.ordinal()).put("cor", hex(a.rarity.color)).put("m", a.goal).put("s", a.secret).put("i", Items.find(a.icon) == null ? -1 : Items.get(a.icon).id).put("p", Wardrobe.gift(a)).raw("}");
+        j.raw("]").key("grupos").raw("[");
+        for (Achievement.Cat c : Achievement.Cat.values()) j.next().text(c.nome);
+        j.raw("]").key("partes").raw("[");
+        for (Look.Slot k : Look.Slot.values()) {
+            j.next().raw("{").put("n", k.nome).put("p", k.palette).put("t", k == Look.Slot.TITULO).key("o").raw("[");
+            for (Look.Option o : k.options) j.next().raw("{").put("n", o.nome()).put("c", o.color() & 0xffffff).put("de", o.from() == null ? -1 : o.from().ordinal()).put("como", Wardrobe.how(o)).raw("}");
+            j.raw("]}");
+        }
+        j.raw("]").key("abas").raw("[");
+        for (Wardrobe.Tab t : Wardrobe.TABS) {
+            int[] v = new int[t.slots().length];
+            for (int i = 0; i < v.length; i++) v[i] = t.slots()[i].ordinal();
+            j.next().raw("{").put("n", t.nome()).put("s", v).raw("}");
+        }
+        j.raw("]").key("prontas").raw("[");
+        for (Wardrobe.Outfit o : Wardrobe.READY) j.next().raw("{").put("n", o.name()).put("c", o.look().code()).raw("}");
+        j.raw("]").key("trajes").raw("[");
+        for (int i = 0; i < Figure.kits(); i++) j.next().text(Figure.kit(i));
+        j.raw("]").put("maxRoupas", Wardrobe.MAX).put("nomeRoupa", Wardrobe.NAME).key("efeitos").raw("[");
         for (Effect e : Effect.values()) j.next().raw("{").put("n", e.nome).put("c", e.color).put("bom", e.good).raw("}");
         j.raw("]").put("cores", WorldMap.PALETTE).key("eventos").raw("[");
         for (WorldEvent e : WorldEvent.values()) j.next().text(e.nome);
         return j.raw("]}").b.toString();
     }
+
+    private static String hex(int c) { return "#" + Integer.toHexString(0x1000000 | c & 0xffffff).substring(1); }
 
     /** Mochila, cursor e bau aberto. */
     String bag() {
@@ -326,7 +406,7 @@ final class Guest {
         Packets.Stats t = s.stats;
         Json j = new Json().raw("{").put("hp", t.hp()).put("hpMax", t.maxHp()).put("fome", t.food()).put("sede", t.water()).put("folego", t.stamina() / t.maxStamina()).put("temp", t.temp()).put("ar", t.breath()).put("xp", t.xp()).put("xpProx", t.xpNext()).put("nivel", t.level())
                 .put("pontos", t.points()).put("defesa", t.armor()).put("hab", t.skills()).put("efeitos", t.effects()).put("modo", s.mode.ordinal()).put("morto", s.dead).put("causa", s.deathCause).put("missao", s.quests.index()).put("feito", s.quests.progress())
-                .put("conq", bits()).put("enc", s.quests.errand()).put("encN", s.quests.errand() < 0 ? 0 : s.errandHave()).put("clima", s.env.weather()).put("evento", s.env.event()).put("hora", s.time).put("montado", s.mount != 0).put("dim", s.world.dim).put("fim", s.kick != null ? s.kick : line.open() ? "" : line.reason());
+                .put("conq", feats).put("enc", s.quests.errand()).put("encN", s.quests.errand() < 0 ? 0 : s.errandHave()).put("clima", s.env.weather()).put("evento", s.env.event()).put("hora", s.time).put("montado", s.mount != 0).put("dim", s.world.dim).put("fim", s.kick != null ? s.kick : line.open() ? "" : line.reason());
         ClientEntity e = s.aimEntity;
         if (e != null) being(j.key("alvo"), e);
         else if (s.aim != null) {
@@ -350,10 +430,15 @@ final class Guest {
         j.raw("{").put("n", (npc && !e.name.isEmpty() ? e.name : e.type.nome) + (e.baby() ? " (filhote)" : "")).put("hp", canoe || npc ? -1 : e.hp / Math.max(1, e.maxHp)).put("usa", canoe ? "embarcar" : npc ? "conversar" : "").put("bravo", e.flag(Entity.F_BRAVO)).raw("}");
     }
 
+    private static int feat(Session.Toast t) {
+        if (t.kind() == 5) for (Achievement a : Achievement.values()) if (a.nome.equals(t.title())) return a.ordinal();
+        return -1;
+    }
+
     /** Avisos novos desde a ultima leitura. */
     String toasts() {
         Json j = new Json().raw("[");
-        for (Session.Toast t : s.toasts) j.next().raw("{").put("k", t.kind()).put("t", t.title()).put("x", t.text()).put("i", t.item()).raw("}");
+        for (Session.Toast t : s.toasts) j.next().raw("{").put("k", t.kind()).put("t", t.title()).put("x", t.text()).put("i", t.item()).put("a", feat(t)).raw("}");
         s.toasts.clear();
         return j.raw("]").b.toString();
     }

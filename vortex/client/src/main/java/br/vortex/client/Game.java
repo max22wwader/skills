@@ -426,9 +426,11 @@ public final class Game {
                 ui.rect(0, (float) (ui.h - bars), ui.w, (float) bars, 0xff050308);
             }
         }
+        if (screen != null && s != null && s.spawned) hud.press(ui);
         if (screen != null) {
             if (screen.dim() > 0) ui.gradient(0, 0, ui.w, ui.h, Ui.alpha(Ui.PRETO, screen.dim() * .8), Ui.alpha(Ui.PRETO, screen.dim() * 1.15));
             screen.draw(ui);
+            if (s != null && s.spawned && !hideHud && !s.cine.holds()) hud.over(ui);
         }
         ui.end();
         frameMs += ((System.nanoTime() - t0) / 1e6 - frameMs) * .05;
