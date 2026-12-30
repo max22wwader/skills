@@ -9,7 +9,7 @@
 ### Vortex
 1. Testar em PC com placa de vídeo real, controle físico, caixas de som e dois computadores em rede.
 2. Ouvir e ajustar os sons e as músicas.
-3. Continuar o polimento até completar o tempo pedido: mais estruturas e missões paralelas, ajuste de dificuldade com jogadores reais.
+3. Continuar o polimento até completar o tempo pedido: ajuste de dificuldade com jogadores reais, mais desempenho.
 4. Antes de qualquer modo online: criptografia da conexão e contas.
 
 ## Concluídas
@@ -26,4 +26,5 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Texturas conectadas próprias: vidro, estante e arenito sem emendas
 - [x] Física visual: destroços ao quebrar blocos, itens que tombam, criaturas que caem ao morrer, ondas
 - [x] Navegador: criaturas, criação de itens, comércio, missões e submundo (0.13.0)
+- [x] Encomendas, quatro construções novas, combate mais justo e mapa no navegador (0.14.0)
 - [x] Shaders mais leves sem perder o visual: `luz.glsl`, `agua.frag`, `ceu.frag`, `final.frag`, `bloco.frag`, com medição e comparação de imagem

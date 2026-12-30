@@ -46,7 +46,7 @@ class MapTest {
         w.addChunk(c);
     }
 
-    private WorldMap map() { return new WorldMap(dir, top(), new boolean[1024]); }
+    private WorldMap map() { return new WorldMap(new br.vortex.client.map.Folder(dir), top(), new boolean[1024]); }
 
     private static Set<Long> all(long... k) {
         Set<Long> s = new LinkedHashSet<>();

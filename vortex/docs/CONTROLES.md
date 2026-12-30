@@ -39,4 +39,5 @@ Tudo pode ser trocado em **Opções > Controles**: selecione a ação e aperte a
 - Canoa: **Usar** olhando para a água lança; **Usar** na canoa embarca; andar rema e vira; **Agachar** desce; três golpes a recolhem.
 - Segure **Usar** com o escudo, em qualquer uma das mãos, para se proteger.
 - No mapa: a roda aproxima, arrastar move, o botão direito cria ou edita um marco.
+- Versão de navegador: mesmos botões, com três diferenças: **Voltar** abre o mapa, **X** voa no modo criativo e, na mochila, **X** pega metade e **RB** move rápido.
 - Fotos vão para a pasta `fotos` do jogo.

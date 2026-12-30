@@ -50,3 +50,5 @@
 50 Texturas que emendam entre blocos
 51 Física visual
 53 Versão de navegador: servidor, criaturas, criação e gravação
+54 Encomendas dos moradores
+55 Farol, acampamento, palafita e mina

@@ -2,6 +2,9 @@ package br.vortex.web;
 
 import br.vortex.client.Settings;
 import br.vortex.client.audio.Sounds;
+import br.vortex.client.map.MapFrame;
+import br.vortex.client.map.Shelf;
+import br.vortex.client.map.WorldMap;
 import br.vortex.client.render.Renderer;
 import br.vortex.client.render.Scene;
 import br.vortex.client.render.Textures;
@@ -38,7 +41,10 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 
 /** O jogador na pagina: a mesma sessao e a mesma cena do programa, ligadas a oficina por mensagens. */
 final class Guest {
@@ -81,7 +87,28 @@ final class Guest {
         public String address() { return "oficina"; }
     }
 
+    /** Mapa guardado: a pagina poe aqui o que leu do banco e leva embora o que mudou. */
+    static final class Sheets implements Shelf {
+        final Map<String, byte[]> all = new HashMap<>();
+        final LinkedHashSet<String> changed = new LinkedHashSet<>();
+
+        @Override
+        public boolean has(String name) { return all.containsKey(name); }
+
+        @Override
+        public byte[] get(String name) { return all.get(name); }
+
+        @Override
+        public void put(String name, byte[] b) {
+            all.put(name, b);
+            changed.add(name);
+        }
+    }
+
     final Scene scene;
+    Sheets sheets = new Sheets();
+    MapFrame map;
+    private final Textures tex;
     final Settings settings = new Settings();
     final Session.Controls keys = new Session.Controls();
     private final Sounds sounds;
@@ -89,6 +116,7 @@ final class Guest {
     Session s;
 
     Guest(Textures t, Sounds sounds) {
+        tex = t;
         scene = new Scene(new Renderer(t));
         this.sounds = sounds;
     }
@@ -96,6 +124,7 @@ final class Guest {
     void enter() {
         line = new Line();
         s = new Session(line, sounds);
+        map = new MapFrame(sheets, tex);
         scene.forget();
     }
 
@@ -118,7 +147,6 @@ final class Guest {
         // so o renderizador do programa consome estas listas
         s.world.dirty.clear();
         s.world.urgent.clear();
-        s.world.mapped.clear();
     }
 
     // ---- quadro
@@ -153,6 +181,30 @@ final class Guest {
     }
 
     private static double rank(View.Light l, View v) { return Math.hypot(Math.hypot(l.x() - v.x, l.y() - v.y), l.z() - v.z) - l.radius(); }
+
+    /** Marcos: [indice, dimensao, x, y, z, cor, a mostra, nome]. */
+    String marks() {
+        Json j = new Json().raw("[");
+        for (WorldMap.Mark m : map.map.marks) j.next().raw("[" + m.dim + "," + m.x + "," + m.y + "," + m.z + "," + m.color + "," + (m.shown ? 1 : 0) + ",").text(m.name).raw("]");
+        return j.raw("]").b.toString();
+    }
+
+    /** i = -1 cria; nome vazio apaga. */
+    void mark(int i, int x, int z, String name, int color, boolean shown) {
+        WorldMap w = map.map;
+        if (i >= w.marks.size()) return;
+        if (i < 0) {
+            int y = s.world.loaded(x, z) ? s.world.ground(x, z) : MathX.floor(s.me.y);
+            w.mark(new WorldMap.Mark(s.world.dim, x, y, z, name, color));
+        } else if (name.isEmpty()) w.remove(w.marks.get(i));
+        else {
+            WorldMap.Mark m = w.marks.get(i);
+            m.name = name;
+            m.color = MathX.clamp(color, 0, WorldMap.PALETTE.length - 1);
+            m.shown = shown;
+            w.saveMarks();
+        }
+    }
 
     // ---- telas, em JSON
 
@@ -245,7 +297,7 @@ final class Guest {
         for (Achievement a : Achievement.values()) j.next().raw("{").put("n", a.nome).put("d", a.desc).raw("}");
         j.raw("]").key("efeitos").raw("[");
         for (Effect e : Effect.values()) j.next().raw("{").put("n", e.nome).put("c", e.color).put("bom", e.good).raw("}");
-        j.raw("]").key("eventos").raw("[");
+        j.raw("]").put("cores", WorldMap.PALETTE).key("eventos").raw("[");
         for (WorldEvent e : WorldEvent.values()) j.next().text(e.nome);
         return j.raw("]}").b.toString();
     }

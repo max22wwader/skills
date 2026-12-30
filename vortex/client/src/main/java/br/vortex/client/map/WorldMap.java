@@ -5,14 +5,12 @@ import br.vortex.world.Blocks;
 import br.vortex.world.Chunk;
 import br.vortex.world.Shape;
 import br.vortex.world.World;
-import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -22,12 +20,13 @@ import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
 
-/** Mapa do que o jogador ja viu: folhas de 256x256 blocos, uma cor por coluna, guardadas em disco. */
+/** Mapa do que o jogador ja viu: folhas de 256x256 blocos, uma cor por coluna, guardadas numa Shelf. */
 public final class WorldMap {
     public static final int SIDE = 256;
     /** Cores dos marcos, na ordem mostrada na tela. */
     public static final int[] PALETTE = {0xfff2c14e, 0xffe0553a, 0xff5fbf5a, 0xff4ab0d8, 0xffb07ae0, 0xfff08ac0, 0xfff4ead2, 0xff8a94a0};
     public static final int MAX_MARKS = 500, MAX_NAME = 24;
+    private static final String MARKS = "marcos.txt";
     public static final String DEATH = "Última queda";
     private static final int MAGIC = 0x56584d31, KEEP = 160;
     private static final int WATER = 0x3f86b4;
@@ -60,7 +59,7 @@ public final class WorldMap {
 
     private record Key(int dim, int x, int z) {}
 
-    private final Path dir;
+    private final Shelf shelf;
     private final int[] top;
     private final boolean[] tinted;
     private final LinkedHashMap<Key, Sheet> sheets = new LinkedHashMap<>(64, .75f, true);
@@ -73,8 +72,8 @@ public final class WorldMap {
     private long nextSave;
 
     /** top: cor media do topo de cada bloco (alfa 0 = nao aparece no mapa); tinted: multiplica pela cor do capim do bioma. */
-    public WorldMap(Path dir, int[] top, boolean[] tinted) {
-        this.dir = dir;
+    public WorldMap(Shelf shelf, int[] top, boolean[] tinted) {
+        this.shelf = shelf;
         this.top = top;
         this.tinted = tinted;
         readMarks();
@@ -174,7 +173,7 @@ public final class WorldMap {
         Key k = new Key(dim, x, z);
         Sheet s = sheets.get(k);
         if (s == null && !sheets.containsKey(k)) {
-            boolean there = Files.exists(file(k));
+            boolean there = shelf.has(file(k));
             if (there && budget-- <= 0) {
                 partial = true;
                 return null;
@@ -206,11 +205,11 @@ public final class WorldMap {
 
     // ---- disco
 
-    private Path file(Key k) { return dir.resolve("d" + k.dim + "." + k.x + "." + k.z + ".map"); }
+    private static String file(Key k) { return "d" + k.dim + "." + k.x + "." + k.z + ".map"; }
 
     private Sheet read(Key k) {
-        Path f = file(k);
-        try (var in = new DataInputStream(new InflaterInputStream(new BufferedInputStream(Files.newInputStream(f))))) {
+        String f = file(k);
+        try (var in = new DataInputStream(new InflaterInputStream(new ByteArrayInputStream(shelf.get(f))))) {
             if (in.readInt() != MAGIC) throw new IOException("formato desconhecido");
             byte[] b = in.readNBytes(SIDE * SIDE * 3);
             if (b.length != SIDE * SIDE * 3 || in.read() != -1) throw new IOException("tamanho errado");
@@ -222,7 +221,7 @@ public final class WorldMap {
             return new Sheet(px);
         } catch (IOException e) {
             // so um desenho: a area volta a aparecer quando for visitada
-            System.err.println("Folha do mapa ignorada (" + f.getFileName() + "): " + e.getMessage());
+            System.err.println("Folha do mapa ignorada (" + f + "): " + e.getMessage());
             return null;
         }
     }
@@ -237,32 +236,17 @@ public final class WorldMap {
         }
         Deflater d = new Deflater(Deflater.BEST_SPEED);
         try {
-            replace(file(k), o -> {
-                try (var out = new DataOutputStream(new DeflaterOutputStream(o, d))) {
-                    out.writeInt(MAGIC);
-                    out.write(b);
-                }
-            });
+            var o = new ByteArrayOutputStream(1 << 15);
+            try (var out = new DataOutputStream(new DeflaterOutputStream(o, d))) {
+                out.writeInt(MAGIC);
+                out.write(b);
+            }
+            shelf.put(file(k), o.toByteArray());
             s.dirty = false;
         } catch (IOException e) {
             System.err.println("Mapa não guardado: " + e.getMessage());
         } finally {
             d.end();
-        }
-    }
-
-    private interface Body { void to(java.io.OutputStream o) throws IOException; }
-
-    private void replace(Path f, Body body) throws IOException {
-        Files.createDirectories(dir);
-        Path t = f.resolveSibling(f.getFileName() + ".tmp");
-        try (var o = Files.newOutputStream(t)) {
-            body.to(o);
-        }
-        try {
-            Files.move(t, f, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(t, f, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
@@ -283,7 +267,9 @@ public final class WorldMap {
     // ---- marcos
 
     static String clean(String s) {
-        s = s.replaceAll("[\\p{Cntrl};]", " ").strip();
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) b.append(s.charAt(i) < ' ' || s.charAt(i) == 127 || s.charAt(i) == ';' ? ' ' : s.charAt(i));
+        s = b.toString().strip();
         if (s.isEmpty()) s = "Marco";
         return s.length() > MAX_NAME ? s.substring(0, MAX_NAME) : s;
     }
@@ -314,17 +300,16 @@ public final class WorldMap {
         }
         version++;
         try {
-            replace(dir.resolve("marcos.txt"), o -> o.write(b.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            shelf.put(MARKS, b.toString().getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             System.err.println("Marcos não guardados: " + e.getMessage());
         }
     }
 
     private void readMarks() {
-        Path f = dir.resolve("marcos.txt");
-        if (!Files.exists(f)) return;
+        if (!shelf.has(MARKS)) return;
         try {
-            for (String l : new String(Files.readAllBytes(f), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
+            for (String l : new String(shelf.get(MARKS), StandardCharsets.UTF_8).split("\n")) {
                 String[] p = l.split(";", 7);
                 if (p.length < 7 || marks.size() >= MAX_MARKS) continue;
                 try {

@@ -190,6 +190,62 @@ public final class Web {
     @JSExport
     public static void enter() { guest.enter(); }
 
+    // ---- mapa
+
+    /** Comeca a prateleira do mundo que vai abrir; chame antes de enter. */
+    @JSExport
+    public static void mapClear() { guest.sheets = new Guest.Sheets(); }
+
+    @JSExport
+    public static void mapPut(String name, Int8Array b) { guest.sheets.all.put(name, b.copyToJavaArray()); }
+
+    /** Nome da proxima folha a gravar, ou null. */
+    @JSExport
+    public static String mapNext() {
+        var i = guest.sheets.changed.iterator();
+        if (!i.hasNext()) return null;
+        String n = i.next();
+        i.remove();
+        return n;
+    }
+
+    @JSExport
+    public static Int8Array mapFile(String name) { return Int8Array.copyFromJavaArray(guest.sheets.all.get(name)); }
+
+    /** Leva tudo o que mudou para a prateleira. */
+    @JSExport
+    public static void mapFlush() { guest.map.map.close(); }
+
+    /** Absorve o que chegou; devolve true se a imagem pequena mudou. */
+    @JSExport
+    public static boolean mini(int zoom, double dt, boolean show) { return guest.map.update(guest.s, zoom, dt, show); }
+
+    /** Lado, x e z do meio e subsolo (0 ou 1) da imagem pequena. */
+    @JSExport
+    public static Int32Array miniPlace() { return Int32Array.copyFromJavaArray(new int[]{guest.map.side(), guest.map.ox, guest.map.oz, guest.map.under ? 1 : 0}); }
+
+    @JSExport
+    public static Int32Array miniPixels() { return Int32Array.copyFromJavaArray(java.util.Arrays.copyOf(guest.map.px, guest.map.side() * guest.map.side())); }
+
+    private static int[] chart = new int[0];
+
+    @JSExport
+    public static Int32Array chart(int w, int h, double x0, double z0, double step) {
+        if (chart.length != w * h) chart = new int[w * h];
+        guest.map.map.view(chart, w, h, guest.s.world.dim, x0, z0, step, step);
+        return Int32Array.copyFromJavaArray(chart);
+    }
+
+    /** Muda quando o mapa muda; negativo enquanto faltam folhas por ler. */
+    @JSExport
+    public static int chartVersion() { return guest.map.map.partial ? -1 : guest.map.map.version; }
+
+    @JSExport
+    public static String marks() { return guest.marks(); }
+
+    @JSExport
+    public static void mark(int i, int x, int z, String name, int color, boolean shown) { guest.mark(i, x, z, name, color, shown); }
+
     @JSExport
     public static void receive(Int8Array b) throws IOException { guest.receive(b.copyToJavaArray()); }
 

@@ -28,11 +28,13 @@ button.perigo{background:#3a1d18;border-color:#7c3a2a}
 #alvo{position:absolute;left:50%;top:calc(50% + 30px);transform:translateX(-50%);text-align:center;font-size:13px;white-space:nowrap}#alvo i{display:block;height:4px;border-radius:2px;background:var(--barro);margin:3px auto 0}
 #chefes{position:absolute;left:50%;top:76px;transform:translateX(-50%);width:min(420px,70vw);text-align:center}#chefes i{display:block;height:7px;border-radius:4px;background:#b83a7a;margin:2px 0 6px}#chefes .bravo i{background:#ff5a2a}
 #tarefas{position:absolute;left:calc(10px + env(safe-area-inset-left));top:10px;width:min(250px,26vw);display:grid;gap:6px}#missao,#encomenda{background:#0a1512a0;border-left:3px solid var(--ipe);border-radius:6px;padding:7px 10px;font-size:12.5px;line-height:1.4}#encomenda{border-color:#7fd0c0}#missao strong,#encomenda strong{display:block;color:var(--ipe);font-size:14px}#encomenda strong,.pedido strong{color:#9fe0d0}.pedido{grid-column:1/-1;background:#17383a;border-left:3px solid #7fd0c0;border-radius:7px;padding:7px 9px}.pedido p{margin:3px 0 5px}.pedido .oferta{background:none;padding:0}
-#efeitos{position:absolute;right:12px;top:10px;text-align:right;white-space:pre;font-size:13px;line-height:1.5}
-#recados{position:absolute;right:12px;top:64px;display:grid;gap:6px;justify-items:end}
+#mini{position:absolute;right:calc(10px + env(safe-area-inset-right));top:10px;width:clamp(84px,15vw,132px);pointer-events:auto;cursor:pointer}#efeitos{position:absolute;right:calc(20px + clamp(84px,15vw,132px));top:10px;text-align:right;white-space:pre;font-size:13px;line-height:1.5}
+#recados{position:absolute;right:12px;top:calc(18px + clamp(84px,15vw,132px));display:grid;gap:6px;justify-items:end}
 .recado{display:flex;gap:9px;align-items:center;background:#10211cf0;border:1px solid #ffc93a99;border-radius:8px;padding:6px 12px 6px 7px;font-size:12.5px;max-width:270px}.recado strong{display:block;color:var(--ipe)}.recado .vaga,.item .vaga,.oferta .vaga{width:36px;flex:none}
 #conversa{position:absolute;left:10px;bottom:120px;font-size:13px;line-height:1.45;max-width:min(420px,40vw)}
 #fala{position:absolute;left:10px;bottom:76px;width:min(420px,80vw);margin:0;pointer-events:auto}#fala input{width:100%}
+#mapa{position:fixed;inset:0;background:#0f1614;display:flex;flex-direction:column;z-index:3}#mapa.oculto{display:none}#carta2{flex:1;min-height:0;width:100%;touch-action:none;cursor:grab}#mapaBase{display:flex;gap:7px;align-items:center;padding:8px calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));background:#10211c;border-top:1px solid #ffc93a99}#mapaBase button{padding:6px 12px;min-height:36px}#mapaOnde{flex:1;font-size:13px;white-space:pre;overflow:hidden}
+#marco{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(320px,92vw);margin:0;padding:12px;background:#10211cf5;border:1px solid var(--ipe);border-radius:10px;display:grid;gap:8px}#marco.oculto{display:none}#marco label{margin:0;justify-content:flex-start;gap:8px}#marcoOnde{white-space:pre}#marcoCores{display:flex;gap:6px}#marcoCores button{flex:1;min-height:30px;padding:0;border:2px solid #0a1512}#marcoCores .ligado{border-color:#fff}
 #naMao{position:fixed;transform:translate(-50%,-50%);pointer-events:none;background:none;width:44px;z-index:5}
 #bolsa>div{width:min(940px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px}
 #bolsa section{min-width:0;display:flex;flex-direction:column}
@@ -75,12 +77,14 @@ input[type=range]{width:46%;accent-color:var(--ipe)}
 #toque button{position:absolute;pointer-events:auto;border-radius:50%;width:62px;height:62px;padding:0;font-size:12px;background:#0a1512a0;border-color:#f3ead055;touch-action:none}
 #toque button.ligado{background:#ffc93a55;border-color:var(--ipe)}
 #pula{right:20px;bottom:104px}#poe{right:92px;bottom:104px}#abaixa{right:20px;bottom:176px}#voa{right:92px;bottom:176px}
-#toque #abre{top:10px;right:10px;width:48px;height:48px;border-radius:9px}#toque #livro{top:66px;right:10px;width:48px;height:48px;border-radius:9px}#toque #pausa{top:10px;left:10px;width:48px;height:48px;border-radius:9px;font-size:18px}
+#toque #abre{top:10px;right:10px;width:48px;height:48px;border-radius:9px}#toque #livro{top:66px;right:10px;width:48px;height:48px;border-radius:9px}#toque #carta{top:122px;right:10px;width:48px;height:48px;border-radius:9px}#toque #pausa{top:10px;left:10px;width:48px;height:48px;border-radius:9px;font-size:18px}
 #toque{padding:env(safe-area-inset-top) 0 0}
 #manche{position:absolute;left:0;top:0;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid #f3ead055;background:#0a151250}
 #manche i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#f3ead088}
 body.toque kbd{background:#0a1512;border:1px solid #35574a;border-radius:4px;padding:1px 6px;font:inherit;font-size:13px}
 @media (max-width:760px){#bolsa>div{grid-template-columns:minmax(0,1fr)}#tarefas{top:64px;width:44vw}}
-body.toque #tarefas{left:70px}body.toque #efeitos,body.toque #recados{right:70px}body.toque #conversa{bottom:auto;top:110px}
+body.toque #tarefas{left:70px}body.toque #mini{right:68px}body.toque #recados{right:68px}body.toque #efeitos{right:calc(78px + clamp(84px,15vw,132px))}body.toque #conversa{bottom:auto;top:110px}
 @media (max-height:480px){#bolsa,#diario,#morte{padding:6px}#bolsa>div{padding:8px 12px;gap:16px}#bolsa h2{margin:0 0 4px;font-size:15px}#ficha{position:absolute;margin:0;font-size:11px;transform:translate(120px,3px)}#bolsa .grade .vaga{height:min(11.4vh,42px)}#bolsa .grade .vaga canvas{width:min(9vh,34px);height:min(9vh,34px)}#equipo{margin-bottom:4px}#mochilaBarra{margin-top:3px}#bolsaDica{display:none}#bolsa .linha{margin-top:6px}#bolsa .linha button{min-height:34px;padding:4px 10px}#lado{height:36vh}#lado.alto{height:66vh}#receita{min-height:96px;margin-top:4px;padding-top:4px}#medidores{gap:3px 10px}#missao,#encomenda{font-size:11px}#estado{display:none}#base{bottom:4px}#pula,#poe{bottom:70px}#abaixa,#voa{bottom:138px}.painel>div{padding:14px 16px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.foco{outline:3px solid #fff!important;outline-offset:1px}

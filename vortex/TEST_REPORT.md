@@ -12,7 +12,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | `InputTest` | teclado, mouse, controle simulado, opções e medição de cada som |
 | `RandomTest`, `ParityTest` | mundo do JavaScript comparado ao do Java, chunk por chunk |
 | `HostTest`, `PacketsTest` | servidor e página da versão HTML jogando juntos, sem navegador |
-| `teste.js` (à parte, não entra na contagem) | a página pronta jogada no Chromium: criar, criaturas, fábrica, explorar, mundo antigo, toque e página restrita |
+| `teste.js` (à parte, não entra na contagem) | a página pronta jogada no Chromium: criar, criaturas, fábrica, mapa, explorar, mundo antigo, toque, controle simulado e página restrita |
 | `ControlTest`, `VideoTest` | jogo em janela real, com imagem lida de volta |
 
 **Ambiente:** Ubuntu 24.04 em nuvem, 4 núcleos, sem placa de vídeo (Mesa llvmpipe, OpenGL 4.5), saída de som nula, Java 21. O que esse ambiente não permite verificar está em [Limitações](docs/LIMITACOES.md).
@@ -44,7 +44,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 21 | Fome | 14 | 14 | 0 | 0 |
 | 22 | Experiência | 11 | 11 | 0 | 0 |
 | 23 | Surgimento de animais | 26 | 26 | 0 | 0 |
-| 24 | IA dos animais | 40 | 40 | 0 | 0 |
+| 24 | IA dos animais | 55 | 55 | 0 | 0 |
 | 25 | IA dos monstros | 29 | 29 | 0 | 0 |
 | 26 | Entrada na dimensão | 11 | 11 | 0 | 0 |
 | 27 | Retorno da dimensão | 10 | 10 | 0 | 0 |
@@ -72,7 +72,9 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 49 | Organização da tela de jogo | 25 | 25 | 0 | 0 |
 | 50 | Texturas que emendam entre blocos | 22 | 22 | 0 | 0 |
 | 51 | Física visual | 27 | 27 | 0 | 0 |
-| 53 | Versão de navegador: servidor, criaturas, criação e gravação | 102 | 102 | 0 | 0 |
+| 53 | Versão de navegador: servidor, criaturas, criação e gravação | 103 | 103 | 0 | 0 |
+| 54 | Encomendas dos moradores | 26 | 26 | 0 | 0 |
+| 55 | Farol, acampamento, palafita e mina | 20 | 20 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -83,11 +85,11 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | InfiniteWorldTest | 106 | 106 | 0 | 0 |
 | InputTest | 251 | 251 | 0 | 0 |
 | JoinsTest | 22 | 22 | 0 | 0 |
-| LifeTest | 230 | 230 | 0 | 0 |
+| LifeTest | 271 | 271 | 0 | 0 |
 | MapTest | 25 | 25 | 0 | 0 |
 | MaterialsTest | 9 | 9 | 0 | 0 |
 | NetTest | 88 | 88 | 0 | 0 |
-| PacketsTest | 56 | 56 | 0 | 0 |
+| PacketsTest | 57 | 57 | 0 | 0 |
 | ParityTest | 11 | 11 | 0 | 0 |
 | PhysicsTest | 25 | 25 | 0 | 0 |
 | PlayTest | 290 | 290 | 0 | 0 |
@@ -97,8 +99,8 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | SmokeTest | 1 | 1 | 0 | 0 |
 | SoakTest | 3 | 3 | 0 | 0 |
 | VideoTest | 39 | 39 | 0 | 0 |
-| WorldTest | 68 | 68 | 0 | 0 |
-| **Total** | **1373** | **1373** | **0** | **0** |
+| WorldTest | 88 | 88 | 0 | 0 |
+| **Total** | **1435** | **1435** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

@@ -97,7 +97,7 @@ class WorldTest {
     /** Baus com saque, moradores com lugar para pe e, onde ha escada, caminho inteiro de cima a baixo. */
     @ParameterizedTest
     @org.junit.jupiter.params.provider.MethodSource("newSites")
-    void t11_construcaoInteiraEUtil(String kind, long seed) {
+    void t55_construcaoInteiraEUtil(String kind, long seed) {
         var g = (br.vortex.gen.OverworldGen) Generator.of(0, seed);
         var s = g.sites().nearest(kind, 0, 0, 14);
         assertNotNull(s, "nenhuma por perto");

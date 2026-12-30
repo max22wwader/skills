@@ -161,7 +161,7 @@ public final class Hud {
         float[] north = spot(0, -1e6, ax, k, r - 1, round, true);
         u.plate(cx + north[0] - 4.5f, cy + north[1] - 4.5f, 9, 9, 3, Ui.PRETO);
         u.text("N", cx + north[0], cy + north[1] - 4.6f, 7, Ui.IPE, 1);
-        if (m.under) u.text("subsolo", cx, cy + r - 11, 6.5f, Ui.PAPEL, 1);
+        if (m.under()) u.text("subsolo", cx, cy + r - 11, 6.5f, Ui.PAPEL, 1);
     }
 
     /** Deslocamento em blocos para pontos do minimapa; fora do alcance fica preso a borda ou some. */

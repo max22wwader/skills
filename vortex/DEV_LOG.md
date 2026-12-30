@@ -1,5 +1,24 @@
 # Diário de desenvolvimento
 
+## 2026-12-30: combate, encomendas, construções e mapa no navegador (0.14.0)
+
+**Combate, medido:** jogador automático parado num só lugar por uma noite inteira (500 s), soma de três sementes, fome e sede cheias, sem perder itens ao morrer.
+
+| Situação | Fácil | Normal | Difícil |
+|---|---|---|---|
+| Antes, sem arma | 195 mortes | 231 | 268 |
+| Depois, sem arma | 21 | 24 | 41 |
+| Depois, facão de madeira | 8 | 25 | 28 |
+| Depois, facão de ferro | 0 | 4 | 16 |
+
+É um pior caso: o robô não foge, não ergue abrigo e não usa luz nem escudo. Falta o julgamento de jogadores reais.
+
+**Cercas:** nenhum teste antigo prendia bichos num curral, por isso o defeito da 0.13.0 passou. Agora há oito casos.
+
+**Custo das construções:** gerar um chunk passou de 1,82 para 1,92 ms, em média.
+
+**Mapa no navegador:** a mesma classe do programa. Só o lugar de gravar mudou: `Shelf`, com uma pasta no computador e o banco da página no navegador.
+
 ## 2026-12-29: jogo completo no navegador e shaders mais leves (0.13.0)
 
 **Como funciona:** o mesmo `GameServer` do programa roda em segundo plano na página; a tela usa a mesma `Session` e a mesma `Scene`. Os dois conversam com os pacotes do jogo. Para isso o núcleo ganhou três separações: `Vault` (onde gravar), `Door` (quem entra) e `Dirty` (o que redesenhar).

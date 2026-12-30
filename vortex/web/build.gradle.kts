@@ -11,6 +11,7 @@ val shared = objects.sourceDirectorySet("compartilhado", "classes do cliente").a
     for (c in listOf("IntList", "Mat4")) include("br/vortex/client/engine/$c.java")
     for (c in listOf("ClientWorld", "PlayerController", "ClientEntity", "Corpse", "Particles", "Ripples", "Session", "Touch")) include("br/vortex/client/world/$c.java")
     for (c in listOf("Synth", "SoundForge", "Voices", "Sounds")) include("br/vortex/client/audio/$c.java")
+    for (c in listOf("MapFrame", "WorldMap", "CaveView", "Shelf")) include("br/vortex/client/map/$c.java")
     include("br/vortex/client/Panorama.java")
 }
 

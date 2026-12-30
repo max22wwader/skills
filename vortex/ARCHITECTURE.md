@@ -32,7 +32,7 @@ client ──► core ◄── server
 | Menus, HUD, inventário | `client/ui` |
 | Mundo visto pelo cliente, movimento, partículas | `client/world` |
 | Página: servidor em segundo plano (`Host`), jogador (`Guest`), tela (`jogo.js`) | `web` |
-| Mapa gravado, minimapa, caverna ao redor | `client/map` |
+| Mapa gravado, minimapa, caverna ao redor | `client/map`; `Shelf` diz onde gravar |
 
 ## Regras de projeto
 - **O servidor sempre manda.** Jogar sozinho usa o mesmo servidor, no mesmo processo, ligado por `Connection.pair()`. Rede local e servidor dedicado usam `TcpConnection`. Há um só caminho de código. No navegador o servidor roda em um Web Worker e os pacotes passam como bytes.

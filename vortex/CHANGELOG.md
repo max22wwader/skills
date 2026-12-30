@@ -1,5 +1,18 @@
 # Mudanças
 
+## 0.14.0
+**Encomendas:** cada morador pede favores repetíveis: levar materiais ou vencer criaturas. São 24, uma por vez, com recompensa na hora. O pedido muda a cada dia e a cada entrega, e aparece na tela e no Diário. Nova conquista: Mão Amiga.
+
+**Construções:** farol à beira-mar, acampamento de tropeiros, casa sobre palafitas e mina abandonada, cada um com baú próprio. `/localizar` aceita `farol`, `acampamento`, `palafita` e `mina`. Em mundos já criados, surgem nas áreas ainda não visitadas.
+
+**Combate mais justo:** no Fácil um ser acerta por vez a cada segundo, no Normal dois, no Difícil três; chefes não entram na regra. Quem renasce tem dez segundos sem ser perseguido, ou até atacar.
+
+**Navegador:** mapa (M), mapa pequeno (N muda o alcance ou esconde) e marcos com nome e cor, gravados com o mundo. Controle: anda, luta, constrói e percorre todas as telas, com o nome do item sob a moldura.
+
+**Corrigido:** o salto maior das criaturas na 0.13.0 deixava os bichos pularem cercas; baú de construção podia vir vazio; cana crescia através de assoalho.
+
+**Rede:** protocolo 6; cliente e servidor precisam ser da mesma versão.
+
 ## 0.13.0
 **Navegador:** o arquivo HTML agora traz o jogo para uma pessoa: criaturas, combate, criação de itens nas estações, baús, forja, comércio, missões, habilidades, conquistas, eventos, clima, plantas que crescem e o Submundo do Braseiro. Mundos da versão HTML anterior abrem e são convertidos.
 

@@ -76,7 +76,7 @@ class ScreenTest extends Stage {
         frames(8);
         Layout.Place q = s.layout.of(Part.MINIMAPA);
         assertTrue(q.w > 60 && q.x + q.w <= g.ui.w + 1 && q.y >= -1, q.x + " " + q.w);
-        assertFalse(g.mini.under);
+        assertFalse(g.mini.under());
         s.mapSize = s.mapZoom = 1;
         s.mapRound = true;
         s.mapTurn = false;

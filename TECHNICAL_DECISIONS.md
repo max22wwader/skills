@@ -23,5 +23,6 @@ Dependências (só de desenvolvimento): electron, electron-builder, playwright-c
 | Mundo antigo sobe 14 blocos | o mar novo fica em 64 e as terras baixas continuam casando | recriar mundos, manter dois níveis de mar |
 | Navegador: mesmo Java compilado por TeaVM | uma só regra de mundo, provada igual por teste | reescrever em JavaScript, WebAssembly |
 | Navegador roda o servidor inteiro em segundo plano | mesmas regras, sem segunda versão do jogo para manter | regras simplificadas na página |
+| Grades novas de construções entram no fim da lista | as antigas não mudam de lugar em mundos já criados | sortear tudo de novo |
 | Um arquivo por chunk alterado | troca atômica simples; poucos chunks são alterados | arquivo de região |
 | OpenGL isolado em `engine` | permite outro sistema de vídeo no futuro | chamadas espalhadas |

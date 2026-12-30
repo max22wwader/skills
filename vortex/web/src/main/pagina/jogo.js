@@ -136,7 +136,7 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 
 // ---------- configuracoes
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('vortex.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('vortex.' + k, JSON.stringify(v)); } catch { } } };
-const cfg = Object.assign({ q: touch ? 0 : 1, r: touch ? 5 : 8, sens: 11, vol: 70 }, store.get('cfg', {}));
+const cfg = Object.assign({ q: touch ? 0 : 1, r: touch ? 5 : 8, sens: 11, vol: 70, mapa: 1 }, store.get('cfg', {}));
 
 let S = {}, T = {}, sizeKey = '', matsOn = false;
 const QUALITY = [{ scale: .75, shadow: 0, water: 1, clouds: 1, bloom: 0, pbr: 0, lights: 4, bits: 1 }, { scale: 1, shadow: 1024, water: 1, clouds: 2, bloom: 1, pbr: 0, lights: 10, bits: 2 }, { scale: 1, shadow: 2048, water: 2, clouds: 2, bloom: 1, pbr: 1, lights: 16, bits: 2 }];
@@ -500,21 +500,30 @@ async function enter(w) {
     // mundo da versao sem criaturas: blocos, posicao e o que se carregava continuam valendo
     const name = s => s && blocks[s.id] ? blocks[s.id].key + ':' + (w.mode === 'criar' ? 64 : s.n) : '';
     old = { time: w.time, at: [w.x, w.y, w.z, w.yaw, w.pitch], home: w.home, life: w.life ?? 20, items: [...Array(9)].map((_, i) => name(w.bar[i])).concat((w.bag || []).map(name)) };
-    w.old = files.map(f => f[0]);
+    w.old = files.map(f => f[0]).filter(n => !n.startsWith('mapa/'));
   }
   try { await disk.put(plain(w)); } catch { }
   for (const k of [...sections.keys()]) dropColumn(k);
+  V.mapClear();
+  for (const [n, b] of files) if (n.startsWith('mapa/')) V.mapPut(n.slice(5), b instanceof Int8Array ? b : new Int8Array(b.buffer || b));
+  files = files.filter(f => !f[0].startsWith('mapa/'));
   V.enter();
   prefer();
   P = V.me(); I = null; bagText = stateText = '';
   exposure = 1; loadedR = 30; acc = 0;
-  playing = true; open = false; paused = false; clock = 0;
+  playing = true; open = false; paused = false; clock = 0; marksText = '';
   worker.postMessage({ t: 'abre', seed: w.seed, mode: w.mode === 'criar' ? 1 : 0, dif: w.dif ?? 2, files, old, r: cfg.r });
   document.body.classList.toggle('toque', touch);
   $('toque').classList.toggle('oculto', !touch);
 }
 const plain = w => { const o = { ...w, at: Date.now() }; delete o.done; delete o.old; return o; };
-const saveAll = () => { if (W && open) worker.postMessage({ t: 'grava' }); };
+const saveAll = () => { if (W && open) { worker.postMessage({ t: 'grava' }); keepMap(W); } };
+/** Leva ao banco as folhas do mapa que mudaram. O mapa e so desenho: se falhar, volta a ser feito andando. */
+async function keepMap(w) {
+  const l = [];
+  for (let n = V.mapNext(); n; n = V.mapNext()) l.push(['mapa/' + n, V.mapFile(n)]);
+  if (l.length) try { await disk.files(w.id, l); } catch { }
+}
 addEventListener('visibilitychange', () => { if (document.hidden && open) { saveAll(); if (!screen) pause(true); } });
 addEventListener('pagehide', saveAll);
 setInterval(() => { if (open && !paused) saveAll(); }, 12000);
@@ -525,6 +534,7 @@ async function leave() {
   const w = W;
   if (!w) return;
   if (open) await new Promise(ok => { w.done = ok; worker.postMessage({ t: 'fecha' }); setTimeout(ok, 4000); });
+  if (P) { V.mapFlush(); await keepMap(w); }
   try { await disk.put(plain(w)); } catch { }
   playing = open = paused = false; W = null;
   ambience({});
@@ -573,6 +583,7 @@ function show(k, data) {
   screen = { k, data };
   free();
   if (k === 'diario') { $('diario').classList.remove('oculto'); return journal(); }
+  if (k === 'mapa') { $('mapa').classList.remove('oculto'); return openMap(); }
   recipe = forgeSlot = -1; quick = false;
   $('busca').value = ''; $('categoria').value = -1; $('possiveis').checked = false; $('rapido').classList.remove('ligado');
   $('bolsa').classList.remove('oculto');
@@ -588,7 +599,8 @@ function show(k, data) {
 }
 function close(quiet) {
   if (!screen) return;
-  if (screen.k !== 'diario') { V.closeScreen(); send(); }
+  if (screen.k === 'mapa') { editMark(-1); $('mapa').classList.add('oculto'); }
+  else if (screen.k !== 'diario') { V.closeScreen(); send(); }
   screen = null;
   $('bolsa').classList.add('oculto'); $('diario').classList.add('oculto'); $('naMao').classList.add('oculto');
   if (!quiet) lock();
@@ -608,7 +620,7 @@ const stale = (g, k) => { if (g.dataset.k === k && g.childElementCount) return f
 
 /** Redesenha a tela aberta; chamado quando a mochila ou o estado mudam. */
 function refresh() {
-  if (!screen || screen.k === 'diario' || !I) return;
+  if (!screen || screen.k === 'diario' || screen.k === 'mapa' || !I) return;
   const k = screen.k;
   for (const b of $('bolsa').querySelectorAll('.vaga[data-a="0"]')) {
     const i = +b.dataset.s, s = B.vagas[i];
@@ -620,7 +632,7 @@ function refresh() {
   const held = B.cursor;
   $('naMao').classList.toggle('oculto', !held);
   if (held) paint($('naMao'), held);
-  $('bolsaDica').textContent = held ? 'Escolha onde pôr ' + items[held[0]].n + '. Fora do quadro, larga no chão.' : touch ? 'Toque pega e põe. Mover rápido leva direto para o outro lado.' : 'Clique pega, botão direito pega metade, Shift move rápido.';
+  $('bolsaDica').textContent = held ? 'Escolha onde pôr ' + items[held[0]].n + '. Fora do quadro, larga no chão.' : PAD.on ? padHint() : touch ? 'Toque pega e põe. Mover rápido leva direto para o outro lado.' : 'Clique pega, botão direito pega metade, Shift move rápido.';
   const g = $('lado');
   if (k === SCR.BAU) {
     if (g.childElementCount !== B.bau.length || !g.firstChild || g.firstChild.dataset.a !== '1') { g.textContent = ''; B.bau.forEach((_, i) => g.append(slotOf(1, i))); }
@@ -777,14 +789,139 @@ function talk(first) {
 function hush(back) { talking = false; $('fala').classList.add('oculto'); $('falaTexto').blur(); if (back) lock(); }
 $('fala').onsubmit = e => { e.preventDefault(); const t = $('falaTexto').value.trim().slice(0, 200); if (t) { V.say(t); send(); } hush(true); };
 
+// ---------- mapa
+const HUES = C.cores.map(c => '#' + (c & 0xffffff).toString(16).padStart(6, '0')), mini = $('mini').getContext('2d'), sheet = el('canvas'), chart = $('carta2').getContext('2d'), big = el('canvas');
+const STEPS = [.25, .5, 1, 2, 4], REACH = [32, 64, 128];
+let marksText = '', marks = [], miniAt = 0, miniPos = [0, 0, 0, 0], view = { x: 0, z: 0, k: 2, v: null }, chosen = -1, hand = null, pinch = new Map(), charted = 0;
+/** Pontos ARGB do nucleo numa tela solta. */
+function pour(c, w, h, px) {
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext('2d'), o = g.createImageData(w, h), d = new Uint32Array(o.data.buffer);
+  for (let i = 0; i < d.length; i++) { const p = px[i]; d[i] = p & 0xff00ff00 | (p & 255) << 16 | p >>> 16 & 255; }
+  g.putImageData(o, 0, 0);
+}
+function readMarks() { const t = V.marks(); if (t === marksText) return false; marksText = t; marks = JSON.parse(t).map((m, i) => ({ i, dim: m[0], x: m[1], y: m[2], z: m[3], c: m[4], on: !!m[5], n: m[6] })); return true; }
+function gem(g, x, y, r, c) { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fillStyle = c; g.fill(); g.lineWidth = r / 3; g.strokeStyle = '#0a1512'; g.stroke(); }
+function arrow(g, x, y, r) { const a = yaw * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), p = (u, v) => [x - s * v - c * u, y + c * v - s * u]; g.beginPath(); g.moveTo(...p(0, r * 1.25)); g.lineTo(...p(r * .8, -r)); g.lineTo(...p(0, -r * .5)); g.lineTo(...p(-r * .8, -r)); g.closePath(); g.fillStyle = '#ff5a3a'; g.fill(); g.lineWidth = r / 5; g.strokeStyle = '#fff4d8'; g.stroke(); }
+/** O mapa pequeno anda junto com o jogador; a imagem so e refeita quando ele muda de bloco. */
+function drawMini(now, dt) {
+  const on = cfg.mapa >= 0 && screen?.k !== 'mapa';
+  $('mini').classList.toggle('oculto', cfg.mapa < 0);
+  if (V.mini(Math.max(0, cfg.mapa), dt, on)) { miniPos = V.miniPlace(); pour(sheet, miniPos[0], miniPos[0], V.miniPixels()); miniAt = 0; }
+  if (screen?.k === 'mapa' && (V.chartVersion() !== view.v || readMarks()) && now > charted + 200) drawChart(now);
+  if (!on || now < miniAt) return;
+  miniAt = now + 60;
+  readMarks();
+  const S = 240, r = REACH[cfg.mapa], k = S / 2 / r, g = mini, n = miniPos[0], at = (x, z) => [S / 2 + (x - P[0]) * k, S / 2 + (z - P[2]) * k];
+  g.save();
+  g.clearRect(0, 0, S, S);
+  g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 3, 0, 7); g.clip();
+  g.fillStyle = '#0f1614'; g.fillRect(0, 0, S, S);
+  g.imageSmoothingEnabled = false;
+  const [x0, y0] = at(miniPos[1] - Math.floor(n / 2), miniPos[2] - Math.floor(n / 2));
+  g.drawImage(sheet, x0, y0, n * k, n * k);
+  for (const e of V.beings()) { const p = e.split('|'); if (+p[7] || !p[1].startsWith('npc_')) continue; gem(g, ...at(+p[2], +p[4]), 5, '#8fe0a0'); }
+  for (const m of marks) if (m.on && m.dim === I.dim) {
+    let [x, y] = at(m.x + .5, m.z + .5); const d = Math.hypot(x - S / 2, y - S / 2), q = S / 2 - 12;
+    if (d > q) { x = S / 2 + (x - S / 2) * q / d; y = S / 2 + (y - S / 2) * q / d; }
+    gem(g, x, y, 7, HUES[m.c]);
+  }
+  arrow(g, S / 2, S / 2, 9);
+  g.restore();
+  g.lineWidth = 4; g.strokeStyle = '#ffc93a'; g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 3, 0, 7); g.stroke();
+  g.fillStyle = '#ffc93a'; g.font = '700 20px "Chakra Petch",system-ui'; g.textAlign = 'center'; g.fillText('N', S / 2, 22);
+}
+function openMap() { view.x = P[0]; view.z = P[2]; view.v = null; chosen = -1; editMark(-1); readMarks(); drawChart(performance.now()); }
+const spot = e => { const b = $('carta2').getBoundingClientRect(), s = STEPS[view.k]; return [view.x + (e.clientX - b.left - b.width / 2) * s, view.z + (e.clientY - b.top - b.height / 2) * s]; };
+function drawChart(now) {
+  charted = now;
+  const c = $('carta2'), w = c.clientWidth, h = c.clientHeight, s = STEPS[view.k], g = chart, at = (x, z) => [w / 2 + (x - view.x) / s, h / 2 + (z - view.z) / s];
+  if (!w) return;
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  // um ponto por bloco quando perto; um por ponto da tela quando longe
+  const q = Math.max(1, s), nx = Math.ceil(w * s / q) + 2, nz = Math.ceil(h * s / q) + 2, x0 = Math.floor((view.x - w / 2 * s) / q) * q, z0 = Math.floor((view.z - h / 2 * s) / q) * q;
+  pour(big, nx, nz, V.chart(nx, nz, x0, z0, q));
+  view.v = V.chartVersion();
+  g.fillStyle = '#0f1614'; g.fillRect(0, 0, w, h);
+  g.imageSmoothingEnabled = false;
+  const [px, py] = at(x0, z0);
+  g.drawImage(big, px, py, nx * q / s, nz * q / s);
+  g.font = '600 13px "Chakra Petch",system-ui'; g.textAlign = 'center';
+  for (const m of marks) if (m.dim === I.dim) {
+    const [x, y] = at(m.x + .5, m.z + .5);
+    g.globalAlpha = m.on ? 1 : .45; gem(g, x, y, m.i === chosen ? 10 : 7, HUES[m.c]);
+    if (s <= 2) { g.lineWidth = 3; g.strokeStyle = '#0a1512'; g.strokeText(m.n, x, y + 21); g.fillStyle = '#f3ead0'; g.fillText(m.n, x, y + 21); }
+    g.globalAlpha = 1;
+  }
+  arrow(g, ...at(P[0], P[2]), 9);
+}
+const zoomMap = (d, e) => { const k = clamp(view.k + d, 0, STEPS.length - 1); if (e) { const [x, z] = spot(e), f = STEPS[k] / STEPS[view.k]; view.x = x + (view.x - x) * f; view.z = z + (view.z - z) * f; } view.k = k; drawChart(performance.now()); };
+const markAt = e => { const [x, z] = spot(e), r = 14 * STEPS[view.k]; return marks.filter(m => m.dim === I.dim).map(m => [Math.hypot(m.x + .5 - x, m.z + .5 - z), m.i]).filter(m => m[0] < r).sort((a, b) => a[0] - b[0])[0]?.[1] ?? -1; };
+/** Ficha do marco escolhido; -1 fecha. */
+function editMark(i) {
+  chosen = i;
+  const m = marks[i], f = $('marco');
+  f.classList.toggle('oculto', !m);
+  if (!m) return;
+  $('marcoNome').value = m.n; $('marcoVer').checked = m.on; $('marcoOnde').textContent = `X ${m.x}  Y ${m.y}  Z ${m.z}`;
+  $('marcoCores').replaceChildren(...HUES.map((h, c) => { const b = el('button', c === m.c ? 'ligado' : ''); b.type = 'button'; b.style.background = h; b.setAttribute('aria-label', 'Cor ' + (c + 1)); b.onclick = () => { storeMark(c); editMark(i); }; return b; }));
+}
+function storeMark(c = marks[chosen]?.c) { if (!marks[chosen]) return; V.mark(chosen, 0, 0, $('marcoNome').value.trim() || 'Marco', c, $('marcoVer').checked); readMarks(); drawChart(performance.now()); }
+function addMark(x, z) { V.mark(-1, Math.floor(x), Math.floor(z), 'Marco ' + (marks.length + 1), marks.length % HUES.length, true); readMarks(); editMark(marks.length - 1); drawChart(performance.now()); play('passa', .5); }
+$('marcoNome').onchange = $('marcoVer').onchange = () => storeMark();
+$('marco').onsubmit = e => { e.preventDefault(); storeMark(); editMark(-1); drawChart(performance.now()); };
+$('marcoApaga').onclick = () => { V.mark(chosen, 0, 0, '', 0, false); readMarks(); editMark(-1); drawChart(performance.now()); };
+$('mapaMais').onclick = () => zoomMap(-1); $('mapaMenos').onclick = () => zoomMap(1);
+$('mapaEu').onclick = () => { view.x = P[0]; view.z = P[2]; drawChart(performance.now()); };
+$('mapaMarca').onclick = () => addMark(P[0], P[2]);
+$('mapaFecha').onclick = () => close();
+{
+  const c = $('carta2');
+  c.oncontextmenu = e => { e.preventDefault(); };
+  c.onwheel = e => { e.preventDefault(); if (e.deltaY) zoomMap(Math.sign(e.deltaY), e); };
+  c.onpointerdown = e => {
+    c.setPointerCapture(e.pointerId);
+    pinch.set(e.pointerId, e);
+    if (e.button === 2) { const i = markAt(e); if (i >= 0) editMark(i); else addMark(...spot(e)); return; }
+    hand = { x: e.clientX, y: e.clientY, far: 0, t: e.timeStamp };
+  };
+  c.onpointermove = e => {
+    const [x, z] = spot(e);
+    $('mapaOnde').textContent = `X ${Math.floor(x)}  Z ${Math.floor(z)}`;
+    if (!pinch.has(e.pointerId)) return;
+    if (pinch.size === 2) {
+      // dois dedos: afastar ou juntar troca o nivel
+      const far = () => { const [a, b] = [...pinch.values()]; return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); }, was = far();
+      pinch.set(e.pointerId, e);
+      hand = null;
+      pinch.sum = (pinch.sum || 0) + far() - was;
+      if (Math.abs(pinch.sum) > 60) { zoomMap(-Math.sign(pinch.sum), e); pinch.sum = 0; }
+      return;
+    }
+    pinch.set(e.pointerId, e);
+    if (!hand) return;
+    const dx = e.clientX - hand.x, dy = e.clientY - hand.y;
+    hand.far += Math.hypot(dx, dy); hand.x = e.clientX; hand.y = e.clientY;
+    if (hand.far < 5) return;
+    view.x -= dx * STEPS[view.k]; view.z -= dy * STEPS[view.k];
+    drawChart(performance.now());
+  };
+  c.onpointerup = c.onpointercancel = e => {
+    pinch.delete(e.pointerId); pinch.sum = 0;
+    // toque curto abre o marco; toque longo parado cria um
+    if (hand && hand.far < 8 && e.type === 'pointerup') { const i = markAt(e); if (i >= 0) editMark(i); else if (e.pointerType === 'touch' && e.timeStamp - hand.t > 450) addMark(...spot(e)); else editMark(-1); drawChart(performance.now()); }
+    hand = null;
+  };
+}
+
 // ---------- controles
 let locked = false, noLock = false, drag = null;
 function lock() {
-  if (touch || noLock || !canvas.requestPointerLock) return;
+  if (touch || noLock || PAD.on || !canvas.requestPointerLock) return;
   try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch { noLock = true; }
 }
 document.addEventListener('pointerlockerror', () => { if (!noLock && document.hasFocus()) { noLock = true; note('Arraste para olhar', 'Este navegador não prende o ponteiro aqui: arraste com o botão, clique para quebrar.'); } });
-document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === canvas; if (locked && !ready()) document.exitPointerLock(); else if (was && !locked && ready()) pause(true); });
+document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === canvas; if (locked && !ready()) document.exitPointerLock(); else if (was && !locked && !PAD.on && ready()) pause(true); });
 const turn = (dx, dy, k = 1) => { yaw += dx * cfg.sens * .0125 * k; pitch = clamp(pitch + dy * cfg.sens * .0125 * k, -89.9, 89.9); };
 document.addEventListener('mousemove', e => { if (locked) turn(e.movementX, e.movementY); });
 const ready = () => open && !paused && !screen && !talking && !(I && I.morto);
@@ -846,7 +983,7 @@ button('pula', () => keys.add('Space'), () => keys.delete('Space'));
 button('abaixa', () => keys.add('KeyC'), () => keys.delete('KeyC'));
 button('poe', () => { hold.put = hold.putNow = true; }, () => hold.put = false);
 button('voa', () => toggleFly());
-$('pausa').onclick = () => pause(true); $('abre').onclick = () => show('bolsa'); $('livro').onclick = () => show('diario');
+$('pausa').onclick = () => pause(true); $('abre').onclick = () => show('bolsa'); $('livro').onclick = () => show('diario'); $('carta').onclick = () => show('mapa'); $('mini').onclick = () => show('mapa');
 const toggleFly = () => { if (open && creative()) { const f = !V.me()[6]; V.fly(f); note(f ? 'Voando' : 'Andando'); } };
 addEventListener('keydown', e => {
   const typing = e.target.matches && e.target.matches('input,select');
@@ -855,7 +992,7 @@ addEventListener('keydown', e => {
   if (typing) return;
   if (['Space', 'F3', 'Tab', 'ArrowUp', 'ArrowDown', 'Slash'].includes(e.code) && !screen && !paused || /^Digit|^Key/.test(e.code) && !e.ctrlKey && !e.metaKey) e.preventDefault();
   if (e.repeat) return;
-  if (e.code === 'KeyE' || e.code === 'KeyK') { const k = e.code === 'KeyE' ? 'bolsa' : 'diario'; if (screen) close(); else show(k); return; }
+  if (e.code === 'KeyE' || e.code === 'KeyK' || e.code === 'KeyM') { const k = { KeyE: 'bolsa', KeyK: 'diario', KeyM: 'mapa' }[e.code]; if (screen) close(); else show(k); return; }
   if (!ready()) return;
   keys.add(e.code);
   if (e.code === 'KeyF') { if (creative()) toggleFly(); else { V.swapHands(); send(); } }
@@ -863,11 +1000,101 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyT') talk('');
   else if (e.code === 'Slash') talk('/');
   else if (e.code === 'F3') { debug = !debug; $('depura').classList.toggle('oculto', !debug); }
+  else if (e.code === 'KeyN') { cfg.mapa = (cfg.mapa + 2) % 4 - 1; saveCfg(); miniAt = 0; }
   else if (e.code === 'KeyH') { shown = !shown; $('hud').style.opacity = shown ? 1 : 0; V.hideHand(!shown); }
   else if (/^Digit[1-9]$/.test(e.code)) choose(+e.code[5] - 1);
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); hold.hit = hold.put = false; });
+
+// ---------- controle
+// mesmas funcoes do programa; nas telas, uma moldura anda entre os botoes
+const PAD = { on: false, side: 0, ahead: 0, run: false, low: 0, was: [], at: 0, here: null, spot: null };
+const PANELS = ['morte', 'mapa', 'bolsa', 'diario', 'pausado', 'menu'];
+const axis = (x, y) => { const d = Math.hypot(x, y), k = d < .18 ? 0 : Math.min(1, (d - .18) / .82) / d; return [x * k, y * k]; };
+function pads(dt) {
+  const g = [...navigator.getGamepads?.() || []].find(g => g && g.connected && g.buttons.length >= 16);
+  if (!g) { if (PAD.on) { restPad(); PAD.on = false; aimPad(null); if (ready()) { pause(true); note('Controle desconectado', 'Ligue de novo ou use o teclado.'); } } return; }
+  const b = g.buttons.map((q, i) => q.pressed || (i === 6 || i === 7) && q.value > .35), hit = i => b[i] && !PAD.was[i], out = i => !b[i] && PAD.was[i];
+  const [lx, ly] = axis(g.axes[0], g.axes[1]), [rx, ry] = axis(g.axes[2], g.axes[3]);
+  if (!PAD.on && (b.some(Boolean) || lx || ly || rx || ry)) { PAD.on = true; wakeAudio(); if (document.pointerLockElement) document.exitPointerLock(); }
+  if (PAD.on) {
+    const panel = PANELS.find(i => !$(i).classList.contains('oculto'));
+    if (panel) { restPad(); menuPad(panel, hit, b, lx, ly, rx, ry, dt); }
+    else if (ready()) {
+      aimPad(null);
+      PAD.side = lx; PAD.ahead = -ly;
+      if (hit(10)) PAD.run = !PAD.run;
+      if (!lx && !ly) PAD.run = false;
+      PAD.low = b[11] ? 1 : 0;
+      // curva suave: devagar perto do centro, depressa na ponta
+      const s = 190 * dt * cfg.sens / 11;
+      yaw += rx * Math.abs(rx) * s; pitch = clamp(pitch + ry * Math.abs(ry) * s * .75, -89.9, 89.9);
+      if (hit(0)) keys.add('Space'); if (out(0)) keys.delete('Space');
+      if (hit(7)) press(0); if (out(7)) hold.hit = false;
+      if (hit(6)) press(2); if (out(6)) hold.put = false;
+      if (hit(12)) press(1);
+      if (hit(2)) { if (creative()) toggleFly(); else { V.swapHands(); send(); } }
+      if (hit(4)) choose(B.sel - 1); if (hit(5)) choose(B.sel + 1);
+      if (hit(13)) { V.toss(false); send(); }
+      if (hit(3)) show('bolsa'); else if (hit(14)) show('diario'); else if (hit(8)) show('mapa'); else if (hit(9)) pause(true);
+    } else restPad();
+  }
+  PAD.was = b;
+}
+function restPad() { if (PAD.was[0]) keys.delete('Space'); if (PAD.was[6]) hold.put = false; if (PAD.was[7]) hold.hit = false; PAD.side = PAD.ahead = PAD.low = 0; PAD.run = false; }
+function aimPad(e) {
+  if (PAD.here !== e) { PAD.here?.classList.remove('foco'); PAD.here = e; e?.classList.add('foco'); e?.scrollIntoView({ block: 'nearest' }); if (e) play('passa', .25); }
+  if (!e) { PAD.spot = null; return; }
+  if (screen && screen.k !== 'mapa' && screen.k !== 'diario' && B && !B.cursor) $('bolsaDica').textContent = padHint();
+  const r = e.getBoundingClientRect();
+  PAD.spot = [r.left + r.width / 2, r.top + r.height / 2];
+  $('naMao').style.left = PAD.spot[0] + 14 + 'px'; $('naMao').style.top = PAD.spot[1] + 14 + 'px';
+}
+/** Nome do item sob a moldura, ou o que cada botao faz. */
+const padHint = () => PAD.here?.title?.split('\n').slice(0, 3).join(' · ') || 'A pega e põe, X pega metade, RB move rápido, B fecha.';
+/** Vizinho na direcao pedida: o mais perto, com peso para quem esta fora da linha. */
+function nextPad(l, dx, dy) {
+  let best = null, bd = 1e9;
+  for (const e of l) {
+    if (e === PAD.here) continue;
+    const r = e.getBoundingClientRect(), x = r.left + r.width / 2 - PAD.spot[0], y = r.top + r.height / 2 - PAD.spot[1], f = x * dx + y * dy, o = Math.abs(x * dy) + Math.abs(y * dx);
+    if (f > 4 && f + o * 2.4 < bd) { bd = f + o * 2.4; best = e; }
+  }
+  return best;
+}
+function menuPad(id, hit, b, lx, ly, rx, ry, dt) {
+  if (hit(1)) {
+    aimPad(null);
+    if (screen) close(); else if (id === 'pausado') pause(false);
+    return;
+  }
+  if (screen && (id === 'bolsa' && hit(3) || id === 'diario' && hit(14) || id === 'mapa' && hit(8)) || id === 'pausado' && hit(9)) { aimPad(null); if (screen) close(); else pause(false); return; }
+  if (id === 'mapa' && $('marco').classList.contains('oculto')) {
+    if (hit(4)) zoomMap(1); if (hit(5)) zoomMap(-1); if (hit(3)) $('mapaEu').onclick();
+    if (rx || ry) { view.x += rx * 420 * dt * STEPS[view.k]; view.z += ry * 420 * dt * STEPS[view.k]; drawChart(performance.now()); }
+  }
+  const root = id === 'mapa' && !$('marco').classList.contains('oculto') ? $('marco') : $(id), l = [...root.querySelectorAll('button,input,select')].filter(e => !e.disabled && e.offsetParent);
+  if (!l.length) return;
+  // a tela pode ter sido refeita: continua no botao que ficou no mesmo lugar
+  if (!PAD.here || !l.includes(PAD.here)) aimPad(PAD.spot && l.map(e => { const r = e.getBoundingClientRect(); return [Math.hypot(r.left + r.width / 2 - PAD.spot[0], r.top + r.height / 2 - PAD.spot[1]), e]; }).sort((a, b) => a[0] - b[0]).find(a => a[0] < 60)?.[1] || id === 'bolsa' && root.querySelector('.vaga.sel[data-a="0"]') || root.querySelector('.forte:not(:disabled)') || l[0]);
+  const now = performance.now(), dx = (b[15] || lx > .5) - (b[14] || lx < -.5), dy = (b[13] || ly > .5) - (b[12] || ly < -.5), dir = dx || dy ? dx + ',' + dy : '';
+  let e = PAD.here;
+  if (dir && (dir !== PAD.dir || now > PAD.at)) {
+    PAD.at = now + (dir === PAD.dir ? 110 : 360);
+    if (dx && (e.type === 'range' || e.tagName === 'SELECT')) {
+      if (e.type === 'range') e.value = +e.value + dx * Math.max(+e.step || 1, Math.round((e.max - e.min) / 24)); else e.selectedIndex = clamp(e.selectedIndex + dx, 0, e.options.length - 1);
+      for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, { bubbles: true }));
+    } else aimPad(nextPad(l, dx, dx ? 0 : dy) || e);
+    e = PAD.here;
+  }
+  PAD.dir = dir;
+  if (hit(0)) { if (e.dataset.a !== undefined && e.classList.contains('vaga')) slotClick(e.dataset, 0, quick); else if (e.matches('input[type=text]')) e.focus(); else e.click(); }
+  if (hit(2) && e.dataset.a !== undefined && e.classList.contains('vaga')) slotClick(e.dataset, 1, false);
+  if (hit(5) && e.dataset.a !== undefined && e.classList.contains('vaga')) slotClick(e.dataset, 0, true);
+  if (ry && id !== 'mapa') { const s = e.closest('#lado,#diarioLista,.painel'); if (s) s.scrollTop += ry * 900 * dt; }
+}
+addEventListener('pointerdown', () => { PAD.on = false; aimPad(null); }, true);
 
 // ---------- passo de 20 por segundo
 let acc = 0;
@@ -875,8 +1102,8 @@ function tick() {
   const k = c => keys.has(c) ? 1 : 0, act = ready();
   if (look.id !== null && look.far < 12 && performance.now() - look.t > 280 && !hold.hit) press(0);
   if (drag && drag.b !== 1 && drag.far < 6 && performance.now() - drag.t > 280 && !(drag.b ? hold.put : hold.hit)) press(drag.b);
-  const side = k('KeyD') - k('KeyA') + k('ArrowRight') - k('ArrowLeft') + STICK.side, ahead = k('KeyW') - k('KeyS') + k('ArrowUp') - k('ArrowDown') + STICK.ahead;
-  const bits = k('Space') | (k('KeyC') | k('ControlLeft')) << 1 | (k('ShiftLeft') || k('ShiftRight') || STICK.run ? 4 : 0) | (hold.hit || hold.hitNow ? 8 : 0) | (hold.hitNow ? 16 : 0) | (hold.put || hold.putNow ? 32 : 0) | (hold.putNow ? 64 : 0) | (hold.copy ? 128 : 0);
+  const side = k('KeyD') - k('KeyA') + k('ArrowRight') - k('ArrowLeft') + STICK.side + PAD.side, ahead = k('KeyW') - k('KeyS') + k('ArrowUp') - k('ArrowDown') + STICK.ahead + PAD.ahead;
+  const bits = k('Space') | (k('KeyC') | k('ControlLeft') | PAD.low) << 1 | (k('ShiftLeft') || k('ShiftRight') || STICK.run || PAD.run ? 4 : 0) | (hold.hit || hold.hitNow ? 8 : 0) | (hold.hitNow ? 16 : 0) | (hold.put || hold.putNow ? 32 : 0) | (hold.putNow ? 64 : 0) | (hold.copy ? 128 : 0);
   V.look(yaw, pitch);
   V.tick(act, clamp(side, -1, 1), clamp(ahead, -1, 1), bits);
   hold.hitNow = hold.putNow = hold.copy = false;
@@ -981,7 +1208,9 @@ function drawHud(c) {
     if (n) { compass.font = (n.length > 1 ? '600 20px' : '700 28px') + ' "Chakra Petch",system-ui,sans-serif'; compass.fillText(n, x, 25); }
     else compass.fillRect(x - 1, 18, 2, 12);
   }
-  compass.globalAlpha = 1; compass.fillStyle = '#ffc93a'; compass.fillRect(w / 2 - 1.5, 40, 3, 8);
+  compass.globalAlpha = 1;
+  for (const m of marks) if (m.on && m.dim === I.dim) { const o = clamp(((Math.atan2(P[0] - m.x - .5, m.z + .5 - P[2]) * 180 / Math.PI - a + 900) % 360) - 180, -86, 86); gem(compass, w / 2 + o * 4.3, 41, 6, HUES[m.c]); }
+  compass.fillStyle = '#ffc93a'; compass.fillRect(w / 2 - 1.5, 40, 3, 8);
   const text = V.place();
   if (text !== drawHud.last) { drawHud.last = text; $('onde').innerHTML = ''; const e = el('span'); e.textContent = text; $('onde').append(e); }
   const e = V.effort();
@@ -1157,6 +1386,7 @@ function loop(now) {
   requestAnimationFrame(loop);
   const real = (now - last) / 1000, dt = Math.min(.1, Math.max(.0001, real));
   last = now;
+  pads(dt);
   if (!playing) return;
   fps += (1 / dt - fps) * .05;
   if (!paused) {
@@ -1192,6 +1422,7 @@ function loop(now) {
   }
   render(c, dt);
   drawHud(c);
+  drawMini(now, dt);
 }
 try {
   texArray(0, i => V.pixels(i), halfTex);
@@ -1205,7 +1436,8 @@ await listWorlds();
 // para testes automaticos: leitura do estado e comandos que o jogador tambem pode digitar na conversa
 window.VORTEX = {
   V, info: () => ({ open, pos: playing ? [...V.me()] : null, sections: sections.size, total, drawn, fps, life: I && I.hp, order: I && I.enc >= 0 ? { n: C.encomendas[I.enc].n, item: items[C.encomendas[I.enc].i]?.k } : null, state: I, bag: B, bar: B.vagas.slice(0, 9).map(s => s && { k: items[s[0]].k, n: s[1] }), aim: playing && V.aim().length ? [...V.aim()] : null, beings: playing ? V.beings().map(l => { const p = l.split('|'); return { id: +p[0], k: p[1], x: +p[2], y: +p[3], z: +p[4], hp: +p[5], d: +p[6], dead: +p[7] }; }) : [], quads: batches.map(b => b.q), screen: screen && screen.k, mode: W && W.mode, err: gl.getError(), apart, db: !!db }),
-  items: C.itens, recipes: C.receitas, look: (a, b) => { yaw = a; pitch = b; }, say: t => { V.say(t); send(); }, at: (x, y, z) => blocks[V.blockId(V.get(x, y, z))].key
+  map: () => ({ mini: [...miniPos], zoom: cfg.mapa, marks: (readMarks(), marks), view }),
+  items: C.itens, recipes: C.receitas, look: (a, b) => { if (a !== undefined) { yaw = a; pitch = b; } return [yaw, pitch]; }, bag: () => B, say: t => { V.say(t); send(); }, at: (x, y, z) => blocks[V.blockId(V.get(x, y, z))].key
 };
 requestAnimationFrame(loop);
 })();

@@ -17,6 +17,7 @@
   <div id="alvo" class="oculto"><span></span><i></i></div>
   <div id="chefes"></div>
   <div id="tarefas"><div id="missao" class="oculto"></div><div id="encomenda" class="oculto"></div></div>
+  <canvas id="mini" width="240" height="240" aria-label="Mapa"></canvas>
   <div id="efeitos"></div>
   <div id="recados" role="status"></div>
   <div id="conversa" role="log"></div>
@@ -25,7 +26,7 @@
   <div id="espera"><span>Abrindo o mundo…</span><div><i></i></div></div>
   <div id="toque" class="oculto">
     <div id="manche" class="oculto"><i></i></div>
-    <button id="pausa" aria-label="Pausar">II</button><button id="abre">Bolsa</button><button id="livro">Diário</button>
+    <button id="pausa" aria-label="Pausar">II</button><button id="abre">Bolsa</button><button id="livro">Diário</button><button id="carta">Mapa</button>
     <button id="pula">Pular</button><button id="poe">Usar</button><button id="abaixa">Descer</button><button id="voa">Voar</button>
   </div>
   <div id="base"><div id="nome"></div><div id="estado"></div>
@@ -38,7 +39,7 @@
 </div>
 <div id="menu" class="painel fundo"><div>
   <h1>Vortex</h1>
-  <p>Versão de teste no navegador (@VERSAO@): o jogo em Java para uma pessoa, com criaturas, criação de itens, aldeias, missões e o Braseiro. Mapa, controle e jogo em rede ficam no programa completo.</p>
+  <p>Versão de teste no navegador (@VERSAO@): o jogo em Java para uma pessoa, com criaturas, criação de itens, aldeias, missões e o Braseiro. O jogo em rede fica no programa completo.</p>
   <div id="lista"></div>
   <label>Semente <input id="semente" type="text" maxlength="40" placeholder="vazio = sorteada" autocomplete="off"></label>
   <label>Modo <select id="modo"><option value="explorar">Sobreviver: criaturas, coleta e criação</option><option value="criar">Criar: voa, itens sem fim</option></select></label>
@@ -53,7 +54,7 @@
   <label><span>Sensibilidade</span> <input id="sens" type="range" min="2" max="30"></label>
   <label><span>Volume</span> <input id="volume" type="range" min="0" max="100"></label>
   <label><span>Hora: <b id="horaV"></b></span> <input id="hora" type="range" min="0" max="23900" step="100"></label>
-  <small id="teclas"><kbd>W A S D</kbd> andar · <kbd>Espaço</kbd> pular ou subir · <kbd>Shift</kbd> correr · <kbd>C</kbd> agachar ou descer · <kbd>E</kbd> mochila e criação · <kbd>K</kbd> diário · <kbd>Q</kbd> soltar item · <kbd>F</kbd> trocar de mão (voar, no modo Criar) · <kbd>T</kbd> conversa e comandos · <kbd>1</kbd> a <kbd>9</kbd> ou roda: escolher · botão esquerdo bate e quebra, direito usa, põe, come e conversa, do meio copia · <kbd>F3</kbd> detalhes · <kbd>H</kbd> esconder a tela</small>
+  <small id="teclas"><kbd>W A S D</kbd> andar · <kbd>Espaço</kbd> pular ou subir · <kbd>Shift</kbd> correr · <kbd>C</kbd> agachar ou descer · <kbd>E</kbd> mochila e criação · <kbd>K</kbd> diário · <kbd>M</kbd> mapa · <kbd>N</kbd> alcance do mapa pequeno · <kbd>Q</kbd> soltar item · <kbd>F</kbd> trocar de mão (voar, no modo Criar) · <kbd>T</kbd> conversa e comandos · <kbd>1</kbd> a <kbd>9</kbd> ou roda: escolher · botão esquerdo bate e quebra, direito usa, põe, come e conversa, do meio copia · <kbd>F3</kbd> detalhes · <kbd>H</kbd> esconder a tela · controle: analógicos andam e olham, RT bate, LT usa, A pula, X troca de mão ou voa, Y mochila, LB e RB escolhem, direcional para a esquerda abre o diário, Voltar abre o mapa</small>
   <div class="linha"><button id="volta" class="forte">Voltar ao jogo</button><button id="sai">Gravar e sair</button></div>
 </div></div>
 <div id="bolsa" class="painel oculto"><div>
@@ -76,6 +77,11 @@
   <div id="diarioLista"></div>
   <div class="linha"><button id="fechaDiario" class="forte">Fechar</button></div>
 </div></div>
+<div id="mapa" class="oculto">
+  <canvas id="carta2" aria-label="Mapa do que já foi visitado"></canvas>
+  <form id="marco" class="oculto"><input id="marcoNome" type="text" maxlength="24" aria-label="Nome do marco" autocomplete="off"><small id="marcoOnde"></small><div id="marcoCores"></div><label><input id="marcoVer" type="checkbox"> Mostrar na tela</label><div class="linha"><button class="forte">Pronto</button><button type="button" id="marcoApaga" class="perigo">Apagar</button></div></form>
+  <div id="mapaBase"><button id="mapaMenos" aria-label="Afastar">−</button><button id="mapaMais" aria-label="Aproximar">+</button><button id="mapaEu">Onde estou</button><button id="mapaMarca">Marcar aqui</button><span id="mapaOnde"></span><button id="mapaFecha" class="forte">Fechar</button></div>
+</div>
 <div id="morte" class="painel oculto"><div>
   <h2>Você tombou</h2><p id="causa"></p><p>A mata guarda o que você deixou no chão.</p>
   <div class="linha"><button id="renasce" class="forte">Renascer</button><button id="desiste">Gravar e sair</button></div>
