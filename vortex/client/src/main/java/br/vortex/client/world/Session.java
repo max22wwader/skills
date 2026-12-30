@@ -36,6 +36,10 @@ import java.util.Map;
 /** Uma partida em andamento vista pelo cliente: recebe o estado do servidor e envia intencoes. */
 public final class Session {
     public record Line(String text, int color, long at) {}
+    public record Mate(String name, int dim, double x, double y, double z, int hp) {}
+    public record Place(String who, int dim, int x, int y, int z, String name, long until) {}
+    /** Quanto tempo, em ticks, um lugar mostrado fica a vista. */
+    private static final int PLACE_TIME = 2400;
     public record Toast(int kind, String title, String text, int item, long at) {}
 
     /** Botoes de um tick, ja traduzidos da entrada. */
@@ -96,6 +100,10 @@ public final class Session {
     public int when(br.vortex.rpg.Achievement a) { return a.ordinal() < feats.when().length ? feats.when()[a.ordinal()] : 0; }
     public int have(br.vortex.rpg.Achievement a) { return a.ordinal() < feats.have().length ? feats.have()[a.ordinal()] : 0; }
     public Packets.Roster roster = new Packets.Roster(new String[0], new int[0]);
+    /** Os outros jogadores, mesmo longe; quem esta por perto usa a posicao exata. */
+    public final List<Mate> mates = new ArrayList<>();
+    /** Lugares que alguem mostrou ha pouco, o mais novo primeiro. */
+    public final List<Place> places = new ArrayList<>();
     public final Deque<Line> chat = new ArrayDeque<>();
     public final List<Toast> toasts = new ArrayList<>();
     public long ticks;
@@ -312,6 +320,18 @@ public final class Session {
                 me.vz = p.vz();
             }
             case Packets.Roster p -> roster = p;
+            case Packets.Mates p -> {
+                mates.clear();
+                int[] a = p.at();
+                for (int i = 0; i < p.names().length; i++) mates.add(new Mate(p.names()[i], a[i * 5], a[i * 5 + 1] + .5, a[i * 5 + 2], a[i * 5 + 3] + .5, a[i * 5 + 4]));
+            }
+            case Packets.Shown p -> {
+                places.removeIf(q -> q.dim() == p.dim() && q.x() == p.x() && q.z() == p.z());
+                places.add(0, new Place(p.who(), p.dim(), p.x(), p.y(), p.z(), p.name(), ticks + PLACE_TIME));
+                if (places.size() > 6) places.remove(6);
+                say(p.who() + " mostrou no mapa: " + p.name() + " (" + p.x() + ", " + p.y() + ", " + p.z() + ")", 0x8fd8e8);
+                sounds.ui("aviso");
+            }
             case Packets.Quests p -> quests = p;
             case Packets.Mode p -> {
                 mode = GameMode.of(p.mode());
@@ -337,6 +357,12 @@ public final class Session {
         if (creative() || met(r.out().item())) return true;
         for (ItemStack i : r.in()) if (!met(i.item())) return false;
         return true;
+    }
+
+    /** Onde o companheiro esta agora; null se noutra dimensao. */
+    public double[] where(Mate m) {
+        for (ClientEntity e : entities.values()) if (e.type == EntityType.JOGADOR && e.name.equals(m.name)) return e == self || e.dead > 0 ? null : new double[]{e.x, e.y, e.z};
+        return m.dim == world.dim ? new double[]{m.x, m.y, m.z} : null;
     }
 
     public void say(String text, int color) {
@@ -543,6 +569,7 @@ public final class Session {
     public void tick(Controls c) {
         ticks++;
         time++;
+        if (!places.isEmpty()) places.removeIf(p -> p.until() < ticks);
         cine.tick();
         if (cine.holds()) c = new Controls();
         double wet = env.weather() == 0 || world.dim == 1 ? 0 : env.weather() == 1 ? .7 : 1;

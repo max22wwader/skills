@@ -41,4 +41,8 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Árvore cortada tomba inteira; ferramenta nas costas
 - [x] Itens leves boiam e pesados afundam; folhagem e palha amortecem queda
 - [x] Pás de moinho com pano: não há moinho no jogo; não se aplica
+- [x] Itens entre vários jogadores, mensagens malformadas e isolamento de erros no servidor
+- [x] Companheiros no mapa, mostrar lugar e sussurro
+- [x] Ferramenta nas costas vista por outro jogador em rede
+- [ ] Fila: mais mundos ao acaso; opção "ver amigos no mapa" ao criar o mundo; sala da dimensão Braseiro com quatro jogadores
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

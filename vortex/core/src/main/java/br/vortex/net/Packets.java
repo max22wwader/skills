@@ -6,7 +6,7 @@ import br.vortex.item.ItemStack;
 public final class Packets {
     private Packets() {}
 
-    public static final int PROTOCOL = 10, PORT = 27420, DISCOVERY_PORT = 27421;
+    public static final int PROTOCOL = 11, PORT = 27420, DISCOVERY_PORT = 27421;
 
     // ---- cliente -> servidor
     public record Hello(int protocol, String name, byte[] key, int view) implements Packet {}
@@ -47,6 +47,9 @@ public final class Packets {
     public record RespawnReq() implements Packet {}
     public record Pong(long stamp) implements Packet {}
     public record View(int chunks) implements Packet {}
+
+    /** Mostra um lugar do mapa a quem mais estiver no mundo. */
+    public record Show(int x, int y, int z, String name) implements Packet {}
 
     /** O jogador se veste; ver Look.code. */
     public record Dress(String look) implements Packet {}
@@ -92,6 +95,9 @@ public final class Packets {
     public record Mount(int id, float yaw) implements Packet {}
     public record Push(double vx, double vy, double vz) implements Packet {}
     public record Roster(String[] names, int[] pings) implements Packet {}
+    /** Os outros jogadores, onde quer que estejam; at = {dimensao, x, y, z, vida de 0 a 100} por nome. */
+    public record Mates(String[] names, int[] at) implements Packet {}
+    public record Shown(String who, int dim, int x, int y, int z, String name) implements Packet {}
     /** errand = encomenda em andamento, ou -1; done = criaturas ja vencidas por ela. */
     public record Quests(int index, int progress, int errand, int done) implements Packet {}
     /** Conquistas, na ordem do enum: quando (segundos desde 1970, 0 = ainda nao) e quanto da conta ja foi feito. */
@@ -110,5 +116,5 @@ public final class Packets {
             Swing.class, Select.class, Click.class, Throw.class, SwapHands.class, CloseScreen.class, Craft.class, Upgrade.class, SkillUp.class, Trade.class, CreativeTake.class,
             Say.class, RespawnReq.class, Pong.class, View.class, Welcome.class, Kick.class, ChunkData.class, ChunkDrop.class, BlockSet.class, Spawn.class, Despawn.class, Moves.class,
             State.class, Event.class, Stats.class, Inv.class, Open.class, Slots.class, Trades.class, Chat.class, Toast.class, Env.class, Fx.class, Sound.class, Teleport.class,
-            Push.class, Roster.class, Quests.class, Mode.class, Dead.class, Ping.class, Row.class, Mount.class, Favor.class, Arrange.class, Bench.class, Rest.class, Feats.class, Looks.class, Dress.class, Travel.class, Marks.class};
+            Push.class, Roster.class, Quests.class, Mode.class, Dead.class, Ping.class, Row.class, Mount.class, Favor.class, Arrange.class, Bench.class, Rest.class, Feats.class, Looks.class, Dress.class, Travel.class, Marks.class, Mates.class, Show.class, Shown.class};
 }

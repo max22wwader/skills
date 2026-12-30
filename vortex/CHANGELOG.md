@@ -1,5 +1,16 @@
 # Mudanças
 
+## Próxima versão (em preparo)
+**Jogar em grupo:** cada pessoa aparece no mapa, no minimapa e na bússola dos outros, a qualquer distância. A lista de jogadores mostra a distância e a vida de cada um. Quem se agacha some, e o dono do mundo pode desligar tudo com `amigos_no_mapa=false`.
+
+**Mostrar um lugar:** ao editar um marco no mapa, "Mostrar" manda o lugar para todos. Ele fica visível por dois minutos, e um clique o guarda.
+
+**Mensagem particular:** `/sussurro nome texto`, e `/r texto` para responder.
+
+**Mais firme:** um erro inesperado com um jogador ou uma criatura não derruba mais o mundo dos outros. Números inválidos num arquivo salvo não impedem abrir o mundo. `/tp` recusa lugares fora do mundo.
+
+**Rede:** o protocolo mudou (11): servidor e clientes precisam ser da mesma versão.
+
 ## 0.20.0
 **Marco de viagem:** pilar de pedra feito na bancada (4 Pedras Lavradas, 2 Pós de Lume, 1 Barra de Cobre). Tocar guarda o lugar, inclusive no mapa; de um marco você viaja a qualquer outro que já tocou na mesma dimensão. Cada viagem gasta 2 de fome e 2 de sede, e não funciona logo depois de apanhar. Marco quebrado sai da lista sem cobrar nada.
 

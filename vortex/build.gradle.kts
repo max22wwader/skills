@@ -22,6 +22,7 @@ subprojects {
     }
     tasks.withType<Test> {
         useJUnitPlatform()
+        systemProperty("vortex.estrito", "sim")
         maxHeapSize = "2g"
         maxParallelForks = 3
         environment("ALSOFT_DRIVERS", System.getenv("ALSOFT_DRIVERS") ?: "null")

@@ -27,6 +27,7 @@ import br.vortex.util.MathX;
 import br.vortex.world.Biome;
 import br.vortex.world.Chunk;
 import br.vortex.world.World;
+import br.vortex.world.coords.WorldCoords;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -48,6 +49,8 @@ public final class GameServer {
     public static final int TPS = 20, DAY = 24000;
     private static final long STEP = 1_000_000_000L / TPS;
 
+    /** Nos testes, erro inesperado para tudo, para nao passar despercebido. */
+    public boolean strict = "sim".equals(System.getProperty("vortex.estrito"));
     public final ServerConfig config;
     public final Vault store;
     final Executor workers;
@@ -304,6 +307,10 @@ public final class GameServer {
         if (ticks % 2 == 0) for (ServerWorld w : worlds) syncEntities(w);
         for (ServerPlayer p : players.values()) stream(p);
         if (ticks % 100 == 0) roster();
+        if (ticks % 20 == 0) {
+            List<ServerPlayer> l = List.copyOf(players.values());
+            for (ServerPlayer p : l) p.mates(l);
+        }
         if (ticks % (TPS * 60) == 0) {
             saveAll();
             IOException e = store.takeFailure();
@@ -403,6 +410,13 @@ public final class GameServer {
         roster();
     }
 
+    /** Erro que atinge so um jogador ou uma criatura: fica registrado e o mundo segue. */
+    void fault(String where, RuntimeException e) {
+        if (strict) throw e;
+        System.err.println("[servidor] erro em " + where);
+        e.printStackTrace();
+    }
+
     void kick(ServerPlayer p, String why) {
         refuse(p.conn, why);
     }
@@ -411,7 +425,13 @@ public final class GameServer {
         for (int i = 0; i < 400; i++) {
             Packet m = p.conn.poll();
             if (m == null) break;
-            handle(p, m);
+            try {
+                handle(p, m);
+            } catch (RuntimeException e) {
+                fault("mensagem " + m.getClass().getSimpleName(), e);
+                p.conn.close("Algo deu errado com esta ação. Entre de novo no mundo.");
+                break;
+            }
         }
         if (!p.conn.open()) leave(p, true);
     }
@@ -453,6 +473,7 @@ public final class GameServer {
             case Packets.Favor v -> actions.favor(p, v.npc(), v.action());
             case Packets.CreativeTake v -> actions.creativeTake(p, v.item());
             case Packets.Say v -> say(p, v.text());
+            case Packets.Show v -> show(p, v);
             case Packets.RespawnReq v -> p.respawn();
             case Packets.Pong v -> p.ping = (int) Math.min(9999, (System.nanoTime() - v.stamp()) / 1_000_000);
             case Packets.View v -> p.view = MathX.clamp(v.chunks(), 2, config.viewDistance);
@@ -460,14 +481,29 @@ public final class GameServer {
         }
     }
 
-    private void say(ServerPlayer p, String text) {
-        text = text.strip();
-        if (text.isEmpty() || text.length() > 200) return;
+    private boolean calm(ServerPlayer p) {
         if (p.chatHeat > 100) {
             p.message("Calma, uma mensagem de cada vez.", 0xe0b46a);
-            return;
+            return false;
         }
         p.chatHeat += 20;
+        return true;
+    }
+
+    private void show(ServerPlayer p, Packets.Show v) {
+        if (!calm(p)) return;
+        String n = v.name().replaceAll("\\p{Cntrl}", " ").strip();
+        if (n.isEmpty() || n.length() > 24 || v.y() < 0 || v.y() > 255 || !WorldCoords.inside(v.x(), v.z())) return;
+        if (players.size() < 2) {
+            p.message("Não há mais ninguém no mundo para ver.", 0xe0b46a);
+            return;
+        }
+        all(new Packets.Shown(p.name, p.world.dim, v.x(), v.y(), v.z(), n));
+    }
+
+    private void say(ServerPlayer p, String text) {
+        text = text.strip();
+        if (text.isEmpty() || text.length() > 200 || !calm(p)) return;
         if (text.startsWith("/")) commands.run(p, text.substring(1));
         else broadcast("<" + p.name + "> " + text, 0xf4ead2);
     }

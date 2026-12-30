@@ -9,6 +9,7 @@ import br.vortex.item.Item;
 import br.vortex.item.ItemStack;
 import br.vortex.item.Items;
 import br.vortex.util.MathX;
+import br.vortex.world.coords.WorldCoords;
 import java.util.Locale;
 
 /** Comandos de chat. Os que alteram o mundo exigem operador. */
@@ -26,7 +27,7 @@ final class Commands {
         try {
             switch (c) {
                 case "ajuda" -> {
-                    p.message("/semente  /lista  /localizar aldeia|templo|ruina|poco_breu|farol|acampamento|palafita|mina|engenho|forte", OK);
+                    p.message("/semente  /lista  /sussurro nome texto  /r texto  /localizar aldeia|templo|ruina|poco_breu|farol|acampamento|palafita|mina|engenho|forte", OK);
                     if (p.op) p.message("/modo 0-3  /hora dia|noite|N  /clima 0-2  /tp X Y Z|jogador  /dar item [n]  /invocar ser  /evento 0-4  /dimensao  /xp n  /dificuldade 0-3  /op  /expulsar  /banir  /salvar", OK);
                     return;
                 }
@@ -36,6 +37,17 @@ final class Commands {
                 }
                 case "lista" -> {
                     p.message("No mundo: " + String.join(", ", s.players().stream().map(q -> q.name).toList()), OK);
+                    return;
+                }
+                case "sussurro", "r" -> {
+                    boolean back = c.equals("r");
+                    if (back && p.whisperer == null) throw new IllegalArgumentException("ninguém falou com você em particular");
+                    ServerPlayer q = need(back ? p.whisperer : a[1]);
+                    if (q == p) throw new IllegalArgumentException("escolha outra pessoa");
+                    String t = line.trim().split("\\s+", back ? 2 : 3)[back ? 1 : 2];
+                    q.whisperer = p.name;
+                    q.message(p.name + " sussurra: " + t, 0xb9a6e8);
+                    p.message("Para " + q.name + ": " + t, 0xb9a6e8);
                     return;
                 }
                 case "localizar" -> {
@@ -128,6 +140,7 @@ final class Commands {
 
     private static void go(ServerPlayer p, ServerWorld w, double x, double y, double z) {
         if (!p.alive()) throw new IllegalArgumentException("renasça antes de viajar");
+        if (!WorldCoords.inside(x, z) || !(Math.abs(y) <= 1000)) throw new IllegalArgumentException("lugar fora do mundo");
         w.requireAround(MathX.floor(x), MathX.floor(z), 1);
         p.teleport(w, x, y, z);
     }

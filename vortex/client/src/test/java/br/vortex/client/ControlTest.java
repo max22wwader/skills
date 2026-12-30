@@ -298,6 +298,36 @@ class ControlTest extends Stage {
         g.session.dead = false;
     }
 
+    /** Outra pessoa no mesmo servidor: roupa, item na mao, ferramenta nas costas e lugar no mapa chegam a tela. */
+    @Test
+    void t75_vejoAOutraPessoaDoServidor() throws Exception {
+        br.vortex.net.Connection[] k = br.vortex.net.Connection.pair();
+        g.session.me.yaw = 0;
+        g.session.me.pitch = 0;
+        br.vortex.server.ServerPlayer q = on(() -> {
+            p.world.server.enter(k[0], "Beto", 4);
+            var b = p.world.server.player("Beto");
+            b.pos(p.x, p.y, p.z + 3);
+            b.inv.slots[0] = ItemStack.of("machado_ferro", 1);
+            b.inv.slots[1] = ItemStack.of("tocha", 5);
+            b.inv.selected = 0;
+            b.stateVersion++;
+            return b;
+        });
+        java.util.function.Supplier<br.vortex.client.world.ClientEntity> it = () -> g.session.entities.values().stream().filter(e -> e.name.equals("Beto")).findFirst().orElse(null);
+        until(60, () -> it.get() != null && it.get().held == br.vortex.item.Items.get("machado_ferro").id, "ver o machado na mao");
+        assertEquals(-1, it.get().back);
+        until(60, () -> g.session.mates.size() == 1 && g.session.where(g.session.mates.get(0)) != null, "companheiro no mapa");
+        k[1].send(new Packets.Select(1));
+        until(60, () -> it.get().back == br.vortex.item.Items.get("machado_ferro").id, "machado nas costas");
+        assertEquals(br.vortex.item.Items.get("tocha").id, it.get().held);
+        frames(10);
+        k[1].send(new Packets.Select(0));
+        until(60, () -> it.get().back == -1, "volta para a mao");
+        k[1].close("saiu");
+        until(80, () -> it.get() == null && g.session.mates.isEmpty(), "sumir ao sair");
+    }
+
     @Test
     void t71_viajaPelaTela() throws Exception {
         int x = (int) Math.floor(p.x), y = (int) Math.floor(p.y), z = (int) Math.floor(p.z);

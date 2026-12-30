@@ -209,7 +209,12 @@ public final class ServerWorld extends World {
         } else if (type == EntityType.CANOA) e = new br.vortex.entity.Canoe(this);
         else if (type.cat == EntityType.Cat.COISA || type == EntityType.JOGADOR) return;
         else e = new Mob(this, type);
-        e.load(t);
+        try {
+            e.load(t);
+        } catch (RuntimeException x) {
+            server.fault("leitura de " + type, x);
+            return;
+        }
         spawn(e);
     }
 
@@ -298,7 +303,16 @@ public final class ServerWorld extends World {
         for (Entity e : entities) {
             if (e.removed) continue;
             if (e instanceof ServerPlayer || loaded(MathX.floor(e.x), MathX.floor(e.z))) {
-                e.tick();
+                try {
+                    e.tick();
+                } catch (RuntimeException x) {
+                    server.fault(e.type + " em " + e.x + " " + e.y + " " + e.z, x);
+                    if (e instanceof ServerPlayer p) p.conn.close("Algo deu errado com o seu personagem. Entre de novo no mundo.");
+                    else {
+                        e.removed = true;
+                        continue;
+                    }
+                }
                 crowd.moved(e);
             }
         }

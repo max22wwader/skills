@@ -198,6 +198,7 @@ public final class Medidor {
         drops();
         save();
         walk();
+        group();
         System.exit(0);
     }
 
@@ -453,5 +454,42 @@ public final class Medidor {
             t.tick();
             return w.chunks().size();
         });
+    }
+
+    /** Oito pessoas correndo para lados diferentes, cada uma com o proprio pedaco de mundo. */
+    private static void group() throws Exception {
+        if (skip("grupo")) return;
+        Table t = new Table(42, 8, new Memory());
+        t.s.config.maxPlayers = 8;
+        List<ServerPlayer> l = new ArrayList<>();
+        List<Connection> c = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            Connection[] k = Connection.pair();
+            t.s.enter(k[0], "P" + i, 8);
+            ServerPlayer p = t.s.player("P" + i);
+            p.mode = GameMode.CRIATIVO;
+            l.add(p);
+            c.add(k[1]);
+        }
+        double[] x = new double[8], z = new double[8];
+        for (int i = 0; i < 8; i++) {
+            x[i] = l.get(i).x + Math.cos(i * .785) * 250;
+            z[i] = l.get(i).z + Math.sin(i * .785) * 250;
+        }
+        measure("grupo: 8 pessoas longe", 1200, 1200, 1, () -> {
+            for (int i = 0; i < 8; i++) {
+                x[i] += Math.cos(i * .785) * .28;
+                z[i] += Math.sin(i * .785) * .28;
+                l.get(i).pos(x[i], 120, z[i]);
+                l.get(i).resetFall();
+                for (Packet m = c.get(i).poll(); m != null; m = c.get(i).poll()) t.packets++;
+            }
+            t.work(6);
+            return 0;
+        }, () -> {
+            t.s.tick();
+            return t.s.world(0).entities().size();
+        });
+        System.out.println("  chunks " + t.s.world(0).chunks().size() + ", seres " + t.s.world(0).entities().size());
     }
 }

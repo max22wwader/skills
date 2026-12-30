@@ -20,6 +20,8 @@ public final class ServerConfig {
     /** 0 pacifico, 1 facil, 2 normal, 3 dificil. */
     public int difficulty = 2;
     public boolean thirst = true, temperature = true, keepInventory, pvp = true;
+    /** Cada um ve os outros no mapa e na bussola; quem se agacha some. */
+    public boolean friends = true;
     public int viewDistance = 12, maxPlayers = 8;
     /** Itens que evitam a morte, na ordem de preferencia, e o descanso entre usos em segundos. */
     public List<String> reviveItems = new ArrayList<>(List.of("figa_guine", "tocha_ritual", "escudo_sentinela", "lanterna_almas", "lamparina_vo", "totem_batata"));
@@ -44,6 +46,7 @@ public final class ServerConfig {
         c.temperature = flag(p, "temperatura", true);
         c.keepInventory = flag(p, "manter_inventario", false);
         c.pvp = flag(p, "pvp", true);
+        c.friends = flag(p, "amigos_no_mapa", true);
         c.viewDistance = Math.clamp(num(p, "distancia_visao", 12), 3, 24);
         c.maxPlayers = Math.clamp(num(p, "max_jogadores", 8), 1, 64);
         if (p.containsKey("renascimento.itens")) {
@@ -66,6 +69,7 @@ public final class ServerConfig {
         p.setProperty("temperatura", String.valueOf(temperature));
         p.setProperty("manter_inventario", String.valueOf(keepInventory));
         p.setProperty("pvp", String.valueOf(pvp));
+        p.setProperty("amigos_no_mapa", String.valueOf(friends));
         p.setProperty("distancia_visao", String.valueOf(viewDistance));
         p.setProperty("max_jogadores", String.valueOf(maxPlayers));
         p.setProperty("renascimento.itens", String.join(",", reviveItems));

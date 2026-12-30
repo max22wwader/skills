@@ -156,9 +156,19 @@ public final class Hud {
         }
         for (ClientEntity e : s.entities.values()) {
             boolean who = e.type == EntityType.JOGADOR;
+            if (who && s.mates.stream().anyMatch(q -> q.name().equals(e.name))) continue;
             if (e == s.self || e.dead > 0 || !who && e.type.cat != EntityType.Cat.NPC || who && e.flag(br.vortex.entity.Entity.F_AGACHADO) || Math.abs(e.y - s.me.y) > 40) continue;
             float[] p = spot(e.x - s.me.x, e.z - s.me.z, ax, k, r - 2, round, false);
             if (p != null) gem(u, cx + p[0], cy + p[1], 2.2f, who ? 0xffffffff : 0xff8fe0a0);
+        }
+        for (Session.Mate w : s.mates) {
+            double[] q = s.where(w);
+            float[] p = q == null ? null : spot(q[0] - s.me.x, q[2] - s.me.z, ax, k, r - 2, round, true);
+            if (p != null) gem(u, cx + p[0], cy + p[1], 2.2f, -1);
+        }
+        for (Session.Place w : s.places) if (w.dim() == s.world.dim) {
+            float[] p = spot(w.x() + .5 - s.me.x, w.z() + .5 - s.me.z, ax, k, r - 3, round, true);
+            gem(u, cx + p[0], cy + p[1], 2.8f, SHOWN);
         }
         arrow(u, cx, cy, turn ? 180 : s.me.yaw, 4.2f);
         // o norte acompanha a borda
@@ -199,20 +209,24 @@ public final class Hud {
 
     /** Marcos vistos no mundo, com nome e distancia; perto do centro da vista ficam mais fortes. */
     private void marks(Ui u, Session s) {
-        int w = g.window.width(), h = g.window.height();
-        for (WorldMap.Mark m : g.mini.map.marks) {
-            if (!m.shown || m.dim != s.world.dim) continue;
-            double[] p = g.scene.project(m.x + .5, m.y + 1.6, m.z + .5, w, h);
-            if (p == null) continue;
-            float x = (float) p[0] / u.scale, y = (float) p[1] / u.scale;
-            double d = Math.sqrt(s.me.dist2(m.x + .5, m.y, m.z + .5));
-            if (d < 3 || x < -20 || y < -20 || x > u.w + 20 || y > u.h + 20) continue;
-            boolean near = Math.hypot(x - u.w / 2, y - u.h / 2) < 26;
-            gem(u, x, y, 3.2f, Ui.alpha(m.argb(), near ? 1 : .75));
-            if (near) u.text(m.name, x, y - 16, 8.5f, Ui.PAPEL, 1);
-            u.text(distance(d), x, y + 5, 7, Ui.alpha(Ui.PAPEL, near ? 1 : .7), 1);
-        }
+        for (WorldMap.Mark m : g.mini.map.marks) if (m.shown && m.dim == s.world.dim) pin(u, s, m.x + .5, m.y, m.z + .5, m.name, m.argb());
+        for (Session.Place p : s.places) if (p.dim() == s.world.dim) pin(u, s, p.x() + .5, p.y(), p.z() + .5, p.name() + " · " + p.who(), SHOWN);
     }
+
+    private void pin(Ui u, Session s, double px, double py, double pz, String name, int color) {
+        double[] p = g.scene.project(px, py + 1.6, pz, g.window.width(), g.window.height());
+        if (p == null) return;
+        float x = (float) p[0] / u.scale, y = (float) p[1] / u.scale;
+        double d = Math.sqrt(s.me.dist2(px, py, pz));
+        if (d < 3 || x < -20 || y < -20 || x > u.w + 20 || y > u.h + 20) return;
+        boolean near = Math.hypot(x - u.w / 2, y - u.h / 2) < 26;
+        gem(u, x, y, 3.2f, Ui.alpha(color, near ? 1 : .75));
+        if (near) u.text(name, x, y - 16, 8.5f, Ui.PAPEL, 1);
+        u.text(distance(d), x, y + 5, 7, Ui.alpha(Ui.PAPEL, near ? 1 : .7), 1);
+    }
+
+    /** Cor do lugar que alguem mostrou. */
+    static final int SHOWN = 0xff8fd8e8;
 
     static String distance(double d) { return d < 1000 ? Math.round(d) + " m" : String.format("%.1f km", d / 1000); }
 
@@ -407,6 +421,11 @@ public final class Hud {
     }
 
     /** Faixa com os pontos cardeais que desliza com o olhar, e onde se esta: posicao, chunk, camada e bioma. */
+    /** Angulo ate um ponto, a partir da direcao em que se olha, preso as pontas da bussola. */
+    private static float bearing(Session s, double x, double z) {
+        return MathX.clamp(MathX.wrap((float) Math.toDegrees(Math.atan2(s.me.x - x, z - s.me.z)) - s.me.yaw), -88, 88);
+    }
+
     private void compass(Ui u, Session s) {
         float w = 190, cx = u.w / 2, x = cx - w / 2, y = 4;
         int bx = MathX.floor(s.me.x), by = MathX.floor(s.me.y), bz = MathX.floor(s.me.z);
@@ -418,9 +437,15 @@ public final class Hud {
             if (d % 45 == 0) u.text(WorldCoords.cardinal(d), px, y + (d % 90 == 0 ? 1.5f : 2.5f), d % 90 == 0 ? 8 : 6, Ui.alpha(d == 180 ? Ui.IPE : Ui.PAPEL, k), 1);
             else u.rect(px - .4f, y + 4, .8f, 3, Ui.alpha(Ui.PAPEL, k * .5));
         }
-        for (WorldMap.Mark m : g.mini.map.marks) if (m.shown && m.dim == s.world.dim) {
-            double a = MathX.clamp(MathX.wrap((float) Math.toDegrees(Math.atan2(s.me.x - m.x - .5, m.z + .5 - s.me.z)) - s.me.yaw), -88, 88);
-            gem(u, cx + (float) a * w / 180, y + 10.5f, 2, m.argb());
+        for (WorldMap.Mark m : g.mini.map.marks) if (m.shown && m.dim == s.world.dim) gem(u, cx + bearing(s, m.x + .5, m.z + .5) * w / 180, y + 10.5f, 2, m.argb());
+        for (Session.Place p : s.places) if (p.dim() == s.world.dim) gem(u, cx + bearing(s, p.x() + .5, p.z() + .5) * w / 180, y + 10.5f, 2, SHOWN);
+        for (Session.Mate m : s.mates) {
+            double[] q = s.where(m);
+            if (q == null) continue;
+            float px = cx + bearing(s, q[0], q[2]) * w / 180;
+            gem(u, px, y + 10.5f, 1.8f, -1);
+            // de frente para alguem, o nome dele
+            if (Math.abs(px - cx) < 5 && Math.hypot(q[0] - s.me.x, q[2] - s.me.z) > 24) u.text(m.name() + "  " + distance(Math.hypot(q[0] - s.me.x, q[2] - s.me.z)), cx, y + 24, 7.5f, Ui.PAPEL, 1);
         }
         u.rect(cx - .6f, y + 10, 1.2f, 2.5f, Ui.IPE);
         String t = "X " + bx + "  Y " + by + "  Z " + bz + "   chunk " + WorldCoords.worldToChunk(bx) + ", " + WorldCoords.worldToChunk(bz) + "   " + layer(s, by)
@@ -570,11 +595,18 @@ public final class Hud {
 
     private void roster(Ui u, Session s) {
         int n = s.roster.names().length;
-        float w = 190, h = 34 + n * 13, x = u.w / 2 - w / 2, y = 30;
+        float w = 230, h = 34 + n * 13, x = u.w / 2 - w / 2, y = 30;
         u.panel(x, y, w, h);
         u.header(s.worldName, x, y + 9, w);
         for (int i = 0; i < n; i++) {
             u.text(s.roster.names()[i], x + 14, y + 27 + i * 13, 9, Ui.PAPEL, 0);
+            String who = s.roster.names()[i];
+            for (Session.Mate m : s.mates) if (m.name().equals(who)) {
+                double[] q = s.where(m);
+                u.text(q == null ? m.dim() == 0 ? "na superfície" : "no Braseiro" : distance(Math.hypot(q[0] - s.me.x, q[2] - s.me.z)), x + 148, y + 27 + i * 13, 8, Ui.CINZA, 2);
+                u.rect(x + 154, y + 31 + i * 13, 26, 3, 0xa0000000);
+                u.rect(x + 154, y + 31 + i * 13, 26 * m.hp() / 100f, 3, m.hp() > 50 ? 0xff7ac74f : m.hp() > 25 ? Ui.IPE : Ui.BARRO);
+            }
             int p = s.roster.pings()[i];
             u.text(p + " ms", x + w - 14, y + 27 + i * 13, 8.5f, p < 80 ? 0xff7ac74f : p < 200 ? Ui.IPE : Ui.BARRO, 2);
         }

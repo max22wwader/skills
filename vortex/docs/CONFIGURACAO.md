@@ -9,6 +9,7 @@ Edite com o mundo fechado.
 | `modo` | 0 | 0 Sobrevivência, 1 Criativo, 2 Aventura, 3 Espectador |
 | `dificuldade` | 2 | 0 pacífico a 3 difícil |
 | `sede`, `temperatura`, `pvp` | true | liga ou desliga cada regra |
+| `amigos_no_mapa` | true | cada um vê os outros no mapa e na bússola; quem se agacha some |
 | `manter_inventario` | false | não perder itens ao morrer |
 | `distancia_visao` | 12 | máximo enviado aos jogadores, em chunks (3 a 24) |
 | `max_jogadores` | 8 | 1 a 64 |

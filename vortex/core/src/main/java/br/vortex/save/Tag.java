@@ -23,8 +23,9 @@ public final class Tag {
 
     public int i(String k, int d) { return m.get(k) instanceof Number n ? n.intValue() : d; }
     public long l(String k, long d) { return m.get(k) instanceof Number n ? n.longValue() : d; }
-    public double d(String k, double d) { return m.get(k) instanceof Number n ? n.doubleValue() : d; }
-    public float f(String k, float d) { return m.get(k) instanceof Number n ? n.floatValue() : d; }
+    /** Numero invalido no arquivo vale o padrao: solto no mundo, ele se espalharia por quem chega perto. */
+    public double d(String k, double d) { return m.get(k) instanceof Number n && Double.isFinite(n.doubleValue()) ? n.doubleValue() : d; }
+    public float f(String k, float d) { return m.get(k) instanceof Number n && Float.isFinite(n.floatValue()) ? n.floatValue() : d; }
     public String s(String k, String d) { return m.get(k) instanceof String s ? s : d; }
     public boolean b(String k, boolean d) { return m.get(k) instanceof Boolean b ? b : d; }
     public byte[] bytes(String k) { return m.get(k) instanceof byte[] b ? b : null; }

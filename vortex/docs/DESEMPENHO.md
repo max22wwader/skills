@@ -87,3 +87,6 @@ O teste das cópias do mundo falhava em cerca de 1 a cada 20 voltas, também na 
 1. Uma saliência mais alta que o chunk vizinho não recebia o céu aberto daquele lado se o vizinho tivesse chegado antes: ficava escura demais.
 2. Se algo mudava enquanto um chunk estava descarregado, a luz de cor que ele havia cedido aos vizinhos continuava lá quando voltava.
 Num sorteio de mundos pequenos, 60 de 955 ficavam errados; com a correção, 0 de 424.
+
+## Servidor com oito pessoas (30/12/2026)
+Oito jogadores correndo para lados diferentes, visão de 8 chunks, 3099 chunks e 278 seres vivos na memória. O ciclo tem 50 ms: a mediana foi 2,5 ms e os 5% mais lentos chegaram a 7,4 ms. Não havia o que otimizar. Medida repetível: `Medidor grupo`. A geração do terreno roda à parte e não entra na conta.

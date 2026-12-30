@@ -56,6 +56,26 @@ public final class ServerPlayer extends Living {
     public int ping;
     String tokenHash = "";
     int chatHeat;
+    /** Quem mandou a ultima mensagem particular; e se a lista de companheiros enviada tinha alguem. */
+    String whisperer;
+    private boolean mated;
+
+    void mates(List<ServerPlayer> all) {
+        List<ServerPlayer> l = new ArrayList<>();
+        if (server.config.friends) for (ServerPlayer q : all) if (q != this && q.alive() && !q.spectator() && !q.sneaking()) l.add(q);
+        if (l.isEmpty() && !mated) return;
+        mated = !l.isEmpty();
+        int[] at = new int[l.size() * 5];
+        int i = 0;
+        for (ServerPlayer q : l) {
+            at[i++] = q.world.dim;
+            at[i++] = MathX.floor(q.x);
+            at[i++] = MathX.floor(q.y);
+            at[i++] = MathX.floor(q.z);
+            at[i++] = MathX.clamp(Math.round(q.hp / q.maxHp * 100), 1, 100);
+        }
+        send(new Packets.Mates(l.stream().map(q -> q.name).toArray(String[]::new), at));
+    }
 
     int flags, seqTp, waitTp;
     private double budget = 4, lift = 4;

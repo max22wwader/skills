@@ -112,6 +112,51 @@ class ScreenTest extends Stage {
         assertNull(g.screen);
     }
 
+    private void receive(br.vortex.net.Packet p) throws Exception {
+        var m = g.session.getClass().getDeclaredMethod("handle", br.vortex.net.Packet.class);
+        m.setAccessible(true);
+        m.invoke(g.session, p);
+    }
+
+    /** Companheiro longe, lugar mostrado e botao de mostrar ao grupo. */
+    @Test
+    void t75_grupoNoMapa() throws Exception {
+        g.mini.map.marks.clear();
+        tap(Action.MAPA.key);
+        MapScreen m = assertInstanceOf(MapScreen.class, g.screen);
+        frames(3);
+        var empty = shot();
+        int dim = g.session.world.dim, x = (int) Math.floor(m.centerX()), z = (int) Math.floor(m.centerZ());
+        receive(new br.vortex.net.Packets.Mates(new String[]{"Beto", "Caio"}, new int[]{dim, x + 30, 70, z + 30, 40, 1 - dim, 0, 70, 0, 100}));
+        frames(2);
+        var one = shot();
+        assertTrue(diff(empty, one) > 0, "companheiro desenhado");
+        assertNotNull(g.session.where(g.session.mates.get(0)));
+        assertNull(g.session.where(g.session.mates.get(1)), "outra dimensao fica fora do mapa");
+        receive(new br.vortex.net.Packets.Shown("Beto", dim, x - 40, 70, z - 20, "Mina"));
+        receive(new br.vortex.net.Packets.Shown("Beto", dim, x - 40, 70, z - 20, "Mina"));
+        assertEquals(1, g.session.places.size(), "o mesmo lugar nao repete");
+        frames(2);
+        assertTrue(diff(one, shot()) > 0, "lugar desenhado");
+        // clicar nele guarda como marco proprio
+        click(Action.Code.mouse(0), (g.ui.w - 142) / 2 - 39.5 / m.step(), (g.ui.h - 24) / 2 - 19.5 / m.step());
+        assertEquals(1, g.mini.map.marks.size());
+        assertEquals("Mina", g.mini.map.marks.get(0).name);
+        assertTrue(g.session.places.isEmpty());
+        assertNotNull(m.editing());
+        // com mais alguem no mundo aparece o botao do meio
+        g.session.roster = new br.vortex.net.Packets.Roster(new String[]{"Ana", "Beto"}, new int[]{1, 1});
+        frames(2);
+        click(Action.Code.mouse(0), (g.ui.w - 142) / 2, 66);
+        assertNull(m.editing());
+        assertEquals(1, g.mini.map.marks.size(), "mostrar nao apaga");
+        tap(Action.MAPA.key);
+        assertNull(g.screen);
+        g.session.mates.clear();
+        g.session.roster = new br.vortex.net.Packets.Roster(new String[0], new int[0]);
+        g.mini.map.marks.clear();
+    }
+
     @Test
     void t48_telaDoMapaArrastaEAproxima() throws Exception {
         tap(Action.MAPA.key);

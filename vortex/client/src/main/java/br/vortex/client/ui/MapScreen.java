@@ -7,6 +7,7 @@ import br.vortex.client.map.WorldMap.Mark;
 import br.vortex.client.world.ClientEntity;
 import br.vortex.client.world.Session;
 import br.vortex.entity.EntityType;
+import br.vortex.net.Packets;
 import br.vortex.util.MathX;
 import java.util.List;
 
@@ -134,11 +135,29 @@ public final class MapScreen extends Screen {
             if (step <= 2) u.text(m.name, x, y + 5, 7.5f, Ui.PAPEL, 1);
             if (over && Math.hypot(u.mx - x, u.my - y) < 6) hot = m;
         }
-        for (ClientEntity e : s.entities.values()) if (e != s.self && e.type == EntityType.JOGADOR && e.dead <= 0 && !e.flag(br.vortex.entity.Entity.F_AGACHADO)) {
+        for (ClientEntity e : s.entities.values()) if (e != s.self && e.type == EntityType.JOGADOR && s.mates.stream().noneMatch(q -> q.name().equals(e.name)) && e.dead <= 0 && !e.flag(br.vortex.entity.Entity.F_AGACHADO)) {
             float x = sx(e.x, vw, step), y = sy(e.z, vh, step);
             if (x < 0 || y < 0 || x > vw || y > vh) continue;
             Hud.gem(u, x, y, 2.6f, -1);
             u.text(e.name, x, y - 13, 7.5f, Ui.PAPEL, 1);
+        }
+        for (Session.Mate m : s.mates) {
+            double[] q = s.where(m);
+            if (q == null) continue;
+            // fora da janela, fica na borda, do lado certo
+            float x = sx(q[0], vw, step), y = sy(q[2], vh, step), ex = Math.clamp(x, 6, vw - 6), ey = Math.clamp(y, 16, vh - 6);
+            boolean off = ex != x || ey != y;
+            Hud.gem(u, ex, ey, off ? 2 : 2.6f, off ? 0xffc8d4cc : -1);
+            float half = u.width(m.name(), 7.5f) / 2 + 2;
+            u.text(m.name(), Math.clamp(ex, half, vw - half), ey - 13, 7.5f, off ? Ui.CINZA : Ui.PAPEL, 1);
+        }
+        Session.Place seen = null;
+        for (Session.Place p : s.places) if (p.dim() == dim) {
+            float x = sx(p.x() + .5, vw, step), y = sy(p.z() + .5, vh, step);
+            if (x < 0 || y < 0 || x > vw || y > vh) continue;
+            Hud.gem(u, x, y, 3.6f, Hud.SHOWN);
+            u.text(p.name() + " · " + p.who(), x, y + 5, 7.5f, Hud.SHOWN, 1);
+            if (over && Math.hypot(u.mx - x, u.my - y) < 6) seen = p;
         }
         float hx = sx(s.me.x, vw, step), hy = sy(s.me.z, vh, step);
         if (hx > 0 && hy > 0 && hx < vw && hy < vh) Hud.arrow(u, hx, hy, s.me.yaw, 5);
@@ -161,10 +180,12 @@ public final class MapScreen extends Screen {
         if (drag && !u.down) {
             drag = false;
             if (!moved && hot != null) open(hot);
+            else if (!moved && seen != null) keep(s, seen);
         }
         if (u.rightClicked && over) {
             u.rightClicked = false;
             if (hot != null) open(hot);
+            else if (seen != null) keep(s, seen);
             else add(s, bx, bz);
         }
 
@@ -221,6 +242,17 @@ public final class MapScreen extends Screen {
         }
     }
 
+    /** Guarda como marco proprio o lugar que alguem mostrou. */
+    private void keep(Session s, Session.Place p) {
+        Mark m = map().mark(new Mark(p.dim(), p.x(), p.y(), p.z(), p.name(), map().marks.size()));
+        if (m == null) {
+            g.notice("Limite de " + WorldMap.MAX_MARKS + " marcos.");
+            return;
+        }
+        s.places.remove(p);
+        open(m);
+    }
+
     private void side(Ui u, Session s, float vw, float vh) {
         u.rect(vw, 0, SIDE, u.h, 0xf810211c);
         u.rect(vw, 0, 1, u.h, Ui.alpha(Ui.IPE, .7));
@@ -269,12 +301,21 @@ public final class MapScreen extends Screen {
             if (edit.color == i) u.plate(cx - 8, y + 30, 16, 14, 3, 0xff3a7a60);
             Hud.gem(u, cx, y + 37, 4, WorldMap.PALETTE[i]);
         }
-        if (u.button("Remover", x + 10, y + 48, 86, 16)) {
+        boolean group = g.session.roster.names().length > 1;
+        float bw = group ? 57 : 86;
+        if (group && u.button("Mostrar", x + 71.5f, y + 48, bw, 16)) {
+            Mark m = edit;
+            commit();
+            u.edit("");
+            g.session.conn.send(new Packets.Show(m.x, m.y, m.z, m.name));
+            return;
+        }
+        if (u.button("Remover", x + 10, y + 48, bw, 16)) {
             Mark m = edit;
             edit = null;
             map().remove(m);
             u.edit("");
-        } else if (u.button("Pronto", x + 104, y + 48, 86, 16) || done) {
+        } else if (u.button("Pronto", x + 190 - bw, y + 48, bw, 16) || done) {
             commit();
             u.edit("");
         }
