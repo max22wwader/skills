@@ -27,7 +27,8 @@ Jogue sem internet, sem anúncios e sem compras.
 **Recursos:**
 - Seis classes, cada uma com armas e poderes próprios
 - Masmorras com salas diferentes a cada partida
-- Chefes e criaturas de vários reinos
+- Cinco chefes com poderes próprios e criaturas de vários reinos
+- História com prólogo e final com escolha
 - Vila com personagens, lojas e missões
 - Teclado, mouse ou controle
 - Funciona sem internet

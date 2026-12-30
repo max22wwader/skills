@@ -1,5 +1,6 @@
 # Histórico de alterações
 
+- Desktop 1.2.0: junta o PR #50 (jogo do APK Android de 30/12): chefes com poderes próprios, história completa, visual novo e arma na mão corrigida. Saves mantidos.
 - Desktop 1.1.4: artes novas do APK Android de 29/12: corpo do Tecedor e do Portador refeitos, recortes do Cavaleiro e do Caminhante corrigidos, luz atrás do Tecedor no menu. Mantém as correções da 1.1.2. Dano, energia e itens iguais.
 - Desktop: pacote para a Microsoft Store em preparação, com o nome "Aetherion: As Cinzas da Trama" (`desktop/loja/`). Jogo sem alterações.
 - Desktop 1.1.3: `Aetherion-Soulknight.exe`, o jogo em um arquivo só, sem instalação. Jogo sem alterações.
