@@ -5,6 +5,7 @@ import br.vortex.client.engine.Gpu;
 import br.vortex.client.engine.Window;
 import br.vortex.client.input.Action;
 import br.vortex.client.input.Input;
+import br.vortex.client.render.Showcase;
 import br.vortex.client.render.Renderer;
 import br.vortex.client.render.Scene;
 import br.vortex.client.render.Textures;
@@ -18,13 +19,17 @@ import br.vortex.client.ui.Ui;
 import br.vortex.client.world.Cine;
 import br.vortex.client.world.Ambience;
 import br.vortex.client.world.Session;
+import br.vortex.client.world.Wardrobe;
 import br.vortex.net.Connection;
 import br.vortex.net.Packets;
 import br.vortex.net.TcpConnection;
 import br.vortex.server.GameServer;
 import br.vortex.server.ServerConfig;
 import br.vortex.util.MathX;
+import br.vortex.rpg.Achievement;
+import br.vortex.rpg.Look;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -93,6 +98,9 @@ public final class Game {
         textures = new Textures();
         renderer = new Renderer(textures, s.quality);
         scene = new Scene(renderer);
+        showcase = new Showcase(scene);
+        wardrobe = wardrobe();
+        kept = wardrobe.version;
         ui = new Ui(textures, renderer.texArray, in);
         ui.sounds = sounds;
         hud = new Hud(this);
@@ -124,12 +132,66 @@ public final class Game {
 
     // ---- partidas
 
-    private String playerName() { return settings.name.matches("[\\p{L}\\p{N}_-]{2,16}") ? settings.name : "Viajante"; }
+    /** Aparencias e conquistas deste computador, em aparencias.txt ao lado das opcoes. */
+    public final Wardrobe wardrobe;
+    public final Showcase showcase;
+    private int kept;
+    private Look worn;
+    private Packets.Feats seen;
+
+    private Path wardrobeFile() { return home.resolve("aparencias.txt"); }
+
+    private Wardrobe wardrobe() {
+        try {
+            return Wardrobe.parse(Files.exists(wardrobeFile()) ? Files.readString(wardrobeFile()) : null);
+        } catch (IOException e) {
+            System.err.println("As aparências não puderam ser lidas: " + e.getMessage());
+            return new Wardrobe();
+        }
+    }
+
+    /** Grava o que mudou, veste o boneco no mundo aberto e recolhe conquistas novas. */
+    private void dress() {
+        Session s = session;
+        if (s != null && s.spawned) {
+            if (s.feats != seen) {
+                seen = s.feats;
+                for (Achievement a : Achievement.values()) if (s.when(a) != 0) wardrobe.earn(a);
+            }
+            if (!wardrobe.look().equals(worn)) s.dress(worn = wardrobe.look());
+        }
+        if (kept == wardrobe.version) return;
+        kept = wardrobe.version;
+        Path f = wardrobeFile(), tmp = f.resolveSibling("aparencias.tmp");
+        try {
+            Files.createDirectories(home);
+            Files.writeString(tmp, wardrobe.text());
+            Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            System.err.println("As aparências não foram guardadas: " + e.getMessage());
+        }
+    }
+
+    public String playerName() { return settings.name.matches("[\\p{L}\\p{N}_-]{2,16}") ? settings.name : "Viajante"; }
 
     private int wanted() { return settings.quality.view + 1; }
 
+    /** O som do aviso segue a raridade da conquista. */
+    private Sounds fanfare() {
+        return new Sounds() {
+            @Override
+            public void play(String key, double x, double y, double z, double volume, double pitch) { sounds.play(key, x, y, z, volume, pitch); }
+
+            @Override
+            public void ui(String key) { sounds.ui(key.equals("aviso") && session != null && !session.toasts.isEmpty() ? Wardrobe.chime(session.toasts.getLast()) : key); }
+        };
+    }
+
     private void enter(Connection c) {
-        session = new Session(c, sounds, playerName(), settings.identity, wanted());
+        wardrobe.greet(playerName());
+        worn = null;
+        seen = null;
+        session = new Session(c, fanfare(), playerName(), settings.identity, wanted());
         session.particles.amount = settings.quality.particles;
         session.autoJump = settings.autoJump;
         session.physics = settings.physics;
@@ -352,6 +414,7 @@ public final class Game {
             scene.panorama(panorama, dt, w, h);
         }
         mixer.frame(this, dt);
+        dress();
         noticeTime -= dt;
         ui.begin(w, h, settings.gui, dt, !in.captured());
         if (s != null && s.spawned && !hideHud && !s.cine.holds()) hud.draw(ui, dt);
@@ -363,9 +426,11 @@ public final class Game {
                 ui.rect(0, (float) (ui.h - bars), ui.w, (float) bars, 0xff050308);
             }
         }
+        if (screen != null && s != null && s.spawned) hud.press(ui);
         if (screen != null) {
             if (screen.dim() > 0) ui.gradient(0, 0, ui.w, ui.h, Ui.alpha(Ui.PRETO, screen.dim() * .8), Ui.alpha(Ui.PRETO, screen.dim() * 1.15));
             screen.draw(ui);
+            if (s != null && s.spawned && !hideHud && !s.cine.holds()) hud.over(ui);
         }
         ui.end();
         frameMs += ((System.nanoTime() - t0) / 1e6 - frameMs) * .05;
@@ -464,7 +529,7 @@ public final class Game {
         if (in.pressed(Action.DEPURACAO)) debug = !debug;
         scene.hideHand = hideHud;
         if (in.pressed(Action.INVENTARIO)) open(new Play.Bag(-1));
-        else if (in.pressed(Action.HABILIDADES)) open(new Play.Journal());
+        else if (in.pressed(Action.HABILIDADES)) open(new Play.Journal(hud.feat() ? 2 : 0));
         else if (in.pressed(Action.MAPA)) open(new MapScreen());
         else if (in.pressed(Action.CHAT)) open(new Play.Talk(""));
         else if (in.pressed(Action.COMANDO)) open(new Play.Talk("/"));
@@ -497,6 +562,8 @@ public final class Game {
         unmap();
         if (booting != null) booting.thenAccept(GameServer::stop).join();
         if (server != null) server.stop();
+        dress();
+        showcase.close();
         renderer.close();
         try {
             audio.close();

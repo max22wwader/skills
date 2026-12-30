@@ -1,5 +1,6 @@
 package br.vortex.client.world;
 
+import br.vortex.client.engine.Mat4;
 import br.vortex.entity.EntityType;
 import br.vortex.util.MathX;
 
@@ -22,10 +23,12 @@ public final class ClientEntity {
     /** Fase e intensidade do passo. */
     public float walk, oWalk, pace, oPace, bodyYaw, oBodyYaw;
     public boolean local;
-    /** 0 em pe, 1 deitado de costas: cenas de queda e de sono. */
     /** Aparencia, quando e um jogador que ja se vestiu; null = pelo nome. */
     public br.vortex.rpg.Look look;
+    /** 0 em pe, 1 deitado de costas: cenas de queda e de sono. */
     public double recline;
+    /** Quanto a cabeca ja baixou para ciscar ou pastar. */
+    public float graze, oGraze;
     /** Fase da remada (canoa). */
     public double stroke, oStroke;
 
@@ -86,13 +89,32 @@ public final class ClientEntity {
     public Corpse corpse;
     /** Item solto: giro no ar em graus e quanto ja deitou (0 a 1). */
     public float roll, oRoll, lie, oLie;
+    /** Cacho que caiu do pe: 0 inteiro, 1 ja na forma do item; so anda depois de tocar o chao. */
+    public float shed, oShed;
     boolean wet;
+    /** Item que era fruta no pe: de onde pendia (ClientWorld.plucked); looked diz que ja se procurou. */
+    public double[] branch;
+    public boolean looked;
+    /** Volta acumulada de quem rola, e a do tick atual em torno do eixo atravessado ao movimento. */
+    private final Mat4 ball = new Mat4();
+    private float way, turn;
+
+    /** Volta do item redondo no instante a. */
+    public Mat4 ball(double a) { return Mat4.mul(new Mat4().rotY(way).rotX(turn * a).rotY(-way), ball); }
 
     private void tumble() {
+        ball.set(ball(1));
+        double dx = x - ox, dz = z - oz, run = Math.hypot(dx, dz);
+        // raio medio de uma fruta: rola o que anda
+        turn = (float) Math.toDegrees(run / .15);
+        if (run > .001) way = (float) Math.toDegrees(Math.atan2(dx, dz));
+
         oRoll = roll;
         oLie = lie;
         boolean air = Math.abs(y - oy) > .012 || Math.hypot(x - ox, z - oz) > .06;
         lie = air ? lie * .55f : Math.min(1, lie + .2f);
+        oShed = shed;
+        if (shed > 0 || !air && age > 6) shed = Math.min(1, shed + .17f);
         if (air) roll += 17 + (id & 7) * 2;
         else {
             // assenta na volta completa mais proxima
@@ -128,6 +150,8 @@ public final class ClientEntity {
             yaw = MathX.lerpAngle(fyaw, tyaw, (float) t);
             pitch = (float) MathX.lerp(fpitch, tpitch, t);
         }
+        oGraze = graze;
+        graze += ((flag(br.vortex.entity.Entity.F_PASTANDO) ? 1 : 0) - graze) * .22f;
         stride(Math.hypot(x - ox, z - oz));
         if (type == EntityType.ITEM) tumble();
     }

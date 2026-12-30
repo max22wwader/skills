@@ -1,15 +1,18 @@
 package br.vortex.client.render;
 
 import br.vortex.client.engine.IntList;
+import br.vortex.client.engine.Mat4;
 import br.vortex.world.Biome;
 import br.vortex.world.Block;
 import br.vortex.world.Blocks;
 import br.vortex.world.Chunk;
+import br.vortex.world.Fruit;
 import br.vortex.world.World;
 
 /**
  * Transforma uma secao 16x16x16 em quadrilateros. Cada thread usa a sua instancia.
  * Material: camada 10 | normal 3 | oclusao 2 | movimento 2 | u 6 | v 6 | emissivo 1.
+ * Normal 7 e a das frutas: u e v guardam a normal de cada vertice em octaedro e a cor vem na tinta.
  */
 public final class Mesher {
     static final int N = 18;
@@ -42,19 +45,36 @@ public final class Mesher {
 
     private static int step(int[] a, int[] b) { return b[0] - a[0] + (b[1] - a[1]) * N * N + (b[2] - a[2]) * N; }
 
+    /** Frutas em duas versoes: fina para perto, simples para secoes distantes e para a sombra. */
+    public final IntList near = new IntList(1 << 8), far = new IntList(1 << 8);
     public final IntList solid = new IntList(1 << 14), cut = new IntList(1 << 13), water = new IntList(1 << 12);
     private final Textures tex;
     private final short[] bl = new short[N * N * N], li = new short[N * N * N];
     private final int[] grass = new int[17 * 17], fluid = new int[17 * 17];
     private final int[] vl = new int[4], va = new int[4];
-    private final int fringe;
+    private final int fringe, pulp;
     /** Copas com quadros extras: mais bonito, mais vertices. */
     public boolean lush;
 
     public Mesher(Textures t) {
         tex = t;
         fringe = t.get("franja");
+        pulp = t.get("polpa");
     }
+
+    /** Tudo em um vetor: frutas simples, solidos, frutas finas e recortados. De longe se desenha do comeco; de perto, a partir dos solidos. */
+    public int[] join() {
+        int[] g = new int[far.n + solid.n + near.n + cut.n];
+        int at = 0;
+        for (IntList l : new IntList[]{far, solid, near, cut}) {
+            System.arraycopy(l.a, 0, g, at, l.n);
+            at += l.n;
+        }
+        return g;
+    }
+
+    /** Onde comecam os recortados, em faces. */
+    public int split() { return (far.n + solid.n + near.n) / 24; }
 
     private static int p(int x, int y, int z) { return (y + 1) * N * N + (z + 1) * N + x + 1; }
 
@@ -72,6 +92,8 @@ public final class Mesher {
     /** Devolve false se a secao nao tem nada a desenhar. */
     public boolean build(World w, int cx, int sy, int cz) {
         solid.clear();
+        near.clear();
+        far.clear();
         cut.clear();
         water.clear();
         Chunk[] nb = new Chunk[9];
@@ -113,11 +135,14 @@ public final class Mesher {
                         case CUBE -> cube(b, x, y, z, i, (cx << 4) + x, by + y, (cz << 4) + z);
                         case FLUID -> fluid(b, x, y, z, i);
                         case CROSS -> cross(b, s, x, y, z, i, (cx << 4) + x, (cz << 4) + z);
-                        case BOXES -> boxes(b, s, x, y, z, i);
+                        case BOXES -> {
+                            if (Fruit.is(b)) fruit(b, s, x, y, z, i, (cx << 4) + x, by + y, (cz << 4) + z);
+                            else boxes(b, s, x, y, z, i);
+                        }
                         default -> { }
                     }
                 }
-        return solid.n + cut.n + water.n > 0;
+        return solid.n + near.n + cut.n + water.n > 0;
     }
 
     private void tints(Chunk[] nb) {
@@ -359,6 +384,52 @@ public final class Mesher {
                     put(o, x + px, y + py, z + pz, mat(layer, d, edge ? va[c] : 3, 0, Math.round(u * 32), Math.round(v * 32), b.isLight()), edge ? brighter(vl[c], own) : own, -1);
                 }
             }
+    }
+
+    private final Mat4 pose = new Mat4();
+    /** Abaixo do teto, onde a fruta comeca, e quanto o cabo entra na folha. */
+    static final float DROP = 1 - br.vortex.client.world.ClientWorld.HANG, INTO = .045f;
+
+    /** Fruta no pe: modelo 3D preso a folha por um cabo ou, nas palmeiras, ao tronco pelo engaco. */
+    private void fruit(Block b, int s, int x, int y, int z, int i, int wx, int wy, int wz) {
+        String k = b.key.substring(6);
+        int stage = Fruit.stage(s), light = wide(li[i] & 0xffff), side = -1;
+        Fruit.Pose p = Fruit.pose(wx, wy, wz);
+        float size = p.scale() * (stage == Fruit.FLOR ? 1 : Fruit.SIZE[stage]);
+        if (Solids.palm(k)) for (int d = 0; d < 6 && side < 0; d++) if (d != 2 && d != 3 && (bl[i + STEP[d]] & 1023) == Blocks.TRONCO_PALMA.id) side = d;
+        Clay.Solid f = Solids.hung(k, stage), d = Solids.distant(k, stage);
+        if (side >= 0) {
+            float cx = x + .5f + DIR[side][0] * (.5f - Solids.REACH), cz = z + .5f + DIR[side][2] * (.5f - Solids.REACH), cy = y + .93f;
+            // o engaco nasce em -Z do cacho
+            pose.identity().translate(cx, cy, cz).rotY(side == 4 ? 0 : side == 5 ? 180 : side == 0 ? 90 : -90);
+            solid(near, Solids.stalk(1), pose, WAVE_PLANT, light);
+            solid(far, Solids.stalk(0), pose, WAVE_PLANT, light);
+            pose.identity().translate(cx, cy, cz).rotY(p.yaw()).scale(size, size, size);
+            solid(near, f, pose, WAVE_PLANT, light);
+            solid(far, d, pose, WAVE_PLANT, light);
+            return;
+        }
+        float hang = 1 - DROP;
+        solid(solid, Solids.twig(), pose.identity().translate(x + p.x(), y + hang - .02f, z + p.z()).scale(1, DROP + INTO + .02f, 1), WAVE_LEAF, light);
+        pose.identity().translate(x + p.x(), y + hang, z + p.z()).rotY(p.yaw()).scale(size, size, size).translate(0, stage == Fruit.FLOR || Solids.palm(k) ? 0 : -f.top, 0);
+        solid(near, f, pose, WAVE_LEAF, light);
+        solid(far, d, pose, WAVE_LEAF, light);
+    }
+
+    private void solid(IntList solid, Clay.Solid q, Mat4 m, int wave, int light) {
+        edges = 0;
+        int n = q.color.length;
+        solid.need(n * 6);
+        for (int i = 0; i < n; i++) {
+            float px = q.pos[i * 3], py = q.pos[i * 3 + 1], pz = q.pos[i * 3 + 2], a = q.nor[i * 3], b = q.nor[i * 3 + 1], c = q.nor[i * 3 + 2];
+            float nx = m.tx(a, b, c) - m.m[12], ny = m.ty(a, b, c) - m.m[13], nz = m.tz(a, b, c) - m.m[14], l = Math.abs(nx) + Math.abs(ny) + Math.abs(nz) + 1e-9f, u = nx / l, v = nz / l;
+            if (ny < 0) {
+                float w = (1 - Math.abs(v)) * (u < 0 ? -1 : 1);
+                v = (1 - Math.abs(u)) * (v < 0 ? -1 : 1);
+                u = w;
+            }
+            put(solid, m.tx(px, py, pz), m.ty(px, py, pz), m.tz(px, py, pz), mat(pulp, 7, 3, wave, Math.round(u * 31) + 31, Math.round(v * 31) + 31, false), light, q.color[i]);
+        }
     }
 
     private static float level(int s) {

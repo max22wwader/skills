@@ -6,7 +6,7 @@ import static br.vortex.client.render.Px.*;
 final class Skins {
     private Skins() {}
 
-    static final String[] ALL = {"s_liso", "s_pelo", "s_onca", "s_pantera", "s_vaca", "s_escama", "s_pena", "s_casca", "s_barro", "s_brasa", "s_pano", "s_breu", "s_osso", "s_listra", "s_casco", "s_batata", "s_trama"};
+    static final String[] ALL = {"s_liso", "s_pelo", "s_onca", "s_pantera", "s_vaca", "s_escama", "s_pena", "s_casca", "s_barro", "s_brasa", "s_pano", "s_breu", "s_osso", "s_listra", "s_casco", "s_batata", "s_trama", "s_cera", "s_metal", "s_gema", "s_la"};
 
     static int[] paint(String k) {
         Px t = new Px(k);
@@ -77,6 +77,14 @@ final class Skins {
                 t.fill((x, y) -> ramp(t.grain(x, y, 8, 0), 0xc9995a, 0xdaae6e, 0xe8c285));
                 for (int i = 0; i < 12; i++) t.set(t.r.nextInt(32), t.r.nextInt(32), rgb(0x9a6e3a));
             }
+            // quase lisas: o que muda e o brilho, em Materials
+            case "s_cera", "s_metal", "s_gema" -> t.fill((x, y) -> ramp(t.grain(x, y, 8, 0), 0xf6f6f6, 0xffffff));
+            // cachos de la: aneis bem juntos
+            case "s_la" -> t.fill((x, y) -> {
+                int row = y / 6, cx = (x + (row & 1) * 4) % 8;
+                double d = Math.hypot(cx - 3.5, y % 6 - 2.5);
+                return shade(rgb(0xffffff), d > 3.6 ? .78 : d > 2 ? 1 : d > 1 ? .86 : .97);
+            });
             default -> throw new IllegalArgumentException(k);
         }
         return t.p;

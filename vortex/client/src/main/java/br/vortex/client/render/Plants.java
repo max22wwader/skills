@@ -101,6 +101,24 @@ final class Plants {
                 for (int a = 0; a < 8; a++) t.line(16, 11, 16 + Math.cos(a * .785) * 7, 11 + Math.sin(a * .785) * 7, 2.4, a % 2 == 0 ? 0xff6a1a : 0xffa63a);
                 t.ball(16, 11, 2.8, 0xffa63a, 0xffe082, 0xffffff);
             }
+            case "muda_ipe" -> sapling(t, 0x4f8038, 0x6a9f48, 0x8cc060, 0xf4d020, 2.6);
+            case "muda_mangueira" -> sapling(t, 0x2f5f2a, 0x3f7a34, 0x9a5a3a, 0, 3.4);
+            case "muda_laranjeira" -> sapling(t, 0x2f6a2c, 0x468a38, 0x6ab04c, 0xfdfaf0, 2.2);
+            case "muda_macieira" -> sapling(t, 0x4a7a34, 0x669a46, 0x8cbc62, 0xf8c8d4, 2.2);
+            case "muda_pereira" -> sapling(t, 0x5a8a34, 0x7aaa48, 0xa4cc6a, 0xffffff, 1.9);
+            case "muda_cajueiro" -> sapling(t, 0x4a7a3a, 0x6a9a4c, 0x90b85c, 0xe8788c, 2.9);
+            case "muda_coqueiro" -> {
+                t.ball(16, 28, 4, 0x5f4224, 0x8a6236, 0xb0844c).line(16, 26, 16, 20, 2, 0x8aa84c);
+                for (int a = 0; a < 6; a++) {
+                    double g = Math.PI * (.08 + a * .168), x = 16, y = 21;
+                    for (int i = 0; i < 13; i++) {
+                        x += Math.cos(g) * 1.15;
+                        y -= Math.sin(g) * 1.4 - i * .075;
+                        double w = Math.max(.8, 3.6 - i * .22);
+                        t.line(x, y, x - Math.sin(g) * w, y + w * .7, 1, i % 2 == 0 ? 0x5f9a3c : 0x477f30).line(x, y, x + Math.sin(g) * w, y + w * .7, 1, i % 2 == 0 ? 0x74b048 : 0x548c36);
+                    }
+                }
+            }
             default -> { return null; }
         }
         return t.p;
@@ -112,6 +130,21 @@ final class Plants {
             int col = c[i % c.length];
             t.line(x, 31, x + lean * .35, 31 - h * .6, 1.5, col).line(x + lean * .35, 31 - h * .6, x + lean, 31 - h, .9, col);
         }
+    }
+
+    /** Muda: torrao, haste com galhinhos e folhas pontudas de tamanho big, com um botao ou outro na cor dot. */
+    private static void sapling(Px t, int a, int b, int c, int dot, double big) {
+        t.rect(12, 30, 20, 31, 0x5f4028).rect(13, 29, 18, 29, 0x7a5638).line(16, 30, 16, 6, 1.9, 0x6b4a30).line(15.4, 29, 15.4, 8, .8, 0x94704a);
+        for (int i = 0; i < 11; i++) {
+            double y = 25 - i * 2.05, d = i % 2 == 0 ? 1 : -1, l = (i == 10 ? 2 : 7.5 - Math.abs(i - 4) * .75) + t.r.nextDouble() * 2, x = 16 + d * l, up = y - 2 - t.r.nextDouble() * 2;
+            t.line(16, y, x, up, 1, 0x7a5638);
+            for (int j = 0; j < 3; j++) {
+                double at = .45 + j * .3, fx = 16 + d * l * at, fy = y + (up - y) * at, tip = big + 1.2;
+                t.line(fx, fy, fx + d * tip * .7, fy - tip, big * .72, j == 1 ? b : a).line(fx, fy, fx + d * tip, fy + tip * .45, big * .66, j == 2 ? c : b);
+            }
+        }
+        t.line(16, 7, 14, 2, big * .7, b).line(16, 7, 19, 3, big * .7, c);
+        if (dot != 0) for (int i = 0; i < 4; i++) t.ball(9 + i * 4.6, 8 + (i * 7 % 11), 1.5, Px.shade(dot, .82), dot, 0xffffff);
     }
 
     private static void bush(Px t, int a, int b, int c, int dot) {

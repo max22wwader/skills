@@ -34,6 +34,16 @@ public final class Gpu {
         glViewport(0, 0, w, h);
     }
 
+    /** Pedaco do alvo atual em que se vai desenhar, limpo e transparente. */
+    public static void cell(int x, int y, int w, int h) {
+        glViewport(x, y, w, h);
+        scissor(x, y, w, h);
+        glDepthMask(true);
+        glClearColor(.05f, .1f, .08f, 0);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        noScissor();
+    }
+
     public static void clear(boolean color, boolean depth) {
         glDepthMask(true);
         glClearColor(0, 0, 0, 1);

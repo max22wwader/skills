@@ -51,7 +51,9 @@ public final class Menus {
             if (u.button("Jogar em rede (LAN)", x, y + 29, 170, 22, ok, false)) go(new Network());
             if (u.button("Opções", x, y + 56, 82, 20)) g.open(new Options(this));
             if (u.button("Créditos", x + 88, y + 56, 82, 20)) g.open(new Credits());
-            if (u.button("Sair", x, y + 81, 170, 18)) g.quit = true;
+            if (u.button("Personagem", x, y + 80, 82, 20)) go(new Dresser(this));
+            if (u.button("Conquistas", x + 88, y + 80, 82, 20)) go(new Feats());
+            if (u.button("Sair", x, y + 105, 170, 18)) g.quit = true;
             if (!ok && !name.isEmpty()) u.text("Use letras, números, _ ou -, sem espaços.", x + 178, u.h * .42f + 4, 8, 0xffffb8a0, 0);
             u.text("Versão " + Game.VERSION, u.w - 8, u.h - 14, 8, 0xc0f4ead2, 2);
         }

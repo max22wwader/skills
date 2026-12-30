@@ -13,9 +13,10 @@ flat in float vGlow;
 in vec3 vCell;
 flat in int vEdge;
 flat in float vLeaf;
+in vec3 vSmooth;
 layout(location = 0) out vec4 color;
 layout(location = 1) out vec4 gbuf;
-const vec3 NORMAL[7] = vec3[](vec3(-1, 0, 0), vec3(1, 0, 0), vec3(0, -1, 0), vec3(0, 1, 0), vec3(0, 0, -1), vec3(0, 0, 1), vec3(0, 1, 0));
+const vec3 NORMAL[8] = vec3[](vec3(-1, 0, 0), vec3(1, 0, 0), vec3(0, -1, 0), vec3(0, 1, 0), vec3(0, 0, -1), vec3(0, 0, 1), vec3(0, 1, 0), vec3(0, 1, 0));
 uniform int lavaLayer;
 
 void main() {
@@ -24,15 +25,23 @@ void main() {
     float edge = smoothstep(fog.x * .84, fog.x * .99, length(vRel.xz));
     if (fog.w < .5 && edge > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard;
 #endif
-    vec3 n = NORMAL[vNormal], v = normalize(vRel), w = vRel + camMod;
-    float soft = vNormal == 6 ? 1. : vLeaf * .5, dist = length(vRel);
+    bool fruit = vNormal == 7;
+    vec3 n = fruit ? normalize(vSmooth) : NORMAL[vNormal], v = normalize(vRel), w = vRel + camMod;
+    float soft = fruit ? 0. : vNormal == 6 ? 1. : vLeaf * .5, dist = length(vRel);
 #ifdef CUT
     if (!gl_FrontFacing && vNormal != 6) n = -n;
 #endif
     vec2 u = vUv;
     vec4 t;
     float groove = 1.;
-    if (vLayer == lavaLayer) {
+    if (fruit) {
+        // casca lisa e encerada: a cor vem do vertice
+        t = vec4(1.);
+        mRough = .4;
+        mFace = n;
+        // sombra da propria fruta: a barriga recebe menos ceu
+        groove = mix(.42, .84, smoothstep(-.9, .7, n.y));
+    } else if (vLayer == lavaLayer) {
         // lava escorre devagar e distorce sozinha
         vec2 q = vNormal == 3 || vNormal == 2 ? w.xz : vec2(w.x + w.z, w.y + time * .6);
         q = q * .5 + vec2(sin(q.y * 1.3 + time * .35), cos(q.x * 1.1 + time * .3)) * .18 + time * .015;

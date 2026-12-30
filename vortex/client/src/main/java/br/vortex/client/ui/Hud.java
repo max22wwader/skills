@@ -15,6 +15,7 @@ import br.vortex.item.Item;
 import br.vortex.item.ItemStack;
 import br.vortex.item.Items;
 import br.vortex.net.Packets;
+import br.vortex.rpg.Achievement;
 import br.vortex.rpg.Errand;
 import br.vortex.rpg.Quest;
 import br.vortex.util.MathX;
@@ -41,6 +42,7 @@ public final class Hud {
         xp += (nx < xp - .2 ? nx - xp : (nx - xp) * Math.min(1, dt * 6));
         boolean play = g.screen == null;
         boolean edit = g.screen instanceof LayoutEditor;
+        if (play) cards.clear();
         tags(u, s);
         if (play && g.settings.layout.on(Part.MARCOS)) marks(u, s);
         if (play && g.scene.camera == 0 && !s.dead) cross(u, s);
@@ -341,6 +343,11 @@ public final class Hud {
 
     private void tags(Ui u, Session s) {
         int w = g.window.width(), h = g.window.height();
+        ClientEntity drop = g.scene.near(s);
+        if (drop != null) {
+            double[] p = g.scene.project(drop.x, drop.y + .62, drop.z, w, h);
+            if (p != null) u.text(br.vortex.client.render.Scene.label(drop), (float) p[0] / u.scale, (float) p[1] / u.scale - 9, 8.5f, Ui.PAPEL, 1);
+        }
         for (ClientEntity e : s.entities.values()) {
             boolean who = e.type == EntityType.JOGADOR, wounded = e.type.living() && e.hp < e.maxHp - .1 && e.type.cat != EntityType.Cat.CHEFE;
             if (!who && !wounded || e.dead > 0) continue;
@@ -353,9 +360,50 @@ public final class Hud {
                 float tw = u.width(e.name, 9);
                 u.rect(x - tw / 2 - 3, y - 11, tw + 6, 11, 0x80081210);
                 u.text(e.name, x, y - 10.5f, 9, Ui.PAPEL, 1);
+                String t = title(e);
+                if (!t.isEmpty()) u.text(t, x, y, 7.5f, 0xffffd98a, 1);
             }
-            if (wounded) meter(u, x - 14, y + 2, 28, 2.2f, e.hp / e.maxHp, who ? 0xff7ac74f : Ui.BARRO);
+            if (wounded) meter(u, x - 14, y + (who && !title(e).isEmpty() ? 10 : 2), 28, 2.2f, e.hp / e.maxHp, who ? 0xff7ac74f : Ui.BARRO);
         }
+    }
+
+    /** Titulo escolhido na aparencia, ou vazio. */
+    static String title(ClientEntity e) { return e.look == null || e.look.get(br.vortex.rpg.Look.Slot.TITULO) == 0 ? "" : e.look.option(br.vortex.rpg.Look.Slot.TITULO).nome(); }
+
+    /** Ha aviso de conquista a vista? A tecla do diario abre direto nela. */
+    public boolean feat() {
+        long now = System.nanoTime();
+        return g.session != null && g.session.toasts.stream().anyMatch(t -> t.kind() == 5 && now - t.at() < 6e9);
+    }
+
+    /** Aviso de conquista: entra deslizando, brilha na cor da raridade e sai do mesmo jeito. */
+    private float feat(Ui u, Session.Toast t, Achievement a, float y, double age) {
+        double in = Math.clamp(age / .45, 0, 1), out = Math.clamp((6 - age) / .4, 0, 1), k = (1 - Math.pow(1 - in, 3)) * out * out * (3 - 2 * out);
+        int c = 0xff000000 | a.rarity.color;
+        float w = Math.max(168, Math.max(u.width(a.nome, 11), u.width(a.desc, 7.5f)) + 50), h = 40, x = u.w - (w + 8) * (float) k;
+        w = Math.min(w, u.w - 16);
+        boolean over = g.screen != null && u.hover(x, y, w, h);
+        for (int i = 3; i > 0; i--) u.plate(x - i * 2, y - i * 2, w + i * 4, h + i * 4, 7 + i, Ui.alpha(c, (.1 + .08 * Math.sin(age * 4)) * k));
+        u.plate(x - 1, y - 1, w + 2, h + 2, 6, c);
+        u.plate(x, y, w, h, 5.5f, over ? 0xff1c352b : 0xf410211c);
+        // brilho que varre o cartao uma vez, ao chegar
+        float sweep = (float) ((age - .5) / .7);
+        if (sweep > 0 && sweep < 1) for (int i = 0; i < 4; i++) {
+            float px = x + 6 + (w - 34) * sweep + i * 5;
+            u.quad(new float[]{px + 8, y, px + 13, y, px + 5, y + h, px, y + h}, -1, 0, 0, 0, 0, Ui.alpha(0xffffffff, .1 * (1 - sweep)));
+        }
+        float pop = 22 * (float) (1 + .35 * Math.exp(-age * 4) * Math.sin(age * 14)), cx = x + 20, cy = y + h / 2;
+        for (int i = 0; i < 8; i++) {
+            double q = i * Math.PI / 4 + age * .7;
+            float r = 15 + i % 2 * 4, m = (float) Math.cos(q), n = (float) Math.sin(q);
+            u.tri(cx - n * 2, cy + m * 2, cx + n * 2, cy - m * 2, cx + m * r, cy + n * r, Ui.alpha(c, .35));
+        }
+        if (t.item() >= 0 && t.item() < Items.count()) u.item(Items.of(t.item()), cx - pop / 2, cy - pop / 2, pop);
+        u.text("Conquista " + a.rarity.nome.toLowerCase(java.util.Locale.ROOT), x + 40, y + 4, 7.5f, c, 0);
+        u.text(a.nome, x + 40, y + 12.5f, 11, Ui.PAPEL, 0);
+        u.text(a.desc, x + 40, y + 27, Math.min(7.5f, 7.5f * (w - 48) / Math.max(1, u.width(a.desc, 7.5f))), Ui.CINZA, 0);
+        cards.add(new float[]{x, y, w, h});
+        return h + 9;
     }
 
     /** Faixa com os pontos cardeais que desliza com o olhar, e onde se esta: posicao, chunk, camada e bioma. */
@@ -450,6 +498,33 @@ public final class Hud {
         }
     }
 
+    private static Achievement named(String n) {
+        for (Achievement a : Achievement.values()) if (a.nome.equals(n)) return a;
+        return null;
+    }
+
+    /** Onde estao os cartoes de conquista, para o clique chegar antes da tela de baixo. */
+    private final List<float[]> cards = new ArrayList<>();
+
+    /** Com uma tela aberta o cartao fica por cima dela. */
+    public void over(Ui u) {
+        cards.clear();
+        float y = 6;
+        for (Session.Toast t : g.session.toasts) {
+            Achievement a = t.kind() == 5 ? named(t.title()) : null;
+            double age = (System.nanoTime() - t.at()) / 1e9;
+            if (a != null && age < 6) y += feat(u, t, a, y, age);
+        }
+    }
+
+    public void press(Ui u) {
+        if (u.clicked) for (float[] c : cards) if (g.session.toasts.stream().anyMatch(t -> t.kind() == 5) && u.hover(c[0], c[1], c[2], c[3])) {
+            u.clicked = false;
+            g.open(new Play.Journal(2));
+            return;
+        }
+    }
+
     private void toasts(Ui u, Session s) {
         long now = System.nanoTime();
         s.toasts.removeIf(t -> now - t.at() > (t.kind() == 1 ? 4.2e9 : 6e9));
@@ -459,6 +534,12 @@ public final class Hud {
         for (Session.Toast t : show) {
             double age = (now - t.at()) / 1e9, life = t.kind() == 1 ? 4.2 : 6, k = Math.min(1, Math.min(age * 3, (life - age) * 2));
             if (t.kind() == 1) continue;
+            Achievement a = t.kind() == 5 ? named(t.title()) : null;
+            if (a != null) {
+                if (g.screen == null) y += feat(u, t, a, y, age);
+                else y += 49;
+                continue;
+            }
             float w = Math.max(130, Math.max(u.width(t.title(), 9.5f), u.width(t.text(), 8)) + 40), x = u.w - (w + 8) * (float) k;
             u.plate(x - 1, y - 1, w + 2, 30, 5, t.kind() == 3 ? 0xffffd27a : Ui.alpha(Ui.IPE, .8));
             u.plate(x, y, w, 28, 4.5f, 0xf010211c);

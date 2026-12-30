@@ -25,6 +25,8 @@ final class Model {
             py = (float) y;
             pz = (float) z;
         }
+
+        boolean gone() { return hidden || parent != null && parent.gone(); }
     }
 
     record Box(float x0, float y0, float z0, float x1, float y1, float z1, int layer, int color, boolean glow) {}
@@ -119,7 +121,7 @@ final class Model {
     void draw(Batch b, int light, float r, float g, float bl, float alpha) {
         for (Part p : parts.values())
             for (Box x : p.boxes) {
-                if (p.hidden || muted && x.glow) continue;
+                if (p.gone() || muted && x.glow) continue;
                 int c = x.color;
                 b.color = Batch.rgba(Math.min(255, (int) ((c >> 16) * r)) << 16 | Math.min(255, (int) ((c >> 8 & 255) * g)) << 8 | Math.min(255, (int) ((c & 255) * bl)), alpha);
                 b.light = light;

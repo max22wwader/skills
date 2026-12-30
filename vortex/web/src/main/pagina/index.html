@@ -20,7 +20,7 @@
   <canvas id="mini" width="240" height="240" aria-label="Mapa"></canvas>
   <div id="efeitos"></div>
   <div id="colhe"></div><div id="quadros" class="oculto"></div>
-  <div id="recados" role="status"></div>
+ <div id="nomes" aria-hidden="true"></div>
   <div id="conversa" role="log"></div>
   <pre id="depura" class="oculto"></pre>
   <div id="aviso" role="status"></div>
@@ -44,6 +44,7 @@
     <button id="joga" class="forte">Jogar<small id="jogaOnde"></small></button>
     <button data-vai="mundos" id="abreMundos">Mundos</button>
     <button data-vai="criarMundo" id="abreNovo">Criar mundo</button>
+    <button id="abrePersonagem">Personagem</button>
     <button data-vai="feitos">Conquistas</button>
     <button data-vai="ajuda">Como jogar</button>
     <button id="abreConfigMenu">Configurações</button>
@@ -76,7 +77,7 @@
     <div id="pessoa"><canvas id="figura" width="220" height="300" aria-label="Seu personagem"></canvas><div><h3>Equipamento</h3><div id="equipo" class="grade"></div><p id="ficha"></p></div></div>
     <h3>Itens</h3><div id="mochila" class="grade"></div><div id="mochilaBarra" class="grade"></div>
     <small id="bolsaDica"></small>
-    <div class="linha"><button id="fecha" class="forte">Fechar</button><button id="rapido">Mover rápido</button></div>
+    <div class="linha"><button id="fecha" class="forte">Fechar</button><button id="rapido">Mover rápido</button><button id="abreRoupa">Aparência</button></div>
   </section>
   <section>
     <h2 id="ladoTitulo"></h2>
@@ -97,6 +98,16 @@
   <form id="marco" class="oculto"><input id="marcoNome" type="text" maxlength="24" aria-label="Nome do marco" autocomplete="off"><small id="marcoOnde"></small><div id="marcoCores"></div><label><input id="marcoVer" type="checkbox"> Mostrar na tela</label><div class="linha"><button class="forte">Pronto</button><button type="button" id="marcoApaga" class="perigo">Apagar</button></div></form>
   <div id="mapaBase"><button id="mapaMenos" aria-label="Afastar">−</button><button id="mapaMais" aria-label="Aproximar">+</button><button id="mapaEu">Onde estou</button><button id="mapaMarca">Marcar aqui</button><span id="mapaOnde"></span><button id="mapaFecha" class="forte">Fechar</button></div>
 </div>
+<div id="recados" role="status"></div>
+<div id="roupa" class="painel oculto" role="dialog" aria-label="Personagem"><div>
+  <section><canvas id="boneco" aria-label="Seu personagem. Arraste para girar"></canvas>
+    <div class="giro"><button id="frente">Frente</button><button id="ladoB">Lado</button><button id="costas">Costas</button><button id="longe" aria-label="Afastar">−</button><button id="perto" aria-label="Aproximar">+</button></div>
+    <div class="traje"><button id="trajeAntes" aria-label="Traje anterior">‹</button><button id="trajeNome"></button><button id="trajeDepois" aria-label="Próximo traje">›</button></div>
+  </section>
+  <section><h2>Personagem</h2><nav id="roupaAbas"></nav><div id="roupaPartes"></div><p id="roupaComo" class="oculto" role="status"></p>
+    <div class="linha"><button id="roupaPadrao">Restaurar padrão</button><span id="roupaNome"></span><button id="roupaPronto" class="forte">Pronto</button></div>
+  </section>
+</div></div>
 <div id="escuro" aria-hidden="true"></div><div id="faixas" aria-hidden="true"></div><p id="cenaDica" class="oculto"></p>
 <div id="morte" class="painel oculto"><div>
   <h2>Você tombou</h2><p id="causa"></p><p>A mata guarda o que você deixou no chão.</p>

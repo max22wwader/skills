@@ -74,10 +74,6 @@ function placa(gl, quads, spare = 96) {
           const rb = (f, at) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorage(gl.RENDERBUFFER, f, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, r); return r; };
           color = rb(gl.RGBA8, gl.COLOR_ATTACHMENT0);
           depth = rb(gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT);
-          pack = gl.createBuffer();
-          gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pack);
-          gl.bufferData(gl.PIXEL_PACK_BUFFER, w * h * 4, gl.STREAM_READ);
-          gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
           img = new ImageData(w, h);
           raw = new Uint8Array(w * h * 4);
         }
@@ -87,7 +83,11 @@ function placa(gl, quads, spare = 96) {
       /** Pede a copia para o canvas; chame logo depois de desenhar. */
       end(canvas) {
         to = canvas;
+        // buffer novo a cada pedido: reescrever um ja lido faz o Chromium jogar fora a copia que acelera a leitura
+        gl.deleteBuffer(pack);
+        pack = gl.createBuffer();
         gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pack);
+        gl.bufferData(gl.PIXEL_PACK_BUFFER, w * h * 4, gl.STREAM_READ);
         gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0);
         gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
         if (fence) gl.deleteSync(fence);

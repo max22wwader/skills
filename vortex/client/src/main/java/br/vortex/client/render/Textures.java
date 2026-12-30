@@ -51,7 +51,7 @@ public final class Textures {
                 if (i == 0) join[b.id] = l;
             }
         }
-        for (String k : new String[]{"franja", "racha_0", "racha_1", "racha_2", "racha_3", "racha_4"}) layer(k);
+        for (String k : new String[]{"franja", "polpa", "racha_0", "racha_1", "racha_2", "racha_3", "racha_4"}) layer(k);
         if (layers.size() > 1023) throw new IllegalStateException("texturas de bloco demais: " + layers.size());
         for (String k : Skins.ALL) add(k, Skins.paint(k));
         for (String k : new String[]{"ponto", "brilho", "fumaca", "chama", "coracao", "estrela", "gota"}) add("fx_" + k, Icons.particle(k));
@@ -100,6 +100,8 @@ public final class Textures {
         int[] plant = Plants.paint(t, k);
         if (plant != null) return plant;
         switch (k) {
+            // branca: a cor da fruta vem no vertice
+            case "polpa" -> t.fill(0xffffff);
             case "pedra" -> stone(t, 0x6f7478, 0x7c8184, 0x888d8f, 0x959a9a);
             case "rocha_musgo" -> {
                 stone(t, 0x5c625f, 0x686f6b, 0x747b76, 0x818883);
@@ -522,13 +524,16 @@ public final class Textures {
     }
 
     private static int[] fruit(Px t, String k) {
-        // so a regiao central aparece nas faces da caixa
+        // a fruta e desenhada como modelo; daqui saem os pedacinhos de quando ela se parte
         int[] c = switch (k) {
             case "fruto_acai" -> new int[]{0x2a1433, 0x45204f, 0x6a3a78};
             case "fruto_coco" -> new int[]{0x4d7a24, 0x6a9b34, 0x94c255};
             case "fruto_cacau" -> new int[]{0x8a3a12, 0xc06018, 0xeb9a35};
             case "fruto_caju" -> new int[]{0xb82a18, 0xe8542a, 0xffa552};
             case "fruto_manga" -> new int[]{0x9a8a1a, 0xe0a52a, 0xf0603a};
+            case "fruto_laranja" -> new int[]{0xc86a0c, 0xf08a14, 0xffb04a};
+            case "fruto_maca" -> new int[]{0x7a1416, 0xb8201f, 0xe85a40};
+            case "fruto_pera" -> new int[]{0x8a8a2a, 0xc4b840, 0xe8dc70};
             default -> new int[]{0xb58a12, 0xf0c830, 0xfff08a};
         };
         if (k.equals("fruto_acai") || k.equals("fruto_banana")) {

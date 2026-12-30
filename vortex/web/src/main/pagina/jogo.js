@@ -164,7 +164,7 @@ function applyQuality() {
     water: new Shader('bloco.vert', 'agua.frag', sh, 'PBR 0', 'WATER ' + Q.water), sky: new Shader('tela.vert', 'ceu.frag', 'CLOUDS ' + Q.clouds),
     fin: new Shader('tela.vert', 'final.frag', ...(Q.bloom ? ['BLOOM'] : [])),
     line: new Shader('layout(location=0) in vec3 p;uniform mat4 viewProj;uniform vec3 origin;void main(){gl_Position=viewProj*vec4(p+origin,1.);gl_Position.z-=.0004*gl_Position.w;}', 'out vec4 c;uniform vec4 cor;void main(){c=cor;}'),
-    ser: new Shader('ser.vert', 'ser.frag', sh, pbr), serBlend: new Shader('ser.vert', 'ser.frag', sh, 'PBR 0', 'BLEND'), hand: new Shader('ser.vert', 'ser.frag', 'SHADOW 0', pbr, 'HAND')
+    ser: new Shader('ser.vert', 'ser.frag', sh, pbr), serBlend: new Shader('ser.vert', 'ser.frag', sh, 'PBR 0', 'BLEND'), hand: new Shader('ser.vert', 'ser.frag', 'SHADOW 0', pbr, 'HAND'), doll: new Shader('ser.vert', 'ser.frag', 'SHADOW 0', pbr, 'DOLL')
   };
   if (Q.bloom) { S.down = new Shader('tela.vert', 'reduz.frag'); S.up = new Shader('tela.vert', 'amplia.frag'); }
   if (Q.shadow) { S.shSolid = new Shader('sombra.vert', 'sombra.frag'); S.shCut = new Shader('sombra.vert', 'sombra.frag', 'CUT'); S.shSer = new Shader('sombraser.vert', 'sombra.frag', 'CUT'); }
@@ -260,7 +260,7 @@ function putMesh(cols) {
       const o = c.get(p.s);
       if (o) { freeGeo(o.g); freeGeo(o.w); }
       if (!p.g.length && !p.w.length) { c.delete(p.s); continue; }
-      c.set(p.s, { x, z, s: p.s, k: p.k, g: p.g.length ? geometry(p.g) : null, w: p.w.length ? geometry(p.w) : null });
+      c.set(p.s, { x, z, s: p.s, k: p.k, far: p.far, near: p.near, g: p.g.length ? geometry(p.g) : null, w: p.w.length ? geometry(p.w) : null });
     }
   }
 }
@@ -553,15 +553,13 @@ for (const b of $('menu').querySelectorAll('[data-vai]')) b.onclick = () => { pa
 let worlds = [];
 /** Conquistas somadas de todos os mundos deste navegador. */
 function achievements() {
-  let bits = 0;
-  for (const w of worlds) bits |= w.conq || 0;
-  const n = C.conquistas.filter((_, i) => bits >> i & 1).length;
-  $('feitosTopo').textContent = n ? `${n} de ${C.conquistas.length}, somando seus mundos.` : `Nenhuma ainda, de ${C.conquistas.length}. Elas aparecem aqui quando você jogar.`;
-  $('feitosLista').replaceChildren(...C.conquistas.map((a, i) => { const d = el('div', 'item' + (bits >> i & 1 ? ' vale' : '')), s = el('div'), b = el('strong'), p = el('small'); b.textContent = a.n; p.textContent = a.d; s.append(b, p); d.append(s); return d; }));
+  menuBoard.draw(null);
+  $('feitosTopo').textContent = 'Somando todos os seus mundos.';
 }
 async function listWorlds() {
   const l = $('lista');
   try { worlds = await disk.worlds(); } catch { worlds = []; }
+  for (const w of worlds) if (w.conq) V.wardrobeOld(w.conq);
   worlds.sort((a, b) => b.at - a.at);
   l.innerHTML = '';
   if (!worlds.length) { const p = el('p'); p.textContent = 'Nenhum mundo ainda.'; l.append(p); }
@@ -610,7 +608,7 @@ async function enter(w) {
   document.body.classList.toggle('toque', touch);
   $('toque').classList.toggle('oculto', !touch);
 }
-const plain = w => { if (I && w === W) { w.conq = (w.conq || 0) | I.conq; w.nivel = I.nivel; } const o = { ...w, at: Date.now() }; delete o.done; delete o.old; return o; };
+const plain = w => { if (I && w === W) w.nivel = I.nivel; const o = { ...w, at: Date.now() }; delete o.done; delete o.old; return o; };
 let snapAt = 0;
 const saveAll = () => { if (W && open && !lost) { worker.postMessage({ t: 'grava' }); keepMap(W); disk.put(plain(W)).catch(() => { }); } };
 /** Pede a gravacao e espera o banco confirmar. */
@@ -642,6 +640,7 @@ async function leave() {
   playing = open = paused = false; W = null;
   if (screen) close(true);
   for (const i of ['pausado', 'morte', 'hud']) $(i).classList.add('oculto');
+  $('recados').textContent = '';
   $('menu').classList.remove('oculto');
   listWorlds();
 }
@@ -863,6 +862,7 @@ function takeResult(fast) {
   if (B.forma < 0) return;
   V.click(2, 9, 0, fast); send();
   const o = $('sai1').firstChild; o.classList.remove('feito'); void o.offsetWidth; o.classList.add('feito');
+  sparks(o);
 }
 const rank = r => creative() ? 0 : able(r) ? 0 : near(r) ? 1 : 2;
 
@@ -931,7 +931,7 @@ function detail() {
   for (const n of max > 1 ? [1, Math.min(max, 10), ...(max > 10 ? [max] : [])] : [1]) {
     const b = el('button', n === 1 ? 'forte' : '');
     b.textContent = n === 1 ? 'Fazer' : n === max && max > 10 ? 'Tudo' : 'Fazer ' + n; b.disabled = max < 1; b.dataset.n = n;
-    b.onclick = () => { V.craft(r.id, n); send(); play('fabrica', .6); };
+    b.onclick = () => { V.craft(r.id, n); send(); play('fabrica', .6); sparks($('mesa').classList.contains('fogo') ? b : $('sai1').firstChild); };
     w.append(b);
   }
   if (r.g.length) { const b = el('button'); b.id = 'arruma'; b.textContent = 'Pôr na grade'; b.disabled = max < 1; b.onclick = e => { V.arrange(r.id, e.shiftKey ? 64 : 1); send(); }; w.append(b); }
@@ -984,7 +984,14 @@ function market(g) {
 }
 function journal() {
   const g = $('diarioLista');
+  g.classList.toggle('quadros', tab === 2);
   $('diarioTopo').textContent = `Nível ${I.nivel} · Experiência ${I.xp}/${I.xpProx} · ${I.pontos} ${I.pontos === 1 ? 'ponto livre' : 'pontos livres'}`;
+  if (tab === 2) {
+    $('diario').querySelectorAll('[data-aba]').forEach(b => b.classList.toggle('forte', +b.dataset.aba === tab));
+    if (bookBoard.root.parentNode !== g) { g.dataset.k = 'q'; g.replaceChildren(bookBoard.root); }
+    bookBoard.draw(JSON.parse(V.feats()));
+    return;
+  }
   if (!stale(g, JSON.stringify([tab, I.hab, I.pontos, I.missao, I.feito, I.conq, I.enc, I.encN]))) return;
   $('diario').querySelectorAll('[data-aba]').forEach(b => b.classList.toggle('forte', +b.dataset.aba === tab));
   const line = (t, x, on) => { const d = el('div', 'item' + (on ? ' vale' : '')), s = el('div'), b = el('strong'), p = el('small'); b.textContent = t; p.textContent = x; s.append(b, p); d.append(s); g.append(d); return d; };
@@ -1008,7 +1015,7 @@ function journal() {
     });
     if (I.missao >= C.missoes.length) line('Fim', 'Todas as missões principais foram cumpridas.', true);
     else if (I.enc < 0) g.children[I.missao].scrollIntoView({ block: 'center' });
-  } else C.conquistas.forEach((a, i) => line(a.n, a.d, I.conq >> i & 1));
+  }
 }
 $('diario').querySelectorAll('[data-aba]').forEach(b => b.onclick = () => { tab = +b.dataset.aba; journal(); });
 $('fecha').onclick = $('fechaDiario').onclick = () => close();
@@ -1270,6 +1277,7 @@ $('pausa').onclick = () => pause(true); $('abre').onclick = () => show('bolsa');
 const toggleFly = () => { if (open && creative()) { const f = !V.me()[6]; V.fly(f); note(f ? 'Voando' : 'Andando'); } };
 addEventListener('keydown', e => {
   const typing = e.target.matches && e.target.matches('input,select');
+  if (dress.isOpen()) { if (e.code === 'Escape') dress.show(false); return; }
   if (e.code === 'Escape' && !$('config').classList.contains('oculto')) { settings(false); return; }
   if (!playing) { if (e.code === 'Escape') page('inicio'); return; }
   if (e.code === 'Escape') { if (talking) hush(true); else if (screen) close(); else if (paused) { pause(false); lock(); } else if (!(I && I.morto)) pause(true); return; }
@@ -1278,7 +1286,7 @@ addEventListener('keydown', e => {
   const code = unmap(e.code);
   if (['Space', 'F3', 'Tab', 'ArrowUp', 'ArrowDown', 'Slash'].includes(e.code) && !screen && !paused || /^Digit|^Key/.test(e.code) && !e.ctrlKey && !e.metaKey) e.preventDefault();
   if (e.repeat) return;
-  if (code === 'KeyE' || code === 'KeyK' || code === 'KeyM') { const k = { KeyE: 'bolsa', KeyK: 'diario', KeyM: 'mapa' }[code]; if (screen) close(); else show(k); return; }
+  if (code === 'KeyE' || code === 'KeyK' || code === 'KeyM') { const k = { KeyE: 'bolsa', KeyK: 'diario', KeyM: 'mapa' }[code]; if (screen) close(); else if (k === 'diario' && performance.now() < cheerAt) openFeats(); else show(k); return; }
   if (!ready()) return;
   keys.add(code);
   if (code === 'KeyF') { if (creative()) toggleFly(); else { V.swapHands(); send(); } }
@@ -1288,7 +1296,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'F3') { debug = !debug; $('depura').classList.toggle('oculto', !debug); }
   else if (code === 'KeyV') { cfg.cam = (cfg.cam + 1) % 3; saveCfg(); look3(); }
   else if (code === 'KeyN') { cfg.mapa = (cfg.mapa + 2) % 4 - 1; saveCfg(); miniAt = 0; }
-  else if (code === 'KeyH') { shown = !shown; $('hud').style.opacity = shown ? 1 : 0; V.hideHand(!shown); }
+  else if (code === 'KeyH') { shown = !shown; $('hud').style.opacity = shown ? 1 : 0; document.body.classList.toggle('semNada', !shown); V.hideHand(!shown); }
   else if (/^Digit[1-9]$/.test(e.code)) choose(+e.code[5] - 1);
 });
 addEventListener('keyup', e => keys.delete(unmap(e.code)));
@@ -1297,7 +1305,7 @@ addEventListener('blur', () => { keys.clear(); hold.hit = hold.put = false; });
 // ---------- controle
 // mesmas funcoes do programa; nas telas, uma moldura anda entre os botoes
 const PAD = { on: false, side: 0, ahead: 0, run: false, low: 0, was: [], at: 0, here: null, spot: null };
-const PANELS = ['config', 'morte', 'mapa', 'bolsa', 'diario', 'pausado', 'menu'];
+const PANELS = ['roupa', 'config', 'morte', 'mapa', 'bolsa', 'diario', 'pausado', 'menu'];
 const axis = (x, y) => { const d = Math.hypot(x, y), k = d < .18 ? 0 : Math.min(1, (d - .18) / .82) / d; return [x * k, y * k]; };
 function pads(dt) {
   const g = [...navigator.getGamepads?.() || []].find(g => g && g.connected && g.buttons.length >= 16);
@@ -1324,7 +1332,7 @@ function pads(dt) {
       if (hit(2)) { if (creative()) toggleFly(); else { V.swapHands(); send(); } }
       if (hit(4)) choose(B.sel - 1); if (hit(5)) choose(B.sel + 1);
       if (hit(13)) { V.toss(false); send(); }
-      if (hit(3)) show('bolsa'); else if (hit(14)) show('diario'); else if (hit(8)) show('mapa'); else if (hit(9)) pause(true);
+      if (hit(3)) show('bolsa'); else if (hit(14)) performance.now() < cheerAt ? openFeats() : show('diario'); else if (hit(8)) show('mapa'); else if (hit(9)) pause(true);
     } else { restPad(); if (cine[4] && (hit(0) || hit(1))) sceneSkip(); }
   }
   PAD.was = b;
@@ -1353,9 +1361,10 @@ function nextPad(l, dx, dy) {
 function menuPad(id, hit, b, lx, ly, rx, ry, dt) {
   if (hit(1)) {
     aimPad(null);
-    if (id === 'config') settings(false); else if (id === 'menu') page('inicio'); else if (screen) close(); else if (id === 'pausado') pause(false);
+    if (id === 'roupa') dress.show(false); else if (id === 'config') settings(false); else if (id === 'menu') page('inicio'); else if (screen) close(); else if (id === 'pausado') pause(false);
     return;
   }
+  if (id === 'roupa') { if (rx) dress.turnBy(rx * 200 * dt); if (hit(4)) dress.near(1 / 1.3); if (hit(5)) dress.near(1.3); }
   if (screen && (id === 'bolsa' && hit(3) || id === 'diario' && hit(14) || id === 'mapa' && hit(8)) || id === 'pausado' && hit(9)) { aimPad(null); if (screen) close(); else pause(false); return; }
   if (id === 'mapa' && $('marco').classList.contains('oculto')) {
     if (hit(4)) zoomMap(1); if (hit(5)) zoomMap(-1); if (hit(3)) $('mapaEu').onclick();
@@ -1379,7 +1388,7 @@ function menuPad(id, hit, b, lx, ly, rx, ry, dt) {
   if (hit(0)) { if (e.dataset.a !== undefined && e.classList.contains('vaga')) slotClick(e.dataset, 0, quick); else if (e.matches('input[type=text]')) e.focus(); else e.click(); }
   if (hit(2) && e.dataset.a !== undefined && e.classList.contains('vaga')) slotClick(e.dataset, 1, false);
   if (hit(5) && e.dataset.a !== undefined && e.classList.contains('vaga')) slotClick(e.dataset, 0, true);
-  if (ry && id !== 'mapa') { const s = e.closest('#lado,#diarioLista,.painel'); if (s) s.scrollTop += ry * 900 * dt; }
+  if (ry && id !== 'mapa') { const s = e.closest('#lado,#diarioLista,#feitosLista,#roupaPartes,.painel'); if (s) s.scrollTop += ry * 900 * dt; }
 }
 addEventListener('pointerdown', () => { PAD.on = false; aimPad(null); }, true);
 
@@ -1475,8 +1484,34 @@ function learned() {
 }
 const gauge = k => { const u = el('u'), i = el('i'); i.style.width = clamp(k, 0, 1) * 100 + '%'; u.append(i); return u; };
 const vanish = d => { d.classList.add('some'); setTimeout(() => d.remove(), 300); };
+let cheerAt = 0;
+/** Aviso de conquista na cor da raridade; clicar nele, ou a tecla do diario enquanto ele aparece, abre a tela. */
+function cheer(a) {
+  const q = C.conquistas[a.a], d = el('button', 'recado feito'), t = el('div'), s = el('small'), b = el('strong'), x = el('span');
+  d.style.setProperty('--r', q.cor);
+  s.textContent = 'Conquista ' + q.r.toLowerCase(); b.textContent = q.n; x.textContent = q.d;
+  t.append(s, b, x); d.append(paint(el('span', 'vaga'), [Math.max(0, q.i), 1, 0, 0, 0]), t);
+  if (!touch && !PAD.on) { const k = el('kbd'); k.textContent = keyName(keyOf('KeyK')); k.title = 'Abre as conquistas'; d.append(k); }
+  d.onclick = () => { if (screen) close(true); openFeats(); };
+  $('recados').append(d);
+  while ($('recados').childElementCount > 4) $('recados').firstChild.remove();
+  cheerAt = performance.now() + 7000;
+  setTimeout(() => vanish(d), 7000);
+}
+function openFeats() { document.querySelectorAll('.recado.feito').forEach(vanish); if (paused) pause(false); tab = 2; cheerAt = 0; show('diario'); }
+/** Fagulhas que saltam do resultado ao fabricar. */
+function sparks(at) {
+  if (cfg.calmo || !at) return;
+  const r = at.getBoundingClientRect(), o = el('div', 'fagulhas');
+  if (!r.width) return;
+  o.style.left = r.left + r.width / 2 + 'px'; o.style.top = r.top + r.height / 2 + 'px';
+  for (let i = 0; i < 12; i++) { const p = el('i'), a = i * Math.PI / 6 + Math.random() * .4, d = 26 + Math.random() * 24; p.style.setProperty('--x', Math.cos(a) * d + 'px'); p.style.setProperty('--y', Math.sin(a) * d - 8 + 'px'); p.style.animationDelay = Math.random() * 60 + 'ms'; o.append(p); }
+  document.body.append(o);
+  setTimeout(() => o.remove(), 750);
+}
 function toast(a) {
   if (a.k === 1) return note(a.t, a.x);
+  if (a.a >= 0) return cheer(a);
   const d = el('div', 'recado'), t = el('div'), b = el('strong');
   if (a.i >= 0 && items[a.i]) d.append(paint(el('span', 'vaga'), [a.i, 1, 0, 0, 0]));
   b.textContent = a.t; t.append(b, a.x); d.append(t);
@@ -1570,34 +1605,49 @@ const boxVao = gl.createVertexArray();
 let cast = null;
 const mod = v => v - Math.floor(v / 1024) * 1024;
 
-/** Personagem 3D da mochila: desenhado na cena, copiado para a tela dela e apagado pelo quadro seguinte. */
-function drawFigure(now) {
-  if (!$('figura').offsetParent) return;
-  const g = batches[4], a = V.figure(Math.sin(now / 2600) * 38);
+/** Boneco fora da cena, no fundo transparente de um retrato: mesma cor final do mundo, sem parar o processador. */
+const { portrait } = placa(gl, quads), figure = portrait(), bigDoll = portrait();
+function drawDoll(to, canvas, w, h, a) {
+  const g = batches[4], asp = w / h, vp = M.mul(M.persp(.72, asp, .06, 20), new Float32Array([-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1])), l = norm([-.4, .7, -.8]);
   g.q = a.length / 36;
-  if (!g.q) return;
-  growQuads(g.q);
+  growQuads(Math.max(1, g.q));
   gl.bindBuffer(gl.ARRAY_BUFFER, g.b);
   gl.bufferData(gl.ARRAY_BUFFER, a, gl.STREAM_DRAW);
-  const asp = T.scene.w / T.scene.h, vp = M.mul(M.persp(.72, asp, .06, 20), new Float32Array([-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1])), l = norm([-.4, .7, -.8]);
-  T.scene.bind();
+  to.begin(w, h);
   gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.CULL_FACE);
-  gl.clearColor(.03, .075, .055, 1);
+  gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.clearColor(0, 0, 0, 1);
-  S.ser.use().set('viewProj', vp).set('invViewProj', M.inv(vp)).set('time', 0).set('wind', 0).set('camMod', 0, 0, 0).set('sunDir', l).set('lightDir', l).set('sunCol', 1.5, 1.35, 1.1).set('ambCol', .62, .7, .78).set('skyTop', .3, .5, .8).set('skyHor', .6, .7, .8).set('glowCol', 0, 0, 0)
-    .set('braseiro', 0).set('fogCol', 0, 0, 0).set('fog', 500, 0, 1, 0).set('tex', 0).set('mat', 4).set('wet', 0).set('minLight', .02).set('flash', 0).set('nl', 0).set('shadowInfo', 0, 0);
-  if (Q.shadow) { bindTex(1, T.shadow.depth); S.ser.set('shadowMap', 1).set('shadowMat', new Float32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 9, 9, 1])); }
-  drawGeo(g, 0, g.q);
+  S.doll.use().set('viewProj', vp).set('invViewProj', M.inv(vp)).set('time', 0).set('wind', 0).set('camMod', 0, 0, 0).set('sunDir', l).set('lightDir', l).set('sunCol', 1.5, 1.35, 1.1).set('ambCol', .62, .7, .78).set('skyTop', .3, .5, .8).set('skyHor', .6, .7, .8).set('glowCol', 0, 0, 0)
+    .set('braseiro', 0).set('fogCol', 0, 0, 0).set('fog', 500, 0, 1, 0).set('tex', 0).set('mat', 4).set('wet', 0).set('minLight', .02).set('flash', 0).set('nl', 0);
+  if (g.q) drawGeo(g, 0, g.q);
+  to.end(canvas);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.viewport(0, 0, canvas.width, canvas.height);
-  bindTex(2, T.scene.color);
-  if (T.mips.length) bindTex(3, T.mips[0].color);
-  S.fin.use().set('scene', 2).set('bloom', 3).set('exposure', 1).set('bloomK', 0).set('time', 0).set('hurt', 0).set('under', 0).set('portal', 0).set('heat', 0).set('sepia', 0).set('aspect', asp);
-  gl.disable(gl.DEPTH_TEST);
-  full();
-  const f = $('figura'), h = canvas.height, w = h * f.width / f.height;
-  f.getContext('2d').drawImage(canvas, (canvas.width - w) / 2, 0, w, h, 0, 0, f.width, f.height);
+}
+/** Personagem 3D da mochila. */
+function drawFigure(now) {
+  if ($('figura').offsetParent && !figure.busy) drawDoll(figure, $('figura'), 220, 300, V.figure(Math.sin(now / 2600) * 38));
+}
+const dress = vestiario({ $, el, V, C, cfg, store, play, paint, simple, look: drawDoll, small: portrait(), state: () => ({ playing: playing && open, keys: !touch && !PAD.on }) });
+$('abrePersonagem').onclick = () => dress.show(true);
+$('abreRoupa').onclick = () => { if (B.cursor) { V.closeScreen(); send(); } dress.show(true); };
+const menuBoard = dress.board(), bookBoard = dress.board();
+$('feitosLista').append(menuBoard.root);
+
+/** Nomes que flutuam: item perto da mira e outros jogadores. */
+const tagPool = [];
+function drawTags(vp) {
+  const l = shown && !screen && !paused ? V.tags().split('\n') : [''];
+  l.pop();
+  while (tagPool.length < l.length) { const d = el('div'), a = el('b'), b = el('small'); d.append(a, b); $('nomes').append(d); tagPool.push(d); }
+  tagPool.forEach((d, i) => {
+    const [x, y, z, n, t] = l[i] ? l[i].split('|') : [], w = l[i] ? vp[3] * x + vp[7] * y + vp[11] * z + vp[15] : 0;
+    d.classList.toggle('oculto', w <= .05);
+    if (w <= .05) return;
+    if (d.firstChild.textContent !== n) d.firstChild.textContent = n;
+    if (d.lastChild.textContent !== t) d.lastChild.textContent = t;
+    d.style.transform = `translate(-50%,-100%) translate(${((vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w * .5 + .5) * innerWidth}px,${(.5 - (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w * .5) * innerHeight}px)`;
+  });
 }
 
 function render(c, dt) {
@@ -1651,7 +1701,7 @@ function render(c, dt) {
       gl.polygonOffset(1.6, 2);
       const near = all.filter(q => q.g && Math.hypot(sm[0] * (q.ox + 8) + sm[4] * (q.oy + 8) + sm[8] * (q.oz + 8), sm[1] * (q.ox + 8) + sm[5] * (q.oy + 8) + sm[9] * (q.oz + 8)) < 1.25);
       S.shSolid.use().set('shadowMat', sm).set('tex', 0);
-      for (const q of near) if (q.k) { S.shSolid.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, 0, q.k); }
+      for (const q of near) if (q.k > q.near) { S.shSolid.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, 0, q.k - q.near); }
       S.shCut.use().set('shadowMat', sm).set('tex', 0);
       for (const q of near) if (q.g.q > q.k) { S.shCut.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, q.k, q.g.q - q.k); }
       S.shSer.use().set('shadowMat', sm).set('tex', 0);
@@ -1675,7 +1725,8 @@ function render(c, dt) {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.CULL_FACE);
   frame(S.solid).set('swayOn', 1).set('lavaLayer', lava);
-  for (const q of vis) if (q.g && q.k) { S.solid.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, 0, q.k); }
+  // fruta: modelo fino so onde ela ocupa mais que poucos pixels
+  for (const q of vis) if (q.g && q.k) { const fine = q.d < 24, from = fine ? q.far : 0; S.solid.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, from, q.k - from - (fine ? 0 : q.near)); }
   gl.disable(gl.CULL_FACE);
   frame(S.cut).set('swayOn', 1).set('lavaLayer', -1);
   for (const q of vis) if (q.g && q.g.q > q.k) { S.cut.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, q.k, q.g.q - q.k); }
@@ -1744,6 +1795,7 @@ function render(c, dt) {
   gl.viewport(0, 0, canvas.width, canvas.height);
   bindTex(2, T.scene.color);
   if (T.mips.length) bindTex(3, T.mips[0].color);
+  drawTags(vp);
   S.fin.use().set('scene', 2).set('bloom', 3).set('exposure', exposure).set('bloomK', .1).set('time', time).set('hurt', c[20]).set('under', sub === 1 ? 1 : 0).set('portal', c[22]).set('heat', c[21]).set('sepia', c[23]).set('aspect', asp);
   full();
 }
@@ -1757,6 +1809,8 @@ function loop(now) {
   const real = (now - last) / 1000, dt = Math.min(.1, Math.max(.0001, real));
   last = now;
   pads(dt);
+  dress.keep();
+  dress.frame(now, bigDoll);
   if (now > ambAt && ac && ac.state === 'running') { const on = playing && open; ambAt = now + 250; if (on || !playing) { ambience(V.beds(on)); score(V.mood(on), .25); } }
   if (!playing) return;
   fps += (1 / dt - fps) * .05;
@@ -1785,7 +1839,8 @@ function loop(now) {
   const c = V.frame(clamp(acc / .05, 0, 1), dt, T.scene.w, T.scene.h);
   lastCam = c;
   ear = [c[0], c[1], c[2], c[3], c[4], c[5]];
-  if (screen && screen.k !== 'mapa' && screen.k !== 'diario' && now > figureAt) { figureAt = now + 90; drawFigure(now); }
+  figure.poll();
+  if (screen && screen.k !== 'mapa' && screen.k !== 'diario' && now > figureAt && !dress.isOpen()) { figureAt = now + 90; drawFigure(now); }
   render(c, dt);
   scenes();
   if (now > snapAt && !screen && !paused && cfg.cam < 2 && clock > 3) { snapAt = now + 9000; snap(); }
@@ -1819,7 +1874,7 @@ await listWorlds();
 }
 // para testes automaticos: leitura do estado e comandos que o jogador tambem pode digitar na conversa
 window.VORTEX = {
-  V, info: () => ({ open, pos: playing ? [...V.me()] : null, sections: sections.size, total, drawn, fps, life: I && I.hp, order: I && I.enc >= 0 ? { n: C.encomendas[I.enc].n, item: items[C.encomendas[I.enc].i]?.k } : null, state: I, bag: B, bar: B.vagas.slice(0, 9).map(s => s && { k: items[s[0]].k, n: s[1] }), aim: playing && V.aim().length ? [...V.aim()] : null, beings: playing ? V.beings().map(l => { const p = l.split('|'); return { id: +p[0], k: p[1], x: +p[2], y: +p[3], z: +p[4], hp: +p[5], d: +p[6], dead: +p[7] }; }) : [], quads: batches.map(b => b.q), screen: screen && screen.k, mode: W && W.mode, err: gl.getError(), apart, db: !!db }),
+  V, dress, figure: drawFigure, toast, info: () => ({ open, pos: playing ? [...V.me()] : null, sections: sections.size, total, drawn, fps, life: I && I.hp, order: I && I.enc >= 0 ? { n: C.encomendas[I.enc].n, item: items[C.encomendas[I.enc].i]?.k } : null, state: I, bag: B, bar: B.vagas.slice(0, 9).map(s => s && { k: items[s[0]].k, n: s[1] }), aim: playing && V.aim().length ? [...V.aim()] : null, beings: playing ? V.beings().map(l => { const p = l.split('|'); return { id: +p[0], k: p[1], x: +p[2], y: +p[3], z: +p[4], hp: +p[5], d: +p[6], dead: +p[7] }; }) : [], quads: batches.map(b => b.q), screen: screen && screen.k, mode: W && W.mode, err: gl.getError(), apart, db: !!db }),
   frame: () => [...lastCam], cine: () => [...cine], turn, save: saveAll, gl, crisp, crispStep, size: () => [T.scene.w, T.scene.h, canvas.width, canvas.height],
   sound: () => ({ state: ac && ac.state, mood: music.mood, busy: music.busy, on: !!music.src, music: music.gain && music.gain.gain.value, beds: Object.fromEntries(Object.entries(loops).map(([k, g]) => [k, +g.gain.value.toFixed(3)])), want: V.beds(playing && open) }), music,
   map: () => ({ mini: [...miniPos], zoom: cfg.mapa, marks: (readMarks(), marks), view }),

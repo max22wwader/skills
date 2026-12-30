@@ -7,10 +7,12 @@ import br.vortex.entity.Entity;
 import br.vortex.entity.EntityType;
 import br.vortex.item.Item;
 import br.vortex.item.Items;
+import br.vortex.rpg.Look;
 import br.vortex.util.MathX;
 import br.vortex.world.Blocks;
 import br.vortex.world.World;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** Poe em pose e desenha entidades. Coordenadas saem relativas a camera. */
@@ -18,11 +20,15 @@ final class EntityRenderer {
     private final Textures tex;
     private final Models models;
     final ItemModels items;
+    final Drops drops;
     /** Fisica visual ligada. */
     boolean physics = true;
-    private final Map<String, Model> people = new HashMap<>();
-    private static final int[] SKIN = {0xe8b48c, 0xd8a47a, 0xb07a52, 0x8a5a3c, 0x6a4230, 0x4e3022}, HAIR = {0x17100e, 0x3a2418, 0x6a4226, 0xa87238, 0x8a2f1c, 0xd8d0c8};
-    private static final int[] PONCHO = {0xb8452a, 0xe0a030, 0x2f7f4b, 0x7a3a6a, 0xd9572f, 0x8a2a3a, 0x5a7a3a, 0xf0e4c8}, PANTS = {0x6a5638, 0x4a3a2e, 0x2e3a34, 0x5a5048, 0x3a3444};
+    /** Bonecos montados, por aparencia; os menos vistos saem. */
+    private final Map<Look, Model> people = new LinkedHashMap<>(64, .75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Look, Model> e) { return size() > 48; }
+    };
+    private final Map<String, Look> names = new HashMap<>();
     /** Cor de cada material de armadura, na ordem de Items.ARMOR_KEY. */
     private static final int[] METAL = {0x9a6a40, 0xc8804a, 0xc4ccd2, 0xe8588f, 0x8a5ad8};
 
@@ -30,6 +36,7 @@ final class EntityRenderer {
         tex = t;
         models = new Models(t);
         items = new ItemModels(t);
+        drops = new Drops(items);
     }
 
     /** Luz do mundo no formato dos lotes (0-255 por canal). */
@@ -38,13 +45,16 @@ final class EntityRenderer {
         return (l & 15) * 17 | (l >> 4 & 15) * 17 << 8 | (l >> 8 & 15) * 17 << 16 | (l >> 12 & 15) * 17 << 24;
     }
 
-    Model player(String name) {
-        return people.computeIfAbsent(name, n -> {
-            int h = n.hashCode() * 0x9E3779B1;
-            h ^= h >>> 15;
-            return models.tropeiro(SKIN[Math.floorMod(h, 6)], PANTS[Math.floorMod(h >> 9, 5)], HAIR[Math.floorMod(h >> 14, 6)], PONCHO[Math.floorMod(h >> 4, 8)], PONCHO[Math.floorMod((h >> 4) + 1 + Math.floorMod(h >> 19, 7), 8)]);
-        });
+    /** Quem ainda nao se vestiu aparece com a roupa que sai do nome. */
+    static Look look(ClientEntity e, Map<String, Look> names) {
+        if (e != null && e.look != null) return e.look;
+        if (names.size() > 200) names.clear();
+        return names.computeIfAbsent(e == null || e.name == null ? "" : e.name, Look::of);
     }
+
+    Model player(ClientEntity e) { return person(look(e, names)); }
+
+    Model person(Look l) { return people.computeIfAbsent(l, q -> Dress.make(tex, q)); }
 
     void draw(Batch b, World w, ClientEntity e, double a, double cx, double cy, double cz, double time) {
         Corpse fall = e.dead > 0 ? e.corpse : null;
@@ -55,23 +65,7 @@ final class EntityRenderer {
         b.glow = 0;
         b.light = light;
         switch (e.type) {
-            case ITEM -> {
-                Item i = Items.of(e.data);
-                double t = e.age + a + e.id * 7;
-                boolean flat = items.flat(i);
-                if (physics) {
-                    double lie = MathX.lerp(e.oLie, e.lie, a);
-                    m.translate(0, flat ? .2 - lie * .17 : .15, 0).rotY(e.id * 67 % 360).rotX(MathX.lerp(e.oRoll, e.roll, a) - (flat ? 90 * lie : 0));
-                } else m.translate(0, .22 + Math.sin(t * .1) * .05, 0).rotY(t * 2.6);
-                int n = e.held > 32 ? 4 : e.held > 8 ? 3 : e.held > 1 ? 2 : 1;
-                double s = flat ? .44 : .27;
-                if (ItemModels.hot(i)) b.glow = Batch.HOT;
-                for (int k = 0; k < n; k++) {
-                    Mat4 c = new Mat4().set(m).translate(k % 2 * .09 - (n > 1 ? .045 : 0), k * .05, k * .06 - (n - 1) * .03).scale(s, s, s);
-                    items.draw(b, c, i);
-                }
-                b.glow = 0;
-            }
+            case ITEM -> drops.draw(b, e, a, m, Math.sqrt(x * x + y * y + z * z), 1, time, physics, false);
             case BLOCO -> items.block(b, m.translate(0, .5, 0), Blocks.of(e.data), e.data >> 10 & 63);
             case CANOA -> {
                 Model k = models.get(e.type);
@@ -101,11 +95,23 @@ final class EntityRenderer {
         }
     }
 
+    /** Um ser parado na vitrine, sem mundo em volta. */
+    void show(Batch b, ClientEntity e, Mat4 m, double time) {
+        b.color = -1;
+        b.glow = 0;
+        b.light = 0xff000000;
+        living(b, null, m, e, 1, time, 0xff000000);
+    }
+
     private void living(Batch b, World w, Mat4 m, ClientEntity e, double a, double time, int light) {
         EntityType t = e.type;
-        Model k = t == EntityType.JOGADOR ? player(e.name) : models.get(t);
+        Model k = t == EntityType.JOGADOR ? player(e) : models.get(t);
         k.rest();
-        k.hide("chapeu", t == EntityType.JOGADOR && e.armor[0] >= 0);
+        if (t == EntityType.JOGADOR) {
+            k.hide("chapeu", e.armor[0] >= 0);
+            k.hide("topete", e.armor[0] >= 0);
+        }
+        if (t == EntityType.OVELHA) for (int i = 0; i < 8; i++) k.hide(LA[i], e.flag(Entity.F_TOSQUIADA) || i > 2 && e.baby());
         float body = MathX.lerpAngle(e.oBodyYaw, e.bodyYaw, (float) a), yaw = MathX.lerpAngle(e.oyaw, e.yaw, (float) a);
         float turn = MathX.clamp(MathX.wrap(yaw - body), -70, 70), pitch = (float) MathX.lerp(e.opitch, e.pitch, a);
         m.rotY(-body);
@@ -160,7 +166,8 @@ final class EntityRenderer {
     /** Membros soltos: cada um responde ao tranco com sua propria folga. */
     private static void limp(Model k, double swing, double sway) {
         for (Model.Part p : k.parts.values()) {
-            if (p.name.equals("corpo") || p.name.equals("chapeu")) continue;
+            // roupa, cabelo e la acompanham a parte em que estao presos
+            if (p.name.equals("corpo") || p.parent != null && (p.parent.name.equals("cabeca") || p.parent.name.equals("corpo") || p.name.startsWith("la")) && !p.name.startsWith("capa")) continue;
             int h = p.name.hashCode() * 0x9E3779B1 >>> 8;
             double u = .45 + (h & 15) / 20., v = ((h >> 4 & 15) - 7.5) / 7.5;
             p.rx += (float) (swing * u * ((h >> 9 & 1) * 2 - 1) * .8);
@@ -202,6 +209,7 @@ final class EntityRenderer {
         k.rot("corpo", -Math.toDegrees(Math.atan(tilt)) * .5, 0, 0);
     }
 
+    private static final String[] LA = {"la", "la2", "la3", "la4", "la5", "la6", "la7", "la1"};
     private static final String[] FOUR = {"pe0", "pe1", "pe2", "pe3"}, TWO = {"pernaE", "pernaD"};
 
     /** Topo da caixa de colisao mais alta sob o ponto, ate meio bloco acima ou abaixo de y. */
@@ -248,6 +256,31 @@ final class EntityRenderer {
                         k.shift("cabeca", 0, -.14, .04);
                     }
                 }
+            }
+            case OVELHA -> {
+                double feed = MathX.lerp(e.oGraze, e.graze, a);
+                for (int i = 0; i < 4; i++) k.rot("pe" + i, (i == 0 || i == 3 ? sw : -sw) * 36, 0, 0);
+                k.shift("corpo", 0, Math.abs(cw) * .025, 0);
+                k.shift("cabeca", 0, Math.abs(cw) * .03 + idle * .008 - feed * .42, hit * .14 + feed * .1);
+                // pastando, o focinho vai ao capim e a cabeca puxa os tufos
+                k.rot("cabeca", feed * (48 + wave(time * 9) * 7) - hit * 22, feed * wave(time * 1.1 + e.id) * 12, 0);
+                k.rot("cauda", 8, wave(time * 3 + e.id) * 14 * (.4 + feed), 0);
+            }
+            case GALINHA -> {
+                double fall = e.y - e.oy, feed = MathX.lerp(e.oGraze, e.graze, a), flap = MathX.clamp(-fall * 9 + Math.max(0, fall) * 5 + (e.hurt > 0 ? .7 : 0), 0, 1), f = wave(time * 26 + e.id);
+                k.rot("pe0", sw * 44, 0, 0);
+                k.rot("pe1", -sw * 44, 0, 0);
+                k.rot("asaE", 0, 0, flap * (72 + f * 42));
+                k.rot("asaD", 0, 0, -flap * (72 + f * 42));
+                // a cabeca avanca aos trancos, no passo
+                k.shift("cabeca", 0, -feed * .1, wave(w * 2) * p * .035 + feed * .05);
+                double peck = Math.max(0, wave(time * 7 + e.id));
+                k.rot("cabeca", feed * (62 + peck * 38) - hit * 20, feed < .1 ? Math.round(wave(time * .9 + e.id * 1.7) * 2) * 16 : 0, 0);
+                k.rot("corpo", feed * 20 + Math.abs(cw) * 3, 0, 0);
+                k.rot("cauda", -feed * 16 + idle * 3, 0, 0);
+                // cisca: uma perna puxa a terra para tras entre as bicadas
+                double dig = Math.max(0, wave(time * 2.2 + e.id)) * feed;
+                k.rot(Math.floor(time * .35 + e.id * .37) % 2 == 0 ? "pe0" : "pe1", dig * 46 * wave(time * 15), 0, 0);
             }
             case MACACO -> {
                 k.rot("bracoE", sw * 55 - 12, 0, 8);
@@ -345,6 +378,17 @@ final class EntityRenderer {
             default -> {
                 boolean run = e.flag(Entity.F_CORRENDO), sneak = e.flag(Entity.F_AGACHADO);
                 biped(k, sw, idle, hit, run ? 58 : 40);
+                if (e.type == EntityType.JOGADOR) {
+                    // a capa abre com o passo, com a queda e com o vento; sentado, repousa
+                    double drop = MathX.clamp((e.oy - e.y) * 160, -10, 70), go = p * (run ? 46 : 26), air = e.flag(Entity.F_SENTADO) || e.recline > 0 ? 0 : wave(time * 1.3 + e.id) * 2.2;
+                    k.rot("capa", 5 + go + drop + air + Math.abs(cw) * 5, sw * 4, 0);
+                    k.rot("capa2", 3 + go * .45 + drop * .3 + wave(time * 2.1 + e.id) * 2.4 - Math.abs(cw) * 6, 0, 0);
+                    k.rot("rabo", 6 + p * 24 + drop * .5, sw * 12, 0);
+                    k.rot("bebe", idle * 3, wave(time * .8) * 16, sw * 5);
+                    double fly = (18 + Math.abs(drop) * .3) * wave(time * (drop > 8 ? 16 : 2.4) + e.id);
+                    k.rot("asaE", 0, 26 + fly, 0);
+                    k.rot("asaD", 0, -26 - fly, 0);
+                }
                 if (e.flag(Entity.F_SENTADO)) {
                     double r = wave(time * 3.4);
                     for (String q : new String[]{"corpo", "cabeca", "bracoE", "bracoD", "pernaE", "pernaD"}) k.shift(q, 0, -.42, -.12);
@@ -437,19 +481,19 @@ final class EntityRenderer {
                     plate(b, at(k, "cabeca"), 0, .52, -.02, .08, .1, .42, layer, m >= 3 ? 0xf2c14e : dark, r, g, bl);
                 }
                 case 1 -> {
-                    plate(b, at(k, "corpo"), 0, .38, 0, .56, .52, .34, skin, c, r, g, bl);
-                    plate(b, at(k, "corpo"), 0, .42, .175, .2, .2, .02, layer, dark, r, g, bl);
-                    plate(b, at(k, "bracoE"), .01, -.05, 0, .24, .22, .28, skin, c, r, g, bl);
-                    plate(b, at(k, "bracoD"), -.01, -.05, 0, .24, .22, .28, skin, c, r, g, bl);
+                    plate(b, at(k, "corpo"), 0, .38, 0, .59, .54, .37, skin, c, r, g, bl);
+                    plate(b, at(k, "corpo"), 0, .42, .19, .2, .2, .02, layer, dark, r, g, bl);
+                    plate(b, at(k, "bracoE"), .01, -.05, 0, .25, .24, .3, skin, c, r, g, bl);
+                    plate(b, at(k, "bracoD"), -.01, -.05, 0, .25, .24, .3, skin, c, r, g, bl);
                 }
                 case 2 -> {
-                    plate(b, at(k, "corpo"), 0, .06, 0, .55, .14, .32, layer, dark, r, g, bl);
-                    plate(b, at(k, "pernaE"), 0, -.24, 0, .26, .4, .28, skin, c, r, g, bl);
-                    plate(b, at(k, "pernaD"), 0, -.24, 0, .26, .4, .28, skin, c, r, g, bl);
+                    plate(b, at(k, "corpo"), 0, .06, 0, .58, .14, .36, layer, dark, r, g, bl);
+                    plate(b, at(k, "pernaE"), 0, -.24, 0, .275, .4, .31, skin, c, r, g, bl);
+                    plate(b, at(k, "pernaD"), 0, -.24, 0, .275, .4, .31, skin, c, r, g, bl);
                 }
                 default -> {
-                    plate(b, at(k, "pernaE"), 0, -.61, .02, .27, .24, .33, skin, c, r, g, bl);
-                    plate(b, at(k, "pernaD"), 0, -.61, .02, .27, .24, .33, skin, c, r, g, bl);
+                    plate(b, at(k, "pernaE"), 0, -.6, .03, .285, .26, .36, skin, c, r, g, bl);
+                    plate(b, at(k, "pernaD"), 0, -.6, .03, .285, .26, .36, skin, c, r, g, bl);
                 }
             }
         }
@@ -464,7 +508,7 @@ final class EntityRenderer {
 
     /** Boneco do proprio jogador na tela de inventario ou no menu. */
     void portrait(Batch b, Mat4 root, ClientEntity e, double time, float turn, float pitch) {
-        Model k = e.type == EntityType.JOGADOR ? player(e.name) : models.get(e.type);
+        Model k = e.type == EntityType.JOGADOR ? player(e) : models.get(e.type);
         k.rest();
         pose(k, e, 1, time, turn, pitch);
         k.pose(root);

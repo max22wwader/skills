@@ -54,6 +54,30 @@ public final class Batch {
         vert(q[9], q[10], q[11], u0, v0, layer, n);
     }
 
+    /** Modelo solido: cada vertice leva a propria normal e cor, vezes a cor do estado. */
+    void solid(Mat4 m, Clay.Solid s, int[] skins) {
+        int n = s.color.length, keep = color;
+        l.need(n * 9);
+        float[] p = s.pos, q = s.nor;
+        float size = (float) Math.sqrt(m.m[4] * m.m[4] + m.m[5] * m.m[5] + m.m[6] * m.m[6]) + 1e-9f;
+        for (int i = 0, k = 0; i < n; i++, k += 3) {
+            float a = q[k], b = q[k + 1], c = q[k + 2];
+            // a parte de baixo recebe menos ceu, como nas frutas do pe
+            float up = Math.clamp((m.m[1] * a + m.m[5] * b + m.m[9] * c) / size * .62f + .56f, 0, 1);
+            int k8 = Math.round(170 + 65 * up), shade = 0xff000000 | k8 << 16 | k8 << 8 | k8;
+            color = tint(keep == -1 ? shade : tint(keep, shade), s.color[i]);
+            vert(m.tx(p[k], p[k + 1], p[k + 2]), m.ty(p[k], p[k + 1], p[k + 2]), m.tz(p[k], p[k + 1], p[k + 2]), s.uv[i * 2], s.uv[i * 2 + 1], skins[s.skin[i >> 2]],
+                normal(m.m[0] * a + m.m[4] * b + m.m[8] * c, m.m[1] * a + m.m[5] * b + m.m[9] * c, m.m[2] * a + m.m[6] * b + m.m[10] * c));
+        }
+        color = keep;
+    }
+
+    private static int tint(int a, int b) {
+        int c = 0;
+        for (int i = 0; i < 32; i += 8) c |= (a >>> i & 255) * (b >>> i & 255) / 255 << i;
+        return c;
+    }
+
     /** Caixa com uma camada por grupo de faces {topo, base, lados}; uv em blocos, repetindo por face. */
     public void box(Mat4 m, float x0, float y0, float z0, float x1, float y1, float z1, int top, int bottom, int side, boolean unitUv) {
         float[] b = {x0, y0, z0, x1, y1, z1};

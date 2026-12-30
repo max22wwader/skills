@@ -4,6 +4,7 @@ import br.vortex.client.audio.Composer;
 import br.vortex.client.audio.Mix;
 import br.vortex.client.audio.SoundForge;
 import br.vortex.client.audio.Sounds;
+import br.vortex.client.render.Figure;
 import br.vortex.client.render.Mesher;
 import br.vortex.client.render.Sky;
 import br.vortex.client.render.Textures;
@@ -23,6 +24,7 @@ import br.vortex.world.Chunk;
 import br.vortex.world.Shape;
 import br.vortex.world.World;
 import br.vortex.world.coords.WorldCoords;
+import br.vortex.rpg.Look;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,7 +47,7 @@ public final class Web {
     private static Mesher mesher;
     private static Host host;
     private static Guest guest;
-    private static int[] split = new int[1];
+    private static int[] split = new int[3];
 
     public static void main(String[] a) {}
 
@@ -153,18 +155,17 @@ public final class Web {
         else host.dirty().columns.remove(MathX.key(cx, cz));
     }
 
-    /** Vertices da secao: solidos seguidos dos recortados. solidQuads() diz onde muda. */
+    /** Vertices da secao, na ordem de Mesher.join(); splits() diz onde muda. */
     @JSExport
     public static Int32Array mesh(int cx, int sy, int cz) {
         mesher.build(host.world(), cx, sy, cz);
-        split[0] = mesher.solid.n / 24;
-        int[] g = java.util.Arrays.copyOf(mesher.solid.a, mesher.solid.n + mesher.cut.n);
-        System.arraycopy(mesher.cut.a, 0, g, mesher.solid.n, mesher.cut.n);
-        return Int32Array.copyFromJavaArray(g);
+        split = new int[]{mesher.split(), mesher.far.n / 24, mesher.near.n / 24};
+        return Int32Array.copyFromJavaArray(mesher.join());
     }
 
+    /** Onde comecam os recortados e quantas faces tem as frutas simples e as finas. */
     @JSExport
-    public static int solidQuads() { return split[0]; }
+    public static Int32Array splits() { return Int32Array.copyFromJavaArray(split); }
 
     @JSExport
     public static Int32Array meshWater() { return Int32Array.copyFromJavaArray(mesher.water.copy()); }
@@ -455,6 +456,87 @@ public final class Web {
         o[n++] = sky.sunDisc;
         o[n] = sky.braseiro ? 1 : 0;
         return Float32Array.copyFromJavaArray(o);
+    }
+
+    // ---- aparencia e conquistas
+
+    @JSExport
+    public static void wardrobeLoad(String text) { (guest.wardrobe = br.vortex.client.world.Wardrobe.parse(text)).greet(Host.PLAYER); }
+
+    @JSExport
+    public static String wardrobeText() { return guest.wardrobe.text(); }
+
+    @JSExport
+    public static int wardrobeVersion() { return guest.wardrobe.version; }
+
+    @JSExport
+    public static String wardrobe() { return guest.closet(); }
+
+    /** Conquistas que mundos antigos guardavam em bits, na ordem de entao. */
+    @JSExport
+    public static void wardrobeOld(int bits) { for (int i = 0; i < 21; i++) if ((bits >> i & 1) != 0) guest.wardrobe.earn(br.vortex.rpg.Achievement.values()[i]); }
+
+    private static Look.Slot slot(int i) { return Look.Slot.values()[i]; }
+
+    @JSExport
+    public static void wardrobeSet(int slot, int option) {
+        var w = guest.wardrobe;
+        w.set(w.current(), w.saved.get(w.current()).name(), w.look().with(slot(slot), option));
+    }
+
+    /** Mostra sem vestir; slot negativo desiste. */
+    @JSExport
+    public static void wardrobeTry(int slot, int option) { guest.trial = slot < 0 ? null : guest.wardrobe.look().with(slot(slot), option); }
+
+    @JSExport
+    public static void wardrobeUse(int i) { guest.wardrobe.use(i); }
+
+    /** -1 nova, -2 copia da atual, 0 em diante copia de uma pronta. */
+    @JSExport
+    public static void wardrobeNew(int from) {
+        var w = guest.wardrobe;
+        if (from == -1) w.add("Nova aparência", Look.of(Host.PLAYER));
+        else {
+            var o = from < 0 ? w.saved.get(w.current()) : br.vortex.client.world.Wardrobe.READY.get(from);
+            w.add(o.name(), o.look());
+        }
+    }
+
+    @JSExport
+    public static void wardrobeName(String n) { guest.wardrobe.set(guest.wardrobe.current(), n, guest.wardrobe.look()); }
+
+    @JSExport
+    public static void wardrobeReset() { guest.wardrobe.set(guest.wardrobe.current(), guest.wardrobe.saved.get(guest.wardrobe.current()).name(), Look.of(Host.PLAYER)); }
+
+    @JSExport
+    public static void wardrobeRemove() { guest.wardrobe.remove(guest.wardrobe.current()); }
+
+    @JSExport
+    public static String feats() { return guest.feats(); }
+
+    @JSExport
+    public static String tags() { return guest.tags(); }
+
+    private static Int32Array model(Look l, int kit, double turn, double zoom, double focus, double time) { return Int32Array.copyFromJavaArray(guest.scene.figure.doll(l, guest.s == null ? null : guest.s.self, kit, turn, zoom, focus, time).data().copy()); }
+
+    /** O boneco do editor, com o que se experimenta. */
+    @JSExport
+    public static Int32Array doll(int kit, double turn, double zoom, double focus, double time) { return model(guest.trial != null ? guest.trial : guest.wardrobe.look(), kit, turn, zoom, focus, time); }
+
+    /** Giro, aproximacao e altura que melhor mostram a opcao. */
+    @JSExport
+    public static Float64Array dollAim(int slot, int option) { return Float64Array.copyFromJavaArray(Figure.aim(slot(slot), option)); }
+
+    @JSExport
+    public static Int32Array dollPart(int slot, int option) {
+        double[] q = Figure.aim(slot(slot), option);
+        return model(guest.wardrobe.look().with(slot(slot), option), Figure.NADA, q[0], q[1], q[2], 0);
+    }
+
+    @JSExport
+    public static Int32Array dollCode(String code) {
+        Look l = Look.parse(code);
+        return model(l == null ? Look.of(Host.PLAYER) : l, Figure.NADA, -18, 1, .98, 0);
     }
 
     // ---- imagens, blocos e sons
