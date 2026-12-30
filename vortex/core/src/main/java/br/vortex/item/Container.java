@@ -40,13 +40,22 @@ public class Container {
     /** Remove exatamente n unidades ou nada. */
     public boolean take(Item it, int n) {
         if (count(it) < n) return false;
-        for (int i = slots.length - 1; i >= 0 && n > 0; i--)
-            if (slots[i] != null && slots[i].item() == it) {
-                int k = Math.min(n, slots[i].count());
-                slots[i] = slots[i].withCount(slots[i].count() - k);
-                n -= k;
-            }
+        while (n > 0) {
+            int i = worst(it), k = Math.min(n, slots[i].count());
+            slots[i] = slots[i].withCount(slots[i].count() - k);
+            n -= k;
+        }
         return true;
+    }
+
+    /** Espaco da unidade menos valiosa: sem melhoria e mais gasta; empate fica com o ultimo. -1 se nao ha. */
+    public int worst(Item it) {
+        int b = -1;
+        for (int i = slots.length - 1; i >= 0; i--) {
+            ItemStack s = slots[i];
+            if (s != null && s.item() == it && (b < 0 || s.plus() < slots[b].plus() || s.plus() == slots[b].plus() && s.wear() > slots[b].wear())) b = i;
+        }
+        return b;
     }
 
     public boolean isEmpty() {

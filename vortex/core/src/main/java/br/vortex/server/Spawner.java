@@ -61,7 +61,8 @@ public final class Spawner {
             int animals = 0, fish = 0, monsters = 0;
             for (Entity e : w.entities())
                 if (e instanceof Mob m && m.dist2(p) < 100 * 100) {
-                    if (m.type.monster()) monsters++;
+                    // quem mora numa mina ou ruina perto nao esvazia a noite la fora
+                    if (m.type.monster()) monsters += m.persistent ? 0 : 1;
                     else if (m.type == PEIXE) fish++;
                     else if (m.type.cat == Cat.ANIMAL) animals++;
                 }

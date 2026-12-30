@@ -161,8 +161,26 @@ public final class ServerWorld extends World {
                 spawn(m);
             }
         }
+        resume(c, r.saved);
         List<Tag> l = dormant.remove(k);
         if (l != null) for (Tag t : l) wake(t);
+    }
+
+    /** A agua que corria quando o chunk saiu da memoria, ou parou na borda dele, volta a correr. */
+    private void resume(Chunk c, boolean saved) {
+        int bx = c.cx << 4, bz = c.cz << 4;
+        if (saved) for (int i = 0, n = c.height() << 8; i < n; i++) {
+            int s = c.at(i);
+            if (Blocks.meta(s) != 0 && Blocks.of(s).fluid()) schedule(bx + (i & 15), i >> 8, bz + (i >> 4 & 15));
+        }
+        for (int d = 0; d < 4; d++) {
+            Chunk n = chunk(c.cx + DX[d], c.cz + DZ[d]);
+            if (n == null) continue;
+            for (int y = 0, h = n.height(); y < h; y++) for (int i = 0; i < 16; i++) {
+                int x = DX[d] == 0 ? i : DX[d] > 0 ? 0 : 15, z = DZ[d] == 0 ? i : DZ[d] > 0 ? 0 : 15, s = n.get(x, y, z);
+                if (Blocks.meta(s) != 0 && Blocks.of(s).fluid()) schedule((n.cx << 4) + x, y, (n.cz << 4) + z);
+            }
+        }
     }
 
     private void wake(Tag t) {
@@ -182,8 +200,10 @@ public final class ServerWorld extends World {
     }
 
     private static boolean keeps(Entity e) {
-        return !e.removed && (e instanceof ItemDrop || e instanceof br.vortex.entity.Canoe || e instanceof Mob m && (m.persistent || m.owner != null));
+        return !e.removed && (e instanceof ItemDrop || e instanceof FallingBlock || e instanceof br.vortex.entity.Canoe || e instanceof Mob m && (m.persistent || m.owner != null));
     }
+
+    private static Tag kept(Entity e) { return (e instanceof FallingBlock f ? f.asDrop() : e).save(); }
 
     void loadState(Tag t) {
         if (t == null) return;
@@ -196,8 +216,8 @@ public final class ServerWorld extends World {
 
     void save() {
         List<Tag> l = new ArrayList<>();
-        for (Entity e : entities) if (keeps(e)) l.add(e.save());
-        for (Entity e : incoming) if (keeps(e)) l.add(e.save());
+        for (Entity e : entities) if (keeps(e)) l.add(kept(e));
+        for (Entity e : incoming) if (keeps(e)) l.add(kept(e));
         for (List<Tag> d : dormant.values()) l.addAll(d);
         int[] p = new int[populated.size() * 2];
         int i = 0;
@@ -231,7 +251,7 @@ public final class ServerWorld extends World {
             idleChunks.remove(k);
             if (c.modified) saveChunk(c);
             for (Entity e : entities) if (!(e instanceof ServerPlayer) && MathX.floor(e.x) >> 4 == c.cx && MathX.floor(e.z) >> 4 == c.cz) {
-                if (keeps(e)) dormant.computeIfAbsent(k, q -> new ArrayList<>()).add(e.save());
+                if (keeps(e)) dormant.computeIfAbsent(k, q -> new ArrayList<>()).add(kept(e));
                 e.removed = true;
             }
             removeChunk(c.cx, c.cz);

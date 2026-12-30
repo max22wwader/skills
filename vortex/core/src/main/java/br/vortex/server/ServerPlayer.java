@@ -588,11 +588,20 @@ public final class ServerPlayer extends Living {
 
     /** Encomenda em andamento (indice em Errand.ALL, ou -1), criaturas ja vencidas por ela e total entregue. */
     public int errand = -1, errandDone, favors;
+    /** Entregas no dia favorDay: ha um limite, senao dois lavradores viram dinheiro sem fim. */
+    public int favorsToday;
+    public long favorDay;
+    public static final int FAVORS_A_DAY = 5;
+
+    private long day() { return server.time / GameServer.DAY; }
+
+    boolean tired() { return errand < 0 && favorDay == day() && favorsToday >= FAVORS_A_DAY; }
 
     /** O que o morador deste oficio mostra: a encomenda em andamento, se for dele, ou a proxima. */
     int offered(EntityType giver) {
         if (errand >= 0 && Errand.ALL.get(errand).giver() == giver) return errand;
-        return Errand.offer(server.config.seed, server.time / GameServer.DAY, giver, level, favors);
+        if (tired()) return -1;
+        return Errand.offer(server.config.seed, day(), giver, level, favors);
     }
 
     void errand(int i) {
@@ -608,6 +617,9 @@ public final class ServerPlayer extends Living {
         if (e.giver() != giver || (e.item() != null ? inv.count(e.item()) : errandDone) < e.amount()) return false;
         if (e.item() != null) inv.take(e.item(), e.amount());
         favors++;
+        if (favorDay != day()) favorsToday = 0;
+        favorDay = day();
+        favorsToday++;
         errand(-1);
         invDirty = true;
         toast(4, "Encomenda entregue: " + e.title(), "+" + e.xp() + " de experiência", e.reward()[0].item());
@@ -755,7 +767,7 @@ public final class ServerPlayer extends Living {
     public Tag save() {
         Tag t = super.save().put("formato", br.vortex.save.Migration.VERSION).put("dim", world.dim).put("pitch", pitch).put("nome", name).put("modo", mode.ordinal()).put("food", food).put("water", water).put("stamina", stamina).put("temp", temp)
                 .put("xp", xp).put("nivel", level).put("pontos", points).put("hab", skills.clone()).put("missao", questIndex).put("missaoN", questProgress).put("conq", achievements).put("biomas", biomes)
-                .put("colheitas", harvests).put("crias", bredCount).put("trocas", trades).put("encomenda", errand < 0 ? "" : Errand.ALL.get(errand).key()).put("encomendaN", errandDone).put("favores", favors).put("sel", inv.selected).put("itens", Tag.items(inv)).put("morto", dead);
+                .put("colheitas", harvests).put("crias", bredCount).put("trocas", trades).put("encomenda", errand < 0 ? "" : Errand.ALL.get(errand).key()).put("encomendaN", errandDone).put("favores", favors).put("favoresHoje", favorsToday).put("favoresDia", favorDay).put("sel", inv.selected).put("itens", Tag.items(inv)).put("morto", dead);
         if (cursor != null) t.put("cursor", Tag.stack(cursor));
         if (bed != null) t.put("cama", new int[]{(int) bed[0], MathX.floor(bed[1]), MathX.floor(bed[2]), MathX.floor(bed[3])});
         List<Tag> fx = new ArrayList<>();
@@ -788,6 +800,8 @@ public final class ServerPlayer extends Living {
         errand = Errand.find(t.s("encomenda", ""));
         errandDone = errand < 0 ? 0 : t.i("encomendaN", 0);
         favors = t.i("favores", 0);
+        favorsToday = t.i("favoresHoje", 0);
+        favorDay = t.l("favoresDia", 0);
         inv.selected = MathX.clamp(t.i("sel", 0), 0, 8);
         Tag.items(inv, t.list("itens"));
         ItemStack c = Tag.stack(t.tag("cursor"));

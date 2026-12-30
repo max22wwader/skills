@@ -747,6 +747,7 @@ class LifeTest {
         Mob m = b.mob(e.giver(), 1.5, 0);
         b.p.level = 10;
         b.p.errand = -1;
+        b.p.favorsToday = 0;
         // avanca o rodizio ate este pedido aparecer
         for (int k = 0; k < 8 && b.p.errand != i; k++) {
             b.p.favors = k;

@@ -486,7 +486,7 @@ public final class Actions {
             f[i * 3 + 1] = o.get(i).b();
             f[i * 3 + 2] = o.get(i).out();
         }
-        p.send(new Packets.Trades(m.id, m.type.nome, Trades.line(m.type, p.age / 60), f, p.offered(m.type)));
+        p.send(new Packets.Trades(m.id, m.type.nome, p.tired() ? "Por hoje chega de favor. Volte amanhã." : Trades.line(m.type, p.age / 60), f, p.offered(m.type)));
     }
 
     void favor(ServerPlayer p, int npc, int action) {
@@ -615,15 +615,20 @@ public final class Actions {
         boolean fire = r.station() == Blocks.FORNALHA;
         int made = 0;
         for (; made < times; made++) {
+            ItemStack out = r.out();
             if (!p.creative()) {
                 if (!r.canCraft(p.inv)) break;
                 if (fire && !burn(p, r)) {
                     if (made == 0) p.message("Falta combustível: turfa, tronco, tábua ou galho.", 0xe0b46a);
                     break;
                 }
-                for (ItemStack s : r.in()) p.inv.take(s.item(), s.count());
+                // o arco melhorado que vira outro arco leva a melhoria junto
+                for (ItemStack s : r.in()) {
+                    if (s.item().durability > 0 && out.item().durability > 0) out = new ItemStack(out.item(), out.count(), 0, p.inv.slots[p.inv.worst(s.item())].plus());
+                    p.inv.take(s.item(), s.count());
+                }
             }
-            p.give(r.out());
+            p.give(out);
             p.crafted(r.out());
         }
         if (made == 0) return;

@@ -15,6 +15,13 @@ public final class FallingBlock extends Entity {
         this.state = state;
     }
 
+    /** No disco vira o item: o bloco em queda ja saiu do mundo e nao pode sumir. */
+    public ItemDrop asDrop() {
+        ItemDrop d = new ItemDrop(world, new ItemStack(Items.of(Blocks.of(state)), 1));
+        d.pos(x, y, z);
+        return d;
+    }
+
     @Override
     public int data() { return state; }
 

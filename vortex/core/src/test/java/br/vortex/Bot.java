@@ -178,7 +178,7 @@ final class Bot {
     java.util.stream.Stream<br.vortex.entity.Entity> near() { return p.world.entities().stream().filter(e -> !e.removed && e.dist2(p) < 14 * 14); }
 
     void clear() {
-        for (var e : p.world.entities()) if (e != p) e.removed = true;
+        for (var e : p.world.entities()) if (!(e instanceof ServerPlayer)) e.removed = true;
     }
 
     int bx() { return (int) Math.floor(p.x); }

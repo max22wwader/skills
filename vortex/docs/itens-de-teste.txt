@@ -52,3 +52,4 @@
 53 Versão de navegador: servidor, criaturas, criação e gravação
 54 Encomendas dos moradores
 55 Farol, acampamento, palafita e mina
+56 Invariantes: itens, economia e cópias do mundo

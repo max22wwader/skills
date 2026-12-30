@@ -4,7 +4,7 @@ import br.vortex.entity.EntityType;
 import br.vortex.item.ItemStack;
 import java.util.List;
 
-/** Trocas fixas por oficio. */
+/** Trocas fixas por oficio. Quem compra de um morador e revende sempre perde um pouco. */
 public final class Trades {
     private Trades() {}
 
@@ -19,7 +19,7 @@ public final class Trades {
             o("moeda", 16, "espada_ferro", 1), o("moeda", 18, "escudo_ferro", 1), o("moeda", 26, "peitoral_ferro", 1), o("moeda", 40, "marreta", 1));
     private static final List<Offer> CURANDEIRA = List.of(o("arruda", 4, "moeda", 3), o("boldo", 4, "moeda", 3), o("glandula", 1, "moeda", 5), o("moeda", 3, "atadura", 3), o("moeda", 6, "unguento", 1),
             o("moeda", 14, "garrafada", 1), o("moeda", 5, "cha_boldo", 2), o("moeda", 12, "unguento_jenipapo", 2), o("moeda", 45, "doce_cacau", 4, "lamparina_vo", 1));
-    private static final List<Offer> LAVRADOR = List.of(o("espiga_milho", 10, "moeda", 3), o("raiz_mandioca", 10, "moeda", 3), o("batata", 12, "moeda", 3), o("grao_cafe", 8, "moeda", 4),
+    private static final List<Offer> LAVRADOR = List.of(o("espiga_milho", 14, "moeda", 3), o("raiz_mandioca", 14, "moeda", 3), o("batata", 14, "moeda", 3), o("grao_cafe", 10, "moeda", 4),
             o("moeda", 1, "espiga_milho", 4), o("moeda", 1, "batata", 4), o("moeda", 1, "raiz_mandioca", 4), o("moeda", 2, "grao_cafe", 4), o("moeda", 4, "moqueca", 1));
 
     public static List<Offer> of(EntityType t) {
