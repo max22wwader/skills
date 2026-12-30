@@ -58,5 +58,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Aparência, baú, forja, bancada, mercado e marco no celular (0.24.2)
 - [x] Telas com texto maior e contraste alto (0.24.3)
 - [x] Oficinas com texto maior e aviso de conquista no celular (0.24.4)
+- [x] Conversa, comandos e tela de queda no celular (0.24.5)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

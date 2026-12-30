@@ -1192,6 +1192,34 @@ const parts = {
     ok('soltar o ponteiro por fora ainda pausa', (await state()).pausa);
     ok('sem erros', !p.bad.length && (await info(p)).err === 0, p.bad);
   },
+  /** Conversa, comandos e tela de queda so com o dedo, em varios tamanhos, com texto normal e maior. */
+  async conversatoque(b) {
+    const p = await open(b, null, { ...devices['Pixel 7 landscape'] });
+    await create(p, '4242', 'explorar'); await say(p, '/hora dia', '/dificuldade 1');
+    const free = q => p.evaluate(q => { const e = document.querySelector(q), r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return (r.width > 28 && r.height > 28 || !e.matches('button,input')) && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && (t === e || e.contains(t)); }, q);
+    const sizes = [[568, 320], [863, 360], [360, 640], [412, 840], [820, 1180]];
+    let hour = 1000;
+    for (const big of [false, true]) for (const [width, height] of sizes) {
+      const n = `${width}x${height}${big ? ' texto maior' : ''}`;
+      await p.setViewportSize({ width, height }); await p.evaluate(b => document.documentElement.classList.toggle('textoGrande', b), big); await wait(300);
+      await p.locator('#pausa').tap(); await p.locator('#pausaFala').tap(); await wait(200);
+      ok('conversa a mao em ' + n, await free('#falaTexto') && await free('#falaVai') && await free('#falaSai') && await p.evaluate(() => { const r = document.getElementById('fala').getBoundingClientRect(); return r.bottom < innerHeight * .4 && document.activeElement.id === 'falaTexto'; }));
+      if (!big || width === 568) await p.screenshot({ path: `${shots}/conversa-${width}${big ? '-maior' : ''}.png` });
+      if (width === 568 || width === 360) {
+        hour += 2000; await p.fill('#falaTexto', '/hora ' + hour); await p.locator('#falaVai').tap();
+        ok('comando enviado pelo toque em ' + n, await until(p, h => Math.abs(VORTEX.info().state.hora % 24000 - h) < 200, hour) && !await p.isVisible('#fala'), (await info(p)).state.hora);
+      } else { await p.locator('#falaSai').tap(); ok('e fecha sem enviar em ' + n, !await p.isVisible('#fala')); }
+    }
+    const q = (await info(p)).pos; await go(p, q[0], q[1] + 70, q[2]);
+    ok('queda', await p.waitForSelector('#morte', { state: 'visible', timeout: 25000 }).then(() => true, () => false)); await wait(700);
+    for (const big of [false, true]) for (const [width, height] of sizes) {
+      await p.setViewportSize({ width, height }); await p.evaluate(b => document.documentElement.classList.toggle('textoGrande', b), big); await wait(300);
+      ok(`tela de queda inteira em ${width}x${height}${big ? ' texto maior' : ''}`, await free('#renasce') && await free('#desiste') && await free('#causa'));
+      if (width < 600) await p.screenshot({ path: `${shots}/queda-${width}${big ? '-maior' : ''}.png` });
+    }
+    await p.locator('#renasce').tap(); ok('renasce pelo toque', await until(p, () => VORTEX.info().life === 20 && !VORTEX.info().state.morto));
+    ok('sem erros', !p.bad.length && (await info(p)).err === 0, p.bad);
+  },
   /** Agachado, a oferenda da mao vira bencao no altar; de pe, ele abre a oficina. */
   async bencao(b) {
     const p = await open(b, { q: 0, r: 3 });

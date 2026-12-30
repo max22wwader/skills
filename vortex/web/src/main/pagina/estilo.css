@@ -79,7 +79,7 @@ h1 svg{width:.86em;height:.86em;margin:0 .02em;overflow:visible;filter:drop-shad
 .folha{display:none;position:absolute;left:clamp(12px,calc(5vw/var(--z)),72px);top:50%;transform:translateY(-50%);width:min(520px,calc(calc(100vw/var(--z)) - 24px));max-height:calc(100% - 24px);overflow:auto;background:#10211cf2;border:1px solid var(--borda);border-top:3px solid var(--ipe);border-radius:10px;padding:18px 20px}
 #menu:not([data-p=inicio])>header,#menu:not([data-p=inicio])>nav,#menu:not([data-p=inicio])>aside{display:none}#menu[data-p=mundos] #mundos,#menu[data-p=criarMundo] #criarMundo,#menu[data-p=feitos] #feitos,#menu[data-p=ajuda] #ajuda{display:block}
 #feitosLista,#ajudaTexto{max-height:calc(62vh/var(--z));overflow:auto;display:grid;gap:5px;line-height:1.6}#ajudaTexto p{margin:0 0 6px}
-.coluna{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.coluna #volta,.coluna #sai{grid-column:1/-1}
+.coluna{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.coluna #volta,.coluna #pausaFala,.coluna #sai{grid-column:1/-1}
 #config{z-index:4}#config>div{width:min(760px,100%);height:min(600px,calc(calc(100vh/var(--z)) - 32px));display:flex;flex-direction:column;padding:16px 20px}#config header{display:flex;justify-content:space-between;align-items:center}#config header h2{margin:0}
 #configAbas{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}#configAbas button{flex:1 1 90px;padding:7px 10px;min-height:38px}#configAbas button.ativo{background:var(--claro);border-color:var(--ipe);color:var(--ipe)}
 #configFolhas{flex:1;min-height:0;overflow:auto;padding-right:6px}#configFolhas>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:2px 26px}#configFolhas h3,#configFolhas p{grid-column:1/-1}#configFolhas p{margin:4px 0;font-size:13px;color:var(--cinza)}
@@ -184,3 +184,6 @@ body.toque #tarefas{top:64px}body.toque #conversa{top:auto;bottom:112px;left:70p
 @media (max-width:760px) and (max-height:480px){#bolsa.oficina #lado.alto{max-height:none}}
 /* deitado, o aviso fica no alto, entre a pausa e o minimapa, longe dos botoes */
 @media (max-height:480px){body.toque #recados{top:6px;left:66px;right:calc(76px + clamp(84px,15vw,132px));justify-items:center}}
+/* conversa pelo toque: no alto, acima do teclado do aparelho, com Enviar e fechar */
+#fala button{display:none}body.toque #fala{z-index:3;top:8px;bottom:auto;left:66px;right:66px;width:auto;display:flex;gap:6px;padding:4px;border-radius:10px;background:#0b1814f0}body.toque #fala.oculto{display:none}body.toque #fala input{flex:1;min-width:0;min-height:48px;font-size:16px}body.toque #fala button{display:block;min-height:48px;padding:4px 12px}
+@media (max-width:600px){body.toque #fala{left:6px;right:6px}}

@@ -702,6 +702,7 @@ $('volta').onclick = () => { pause(false); lock(); };
 $('sai').onclick = $('desiste').onclick = leave;
 $('renasce').onclick = () => { reborn = performance.now(); V.respawn(); send(); lock(); };
 for (const [b, k] of [['pausaBolsa', 'bolsa'], ['pausaDiario', 'diario'], ['pausaMapa', 'mapa']]) $(b).onclick = () => { pause(false); show(k); };
+$('pausaFala').onclick = () => { pause(false); talk(''); };
 const saveCfg = () => store.set('cfg', cfg);
 $('hora').oninput = hourText;
 $('hora').onchange = e => { V.say('/hora ' + e.target.value); send(); };
@@ -798,7 +799,7 @@ const fields = {};
 }
 function helpText() {
   const k = c => '<kbd>' + keyName(keyOf(c)).replace(/[<&]/g, '') + '</kbd>';
-  $('ajudaTexto').innerHTML = (touch ? '<p><strong>Toque.</strong> Na esquerda da tela, arraste para andar. Na direita, arraste para olhar, toque para bater e segure para quebrar. <strong>Usar</strong> põe blocos, come, abre baús e oficinas e conversa.</p>' : '')
+  $('ajudaTexto').innerHTML = (touch ? '<p><strong>Toque.</strong> Na esquerda da tela, arraste para andar. Na direita, arraste para olhar, toque para bater e segure para quebrar. <strong>Usar</strong> põe blocos, come, abre baús e oficinas e conversa. Os comandos ficam em <strong>Pausa</strong>, em Conversa e comandos.</p>' : '')
     + `<p><strong>Andar.</strong> ${k('KeyW')} ${k('KeyA')} ${k('KeyS')} ${k('KeyD')}, ${k('Space')} pula, ${k('ShiftLeft')} corre, ${k('KeyC')} agacha, ${k('KeyV')} troca a câmera.</p>`
     + '<p><strong>Mãos.</strong> O botão esquerdo bate e quebra. O direito põe blocos, come, abre e conversa. O do meio copia o bloco mirado.</p>'
     + `<p><strong>Telas.</strong> ${k('KeyE')} mochila e criação, ${k('KeyK')} diário, ${k('KeyM')} mapa, ${k('KeyT')} conversa e comandos, ${k('KeyH')} esconde tudo.</p>`
@@ -1171,10 +1172,12 @@ function talk(first) {
   talking = true;
   free();
   $('fala').classList.remove('oculto');
+  $('falaTexto').placeholder = touch ? 'Conversa ou /comando' : 'Escreva e aperte Enter';
   $('falaTexto').value = first;
   $('falaTexto').focus();
 }
 function hush(back) { talking = false; $('fala').classList.add('oculto'); $('falaTexto').blur(); if (back) lock(); }
+$('falaSai').onclick = () => hush(true);
 $('fala').onsubmit = e => { e.preventDefault(); const t = $('falaTexto').value.trim().slice(0, 200); if (t) { V.say(t); send(); } hush(true); };
 
 // ---------- mapa
@@ -1682,7 +1685,7 @@ function scenes() {
   document.body.classList.toggle('cena', !!holds);
   const show = !!(I && I.morto && over);
   if ($('morte').classList.contains('oculto') === show) { $('morte').classList.toggle('oculto', !show); if (show && !touch && !PAD.on) $('renasce').focus({ preventScroll: true }); }
-  const tip = k === 1 && !over ? 'Clique para seguir' : k === 2 ? 'Clique para levantar' : '';
+  const tip = k === 1 && !over ? (touch ? 'Toque' : 'Clique') + ' para seguir' : k === 2 ? (touch ? 'Toque' : 'Clique') + ' para levantar' : '';
   $('cenaDica').classList.toggle('oculto', !tip);
   if ($('cenaDica').textContent !== tip) $('cenaDica').textContent = tip;
 }

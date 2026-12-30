@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.24.5
+**Navegador:**
+- Conversa e comandos funcionam no celular: botão novo no menu de Pausa, com Enviar e fechar no alto da tela, acima do teclado do aparelho.
+- As dicas das cenas dizem "Toque" em vez de "Clique" em telas de toque.
+
 ## 0.24.4
 **Celular (navegador):**
 - Com o celular deitado, o aviso de conquista não cobre mais os botões Usar e Voar. Tocar em Usar podia abrir o Diário.
