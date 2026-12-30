@@ -1,5 +1,15 @@
 # Mudanças
 
+## 0.24.1
+**Celular (navegador):**
+- O mapa volta a fechar pelo toque com o celular em pé: o botão Fechar ficava fora da tela.
+- Deitado, em telas pequenas, "Descer" não cobre mais "Mapa", e a barra de vida não cobre mais "Usar" e "Pular".
+- Bússola, minimapa, missão e mensagens não ficam mais uns sobre os outros.
+
+**Mouse e teclado (navegador):**
+- A Pausa não abre mais sozinha depois de renascer, nem ao abrir e fechar a mochila depressa.
+- Voltar ao jogo logo depois do Esc não desliga mais a captura do ponteiro.
+
 ## 0.24.0
 **Altar de Rezas:** agachado, use nele uma oferenda da mão e receba uma bênção, uma por dia.
 - 6 arrudas: Corpo Fechado (Proteção por 2 min).

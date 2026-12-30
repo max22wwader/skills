@@ -686,7 +686,10 @@ async function leave() {
 
 // ---------- menus
 let paused = false, screen = null, stateAt = 0;
-const free = () => { keys.clear(); hold.hit = hold.put = false; if (document.pointerLockElement) document.exitPointerLock(); };
+/** Quando o jogo soltou o ponteiro, quando se pediu para renascer e se este navegador ja prendeu alguma vez. */
+let dropped = -1e9, reborn = -1e9, held = false;
+const drop = () => { if (document.pointerLockElement) { dropped = performance.now(); document.exitPointerLock(); } };
+const free = () => { keys.clear(); hold.hit = hold.put = false; drop(); };
 function pause(on) {
   if (!playing || screen && on) return;
   paused = on;
@@ -697,7 +700,7 @@ function pause(on) {
 const hourText = () => { const t = ($('hora').value / 1000 + 6) % 24; $('horaV').textContent = String(Math.floor(t)).padStart(2, '0') + ':' + String(Math.floor(t % 1 * 60)).padStart(2, '0'); };
 $('volta').onclick = () => { pause(false); lock(); };
 $('sai').onclick = $('desiste').onclick = leave;
-$('renasce').onclick = () => { V.respawn(); send(); lock(); };
+$('renasce').onclick = () => { reborn = performance.now(); V.respawn(); send(); lock(); };
 for (const [b, k] of [['pausaBolsa', 'bolsa'], ['pausaDiario', 'diario'], ['pausaMapa', 'mapa']]) $(b).onclick = () => { pause(false); show(k); };
 const saveCfg = () => store.set('cfg', cfg);
 $('hora').oninput = hourText;
@@ -1321,8 +1324,21 @@ function lock() {
   if (touch || noLock || PAD.on || !canvas.requestPointerLock) return;
   try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch { noLock = true; }
 }
-document.addEventListener('pointerlockerror', () => { if (!noLock && document.hasFocus()) { noLock = true; note('Arraste para olhar', 'Este navegador não prende o ponteiro aqui: arraste com o botão, clique para quebrar.'); } });
-document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === canvas; if (locked && !ready()) document.exitPointerLock(); else if (was && !locked && !PAD.on && ready()) pause(true); });
+// quem ja prendeu uma vez so recebeu uma recusa passageira, comum logo depois do Esc: o proximo clique prende
+document.addEventListener('pointerlockerror', () => { if (!noLock && !held && document.hasFocus()) { noLock = true; note('Arraste para olhar', 'Este navegador não prende o ponteiro aqui: arraste com o botão, clique para quebrar.'); } });
+document.addEventListener('pointerlockchange', () => {
+  const was = locked, now = performance.now();
+  locked = document.pointerLockElement === canvas;
+  if (locked) {
+    held = true;
+    // quem acabou de pedir para renascer espera a vida voltar com o ponteiro ja preso
+    if (!ready() && !(I && I.morto && now - reborn < 3000)) drop();
+  } else if (now - dropped < 1500) {
+    // foi o jogo que soltou; se a tela ja fechou nesse meio tempo, prende de novo em vez de pausar
+    dropped = -1e9;
+    if (ready()) lock();
+  } else if (was && !PAD.on && ready()) pause(true);
+});
 const turn = (dx, dy, k = 1) => { yaw += dx * cfg.sens * .0125 * k; pitch = clamp(pitch + dy * cfg.sens * .0125 * k * (cfg.inv ? -1 : 1), -89.9, 89.9); };
 document.addEventListener('mousemove', e => { if (locked) turn(e.movementX, e.movementY); });
 const ready = () => open && !cine[4] && !paused && !screen && !talking && !(I && I.morto);
@@ -1423,7 +1439,7 @@ function pads(dt) {
   if (!g) { if (PAD.on) { restPad(); PAD.on = false; aimPad(null); if (ready()) { pause(true); note('Controle desconectado', 'Ligue de novo ou use o teclado.'); } } return; }
   const b = g.buttons.map((q, i) => q.pressed || (i === 6 || i === 7) && q.value > .35), hit = i => b[i] && !PAD.was[i], out = i => !b[i] && PAD.was[i];
   const [lx, ly] = axis(g.axes[0], g.axes[1]), [rx, ry] = axis(g.axes[2], g.axes[3]);
-  if (!PAD.on && (b.some(Boolean) || lx || ly || rx || ry)) { PAD.on = true; wakeAudio(); if (document.pointerLockElement) document.exitPointerLock(); }
+  if (!PAD.on && (b.some(Boolean) || lx || ly || rx || ry)) { PAD.on = true; wakeAudio(); drop(); }
   if (PAD.on) {
     const panel = PANELS.find(i => !$(i).classList.contains('oculto'));
     if (panel) { restPad(); menuPad(panel, hit, b, lx, ly, rx, ry, dt); }

@@ -153,8 +153,16 @@ input[type=range]{width:46%;accent-color:var(--ipe)}
 #manche i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#f3ead088}
 body.toque kbd{background:#0a1512;border:1px solid #35574a;border-radius:4px;padding:1px 6px;font:inherit;font-size:13px}
 @media (max-width:760px){#bolsa>div{grid-template-columns:minmax(0,1fr)}#equipo{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:1px!important}#pessoa{grid-template-columns:106px 1fr;gap:6px}#tarefas{top:64px;width:44vw}}
-body.toque #tarefas{left:70px}body.toque #mini{right:68px}body.toque #recados{right:68px}body.toque #efeitos{right:calc(78px + clamp(84px,15vw,132px))}body.toque #conversa{bottom:auto;top:110px}body.toque #colhe{bottom:250px}
+body.toque #tarefas{left:70px;top:64px}body.toque #mini{right:68px}body.toque #recados{right:68px}body.toque #efeitos{right:calc(78px + clamp(84px,15vw,132px))}body.toque #conversa{bottom:auto;top:170px}body.toque #colhe{bottom:250px}
 @media (max-height:480px){#bolsa,#diario,#morte{padding:6px}#bolsa>div{padding:8px 12px;gap:16px}#bolsa h2{margin:0 0 4px;font-size:15px}#ficha{position:absolute;margin:0;font-size:11px;transform:translate(120px,3px)}#bolsa .grade .vaga{height:min(11.4vh,42px)}#bolsa .grade .vaga canvas{width:min(9vh,34px);height:min(9vh,34px)}#equipo{margin-bottom:4px}#mochilaBarra{margin-top:3px}#bolsaDica{display:none}#bolsa .linha{margin-top:6px}#bolsa .linha button{min-height:34px;padding:4px 10px}#lado{height:36vh}#lado.alto{height:66vh}#receita{min-height:96px;margin-top:4px;padding-top:4px}#medidores{gap:3px 10px}#missao,#encomenda{font-size:11px}#estado{display:none}#base{bottom:4px}#pula,#poe{bottom:70px}#abaixa,#voa{bottom:138px}.painel>div{padding:14px 16px}}
+/* celular: nada de um botao por cima de outro */
+@media (max-width:760px){#mapaBase{flex-wrap:wrap}#mapaBase button{flex:1 1 auto}#mapaOnde{flex:1 0 100%;order:-1;text-align:center}}
+@media (max-width:600px){body.toque #bussola{left:66px;right:calc(76px + clamp(84px,15vw,132px));width:auto;transform:none}body.toque #onde{font-size:11px}body.toque #tarefas{top:104px;left:10px;width:min(250px,52vw)}body.toque #conversa{top:190px;max-width:62vw}#pula,#poe{bottom:128px}#abaixa,#voa{bottom:200px}body.toque #colhe{bottom:274px}}
+@media (max-height:480px){#versao{display:none}
+body.toque #barra{gap:2px;padding:3px}body.toque #medidores{width:min(452px,100vw - 236px)}body.toque #barra .vaga{width:34px;height:34px}
+#toque #pula{right:10px;bottom:8px}#toque #abaixa{right:10px;bottom:72px}#toque #poe{right:74px;bottom:100px}#toque #voa{right:138px;bottom:100px}#toque #pula,#toque #abaixa,#toque #poe,#toque #voa{width:56px;height:56px}
+body.toque #tarefas{top:64px}body.toque #conversa{top:auto;bottom:112px;left:70px}body.toque #colhe{right:auto;left:70px;bottom:112px}}
+@media (max-width:700px) and (max-height:480px){body.toque #bussola{left:66px;right:calc(76px + clamp(84px,15vw,132px));width:auto;transform:none}body.toque #tarefas{left:70px;width:36vw}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 .foco{outline:3px solid #fff!important;outline-offset:1px}

@@ -443,9 +443,15 @@ const parts = {
     ok('mapa grande desenhado', await lit('carta2') > 30, await lit('carta2'));
     const here = await p.evaluate(() => { const [x, , z] = VORTEX.info().pos; return [VORTEX.V.biomeAt(Math.floor(x), Math.floor(z)), JSON.parse(VORTEX.V.regions(x - 400, z - 300, x + 400, z + 300, 1))]; });
     ok('mapa sabe a regiao de cada ponto', here[0].length > 3 && here[1].length > 0 && await p.evaluate(l => l.every(r => VORTEX.V.biomeAt(r[1], r[2]) === r[0]), here[1]), here);
-    const inked = () => p.evaluate(() => document.getElementById('carta2').toDataURL().length), withNames = await inked();
-    await p.click('#mapaNomes'); const plain = await inked(); await p.click('#mapaNomes');
-    ok('nomes das regioes ligam e desligam', withNames !== plain && await inked() === withNames, [withNames, plain, await inked()]);
+    const inked = () => p.evaluate(() => document.getElementById('carta2').toDataURL().length);
+    // terreno que ainda chega muda o desenho: compara com o mapa parado
+    let names = [];
+    for (let i = 0; i < 6; i++) {
+      const a = await inked(); await wait(400); if (await inked() !== a) continue;
+      await p.click('#mapaNomes'); const plain = await inked(); await p.click('#mapaNomes'); names = [a, plain, await inked()];
+      if (names[0] === names[2]) break;
+    }
+    ok('nomes das regioes ligam e desligam', names.length && names[0] !== names[1] && names[0] === names[2], names);
     await p.click('#mapaMarca'); await p.fill('#marcoNome', 'Casa; da Vó'); await p.click('#marco button.forte');
     ok('marco criado com nome limpo', await until(p, () => VORTEX.map().marks.length === 1 && VORTEX.map().marks[0].n === 'Casa  da Vó'), await p.evaluate(() => VORTEX.map().marks));
     await p.mouse.click(300, 200, { button: 'right' }); await wait(200);
@@ -1031,6 +1037,25 @@ const parts = {
     await create(p, '42', 'criar');
     await wait(900);
     ok('mostra os botoes de toque', await p.isVisible('#pula'));
+    // nenhum controle por cima de outro, do celular pequeno ao grande, em pe e deitado
+    const was = p.viewportSize();
+    for (const mode of [0, 1]) for (const [width, height] of [[568, 320], [667, 375], [863, 360], [360, 640], [412, 840], [820, 1180]]) {
+      if (width === 568) { await say(p, '/modo ' + mode, '/dificuldade 0', '/hora dia'); await until(p, m => VORTEX.info().state.modo === m, mode); }
+      await p.setViewportSize({ width, height }); await wait(500);
+      const hit = await p.evaluate(() => {
+        const l = ['#pausa', '#abre', '#livro', '#carta', '#pula', '#poe', '#abaixa', '#voa', '#barra', '#medidores', '#mini', '#bussola', '#tarefas'].map(q => [q, document.querySelector(q).getBoundingClientRect()]).filter(([, r]) => r.width && r.height), o = [];
+        for (const [i, [a, r]] of l.entries()) {
+          if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) o.push(a + ' fora');
+          for (const [b, s] of l.slice(i + 1)) if (Math.min(r.right, s.right) - Math.max(r.left, s.left) > 1 && Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top) > 1) o.push(a + ' x ' + b);
+        }
+        return o;
+      });
+      await p.screenshot({ path: `${shots}/toque-${mode}-${width}.png` });
+      ok(`controles sem se cobrir em ${width}x${height}, modo ${mode}`, !hit.length, hit);
+      await p.locator('#carta').tap();
+      ok('e o mapa fecha pelo toque', await p.evaluate(() => { const r = document.getElementById('mapaFecha').getBoundingClientRect(); return r.right <= innerWidth && r.bottom <= innerHeight && r.width > 40; }) && await p.locator('#mapaFecha').tap().then(() => until(p, () => VORTEX.info().screen === null)));
+    }
+    await p.setViewportSize(was); await wait(400);
     const cdp = await p.context().newCDPSession(p), send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
     const a = (await info(p)).pos;
     await p.evaluate(() => VORTEX.look(200, 10));
@@ -1114,6 +1139,28 @@ const parts = {
       ok(name + ': sem erros', !bad.length && (await info(p)).err === 0, bad);
       await c.close();
     }
+  },
+  /** Renascer devolve o ponteiro ao jogo e nao abre a pausa; abrir e fechar telas depressa tambem nao. */
+  async renascer(b) {
+    const p = await open(b, { q: 0, r: 3 });
+    await create(p, '4242', 'explorar'); await say(p, '/hora dia', '/dificuldade 1'); await grab(p);
+    const state = () => p.evaluate(() => ({ preso: !!document.pointerLockElement, pausa: !document.getElementById('pausado').classList.contains('oculto'), vida: VORTEX.info().life }));
+    for (let i = 0; i < 3; i++) {
+      const q = (await info(p)).pos; await go(p, q[0], q[1] + 70, q[2]);
+      ok('cair do alto mata ' + i, await p.waitForSelector('#morte', { state: 'visible', timeout: 25000 }).then(() => true, () => false));
+      await wait(400); await p.click('#renasce');
+      await until(p, () => VORTEX.info().life === 20); await wait(900);
+      const r = await state(); ok('renasce com o ponteiro no jogo e sem pausa ' + i, r.preso && !r.pausa && r.vida === 20, r);
+      if (!r.preso) { if (r.pausa) await p.click('#volta'); else await grab(p); await wait(300); }
+    }
+    for (const gap of [0, 5, 20, 60]) {
+      await p.keyboard.press('KeyE'); await wait(gap); await p.keyboard.press('KeyE'); await wait(900);
+      const r = await state(); ok(`abrir e fechar a mochila em ${gap} ms volta ao jogo`, r.preso && !r.pausa && (await info(p)).screen === null, r);
+      if (!r.preso) { if (r.pausa) await p.click('#volta'); else await grab(p); await wait(300); }
+    }
+    await p.evaluate(() => document.exitPointerLock()); await wait(400);
+    ok('soltar o ponteiro por fora ainda pausa', (await state()).pausa);
+    ok('sem erros', !p.bad.length && (await info(p)).err === 0, p.bad);
   },
   /** Agachado, a oferenda da mao vira bencao no altar; de pe, ele abre a oficina. */
   async bencao(b) {
