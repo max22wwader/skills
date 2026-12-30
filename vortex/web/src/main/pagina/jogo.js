@@ -27,16 +27,18 @@ gl.getExtension('OES_texture_float_linear');
 let V;
 try { V = engine(); V.openPage((k, x, y, z, vol, pitch, ui) => ui ? play(k, .6) : playAt(k, x, y, z, vol, pitch)); } catch (e) { return fatal('O núcleo do jogo não abriu: ' + e.message); }
 
+const quads = gl.createBuffer(), card = placa(gl, quads);
 const expand = n => SHADERS[n].replace(/#include (\S+)/g, (_, f) => expand(f));
 class Shader {
   constructor(v, f, ...def) {
-    const head = '#version 300 es\n' + def.map(d => '#define ' + d + '\n').join('') + 'precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DArray;precision highp sampler2DShadow;\n';
+    const many = card.many && (v === 'bloco.vert' || v === 'sombra.vert');
+    const top = t => '#version 300 es\n' + (many && t === gl.VERTEX_SHADER ? '#extension GL_ANGLE_multi_draw : require\n#define MANY ' + card.many + '\n' : ''), head = def.map(d => '#define ' + d + '\n').join('') + 'precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DArray;precision highp sampler2DShadow;\n';
     this.p = gl.createProgram();
     this.u = {};
     this.old = {};
     this.src = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, n]) => {
       const s = gl.createShader(t);
-      gl.shaderSource(s, head + (SHADERS[n] ? expand(n) : n));
+      gl.shaderSource(s, top(t) + head + (SHADERS[n] ? expand(n) : n));
       gl.compileShader(s);
       gl.attachShader(this.p, s);
       return [s, n];
@@ -71,8 +73,6 @@ class Shader {
     }
     return this;
   }
-  /** Lugar da secao: muda a cada desenho, vai direto e sem criar lista. */
-  at(q) { gl.uniform3f(this.u.origin[0], q.ox, q.oy, q.oz); }
 }
 
 function target(w, h, color, depth, compare) {
@@ -219,24 +219,24 @@ const empty = gl.createVertexArray();
 const full = () => { gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3); };
 
 // ---------- malhas
-const sections = new Map(), quads = gl.createBuffer();
+const sections = new Map();
 let quadCap = 0, landRev = 0, meshRev = 0;
 function growQuads(n) {
   if (n <= quadCap) return;
-  quadCap = Math.max(4096, 1 << Math.ceil(Math.log2(n)));
+  quadCap = Math.max(65536, 1 << Math.ceil(Math.log2(n)));
   const a = new Uint32Array(quadCap * 6);
-  for (let i = 0; i < quadCap; i++) a.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 3, i * 4], i * 6);
+  for (let i = 0, k = 0, v = 0; i < quadCap; i++, v += 4) { a[k++] = v; a[k++] = v + 1; a[k++] = v + 2; a[k++] = v + 2; a[k++] = v + 3; a[k++] = v; }
   gl.bindVertexArray(null);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, quads);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, a, gl.STATIC_DRAW);
 }
-const card = placa(gl, quads);
 const geometry = a => { growQuads(a.length / 24); return card.geometry(a); }, freeGeo = card.release;
+const lot = card.lot, tally = n => probe.draw(n);
 const drawGeo = (g, from, n) => { gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_INT, from * 24); probe.draw(n * 2); };
 function dropColumn(k) {
   const c = sections.get(k);
   if (!c) return;
-  for (const s of c.values()) { freeGeo(s.g); freeGeo(s.w); }
+  for (const s of c.values()) { freeGeo(s.g); freeGeo(s.w); freeGeo(s.n); }
   sections.delete(k);
   landRev++;
   meshRev++;
@@ -251,12 +251,23 @@ function putMesh(cols) {
     for (const p of parts) {
       const o = c.get(p.s);
       c.v[p.s] = p.v;
-      if (o) { freeGeo(o.g); freeGeo(o.w); }
+      if (o) { freeGeo(o.g); freeGeo(o.w); freeGeo(o.n); }
       if (!p.g.length && !p.w.length) { c.delete(p.s); continue; }
-      c.set(p.s, { x, z, s: p.s, k: p.k, far: p.far, near: p.near, seen: true, lit: true, g: p.g.length ? geometry(p.g) : null, w: p.w.length ? geometry(p.w) : null });
+      c.set(p.s, { x, z, s: p.s, k: p.k, far: p.far, n: p.n ? geometry(p.n) : null, seen: true, lit: true, g: p.g.length ? geometry(p.g) : null, w: p.w.length ? geometry(p.w) : null });
     }
   }
 }
+
+/** Fruta fina das colunas que chegaram perto. */
+function putFruit(cols) {
+  for (const { x, z, parts } of cols) for (const p of parts) {
+    const o = sections.get(key(x, z))?.get(p.s);
+    if (!o) continue;
+    freeGeo(o.n);
+    o.n = geometry(p.n);
+  }
+}
+function dropFruit(k) { const c = sections.get(k); if (c) for (const o of c.values()) { freeGeo(o.n); o.n = null; } }
 
 /** Seres, itens soltos, particulas e mao: um lote refeito a cada quadro. */
 function stream() {
@@ -530,6 +541,8 @@ onWork = m => {
     fresh = true;
   } else if (m.t === 'chunk') V.chunk(m.d, m.x, m.z, m.b, m.m);
   else if (m.t === 'malha') { putMesh(m.cols); for (const c of m.cols) V.light(c.x, c.z, c.l); }
+  else if (m.t === 'fruta') putFruit(m.cols);
+  else if (m.t === 'longe') dropFruit(key(m.x, m.z));
   else if (m.t === 'solta') dropColumn(key(m.x, m.z));
   else if (m.t === 'limpa') { for (const k of [...sections.keys()]) dropColumn(k); }
   else if (m.t === 'salva') {
@@ -951,6 +964,30 @@ function detail() {
   d.append(w);
   if (items[r.s[0]].d) d.title = items[r.s[0]].d;
 }
+/** Efeitos ativos, um por linha, com a barrinha do que falta. As linhas sao reaproveitadas; cheio = maior duracao vista desde que comecou. */
+const auras = { rows: [], top: new Map(), was: new Map() };
+function drawEffects() {
+  const f = I.efeitos, box = $('efeitos'), now = new Map();
+  let n = 0;
+  const row = (text, color, part) => {
+    let r = auras.rows[n++];
+    if (!r) { r = { d: el('div'), t: el('span'), b: el('i') }; r.d.append(r.t, r.b); auras.rows.push(r); }
+    if (!r.d.parentNode) box.append(r.d);
+    if (r.t.textContent !== text) r.t.textContent = text;
+    const c = color === null ? '' : '#' + (color & 0xffffff).toString(16).padStart(6, '0'), w = Math.round(part * 100) + '%';
+    if (r.c !== c) { r.c = c; r.b.style.background = c; r.b.hidden = !c; }
+    if (r.w !== w) r.b.style.width = r.w = w;
+  };
+  for (let i = 0; i + 2 < f.length; i += 3) {
+    const [k, left, level] = [f[i], f[i + 1], f[i + 2]], e = C.efeitos[k], s = Math.floor(left / 20);
+    now.set(k, left);
+    if (!auras.was.has(k) || left > auras.was.get(k)) auras.top.set(k, left);
+    row(e.n + (level > 1 ? ' ' + level : '') + ' ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), e.c, Math.min(1, left / Math.max(1, auras.top.get(k))));
+  }
+  auras.was = now;
+  if (I.evento) row(C.eventos[I.evento], null, 0);
+  for (let i = n; i < auras.rows.length; i++) auras.rows[i].d.remove();
+}
 function forge(g) {
   const s = B.vagas[forgeSlot], c = forgeSlot < 0 ? [] : V.forge(forgeSlot), p = el('p');
   if (!stale(g, JSON.stringify([forgeSlot, s, c, c.length && count(c[0]), I.nivel, I.modo]))) return;
@@ -964,7 +1001,8 @@ function forge(g) {
   b.textContent = 'Aprimorar para +' + (s[4] + 1);
   b.disabled = !creative() && (has < c[1] || I.nivel < c[2]);
   b.onclick = () => { V.upgrade(forgeSlot); send(); };
-  g.append(q, b);
+  const gain = el('p', 'ganho'); gain.textContent = V.gains(forgeSlot);
+  g.append(q, gain, b);
 }
 function market(g) {
   const d = screen.data, p = el('p'), m = el('p');
@@ -1584,10 +1622,7 @@ function vitals() {
   const e = alive && C.encomendas[I.enc];
   $('encomenda').classList.toggle('oculto', !e);
   if (e) { const b = el('strong'); b.textContent = `${e.t}  ${I.encN}/${e.n}`; $('encomenda').replaceChildren(b, I.encN < e.n ? 'Encomenda: ' + e.de : 'Pronta: volte a falar com ' + e.de, gauge(I.encN / e.n)); }
-  const f = [];
-  for (let i = 0; i + 2 < I.efeitos.length; i += 3) { const e = C.efeitos[I.efeitos[i]], s = Math.floor(I.efeitos[i + 1] / 20); f.push(e.n + (I.efeitos[i + 2] > 1 ? ' ' + I.efeitos[i + 2] : '') + ' ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')); }
-  if (I.evento) f.push(C.eventos[I.evento]);
-  $('efeitos').textContent = f.join('\n');
+  drawEffects();
   $('conversa').textContent = '';
   for (const l of I.conversa.filter(l => l.s < 9).slice(0, 6).reverse()) { const d = el('div'); d.textContent = l.t; d.style.color = '#' + (l.c & 0xffffff).toString(16).padStart(6, '0'); $('conversa').append(d); }
 }
@@ -1773,9 +1808,13 @@ function render(c, dt) {
       sunOf(pcx, pcz, n);
       const near = all.filter(q => q.g && q.lit && Math.hypot(sm[0] * (q.ox + 8) + sm[4] * (q.oy + 8) + sm[8] * (q.oz + 8), sm[1] * (q.ox + 8) + sm[5] * (q.oy + 8) + sm[9] * (q.oz + 8)) < 1.25);
       S.shSolid.use().set('shadowMat', sm).set('tex', 0);
-      for (const q of near) if (q.k > q.near) { S.shSolid.at(q); drawGeo(q.g, 0, q.k - q.near); }
+      lot.begin(S.shSolid, false, tally);
+      for (const q of near) lot.add(q.g, 0, q.k, q.ox, q.oy, q.oz);
+      lot.end();
       S.shCut.use().set('shadowMat', sm).set('tex', 0);
-      for (const q of near) if (q.g.q > q.k) { S.shCut.at(q); drawGeo(q.g, q.k, q.g.q - q.k); }
+      lot.begin(S.shCut, false, tally);
+      for (const q of near) lot.add(q.g, q.k, q.g.q - q.k, q.ox, q.oy, q.oz);
+      lot.end();
       S.shSer.use().set('shadowMat', sm).set('tex', 0);
       for (const i of [0, 3]) if (batches[i].q) drawGeo(batches[i], 0, batches[i].q);
       gl.disable(gl.POLYGON_OFFSET_FILL);
@@ -1798,10 +1837,14 @@ function render(c, dt) {
   gl.enable(gl.CULL_FACE);
   frame(S.solid).set('swayOn', 1).set('lavaLayer', lava).set('veins', veins);
   // fruta: modelo fino so onde ela ocupa mais que poucos pixels
-  for (const q of vis) if (q.g && q.k) { const fine = q.d < 24 && q.near > 0, from = fine ? q.far : 0; S.solid.at(q); drawGeo(q.g, from, q.k - from - (fine ? 0 : q.near)); }
+  lot.begin(S.solid, false, tally);
+  for (const q of vis) if (q.g && q.k) { const fine = q.d < 24 && q.n, from = fine ? q.far : 0; lot.add(q.g, from, q.k - from, q.ox, q.oy, q.oz); if (fine) lot.add(q.n, 0, q.n.q, q.ox, q.oy, q.oz); }
+  lot.end();
   gl.disable(gl.CULL_FACE);
   frame(S.cut).set('swayOn', 1).set('lavaLayer', -1);
-  for (const q of vis) if (q.g && q.g.q > q.k) { S.cut.at(q); drawGeo(q.g, q.k, q.g.q - q.k); }
+  lot.begin(S.cut, false, tally);
+  for (const q of vis) if (q.g) lot.add(q.g, q.k, q.g.q - q.k, q.ox, q.oy, q.oz);
+  lot.end();
   if (batches[0].q) { frame(S.ser); drawGeo(batches[0], 0, batches[0].q); }
   gl.depthMask(false);
   gl.depthFunc(gl.LEQUAL);
@@ -1821,7 +1864,9 @@ function render(c, dt) {
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
     frame(S.water).set('rip', V.ripples()).set('swayOn', 1).set('sceneCol', 2).set('sceneDepth', 3).set('screen', T.scene.w, T.scene.h);
-    for (const q of wv.reverse()) { S.water.at(q); drawGeo(q.w, 0, q.w.q); }
+    lot.begin(S.water, true, tally);
+    for (let i = wv.length; i--;) { const q = wv[i]; lot.add(q.w, 0, q.w.q, q.ox, q.oy, q.oz); }
+    lot.end();
     gl.disable(gl.BLEND);
   }
   if (batches[1].q) {
@@ -1877,7 +1922,7 @@ let last = performance.now(), ambAt = 0;
 let figureAt = 0, lastCam = [];
 const probe = diagnostico(gl, $('diagnostico'), () => ({
   'Resolução': `${T.scene.w} × ${T.scene.h} (nitidez ${Math.round(crisp.k * 100)}%)`, 'Chunks carregados': sections.size, 'Seções à vista': `${drawn} de ${total}`, 'Seres': P ? P[10] : 0,
-  'Malhas na placa': `${card.made.on - card.spare.length} (${card.made.reused} reaproveitadas)`, 'Servidor do mundo': apart ? 'em processo próprio' : 'na página'
+  'Malhas na placa': `${card.made.on} em ${card.made.pages} página${card.made.pages > 1 ? 's' : ''} (${Math.round(card.made.quads * 96 / 1048576)} MB)`, 'Desenho em lote': card.many ? 'ligado' : 'o navegador não oferece', 'Servidor do mundo': apart ? 'em processo próprio' : 'na página'
 }));
 probe.set(!!cfg.diag);
 function loop(now) {
@@ -1971,6 +2016,19 @@ window.VORTEX = {
     for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { d++; most = Math.max(most, Math.abs(a[i] - b[i])); }
     return { ruido: noise, rocha: eyeAt.deep, sem: n1, com: n2, diferentes: d, maior: most, claros: a.filter(v => v > 40).length };
   },
+  /** O mesmo quadro com as secoes em lote e uma a uma, na ordem de antes. */
+  lots: () => {
+    const was = [loadedR, exposure], shot = one => {
+      lot.single = one; cast = null; [loadedR, exposure] = was;
+      render(lastCam, 0);
+      const a = new Uint8Array(canvas.width * canvas.height * 4);
+      gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, a);
+      return a;
+    }, a = shot(true), z = shot(true), b = shot(false);
+    let d = 0, most = 0, noise = 0, bright = 0;
+    for (let i = 0; i < a.length; i++) { if (a[i] !== z[i]) noise++; if (a[i] > 40) bright++; if (a[i] !== b[i]) { d++; most = Math.max(most, Math.abs(a[i] - b[i])); } }
+    return { ruido: noise, diferentes: d, maior: most, claros: bright, secoes: vis.length };
+  }, card,
   V, dress, figure: drawFigure, toast, info: () => ({ open, pos: playing ? [...V.me()] : null, sections: sections.size, total, drawn, fps, life: I && I.hp, order: I && I.enc >= 0 ? { n: C.encomendas[I.enc].n, item: items[C.encomendas[I.enc].i]?.k } : null, state: I, bag: B, bar: B.vagas.slice(0, 9).map(s => s && { k: items[s[0]].k, n: s[1] }), aim: playing && V.aim().length ? [...V.aim()] : null, beings: playing ? V.beings().map(l => { const p = l.split('|'); return { id: +p[0], k: p[1], x: +p[2], y: +p[3], z: +p[4], hp: +p[5], d: +p[6], dead: +p[7] }; }) : [], quads: batches.map(b => b.q), screen: screen && screen.k, mode: W && W.mode, err: gl.getError(), apart, db: !!db }),
   frame: () => [...lastCam], cine: () => [...cine], turn, save: saveAll, gl, crisp, crispStep, size: () => [T.scene.w, T.scene.h, canvas.width, canvas.height],
   sound: () => ({ state: ac && ac.state, mood: music.mood, busy: music.busy, on: !!music.src, music: music.gain && music.gain.gain.value, beds: Object.fromEntries(Object.entries(loops).map(([k, g]) => [k, +g.gain.value.toFixed(3)])), want: V.beds(playing && open) }), music,

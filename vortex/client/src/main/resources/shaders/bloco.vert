@@ -3,7 +3,13 @@ layout(location = 1) in uint aMat;
 layout(location = 2) in vec4 aLight;
 layout(location = 3) in vec4 aTint;
 #include quadro.glsl
+#ifdef MANY
+// navegador: muitas secoes numa chamada so, cada uma com o seu lugar
+uniform vec3 places[MANY];
+#define origin places[gl_DrawID]
+#else
 uniform vec3 origin;
+#endif
 uniform float swayOn;
 out vec3 vRel;
 out vec2 vUv;

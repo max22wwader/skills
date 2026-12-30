@@ -18,11 +18,25 @@ function probe() {
       if (c.on) {
         c.calls++;
         if (k === 'drawElements' || k === 'drawArrays') { c.draws++; c.tris += a[k === 'drawElements' ? 1 : 2] / 3; }
-        if (k === 'bufferData' || k === 'bufferSubData') { const s = a[k === 'bufferData' ? 1 : 2]; c.bytes += s?.byteLength ?? (+s || 0); }
+        if (k === 'bufferData' || k === 'bufferSubData') { const s = a[k === 'bufferData' ? 1 : 2]; c.bytes += s?.byteLength ?? 0; }
       }
       return f.apply(this, a);
     };
   }
+  // desenho em lote: uma chamada, muitas secoes
+  const get = P.getExtension;
+  P.getExtension = function (n) {
+    const e = get.call(this, n);
+    if (n === 'WEBGL_multi_draw' && e && !e.medido) {
+      const f = e.multiDrawElementsWEBGL;
+      e.medido = true;
+      e.multiDrawElementsWEBGL = function (m, size, at, t, from, o, n) {
+        if (c.on) { c.calls++; c.draws++; for (let i = 0; i < n; i++) c.tris += size[at + i] / 3; }
+        return f.apply(this, arguments);
+      };
+    }
+    return e;
+  };
   const raf = window.requestAnimationFrame.bind(window);
   let last = 0;
   window.requestAnimationFrame = f => raf(t => {

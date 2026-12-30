@@ -21,18 +21,43 @@
     for (const c of built.values()) {
       if (c.fine ? gap(c.x, c.z) < 3 : gap(c.x, c.z) > 1) continue;
       c.fine = !c.fine;
-      if (c.hung) V.redo(c.x, c.z, c.hung);
+      c.want = c.fine ? c.hung : 0;
+      if (!c.fine && c.hung) post({ t: 'longe', x: c.x, z: c.z });
     }
+  }
+  /** Separa a fruta fina, que fica logo antes dos recortados: a malha da secao nao muda quando ela entra ou sai. */
+  function split(a, k, near) {
+    const from = (k - near) * 24, to = k * 24, rest = new Int32Array(a.length - (to - from));
+    rest.set(a.subarray(0, from));
+    rest.set(a.subarray(to), from);
+    return [rest, a.slice(from, to)];
+  }
+  /** Quem chegou perto recebe so as frutas finas das secoes que tem alguma. */
+  function fruit(c, move) {
+    const parts = [];
+    for (let s = 0; s < 16; s++) {
+      if (!(c.want >> s & 1)) continue;
+      const g = V.mesh(c.x, s, c.z, true), [k, , near] = V.splits();
+      if (!near) continue;
+      const n = g.slice((k - near) * 24, k * 24);
+      parts.push({ s, n });
+      move.push(n.buffer);
+    }
+    c.want = 0;
+    return { x: c.x, z: c.z, parts };
   }
 
   /** Malhas sujas da coluna e a luz que as acompanha. slice: o vetor vem ligado ao do Java, e transferi-lo o esvaziaria. */
   function column(x, z, move) {
-    const bits = V.takeDirty(x, z), parts = [], l = V.lights(x, z).slice(), c = built.get(key(x, z)) || { x, z, fine: gap(x, z) < 2, hung: 0 };
+    const bits = V.takeDirty(x, z), parts = [], l = V.lights(x, z).slice(), c = built.get(key(x, z)) || { x, z, fine: gap(x, z) < 2, hung: 0, want: 0 };
     for (let s = 0; s < 16; s++) {
       if (!(bits >> s & 1)) continue;
-      const g = V.mesh(x, s, z, c.fine), [k, far, near] = V.splits(), w = V.meshWater();
+      let g = V.mesh(x, s, z, c.fine), n = null;
+      const [k, far, near] = V.splits(), w = V.meshWater();
+      if (near) { [g, n] = split(g, k, near); move.push(n.buffer); }
+      c.want &= ~(1 << s);
       c.hung = far ? c.hung | 1 << s : c.hung & ~(1 << s);
-      parts.push({ s, g, k, far, near, w, v: V.hollow(x, s, z) });
+      parts.push({ s, g, n, k: k - near, far, w, v: V.hollow(x, s, z) });
       move.push(g.buffer, w.buffer);
     }
     move.push(l.buffer);
@@ -64,6 +89,13 @@
       if (built.has(key(a, b)) && V.isDirty(a, b) && V.ready(a, b)) cols.push(column(a, b, move));
     }
     if (cols.length) post({ t: 'malha', cols }, move);
+    // duas colunas de fruta por ciclo bastam: elas sao pedidas um chunk antes de aparecer
+    const l = [], give = [];
+    for (let i = 0; i < 9 && i < ring.length && l.length < 2; i++) {
+      const c = built.get(key(cx + ring[i][0], cz + ring[i][1]));
+      if (c && c.want && V.ready(c.x, c.z)) l.push(fruit(c, give));
+    }
+    if (l.length) post({ t: 'fruta', cols: l }, give);
   }
 
   function mesh() {

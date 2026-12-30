@@ -1,45 +1,120 @@
 /**
- * Uso economico da placa de video. Nada aqui muda a imagem: so evita recriar, reenviar e esperar.
- * Recebe o contexto e o buffer de indices comum a todos os quadrados.
+ * Uso economico da placa de video. Nada aqui muda a imagem: so evita recriar, reenviar, esperar e chamar demais.
+ * Recebe o contexto e o buffer de indices comum a todos os quadrados, que precisa cobrir PAGE quadrados.
  */
-function placa(gl, quads, spare = 512) {
-  const free = [], made = { on: 0, reused: 0 };
+function placa(gl, quads, PAGE = 65536) {
+  const SIZE = 96, MANY = 160, ext = gl.getExtension('WEBGL_multi_draw');
+  const pages = [], made = { on: 0, pages: 0, reused: 0, quads: 0 };
 
-  /** Secoes do mundo: buffer e VAO voltam para a fila em vez de serem apagados. A memoria de vertices e devolvida na hora. */
-  function geometry(a) {
-    let g = free.pop();
-    if (g) made.reused++;
-    else {
-      g = { vao: gl.createVertexArray(), b: gl.createBuffer(), q: 0 };
-      made.on++;
-      gl.bindVertexArray(g.vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, g.b);
-      for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
-      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
-      gl.vertexAttribIPointer(1, 1, gl.UNSIGNED_INT, 24, 12);
-      gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 24, 16);
-      gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, 24, 20);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, quads);
-      gl.bindVertexArray(null);
+  /** Pedaco de memoria da placa que varias secoes dividem. free: trechos livres [inicio, tamanho], em ordem. */
+  function page(cap) {
+    const p = { vao: gl.createVertexArray(), b: gl.createBuffer(), cap, used: 0, free: [[0, cap]], n: 0, from: new Int32Array(MANY), size: new Int32Array(MANY), at: new Float32Array(MANY * 3), open: false };
+    gl.bindVertexArray(p.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, p.b);
+    gl.bufferData(gl.ARRAY_BUFFER, cap * SIZE, gl.STATIC_DRAW);
+    for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+    gl.vertexAttribIPointer(1, 1, gl.UNSIGNED_INT, 24, 12);
+    gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 24, 16);
+    gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, 24, 20);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, quads);
+    gl.bindVertexArray(null);
+    pages.push(p);
+    made.pages++;
+    return p;
+  }
+  function take(p, n) {
+    for (let i = 0; i < p.free.length; i++) {
+      const f = p.free[i];
+      if (f[1] < n) continue;
+      const at = f[0];
+      f[0] += n;
+      f[1] -= n;
+      if (!f[1]) p.free.splice(i, 1);
+      p.used += n;
+      return at;
     }
-    gl.bindBuffer(gl.ARRAY_BUFFER, g.b);
-    gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW);
-    g.q = a.length / 24;
-    return g;
+    return -1;
+  }
+
+  /** Malha de uma secao: um trecho de uma pagina. Sem buffer nem VAO proprios. */
+  function geometry(a) {
+    const q = a.length / 24;
+    let p, at = -1;
+    for (let i = 0; i < pages.length && at < 0; i++) if (pages[i].cap - pages[i].used >= q) at = take(p = pages[i], q);
+    if (at < 0) at = take(p = page(Math.max(PAGE, q)), q);
+    else made.reused++;
+    gl.bindBuffer(gl.ARRAY_BUFFER, p.b);
+    gl.bufferSubData(gl.ARRAY_BUFFER, at * SIZE, a);
+    made.on++;
+    made.quads += q;
+    return { p, at, q };
   }
   function release(g) {
     if (!g || !g.q) return;
+    const p = g.p, l = p.free;
+    let lo = 0, hi = l.length;
+    while (lo < hi) { const m = lo + hi >> 1; if (l[m][0] < g.at) lo = m + 1; else hi = m; }
+    const a = l[lo - 1], b = l[lo], left = a && a[0] + a[1] === g.at, right = b && g.at + g.q === b[0];
+    if (left && right) { a[1] += g.q + b[1]; l.splice(lo, 1); }
+    else if (left) a[1] += g.q;
+    else if (right) { b[0] = g.at; b[1] += g.q; }
+    else l.splice(lo, 0, [g.at, g.q]);
+    p.used -= g.q;
+    made.on--;
+    made.quads -= g.q;
     g.q = 0;
-    if (free.length < spare) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, g.b);
-      gl.bufferData(gl.ARRAY_BUFFER, 0, gl.STATIC_DRAW);
-      free.push(g);
-    } else {
-      gl.deleteVertexArray(g.vao);
-      gl.deleteBuffer(g.b);
-      made.on--;
+    // uma pagina vazia fica de reserva; as demais voltam para a placa
+    if (!p.used && (p.cap > PAGE || pages.some(o => o !== p && !o.used))) {
+      gl.deleteVertexArray(p.vao);
+      gl.deleteBuffer(p.b);
+      pages.splice(pages.indexOf(p), 1);
+      made.pages--;
     }
   }
+
+  /**
+   * Desenha trechos de muitas secoes com poucas chamadas: add() junta por pagina, end() manda o que sobrou.
+   * inOrder mantem a ordem exata em que chegaram (agua, que e transparente). Sem WEBGL_multi_draw, uma chamada por secao.
+   */
+  const line = [];
+  let sh = null, ordered = false, last = null, tell = null;
+  function flush(p) {
+    const n = p.n;
+    if (!n) return;
+    p.n = 0;
+    gl.bindVertexArray(p.vao);
+    if (ext && sh.u.places) {
+      gl.uniform3fv(sh.u.places[0], p.at, 0, n * 3);
+      ext.multiDrawElementsWEBGL(gl.TRIANGLES, p.size, 0, gl.UNSIGNED_INT, p.from, 0, n);
+      if (tell) { let q = 0; for (let i = 0; i < n; i++) q += p.size[i]; tell(q / 3); }
+    } else for (let i = 0; i < n; i++) {
+      gl.uniform3f(sh.u.origin[0], p.at[i * 3], p.at[i * 3 + 1], p.at[i * 3 + 2]);
+      gl.drawElements(gl.TRIANGLES, p.size[i], gl.UNSIGNED_INT, p.from[i]);
+      if (tell) tell(p.size[i] / 3);
+    }
+  }
+  const lot = {
+    /** Para comparar imagens: uma secao por chamada, na ordem da lista. */
+    single: false,
+    begin(shader, inOrder, count) { sh = shader; ordered = inOrder || lot.single; tell = count; last = null; line.length = 0; },
+    add(g, from, n, x, y, z) {
+      if (n <= 0) return;
+      const p = g.p;
+      if (ordered && last && (last !== p || lot.single)) flush(last);
+      if (p.n === MANY) flush(p);
+      if (!ordered && !p.open) { p.open = true; line.push(p); }
+      const k = p.n++;
+      p.from[k] = (g.at + from) * 24;
+      p.size[k] = n * 6;
+      p.at[k * 3] = x; p.at[k * 3 + 1] = y; p.at[k * 3 + 2] = z;
+      last = p;
+    },
+    end() {
+      if (ordered) { if (last) flush(last); } else for (const p of line) { p.open = false; flush(p); }
+      line.length = 0;
+    }
+  };
 
   /** Diz se o valor difere do ultimo enviado e o guarda. Cada shader tem o seu mapa: uniforme pertence ao programa. */
   function changed(old, name, v) {
@@ -117,5 +192,5 @@ function placa(gl, quads, spare = 512) {
       drop
     };
   }
-  return { geometry, release, changed, portrait, made, spare: free };
+  return { geometry, release, changed, portrait, made, pages, lot, many: ext ? MANY : 0 };
 }

@@ -36,6 +36,22 @@ public record ItemStack(Item item, int count, int wear, int plus) {
         return item.armor + (plus + 1) / 2;
     }
 
+    private static String num(double v) {
+        int n = (int) Math.round(v * 10);
+        return n / 10 + (n % 10 == 0 ? "" : "," + n % 10);
+    }
+
+    /** O que muda no proximo aprimoramento, em numeros; vazio se nao ha proximo. */
+    public String gains() {
+        if (item.durability == 0 || plus >= 5) return "";
+        ItemStack n = new ItemStack(item, 1, 0, plus + 1);
+        StringBuilder b = new StringBuilder();
+        if (item.damage > 0 && item.slot < 0) b.append("Dano ").append(num(damage())).append(" → ").append(num(n.damage())).append(" · ");
+        if (item.kind == Item.Kind.FERRAMENTA && item.tool != br.vortex.world.ToolType.NENHUMA) b.append("Rapidez +").append(plus * 10).append("% → +").append(plus * 10 + 10).append("% · ");
+        if (n.armor() > armor() && item.slot >= 0) b.append("Defesa ").append(armor()).append(" → ").append(n.armor()).append(" · ");
+        return b.append("Resistência ").append(maxWear()).append(" → ").append(n.maxWear()).toString();
+    }
+
     public String label() {
         return item.name + (plus > 0 ? " +" + plus : "");
     }

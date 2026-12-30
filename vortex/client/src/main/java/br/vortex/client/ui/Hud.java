@@ -491,8 +491,16 @@ public final class Hud {
         }
     }
 
+    /** Maior duracao vista de cada efeito desde que comecou: e o cheio da barrinha. */
+    private final int[] longest = new int[Effect.values().length], seen = new int[Effect.values().length];
+
     private void effects(Ui u, Session s) {
-        int[] f = s.stats.effects();
+        int[] f = s.stats.effects(), now = new int[seen.length];
+        for (int i = 0; i + 2 < f.length; i += 3) now[f[i]] = f[i + 1];
+        for (int i = 0; i < now.length; i++) {
+            if (now[i] == 0 || now[i] > seen[i]) longest[i] = now[i];
+            seen[i] = now[i];
+        }
         float ex = u.w - 8, ey = right();
         for (int i = 0; i + 2 < f.length; i += 3) {
             Effect e = Effect.values()[f[i]];
@@ -500,6 +508,7 @@ public final class Hud {
             float w = u.width(t, 8) + 14;
             u.plate(ex - w, ey, w, 13, 3, 0xa00a1512);
             u.rect(ex - w, ey + 3, 2, 7, 0xff000000 | e.color);
+            u.rect(ex - w + 4, ey + 11, (w - 8) * Math.min(1, f[i + 1] / (float) Math.max(1, longest[f[i]])), 1, 0xff000000 | e.color);
             u.text(t, ex - 6, ey + 2, 8, e.good ? Ui.PAPEL : 0xffffb8a0, 2);
             ey += 16;
         }

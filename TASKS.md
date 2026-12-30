@@ -47,5 +47,8 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] "Ver amigos no mapa" ao criar o mundo; Braseiro com quatro jogadores; volta pelo mesmo portal
 - [x] Troca, encomenda, fornalha, forja e grade com 4 jogadores: cada ação confere com a regra (item 77)
 - [x] Árvores cortadas por aldeia, acampamento, farol e palafita (só em mundos novos)
+- [x] Desenho do mundo em lote e frutas finas enviadas à parte no navegador (0.22.0)
+- [x] Barra de tempo dos efeitos e ganhos em números na forja (0.22.0)
+- [ ] Ideias: desfazer um aprimoramento na forja devolvendo parte do material; bênçãos próprias no altar
 - [ ] Fila: mais mundos ao acaso; olhar templo, ruína, mina e Braseiro em vários mundos
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

@@ -1075,6 +1075,62 @@ const parts = {
     await p.screenshot({ path: shots + '/restrito.png' });
     ok('sem erros', !bad.length, bad);
   },
+  /** Secoes em lote contra uma a uma, com e sem o recurso do navegador; e as malhas indo e vindo. */
+  async lotes(b) {
+    for (const [ext, q, seed] of [[true, 2, '4242'], [false, 1, '77']]) {
+      const c = await b.newContext({ viewport: { width: 480, height: 480 } }), p = await c.newPage(), bad = [];
+      p.on('pageerror', e => bad.push(e.message));
+      p.on('console', m => { if (m.type() === 'error') bad.push(m.text().slice(0, 200)); });
+      await keep(p, { cfg: JSON.stringify({ vol: 0, nit: 0, q, r: 5 }) });
+      if (!ext) await p.addInitScript(() => { const P = WebGL2RenderingContext.prototype, f = P.getExtension; P.getExtension = function (n) { return n === 'WEBGL_multi_draw' ? null : f.call(this, n); }; });
+      await p.goto('file://' + page);
+      await p.waitForFunction(() => window.VORTEX, null, { timeout: 30000 });
+      await create(p, seed, 'criar');
+      const name = ext ? 'em lote' : 'sem o recurso', at = (await info(p)).pos.map(Math.floor);
+      ok(name + ': recurso como esperado', await p.evaluate(() => VORTEX.card.many > 0) === ext);
+      await until(p, () => VORTEX.info().sections > 60, null, 20000);
+      await p.evaluate(() => VORTEX.V.fly(true));
+      for (const [a, i] of [[20, 10], [200, 35]]) {
+        await p.evaluate(([a, i]) => VORTEX.look(a, i), [a, i]); await wait(700);
+        const r = await p.evaluate(() => VORTEX.lots());
+        ok(`${name}: olhando a ${a}, nenhum pixel diferente`, r.diferentes === 0 && r.claros > 50000 && r.secoes > 10, r);
+      }
+      // longe e de volta: as malhas vivas sao so as que o mapa tem
+      for (const d of [400, 0]) { await go(p, at[0] + d, 110, at[2]); await wait(2500); }
+      const m = await p.evaluate(() => { const c = VORTEX.card, q = c.pages.reduce((s, p) => s + p.used, 0); return { ...c.made, usados: q, paginas: c.pages.length, mb: c.pages.reduce((s, p) => s + p.cap, 0) * 96 / 1048576 }; });
+      ok(name + ': memoria sem sobra', m.usados === m.quads && m.pages === m.paginas && m.pages < 14, m);
+      const r = await p.evaluate(() => VORTEX.lots());
+      ok(name + ': de volta, imagem igual', r.diferentes === 0 && r.claros > 20000, r);
+      ok(name + ': sem erros', !bad.length && (await info(p)).err === 0, bad);
+      await c.close();
+    }
+  },
+  async efeitos(b) {
+    const p = await open(b, { q: 0, r: 4 });
+    await create(p, '4242', 'explorar');
+    await say(p, '/dificuldade 0', '/dar cafe_coado 2');
+    ok('recebe o café', await has(p, 'cafe_coado'));
+    const rows = () => p.evaluate(() => [...document.querySelectorAll('#efeitos > div')].map(d => ({ t: d.firstElementChild.textContent, w: parseFloat(d.lastElementChild.style.width), c: d.lastElementChild.style.background, h: d.lastElementChild.getBoundingClientRect().height })));
+    ok('sem efeito, nada na tela', !(await rows()).length);
+    await grab(p); await wield(p, 'cafe_coado'); await p.evaluate(() => VORTEX.look(0, -60));
+    const drink = async () => { await p.mouse.down({ button: 'right' }); await wait(2500); await p.mouse.up({ button: 'right' }); };
+    await drink();
+    ok('aparece o efeito', await until(p, () => document.querySelectorAll('#efeitos > div').length > 0), await info(p).then(i => i.bar));
+    const a = (await rows())[0];
+    ok('nome, tempo e cor', /[A-Za-zÀ-ú ]+ \d+:\d\d$/.test(a.t) && /rgb/.test(a.c) && a.h >= 2, a);
+    ok('comeca cheia', a.w > 85, a);
+    await p.evaluate(() => { window.LINHA = document.querySelector('#efeitos > div'); });
+    await wait(6000);
+    const z = (await rows())[0];
+    ok('a barra diminui', z.w < a.w && z.w > 0, [a, z]);
+    ok('a linha e a mesma, sem refazer o HTML', await p.evaluate(() => LINHA === document.querySelector('#efeitos > div')));
+    await p.screenshot({ path: shots + '/efeitos.png' });
+    await drink();
+    ok('tomar de novo enche a barra', (await rows())[0].w > z.w, [z, await rows()]);
+    const g = await p.evaluate(() => { VORTEX.say('/dar espada_ferro 1'); return new Promise(r => setTimeout(() => { const i = VORTEX.info().bag.vagas.findIndex(v => v && VORTEX.items[v[0]].k === 'espada_ferro'); r([VORTEX.V.gains(i), VORTEX.V.gains(-1), VORTEX.V.gains(35)]); }, 1500)); });
+    ok('forja explica o proximo nivel', /Dano [\d,]+ → [\d,]+ · Resistência \d+ → \d+/.test(g[0]) && !g[1] && !g[2], g);
+    ok('sem erros', !p.bad.length && (await info(p)).err === 0, p.bad);
+  },
   async fotos(b) {
     const p = await open(b, { q: 2, r: 5 });
     await create(p, '42', 'criar');

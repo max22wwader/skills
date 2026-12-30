@@ -98,6 +98,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 75 | Companheiros no mapa, lugares mostrados e sussurro | 29 | 29 | 0 | 0 |
 | 76 | Braseiro com quatro jogadores | 19 | 19 | 0 | 0 |
 | 77 | Comércio, encomendas e criação entre jogadores | 24 | 24 | 0 | 0 |
+| 78 | Ganhos do aprimoramento na forja | 17 | 17 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -114,6 +115,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | FeatsTest | 27 | 27 | 0 | 0 |
 | FigureTest | 34 | 34 | 0 | 0 |
 | FuzzTest | 30 | 30 | 0 | 0 |
+| GainsTest | 11 | 11 | 0 | 0 |
 | GridTest | 343 | 343 | 0 | 0 |
 | HollowTest | 12 | 12 | 0 | 0 |
 | HostTest | 46 | 46 | 0 | 0 |
@@ -139,7 +141,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | PlayTest | 304 | 304 | 0 | 0 |
 | ProtocolTest | 1 | 1 | 0 | 0 |
 | RandomTest | 10 | 10 | 0 | 0 |
-| ScreenTest | 36 | 36 | 0 | 0 |
+| ScreenTest | 42 | 42 | 0 | 0 |
 | SharedTest | 24 | 24 | 0 | 0 |
 | SightTest | 10 | 10 | 0 | 0 |
 | SmokeTest | 1 | 1 | 0 | 0 |
@@ -151,7 +153,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **2814** | **2814** | **0** | **0** |
+| **Total** | **2831** | **2831** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

@@ -421,7 +421,7 @@ public final class Play {
         @Override
         public void draw(Ui u) {
             Session s = g.session;
-            float w = 9 * (Z + 1) + 22, h = 222, x = u.w / 2 - w / 2, y = u.h / 2 - h / 2;
+            float w = 9 * (Z + 1) + 22, h = 230, x = u.w / 2 - w / 2, y = u.h / 2 - h / 2;
             u.panel(x, y, w, h);
             u.header("Forja", x, y + 11, w);
             ItemStack k = pick < 0 ? null : s.inv.slots[pick];
@@ -437,13 +437,14 @@ public final class Play {
                     u.item(c.item(), x + 54, y + 48, 14);
                     u.text(have + "/" + c.count() + " " + c.item().name, x + 71, y + 50, 8.5f, have >= c.count() ? 0xffa8f070 : 0xffff9a80, 0);
                     u.text("Nível " + lv, x + 54, y + 63, 8.5f, s.stats.level() >= lv ? 0xffa8f070 : 0xffff9a80, 0);
+                    u.text(k.gains(), x + w / 2, y + 100, 7.5f, Ui.PAPEL, 1);
                     if (u.button("Aprimorar para +" + (k.plus() + 1), x + 14, y + 78, w - 28, 20, s.creative() || have >= c.count() && s.stats.level() >= lv, false)) s.conn.send(new Packets.Upgrade(pick));
                 }
             }
             for (int i = 0; i < 36; i++) {
                 int slot = i < 27 ? 9 + i : i - 27;
                 ItemStack t = s.inv.slots[slot];
-                if (u.slot(t, x + 11 + i % 9 * (Z + 1), y + 108 + i / 9 * (Z + 1) + (i >= 27 ? 4 : 0), Z, slot == pick, null) == 1 && t != null && t.item().durability > 0) pick = slot;
+                if (u.slot(t, x + 11 + i % 9 * (Z + 1), y + 116 + i / 9 * (Z + 1) + (i >= 27 ? 4 : 0), Z, slot == pick, null) == 1 && t != null && t.item().durability > 0) pick = slot;
             }
         }
     }

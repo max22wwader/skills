@@ -82,6 +82,57 @@ O mundo gerado é igual ao da 0.17.0 em 486 chunks, fora a luz corrigida.
 O descarte se desliga quando a câmera está dentro de um cubo de rocha (espectador), porque dali se enxerga através do terreno.
 `macaco.js`: entradas ao acaso com semente, à procura de exceções, erros do WebGL e quadro parado.
 
+## Ligado na 0.22.0 (navegador)
+| Mudança | Como se sabe que a imagem não muda |
+|---|---|
+| Seções dividem páginas de memória da placa (65.536 quadros cada) e são desenhadas em lotes de até 160 (`placa.js`, `WEBGL_multi_draw`). Sem o recurso, a página desenha uma a uma, como antes | o mesmo quadro feito dos dois jeitos: 0 pixels diferentes em todas as comparações (sementes 4242 e 77, qualidades 1 e 2, com e sem o recurso). 26 casos em `placa.js` e 12 na parte `lotes` |
+| Fruta fina viaja sozinha: trocar de chunk não refaz mais a seção inteira (`oficina.js`) | mesma comparação e parte `frutas` |
+| A linha de execução das malhas pinta só as texturas de bloco (`Textures(false)`) | os números das camadas são os mesmos |
+| Ícones 3D com a mesma conta, sem criar listas | as 477 texturas e os materiais dão a mesma soma de conferência antes e depois |
+
+### 0.17.0, 0.21.0 e 0.22.0 nas mesmas condições
+Semente 4242, 960x540, placa simulada por software, máquina livre, uma página por vez, duas voltas alternadas de 6 s. Valores por quadro: 0.17.0 / 0.21.0 / 0.22.0.
+
+| Cena | Chamadas à placa | Desenhos | Processador, mediana (ms) | KB enviados |
+|---|---|---|---|---|
+| Vegetação | 2349 / 1787 / **318** | 700 / 540 / **52** | 5,9 / 7,3 / 6,1 | 340 / 549 / 458 |
+| Aldeia (muitas construções) | 2357 / 1759 / **330** | 700 / 532 / **56** | 7,3 / 6,2 / 5,1 | 413 / 507 / 522 |
+| Muitos animais | 2346 / 1709 / **315** | 693 / 517 / **52** | 7,5 / 6,8 / 5,7 | 675 / 674 / 764 |
+| Girando a câmera | 2543 / 1812 / **313** | 761 / 548 / **49** | 7,0 / 6,0 / 5,1 | 424 / 496 / 444 |
+| Mochila aberta | 2394 / 1759 / **345** | 691 / 525 / **54** | 44,0 / 7,8 / 7,2 | 481 / 606 / 492 |
+| Chunks novos | 2825 / 1969 / **474** | 584 / 438 / **69** | 7,1 / 4,8 / 7,0 | 2413 / 4394 / 3608 |
+
+| | 0.17.0 | 0.21.0 | 0.22.0 |
+|---|---|---|---|
+| Buffers e VAOs vivos ao explorar | 945 + 945 | 1219 + 1218 | 20 + 19 |
+| Objetos da placa criados em 6 s explorando | 1736 | 759 | 11 |
+| Menu pronto | 0,75 s | 1,12 s | 1,09 s |
+| Mundo aberto, depois do menu | 1,4 s | 1,8 s | 1,4 s |
+| Terreno completo | 4,7 s | 5,6 s | 5,2 s |
+
+Voo de 180 blocos: a malha repetida caiu de 22,8 MB (antes de separar as frutas) para 0,8 MB; na 0.17.0 era 1,6 MB.
+Sessão contínua de 4 min em ida e volta por 660 blocos: memória do JavaScript parada em 42 MB; páginas entre 2 e 9, sempre de volta aos mesmos valores. Sem vazamento nesse percurso.
+
+O que não melhorou:
+- **Quadros por segundo não mudaram nesta máquina** (cerca de 3 por segundo): sem placa de vídeo, quase todo o tempo é pintar pixels, que são os mesmos. O ganho esperado é onde o processador ou o driver limita, e só pode ser confirmado em um computador com placa real, pelo painel de diagnóstico.
+- O menu ainda abre 0,35 s depois do da 0.17.0: há mais itens, e o ícone de cada um é desenhado em 3D na abertura.
+- A mediana do processador varia cerca de 1 ms entre voltas; diferenças desse tamanho não provam nada.
+- A memória da placa é reservada em blocos de 6 MB, então pode sobrar espaço vazio.
+
+### Sugestões de fora conferidas
+Uma análise que só viu o CSS da página sugeriu mudanças; cada uma foi medida no menu real, em duas voltas:
+
+| Sugestão | Resultado |
+|---|---|
+| `will-change` na capa animada | sem ganho (64 e 65 contra 61 e 68 ms/s); o menu já anda a 60 quadros por segundo |
+| `contain: strict` na capa e na tela do jogo | sem ganho (66 e 73 ms/s) |
+| Tirar a sombra dupla do título | sem ganho claro (67 e 60 ms/s) e mudaria o visual |
+| Tratar a perda da placa de vídeo | já existia: o jogo grava, reabre e volta ao mundo (parte `queda`) |
+| `stream()` como gargalo | não é: cria os lotes uma vez e os reaproveita |
+
+### Compatibilidade
+Conferido no Chromium em computador, em tela de toque simulada, em janela baixa, sem armazenamento e sem `WEBGL_multi_draw`; mundos antigos abrem. Não conferido: Firefox, Safari, celular real e placa de vídeo real.
+
 ## Defeito antigo achado durante a medição: luz errada em bordas de chunk
 O teste das cópias do mundo falhava em cerca de 1 a cada 20 voltas, também na 0.17.0 (não veio das otimizações). Duas causas, reproduzidas sem servidor nem relógio:
 1. Uma saliência mais alta que o chunk vizinho não recebia o céu aberto daquele lado se o vizinho tivesse chegado antes: ficava escura demais.

@@ -74,3 +74,4 @@
 75 Companheiros no mapa, lugares mostrados e sussurro
 76 Braseiro com quatro jogadores
 77 Comércio, encomendas e criação entre jogadores
+78 Ganhos do aprimoramento na forja

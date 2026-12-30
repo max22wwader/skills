@@ -24,7 +24,10 @@ public final class Textures {
     /** Primeira das camadas que emendam (ver Joins), ou -1. */
     public final int[] join;
 
-    public Textures() {
+    public Textures() { this(true); }
+
+    /** all falso: so as camadas de bloco, com os mesmos numeros. E tudo que a montagem de malhas usa. */
+    public Textures(boolean all) {
         block = new int[Blocks.count() * 3];
         stages = new int[Blocks.count()];
         join = new int[Blocks.count()];
@@ -58,9 +61,10 @@ public final class Textures {
         }
         for (String k : new String[]{"franja", "polpa", "racha_0", "racha_1", "racha_2", "racha_3", "racha_4"}) layer(k);
         if (layers.size() > 1023) throw new IllegalStateException("texturas de bloco demais: " + layers.size());
+        icon = new int[Items.count()];
+        if (!all) return;
         for (String k : Skins.ALL) add(k, Skins.paint(k));
         for (String k : new String[]{"ponto", "brilho", "fumaca", "chama", "coracao", "estrela", "gota"}) add("fx_" + k, Icons.particle(k));
-        icon = new int[Items.count()];
         for (Item i : Items.all()) {
             int[] px = i.key.equals("ar") ? null : Icons.paint(i);
             icon[i.id] = px == null ? -1 : add("i_" + i.key, px);

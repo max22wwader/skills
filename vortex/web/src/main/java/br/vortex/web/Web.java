@@ -58,10 +58,8 @@ public final class Web {
     @JSExport
     public static void openWorkshop() {
         host = new Host();
-        if (tex == null) {
-            tex = new Textures();
-            mesher = new Mesher(tex);
-        }
+        // na propria pagina (sem outra linha de execucao) ja existem as texturas completas
+        if (mesher == null) mesher = new Mesher(tex == null ? new Textures(false) : tex);
     }
 
     @JSExport
@@ -442,6 +440,8 @@ public final class Web {
     public static String screen() { return guest.screen(); }
     @JSExport
     public static Int32Array forge(int slot) { return Int32Array.copyFromJavaArray(guest.forge(slot)); }
+    @JSExport
+    public static String gains(int slot) { return guest.gains(slot); }
     @JSExport
     public static double effort() { return guest.effort(); }
     @JSExport

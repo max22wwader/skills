@@ -1518,33 +1518,35 @@ public final class Solids {
     }
 
     private static void tri(Solid s, float[] q, float[] w, int[] v, int face, float f, float cx, float cy, int n, float[] z, int[] c) {
-        double[] px = new double[3], py = new double[3];
-        for (int i = 0; i < 3; i++) {
-            px[i] = cx + q[v[i] * 3] * f;
-            py[i] = cy - q[v[i] * 3 + 1] * f;
-        }
-        double area = (px[1] - px[0]) * (py[2] - py[0]) - (px[2] - px[0]) * (py[1] - py[0]);
+        int v0 = v[0], v1 = v[1], v2 = v[2], i0 = v0 * 3, i1 = v1 * 3, i2 = v2 * 3;
+        double px0 = cx + q[i0] * f, px1 = cx + q[i1] * f, px2 = cx + q[i2] * f, py0 = cy - q[i0 + 1] * f, py1 = cy - q[i1 + 1] * f, py2 = cy - q[i2 + 1] * f;
+        double area = (px1 - px0) * (py2 - py0) - (px2 - px0) * (py1 - py0);
         if (area >= -1e-9) return;
         boolean gloss = s.skin[face] == CERA || s.skin[face] == METAL || s.skin[face] == GEMA;
-        int x0 = Math.max(0, (int) Math.floor(Math.min(px[0], Math.min(px[1], px[2])))), x1 = Math.min(n - 1, (int) Math.ceil(Math.max(px[0], Math.max(px[1], px[2]))));
-        int y0 = Math.max(0, (int) Math.floor(Math.min(py[0], Math.min(py[1], py[2])))), y1 = Math.min(n - 1, (int) Math.ceil(Math.max(py[0], Math.max(py[1], py[2]))));
-        for (int y = y0; y <= y1; y++)
+        int x0 = Math.max(0, (int) Math.floor(Math.min(px0, Math.min(px1, px2)))), x1 = Math.min(n - 1, (int) Math.ceil(Math.max(px0, Math.max(px1, px2))));
+        int y0 = Math.max(0, (int) Math.floor(Math.min(py0, Math.min(py1, py2)))), y1 = Math.min(n - 1, (int) Math.ceil(Math.max(py0, Math.max(py1, py2))));
+        float z0 = q[i0 + 2], z1 = q[i1 + 2], z2 = q[i2 + 2];
+        int c0 = s.color[v0], c1 = s.color[v1], c2 = s.color[v2];
+        for (int y = y0; y <= y1; y++) {
+            double t = y + .5, r0 = py0 - t, r1 = py1 - t, r2 = py2 - t;
             for (int x = x0; x <= x1; x++) {
-                double u = x + .5, t = y + .5, a = ((px[1] - u) * (py[2] - t) - (px[2] - u) * (py[1] - t)) / area, b = ((px[2] - u) * (py[0] - t) - (px[0] - u) * (py[2] - t)) / area, d = 1 - a - b;
-                if (a < -1e-6 || b < -1e-6 || d < -1e-6) continue;
-                float deep = (float) (a * q[v[0] * 3 + 2] + b * q[v[1] * 3 + 2] + d * q[v[2] * 3 + 2]);
+                double u = x + .5, a = ((px1 - u) * r2 - (px2 - u) * r1) / area;
+                if (a < -1e-6) continue;
+                double b = ((px2 - u) * r0 - (px0 - u) * r2) / area, d = 1 - a - b;
+                if (b < -1e-6 || d < -1e-6) continue;
+                float deep = (float) (a * z0 + b * z1 + d * z2);
                 int at = y * n + x;
                 if (deep <= z[at]) continue;
                 z[at] = deep;
-                double nx = a * w[v[0] * 3] + b * w[v[1] * 3] + d * w[v[2] * 3], ny = a * w[v[0] * 3 + 1] + b * w[v[1] * 3 + 1] + d * w[v[2] * 3 + 1], nz = a * w[v[0] * 3 + 2] + b * w[v[1] * 3 + 2] + d * w[v[2] * 3 + 2], l = Math.sqrt(nx * nx + ny * ny + nz * nz) + 1e-9;
-                double lit = (nx * -.42 + ny * .72 + nz * .55) / l, half = (nx * -.23 + ny * .4 + nz * .885) / l, k = .5 + .62 * Math.max(0, lit) + .1 * ny / l, sp = gloss ? Math.pow(Math.max(0, half), 26) * .55 : 0;
+                double nx = a * w[i0] + b * w[i1] + d * w[i2], ny = a * w[i0 + 1] + b * w[i1 + 1] + d * w[i2 + 1], nz = a * w[i0 + 2] + b * w[i1 + 2] + d * w[i2 + 2], l = Math.sqrt(nx * nx + ny * ny + nz * nz) + 1e-9;
+                double lit = (nx * -.42 + ny * .72 + nz * .55) / l, half = gloss ? (nx * -.23 + ny * .4 + nz * .885) / l : 0, k = .5 + .62 * Math.max(0, lit) + .1 * ny / l, sp = half > 0 ? Math.pow(half, 26) * .55 : 0;
                 int o = 0xff000000;
-                for (int e = 0; e < 3; e++) {
-                    int sh = e * 8;
-                    double col = a * (s.color[v[0]] >> sh & 255) + b * (s.color[v[1]] >> sh & 255) + d * (s.color[v[2]] >> sh & 255);
-                    o |= (int) Math.clamp(col * k + 255 * sp, 0, 255) << 16 - sh;
+                for (int sh = 0; sh < 24; sh += 8) {
+                    double g = (a * (c0 >> sh & 255) + b * (c1 >> sh & 255) + d * (c2 >> sh & 255)) * k + 255 * sp;
+                    o |= (int) (g < 0 ? 0 : g > 255 ? 255 : g) << 16 - sh;
                 }
                 c[at] = o;
             }
+        }
     }
 }

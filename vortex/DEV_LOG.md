@@ -1,5 +1,10 @@
 # Diário de desenvolvimento
 
+## 2026-12-30: o mundo em lote no navegador (0.22.0)
+- As seções passaram a dividir poucas páginas de memória da placa. O lote só vale se a imagem for idêntica, então a página sabe desenhar o mesmo quadro dos dois jeitos e comparar pixel a pixel (`VORTEX.lots()`).
+- Medir bytes por quadro mostrou uma regressão antiga: ao trocar de chunk, a coluna inteira era refeita só para trocar as frutas finas. Agora elas viajam sozinhas.
+- Corrigir as árvores cortadas mudava o terreno de mundos existentes, e o teste de terreno idêntico acusou. Em vez de mudar o teste, cada mundo passou a guardar a regra com que nasceu.
+
 ## 2026-12-30: jogar em grupo (0.21.0)
 - Um teste conta cada item enquanto quatro jogadores agem ao acaso. Ele achou uma duplicação real: a travessia de portal é marcada para o tick seguinte, e quem saía do mundo nesse intervalo voltava como cópia.
 - Ida e volta do Braseiro: o deslocamento de lá vale quatro vezes aqui, então procurar o portal mais próximo não bastava. Cada jogador guarda o par que usou.

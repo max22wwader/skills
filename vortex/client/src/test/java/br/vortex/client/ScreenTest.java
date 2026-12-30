@@ -45,6 +45,57 @@ class ScreenTest extends Stage {
         return n / (double) Math.max(1, all);
     }
 
+    /** Marca-texto da cor pedida, em pixels, no canto direito de cima. */
+    private int hued(int rgb) throws Exception {
+        BufferedImage a = shot();
+        int n = 0;
+        for (int y = 0; y < H / 2; y++) for (int x = W / 2; x < W; x++) if ((a.getRGB(x, y) & 0xffffff) == rgb) n++;
+        return n;
+    }
+
+    @Test
+    void t78_efeitoTemBarraQueDiminui() throws Exception {
+        var e = br.vortex.combat.Effect.VELOCIDADE;
+        on(() -> {
+            p.effects.clear();
+            p.effect(e, 400, 1);
+            return 0;
+        });
+        until(60, () -> g.session.stats.effects().length == 3, "efeito chegar");
+        frames(2);
+        int full = hued(e.color);
+        until(400, () -> g.session.stats.effects().length == 3 && g.session.stats.effects()[1] < 180, "efeito gastar");
+        frames(2);
+        int half = hued(e.color);
+        assertTrue(full > 30 && half < full * .75 && half > full * .2, full + " " + half);
+        on(() -> {
+            p.effects.clear();
+            return 0;
+        });
+        until(60, () -> g.session.stats.effects().length == 0, "efeito acabar");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"espada_ferro", "picareta_ferro", "machado_ferro", "peitoral_ferro", "escudo_ferro"})
+    void t78_forjaMostraOsGanhosDentroDoPainel(String k) throws Exception {
+        on(() -> {
+            p.inv.slots[9] = ItemStack.of(k, 1);
+            p.invDirty = true;
+            return 0;
+        });
+        until(60, () -> g.session.inv.slots[9] != null, "item chegar");
+        g.open(new br.vortex.client.ui.Play.Forge());
+        frames(2);
+        float w = 9 * 22 + 22, x = g.ui.w / 2 - w / 2, y = g.ui.h / 2 - 115;
+        BufferedImage a = shot();
+        click(Action.Code.mouse(0), x + 20, y + 125);
+        frames(2);
+        assertTrue(diff(a, shot()) > .002, "nada mudou");
+        assertTrue(g.ui.width(g.session.inv.slots[9].gains(), 7.5f) < w - 12, "texto maior que o painel");
+        assertTrue(g.ui.width("→", 7.5f) > 2, "a fonte nao tem a seta");
+        g.open(null);
+    }
+
     @Test
     void t48_minimapaAcompanhaOMundo() throws Exception {
         until(200, () -> g.mini.map.at(0, 8, 8) != 0, "chão no mapa");

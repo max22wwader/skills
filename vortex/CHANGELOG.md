@@ -1,13 +1,21 @@
 # Mudanças
 
-## Próxima versão (em preparo)
+## 0.22.0
+**Navegador mais leve, com a mesma imagem:** o mundo é desenhado com cerca de um décimo dos comandos à placa de vídeo, e explorar quase não repete envio de dados. Resolução, texturas, sombras, efeitos e distância de visão não mudaram. Medições em `docs/DESEMPENHO.md`.
+
+**Efeitos na tela:** cada efeito ganhou uma barrinha na cor dele, que diminui conforme o tempo acaba.
+
+**Forja:** antes de aprimorar, mostra em números o que muda: dano, rapidez, defesa e resistência.
+
 **Portal mais suave:** o outro lado começa a carregar quando você pisa no portal, e não na hora da travessia, que podia dar um tranco em todos.
 
 **Aldeias e acampamentos:** em mundos novos, árvore não nasce mais colada na praça nem é cortada por uma casa, o que deixava pedaços de tronco no ar. Mundos já criados continuam com o mesmo terreno.
 
 **Tocha na mão:** a chama mostra a borda colorida e o miolo claro, em vez de uma mancha só.
 
-**Corrigido:** o painel dizia "Subsolo" no fundo do mar e na praia baixa. Espectador não faz mais trocas com moradores. `/localizar` avisa quando a construção só existe no outro mundo.
+**Corrigido:** o painel dizia "Subsolo" no fundo do mar e na praia baixa. Espectador não faz mais trocas com moradores. `/localizar` avisa quando a construção só existe no outro mundo. No navegador, em janela baixa, o texto da versão impedia clicar em "Criar mundo".
+
+**Rede:** o protocolo continua o mesmo (11). Mundos antigos abrem normalmente.
 
 ## 0.21.0
 **Jogar em grupo:** cada pessoa aparece no mapa, no minimapa e na bússola dos outros, a qualquer distância. A lista de jogadores mostra a distância e a vida de cada um. Quem se agacha some, e o dono do mundo pode desligar tudo com `amigos_no_mapa=false`.

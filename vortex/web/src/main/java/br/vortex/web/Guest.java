@@ -460,6 +460,8 @@ final class Guest {
     }
 
     /** Custo de aprimorar o que esta na vaga: item, quantos, nivel pedido; vazio se nao da. */
+    String gains(int slot) { return slot < 0 || slot >= Inventory.MAIN || s.inv.slots[slot] == null ? "" : s.inv.slots[slot].gains(); }
+
     int[] forge(int slot) {
         ItemStack k = slot < 0 || slot >= Inventory.MAIN ? null : s.inv.slots[slot];
         if (k == null || k.item().durability == 0 || k.plus() >= 5) return new int[0];
