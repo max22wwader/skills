@@ -55,6 +55,20 @@ final class Models {
         return m;
     }
 
+    private Model hen() {
+        Model m = model().part("corpo", 0, .32, 0).skin("s_pena", 0xb8602c).box(0, 0, -.02, .28, .26, .36).box(0, .02, 0, .31, .18, .28).skin("s_pena", 0xd88a48).box(0, -.02, .15, .22, .22, .1).skin("s_pena", 0x9a4a20).box(0, .1, -.17, .2, .16, .12);
+        m.part("cabeca", 0, .42, .14).skin("s_pena", 0xd88a48).box(0, .03, .01, .15, .2, .14).skin("s_pena", 0xe0a058).box(0, .15, .02, .14, .13, .15);
+        m.skin("s_liso", 0xd8281e).box(0, .24, .03, .03, .07, .14).box(0, .285, .04, .03, .03, .035).box(0, .28, -.01, .03, .025, .03).pair(.022, .065, .1, .03, .07, .03).skin("s_liso", 0xf0b030).box(0, .15, .12, .055, .04, .075).box(0, .125, .11, .04, .02, .05);
+        m.skin("s_liso", 0xffffff).pair(.071, .17, .05, .006, .035, .035).skin("s_liso", 0x140e0a).pair(.074, .17, .055, .006, .022, .022);
+        for (int i = 0; i < 2; i++) {
+            double s = i == 0 ? 1 : -1;
+            m.part(i == 0 ? "asaE" : "asaD", s * .155, .41, .03).skin("s_pena", 0x9a4a20).box(s * .012, -.08, -.04, .035, .18, .25).skin("s_pena", 0x5a2c18).box(s * .014, -.13, -.12, .03, .09, .16);
+            m.part("pe" + i, s * .07, .2, -.01).skin("s_liso", 0xe8a030).box(0, -.095, 0, .03, .19, .03).box(0, -.188, .035, .03, .02, .1).pair(.03, -.188, .03, .022, .02, .07).box(0, -.188, -.03, .02, .02, .05);
+        }
+        m.part("cauda", 0, .42, -.19).skin("s_pena", 0x5a2c18).box(0, .08, -.05, .05, .24, .1).pair(.045, .06, -.04, .04, .19, .09).skin("s_pena", 0x2f3a34).box(0, .17, -.09, .04, .14, .07);
+        return m;
+    }
+
     /** Gente: cabeca, tronco, bracoE/D, pernaE/D. */
     Model person(int skin, int shirt, int pants, int hair, int trim) {
         Model m = model().part("corpo", 0, .72, 0).skin("s_pano", shirt).box(0, .32, 0, .5, .64, .27).skin("s_pano", trim).box(0, .02, 0, .52, .07, .29).box(0, .6, 0, .3, .06, .28);
@@ -66,19 +80,6 @@ final class Models {
             m.part(i == 0 ? "bracoE" : "bracoD", s * .33, 1.3, 0).skin("s_pano", shirt).box(0, -.12, 0, .17, .32, .21).skin("s_liso", skin).box(0, -.42, 0, .15, .32, .17);
             m.part(i == 0 ? "pernaE" : "pernaD", s * .125, .72, 0).skin("s_pano", pants).box(0, -.28, 0, .22, .56, .23).skin("s_casca", 0x6b4a30).box(0, -.64, .02, .23, .16, .28);
         }
-        return m;
-    }
-
-    /** Quem joga: tropeiro de camisa crua, poncho curto tecido, embornal e chapeu de palha. */
-    Model tropeiro(int skin, int pants, int hair, int color, int band) {
-        Model m = person(skin, 0xeadfc6, pants, hair, 0x7a4a2a);
-        m.on("corpo").skin("s_trama", color).box(0, .47, 0, .56, .34, .33).skin("s_liso", band).box(0, .29, 0, .565, .035, .335);
-        m.skin("s_casca", 0x8a5c38).box(.2, .1, -.19, .26, .24, .12).box(-.02, .4, .172, .06, .42, .012);
-        for (int i = 0; i < 2; i++) {
-            m.on(i == 0 ? "bracoE" : "bracoD").skin("s_trama", color).box(0, -.02, 0, .2, .16, .25).skin("s_liso", band).box(0, -.1, 0, .205, .03, .255);
-            m.on(i == 0 ? "pernaE" : "pernaD").skin("s_liso", skin).box(0, -.5, 0, .19, .14, .2);
-        }
-        m.part("chapeu", "cabeca", 0, .46, 0).skin("s_trama", 0xe2c27c).box(0, 0, 0, .74, .045, .74).box(0, .11, 0, .43, .18, .43).skin("s_liso", band).box(0, .05, 0, .445, .06, .445);
         return m;
     }
 
@@ -103,6 +104,19 @@ final class Models {
                 m.skin("s_osso", 0xf2ecd9).pair(.27, .22, .12, .12, .08, .08).pair(.32, .31, .12, .06, .14, .06).skin("s_pelo", 0x7a4a34).pair(.29, .08, .1, .16, .09, .06);
                 eyes(m, .17, .08, .425, .08, 0xffffff, 0x1a1010);
                 return m.part("cauda", 0, 1.15, -.66).skin("s_pelo", 0x7a4a34).box(0, -.28, -.02, .05, .56, .05).box(0, -.6, -.02, .1, .16, .1);
+            }
+            case GALINHA -> { return hen(); }
+            case OVELHA -> {
+                Model m = quad("s_pelo", 0xe8d8c4, .44, .38, .76, .4, .13, "s_pelo", 0x3a302c);
+                m.part("cabeca", 0, .84, .4).skin("s_pelo", 0x453a35).box(0, .02, .13, .24, .28, .32).box(0, -.06, .3, .18, .15, .1).skin("s_pelo", 0x5a4c45).pair(.17, .07, .06, .14, .06, .08).skin("s_liso", 0x1a1212).pair(.045, -.03, .352, .025, .02, .01).box(0, -.09, .352, .06, .012, .01);
+                m.skin("s_liso", 0xf4e8c0).pair(.115, .07, .2, .02, .055, .06).skin("s_liso", 0x120c0a).pair(.122, .07, .21, .014, .02, .05);
+                m.part("cauda", 0, .72, -.36).skin("s_pelo", 0xd8c8b4).box(0, -.05, -.03, .08, .16, .06);
+                // a la fica em pecas a parte: some na tosquia
+                m.part("la", "corpo", 0, 0, 0).skin("s_la", 0xf6f0e2).box(0, .05, 0, .66, .5, .92).box(0, .1, 0, .74, .34, .78).box(0, .2, .02, .5, .3, .7).box(0, .02, 0, .56, .42, 1.0);
+                m.part("la2", "cabeca", 0, 0, 0).skin("s_la", 0xf6f0e2).box(0, .17, .06, .28, .14, .26).box(0, .21, .03, .2, .12, .2);
+                m.part("la3", "cauda", 0, 0, 0).skin("s_la", 0xf6f0e2).box(0, -.05, -.04, .15, .2, .13);
+                for (int i = 0; i < 4; i++) m.part("la" + (4 + i), "pe" + i, 0, 0, 0).skin("s_la", 0xeee6d6).box(0, -.05, 0, .19, .2, .19);
+                return m;
             }
             case CAPIVARA -> {
                 Model m = quad("s_pelo", 0x96683c, .56, .5, .98, .26, .17, "s_pelo", 0x7a5230);
@@ -345,7 +359,7 @@ final class Models {
             }
             case LUME -> { return model().part("corpo", 0, .17, 0).glow(0x8df3f2).box(0, 0, 0, .2, .2, .2).glow(0xffffff).box(0, 0, 0, .12, .24, .12); }
             case BRASA -> { return model().part("corpo", 0, .2, 0).skin("s_brasa", 0xffffff).box(0, 0, 0, .34, .34, .34).glow(0xffb040).box(0, 0, 0, .24, .38, .24); }
-            default -> { return tropeiro(0xb07a52, 0x5a4634, 0x3a2418, 0xb8452a, 0xf2c14e); }
+            default -> { return Dress.make(tex, br.vortex.rpg.Look.of("")); }
         }
     }
 }

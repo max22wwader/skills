@@ -29,6 +29,15 @@ final class Voices {
                 for (int i = 0; i < n; i++) s.voice(i * .22 * d, (hurt ? .35 : .18) * d, line(95 * p, (hurt ? 420 : 150) * p, 90 * p * fall), swell(.8), .35, 38, .75, 480, 3, 1, 1150, 4, .8, 2300, 5, .3);
             }
             case VACA -> s.voice(0, 1.5 * d, line(98 * p, 138 * p, 142 * p, 128 * p, 92 * p * fall), line(0, .8, 1, .9, 0), .08, 0, 0, 260, 3, 1, 640, 4, .8, 1700, 5, .2);
+            case GALINHA -> {
+                // cacarejo: notas curtas e uma longa que sobe
+                int n = hurt ? 1 : die ? 2 : 3 + variant % 2;
+                for (int i = 0; i < n; i++) {
+                    boolean last = i == n - 1 && (hurt || variant % 2 == 0);
+                    s.voice(i * .17 * d, (last ? .34 : .085) * d, last ? line(480 * p, 930 * p, 760 * p * fall) : line(540 * p, 450 * p), swell(.55), .22, last ? 60 : 0, .45, 1150, 4, 1, 2350, 5, .9, 3600, 5, .3);
+                }
+            }
+            case OVELHA -> s.voice(0, .95 * d, t0 -> p * (1 - (1 - fall) * t0) * (300 + 60 * Math.sin(Math.PI * Math.min(1, t0 * 1.4)) + 16 * Math.sin(t0 * d * 62)), t0 -> Math.sin(Math.PI * Math.pow(t0, .6)) * (.72 + .28 * Math.sin(t0 * d * 62)), .2, 24, .55, 720, 3, 1, 1650, 4, .9, 2700, 5, .35);
             case CAPIVARA -> {
                 for (int i = 0; i < (hurt ? 2 : 4); i++) s.voice(i * .13 * d, .09 * d, line(620 * p, 940 * p, 780 * p * fall), swell(1), .12, 0, 0, 1000, 5, 1, 2200, 5, .5);
             }

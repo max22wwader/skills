@@ -23,10 +23,12 @@ public final class ClientEntity {
     /** Fase e intensidade do passo. */
     public float walk, oWalk, pace, oPace, bodyYaw, oBodyYaw;
     public boolean local;
-    /** 0 em pe, 1 deitado de costas: cenas de queda e de sono. */
     /** Aparencia, quando e um jogador que ja se vestiu; null = pelo nome. */
     public br.vortex.rpg.Look look;
+    /** 0 em pe, 1 deitado de costas: cenas de queda e de sono. */
     public double recline;
+    /** Quanto a cabeca ja baixou para ciscar ou pastar. */
+    public float graze, oGraze;
     /** Fase da remada (canoa). */
     public double stroke, oStroke;
 
@@ -144,6 +146,8 @@ public final class ClientEntity {
             yaw = MathX.lerpAngle(fyaw, tyaw, (float) t);
             pitch = (float) MathX.lerp(fpitch, tpitch, t);
         }
+        oGraze = graze;
+        graze += ((flag(br.vortex.entity.Entity.F_PASTANDO) ? 1 : 0) - graze) * .22f;
         stride(Math.hypot(x - ox, z - oz));
         if (type == EntityType.ITEM) tumble();
     }

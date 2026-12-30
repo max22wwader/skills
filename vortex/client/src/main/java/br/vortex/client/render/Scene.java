@@ -489,13 +489,15 @@ public final class Scene {
     }
 
     private void sleeve(Batch b, Mat4 m, Session s) {
-        Model k = ents.player(s.self == null ? "" : s.self.name);
-        Model.Part p = k.parts.get("bracoD");
-        Model.Box shirt = p.boxes.get(0), skin = p.boxes.get(1);
-        b.color = Batch.rgb(Px.shade(skin.color(), .8) & 0xffffff);
-        b.box(m, -.075f, -.09f, -.12f, .075f, .07f, .26f, skin.layer(), skin.layer(), skin.layer(), false);
-        b.color = Batch.rgb(Px.shade(shirt.color(), .85) & 0xffffff);
-        b.box(m, -.095f, -.11f, .2f, .095f, .09f, .72f, shirt.layer(), shirt.layer(), shirt.layer(), false);
+        // o mesmo braco do boneco, com pele, manga e luva, deitado para a frente
+        Model.Part p = ents.player(s.self).parts.get("bracoD");
+        Mat4 q = new Mat4().set(m).translate(0, -.01, .5).rotX(90).scale(1, 1.05, 1);
+        for (Model.Box x : p.boxes) {
+            b.color = Batch.rgb(Px.shade(x.color(), .9) & 0xffffff);
+            b.glow = x.glow() ? Batch.GLOW : 0;
+            b.box(q, x.x0(), x.y0(), x.z0(), x.x1(), x.y1(), x.z1(), x.layer(), x.layer(), x.layer(), false);
+        }
+        b.glow = 0;
         b.color = -1;
     }
 

@@ -14,7 +14,8 @@ public final class Wardrobe {
     public record Outfit(String name, Look look) {}
 
     /** Prontas, so para copiar. */
-    public static final List<Outfit> READY = List.of(new Outfit("Tropeiro", Look.of("")), ready("Vaqueiro", "20042221202010201000"), ready("Lavradora", "31021462301020000010"), ready("Pescador", "40013380750200305020"), ready("Mascate", "11002490112020202030"));
+    public static final List<Outfit> READY = List.of(new Outfit("Tropeiro", Look.of("")), ready("Vaqueiro", "21001210103120210001"), ready("Lavradora", "3515047b362200530000"), ready("Pescador", "43315387241014450010"),
+            ready("Mascate", "14523131410200370021"), ready("Cantadora", "56540413171400100030"));
 
     private static Outfit ready(String n, String code) { return new Outfit(n, Look.parse(code)); }
 
