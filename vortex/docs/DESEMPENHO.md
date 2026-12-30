@@ -38,3 +38,9 @@ Cada passo exige medição antes e depois e comparação de imagem. Passo sem ga
 - `placa.js`: fila de buffers e VAOs, cache de valores de shader, retrato sem espera. Teste: `placa.js` em `web/src/test/navegador` (21 casos).
 - `diagnostico.js`: painel de diagnóstico. Teste de mesmo nome (19 casos), que confere também que desligado ele não faz nada.
 - `macaco.js`: entradas ao acaso com semente, à procura de exceções, erros do WebGL e quadro parado. Na 0.17.0: 349 passos em duas partidas, nenhum erro.
+
+## Defeito antigo achado durante a medição: luz errada em bordas de chunk
+O teste das cópias do mundo falhava em cerca de 1 a cada 20 voltas, também na 0.17.0 (não veio das otimizações). Duas causas, reproduzidas sem servidor nem relógio:
+1. Uma saliência mais alta que o chunk vizinho não recebia o céu aberto daquele lado se o vizinho tivesse chegado antes: ficava escura demais.
+2. Se algo mudava enquanto um chunk estava descarregado, a luz de cor que ele havia cedido aos vizinhos continuava lá quando voltava.
+Num sorteio de mundos pequenos, 60 de 955 ficavam errados; com a correção, 0 de 424.

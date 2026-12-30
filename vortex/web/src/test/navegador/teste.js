@@ -736,7 +736,7 @@ const parts = {
       const id = n => VORTEX.V.blockList().map(l => l.split('|')).find(l => l[1] === n)[0] * 1, V = VORTEX.V;
       V.openGenerator('42'); V.generate(0, 0);
       const old = V.packed().slice(), r = indexedDB.open('vortex', 1), d = await new Promise(k => r.onsuccess = () => k(r.result)), t = d.transaction(['mundos', 'chunks'], 'readwrite');
-      t.objectStore('mundos').put({ id: 'velho', seed: '42', mode: 'explorar', at: Date.now(), time: 5000, x: 8.5, y: 110, z: 8.5, yaw: 10, pitch: 5, home: [8.5, 100, 8.5], life: 15, bar: [{ id: id('tijolo'), n: 150 }, null, null, null, null, null, null, null, null], bag: [{ id: id('vidro'), n: 9 }], flying: false });
+      t.objectStore('mundos').put({ id: 'velho', seed: '42', mode: 'explorar', at: Date.now(), time: 5000, x: 8.5, y: 71.01, z: 8.5, yaw: 10, pitch: 5, home: [8.5, 100, 8.5], life: 15, bar: [{ id: id('tijolo'), n: 150 }, null, null, null, null, null, null, null, null], bag: [{ id: id('vidro'), n: 9 }], flying: false });
       t.objectStore('chunks').put(old, 'velho/0,0');
       await new Promise(k => t.oncomplete = k); d.close();
     });
