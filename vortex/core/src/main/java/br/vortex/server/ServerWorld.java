@@ -1,5 +1,6 @@
 package br.vortex.server;
 
+import br.vortex.entity.Crowd;
 import br.vortex.entity.Entity;
 import br.vortex.entity.EntityType;
 import br.vortex.entity.FallingBlock;
@@ -69,10 +70,21 @@ public final class ServerWorld extends World {
     public List<Entity> entities() { return entities; }
 
     public List<ServerPlayer> players() {
-        List<ServerPlayer> l = new ArrayList<>();
-        for (ServerPlayer p : server.players()) if (p.world == this) l.add(p);
-        return l;
+        if (here == null) {
+            List<ServerPlayer> l = new ArrayList<>();
+            for (ServerPlayer p : server.players()) if (p.world == this) l.add(p);
+            here = List.copyOf(l);
+        }
+        return here;
     }
+
+    /** Lista pronta de quem esta aqui; null = refazer. */
+    private List<ServerPlayer> here;
+
+    /** Alguem entrou, saiu ou trocou de mundo. */
+    void recount() { here = null; }
+
+    public final Crowd crowd = new Crowd();
 
     public void spawn(Entity e) {
         incoming.add(e);
@@ -164,6 +176,7 @@ public final class ServerWorld extends World {
             }
         }
         resume(c, r.saved);
+        embers(c);
         List<Tag> l = dormant.remove(k);
         if (l != null) for (Tag t : l) wake(t);
     }
@@ -235,19 +248,22 @@ public final class ServerWorld extends World {
         c.modified = false;
     }
 
+    private boolean used(Chunk c) {
+        for (ServerPlayer p : players()) {
+            int r = p.view + 2;
+            if (Math.abs(c.cx - (MathX.floor(p.x) >> 4)) <= r && Math.abs(c.cz - (MathX.floor(p.z) >> 4)) <= r) return true;
+        }
+        return false;
+    }
+
     /** Descarrega chunks que ninguem usa ha alguns segundos. */
     private void unload() {
-        Set<Long> used = new HashSet<>();
-        for (ServerPlayer p : players()) {
-            int r = p.view + 2, cx = MathX.floor(p.x) >> 4, cz = MathX.floor(p.z) >> 4;
-            for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) used.add(MathX.key(cx + dx, cz + dz));
-        }
-        for (Chunk c : new ArrayList<>(chunks())) {
-            long k = MathX.key(c.cx, c.cz);
-            if (used.contains(k)) {
-                idleChunks.remove(k);
+        for (Chunk c : chunks()) {
+            if (used(c)) {
+                if (!idleChunks.isEmpty()) idleChunks.remove(MathX.key(c.cx, c.cz));
                 continue;
             }
+            long k = MathX.key(c.cx, c.cz);
             if (idleChunks.merge(k, 1, Integer::sum) < 8) continue;
             idleChunks.remove(k);
             if (c.modified) saveChunk(c);
@@ -256,6 +272,7 @@ public final class ServerWorld extends World {
                 e.removed = true;
             }
             removeChunk(c.cx, c.cz);
+            if (!fires.isEmpty()) fires.values().removeIf(f -> f[0] >> 4 == c.cx && f[2] >> 4 == c.cz);
         }
     }
 
@@ -276,14 +293,81 @@ public final class ServerWorld extends World {
         randomTicks();
         entities.addAll(incoming);
         incoming.clear();
+        crowd.begin(entities);
         for (Entity e : entities) {
             if (e.removed) continue;
-            if (e instanceof ServerPlayer || loaded(MathX.floor(e.x), MathX.floor(e.z))) e.tick();
+            if (e instanceof ServerPlayer || loaded(MathX.floor(e.x), MathX.floor(e.z))) {
+                e.tick();
+                crowd.moved(e);
+            }
         }
+        crowd.end();
         entities.removeIf(e -> e.removed && !(e instanceof ServerPlayer));
         if (ticks % 10 == 3) tidy();
         if (ticks % 20 == 7) spawner.run();
+        if (ticks % 20 == 13) camp();
         if (ticks % 40 == 11) unload();
+    }
+
+    // ---- fogueiras
+
+    /** Alcance do calor, em blocos. */
+    public static final int WARM = 5;
+    /** Fogueiras carregadas, acesas ou nao, para nao procurar bloco a bloco. */
+    private final Map<Long, int[]> fires = new java.util.LinkedHashMap<>();
+
+    private static boolean campfire(Block b) { return b == Blocks.FOGUEIRA || b == Blocks.FOGUEIRA_APAGADA; }
+
+    private void embers(Chunk c) {
+        short[] bs = c.blocks;
+        for (int i = 0; i < bs.length; i++) {
+            int id = bs[i] & 1023;
+            if (id != Blocks.FOGUEIRA.id && id != Blocks.FOGUEIRA_APAGADA.id) continue;
+            int x = (c.cx << 4) + (i & 15), z = (c.cz << 4) + (i >> 4 & 15);
+            fires.put(pack(x, i >> 8, z), new int[]{x, i >> 8, z});
+        }
+    }
+
+    /** Chove em cima deste bloco? */
+    public boolean rained(int x, int y, int z) { return dim == 0 && server.weather > 0 && skyLight(x, y + 1, z) == 15; }
+
+    /** Uma vez por segundo: chuva apaga, morador reacende no tempo seco e quem descansa se aquece. */
+    private void camp() {
+        if (fires.isEmpty()) {
+            for (ServerPlayer p : players()) p.warm(false);
+            return;
+        }
+        // copia: trocar o bloco mexe no mapa
+        List<int[]> lit = new ArrayList<>();
+        for (int[] f : new ArrayList<>(fires.values())) {
+            int x = f[0], y = f[1], z = f[2];
+            boolean on = block(x, y, z) == Blocks.FOGUEIRA, turn = Math.floorMod(ticks / 20 + x + z, 4) == 0;
+            if (on && rained(x, y, z)) {
+                if (turn) {
+                    set(x, y, z, Blocks.FOGUEIRA_APAGADA);
+                    fx(Fx.VAPOR, x + .5, y + .5, z + .5, 0);
+                    continue;
+                }
+            } else if (!on && turn && server.weather == 0 && tended(x, y, z)) {
+                set(x, y, z, Blocks.FOGUEIRA);
+                fx(Fx.CHAMA, x + .5, y + .4, z + .5, 0);
+                on = true;
+            }
+            if (on) lit.add(f);
+        }
+        for (ServerPlayer p : players()) p.warm(heated(p, lit));
+        if (!lit.isEmpty() && ticks % 80 == 13) for (Entity e : entities) if (e instanceof Mob m && m.warms() && heated(m, lit)) m.heal(1);
+    }
+
+    private static boolean heated(Entity e, List<int[]> lit) {
+        for (int[] f : lit) if (e.dist2(f[0] + .5, f[1], f[2] + .5) <= WARM * WARM) return true;
+        return false;
+    }
+
+    /** Ha morador por perto para cuidar do fogo? */
+    private boolean tended(int x, int y, int z) {
+        for (Entity e : entities) if (e instanceof Mob m && m.type.cat == EntityType.Cat.NPC && m.alive() && m.dist2(x + .5, y, z + .5) < 100) return true;
+        return false;
     }
 
     // ---- itens demais no chao
@@ -293,8 +377,11 @@ public final class ServerWorld extends World {
 
     /** Passou do teto: junta os iguais do mesmo chunk e so entao descarta, do mais comum e velho ao mais novo. */
     private void tidy() {
-        Map<Long, List<ItemDrop>> at = new HashMap<>();
         int all = 0;
+        for (int i = 0; i < entities.size(); i++) if (entities.get(i) instanceof ItemDrop d && !d.removed) all++;
+        if (all <= MAX_NEAR) return;
+        Map<Long, List<ItemDrop>> at = new HashMap<>();
+        all = 0;
         for (Entity e : entities) if (e instanceof ItemDrop d && !d.removed) {
             at.computeIfAbsent(MathX.key(MathX.floor(d.x) >> 4, MathX.floor(d.z) >> 4), k -> new ArrayList<>()).add(d);
             all++;
@@ -322,6 +409,7 @@ public final class ServerWorld extends World {
 
     void addPlayer(ServerPlayer p) {
         p.world = this;
+        server.recount();
         p.removed = false;
         if (!entities.contains(p) && !incoming.contains(p)) incoming.add(p);
     }
@@ -365,6 +453,8 @@ public final class ServerWorld extends World {
             Container c = chunkAt(x, z).containers.remove(Chunk.idx(x, y, z));
             if (c != null) for (ItemStack s : c.slots) drop(s, x + .5, y + .5, z + .5);
         }
+        if (campfire(Blocks.of(state))) fires.put(pack(x, y, z), new int[]{x, y, z});
+        else if (campfire(Blocks.of(old))) fires.remove(pack(x, y, z));
         if (Blocks.of(old) == Blocks.PEDRA_VORTICE) Portals.check(this, x, y, z);
         schedule(x, y, z);
         schedule(x + 1, y, z);
@@ -588,14 +678,16 @@ public final class ServerWorld extends World {
     }
 
     private void randomTicks() {
-        for (Chunk c : chunks())
-            for (int i = c.height() * 12 / 128; i > 0; i--) {
-                int n = rng.nextInt(c.height() << 8), s = c.at(n);
-                if (s == 0) continue;
-                Block b = Blocks.of(s);
-                if (!GROWS[b.id]) continue;
-                grow((c.cx << 4) + (n & 15), n >> 8, (c.cz << 4) + (n >> 4 & 15), b);
+        for (Chunk c : chunks()) {
+            short[] bs = c.blocks;
+            for (int i = (bs.length >> 8) * 12 / 128; i > 0; i--) {
+                int n = rng.nextInt(bs.length), s = bs[n];
+                if (s == 0 || !GROWS[s & 1023]) continue;
+                grow((c.cx << 4) + (n & 15), n >> 8, (c.cz << 4) + (n >> 4 & 15), Blocks.of(s & 0xffff));
+                // a planta pode ter feito a coluna crescer
+                bs = c.blocks;
             }
+        }
     }
 
     /** Uma chance de crescimento para a planta. */

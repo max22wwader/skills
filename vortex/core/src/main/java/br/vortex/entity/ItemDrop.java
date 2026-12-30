@@ -112,8 +112,9 @@ public final class ItemDrop extends Entity {
     }
 
     private void merge() {
-        for (Entity e : world.entities())
-            if (e != this && e instanceof ItemDrop o && !o.removed && o.stack.count() + stack.count() <= stack.item().maxStack && dist2(o) < 1.5) absorb(o);
+        if (stack.count() >= stack.item().maxStack) return;
+        for (int i = 0, n = world.crowd.around(x, z, 1.3); i < n; i++)
+            if (world.crowd.found[i] instanceof ItemDrop o && o != this && !o.removed && o.stack.count() + stack.count() <= stack.item().maxStack && dist2(o) < 1.5) absorb(o);
     }
 
     /** Puxa para esta pilha o que couber da outra, se for igual. */

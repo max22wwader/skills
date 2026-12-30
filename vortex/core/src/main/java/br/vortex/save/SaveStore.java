@@ -251,7 +251,8 @@ public final class SaveStore implements Vault, AutoCloseable {
             c.containers.put(k.i("p", 0) + (up << 8), b);
         }
         if (up > 0) Migration.floor(c, up);
-        c.modified = true;
+        // so quem veio de formato antigo precisa ser regravado
+        c.modified = t.i("v", 1) < Migration.VERSION;
         return c.trim();
     }
 }

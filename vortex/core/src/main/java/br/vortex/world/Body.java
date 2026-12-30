@@ -97,24 +97,23 @@ public class Body {
     private double sweep(BlockView v, int axis, double d) {
         if (d == 0) return 0;
         double r = w / 2, e = 1e-7;
-        double[] lo = {x - r, y, z - r}, hi = {x + r, y + h, z + r};
-        double[] a = lo.clone(), b = hi.clone();
-        if (d > 0) b[axis] += d;
-        else a[axis] += d;
-        int o1 = (axis + 1) % 3, o2 = (axis + 2) % 3;
-        for (int by = MathX.floor(a[1]) - 1; by <= MathX.floor(b[1]); by++)
-            for (int bz = MathX.floor(a[2]); bz <= MathX.floor(b[2]); bz++)
-                for (int bx = MathX.floor(a[0]); bx <= MathX.floor(b[0]); bx++) {
-                    float[][] bs = v.collision(bx, by, bz);
-                    if (bs.length == 0) continue;
-                    int[] o = {bx, by, bz};
-                    for (float[] c : bs) {
-                        if (hi[o1] <= o[o1] + c[o1] + e || lo[o1] >= o[o1] + c[o1 + 3] - e || hi[o2] <= o[o2] + c[o2] + e || lo[o2] >= o[o2] + c[o2 + 3] - e) continue;
-                        double c0 = o[axis] + c[axis], c1 = o[axis] + c[axis + 3];
-                        if (d > 0 && c0 >= hi[axis] - e) d = Math.min(d, Math.max(0, c0 - hi[axis] - 1e-6));
-                        else if (d < 0 && c1 <= lo[axis] + e) d = Math.max(d, Math.min(0, c1 - lo[axis] + 1e-6));
+        double x0 = x - r, x1 = x + r, y0 = y, y1 = y + h, z0 = z - r, z1 = z + r;
+        double lo = axis == 0 ? x0 : axis == 1 ? y0 : z0, hi = axis == 0 ? x1 : axis == 1 ? y1 : z1;
+        // caixa varrida: so o lado para onde se anda cresce
+        double up = Math.max(0, d), down = Math.min(0, d);
+        int fx = MathX.floor(axis == 0 ? x0 + down : x0), tx = MathX.floor(axis == 0 ? x1 + up : x1);
+        int fz = MathX.floor(axis == 2 ? z0 + down : z0), tz = MathX.floor(axis == 2 ? z1 + up : z1);
+        for (int by = MathX.floor(axis == 1 ? y0 + down : y0) - 1, ty = MathX.floor(axis == 1 ? y1 + up : y1); by <= ty; by++)
+            for (int bz = fz; bz <= tz; bz++)
+                for (int bx = fx; bx <= tx; bx++)
+                    for (float[] c : v.collision(bx, by, bz)) {
+                        if (axis != 0 && (x1 <= bx + c[0] + e || x0 >= bx + c[3] - e) || axis != 1 && (y1 <= by + c[1] + e || y0 >= by + c[4] - e)
+                                || axis != 2 && (z1 <= bz + c[2] + e || z0 >= bz + c[5] - e)) continue;
+                        int o = axis == 0 ? bx : axis == 1 ? by : bz;
+                        double c0 = o + c[axis], c1 = o + c[axis + 3];
+                        if (d > 0 && c0 >= hi - e) d = Math.min(d, Math.max(0, c0 - hi - 1e-6));
+                        else if (d < 0 && c1 <= lo + e) d = Math.max(d, Math.min(0, c1 - lo + 1e-6));
                     }
-                }
         return d;
     }
 

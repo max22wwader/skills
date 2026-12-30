@@ -20,7 +20,7 @@ public final class Recipes {
     static {
         String[] s = {
             "tabua_ a", "bancada aa/aa", "galho a/a", "bau aaa/aaa/a.a", "porta aa/a./a.", "canoa b.b/aaa", "corda a/a/a", "laje_ aa", "degrau_ a../aaa", "estante aaa/cbc/aaa",
-            "cerca aaa/aaa", "escada_mao a.a/aaa/a.a", "palha a.a/a.a", "rede b.b/aaa/.a.", "fornalha aaa/aba/aaa", "pedra_lavrada aa/aa", "pedra_musgo .a./aba/.a.", "taipa aa/ab", "caiado .a./aba/.a.",
+            "cerca aaa/aaa", "escada_mao a.a/aaa/a.a", "palha a.a/a.a", "rede b.b/aaa/.a.", "saco_dormir aaa/aaa/b.b", "fornalha aaa/aba/aaa", "pedra_lavrada aa/aa", "pedra_musgo .a./aba/.a.", "taipa aa/ab", "caiado .a./aba/.a.",
             "calcada ab/ba", "tijolo_brasa aa/aa", "forja bab/aaa/a.a", "altar bcb/aaa/aaa",
             "machado_ aab/ab.", "picareta_ .aa/.ba/b..", "pa_ ..a/.b./b..", "enxada_ .aa/.b./b..", "foice_ aaa/b../b..", "espada_ .a./.a./bac", "lanca_ ..a/cba/bb.",
             "machado_madeira aab/aa./a.a", "picareta_madeira aaa/aba/.a.", "pa_madeira .aa/.aa/b..", "enxada_madeira aab/.a./.aa", "foice_madeira aaa/b.a/.aa", "espada_madeira ..a/aa./baa", "lanca_madeira ..a/bab/a..",
@@ -49,6 +49,7 @@ public final class Recipes {
         r(c, B, 1, "palha", 2, "fibra", 4);
         r(c, B, 1, "rede", 1, "corda", 4, "galho", 2);
         r(c, B, 1, "rede", 1, "la", 8, "galho", 2);
+        r(c, null, 1, "saco_dormir", 1, "la", 6, "couro", 2);
         r(c, B, 1, "fornalha", 1, "pedra_solta", 8, "bola_argila", 2);
         r(c, B, 1, "pedra_lavrada", 4, "pedra_solta", 4);
         r(c, B, 1, "pedra_musgo", 4, "pedra_lavrada", 4, "samambaia", 1);

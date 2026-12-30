@@ -10,15 +10,29 @@ public class World implements BlockView {
     public static final int H = Chunk.H, SEA = 64;
     public final int dim;
     private final ConcurrentHashMap<ChunkPos, Chunk> chunks = new ConcurrentHashMap<>();
+    private static final int GRID = 64;
+    /** Atalho sem alocacao para o mapa. Quando dois chunks disputam a mesma casa, um deles so se acha pelo mapa. */
+    private final Cell[] grid = new Cell[GRID * GRID];
+    private volatile boolean shared;
     private final LightEngine light = new LightEngine(this);
+
+    /** Casa da grade. Volatil: as linhas que montam malha leem enquanto chunks entram e saem. */
+    private static final class Cell {
+        volatile Chunk c;
+    }
 
     public World(int dim) {
         this.dim = dim;
+        for (int i = 0; i < grid.length; i++) grid[i] = new Cell();
     }
 
     public Chunk chunk(int cx, int cz) {
-        return chunks.get(new ChunkPos(cx, cz));
+        Chunk c = grid[slot(cx, cz)].c;
+        if (c != null && c.cx == cx && c.cz == cz) return c;
+        return shared ? chunks.get(new ChunkPos(cx, cz)) : null;
     }
+
+    private static int slot(int cx, int cz) { return (cx & GRID - 1) * GRID + (cz & GRID - 1); }
 
     public Chunk chunkAt(int x, int z) {
         return chunk(x >> 4, z >> 4);
@@ -35,12 +49,24 @@ public class World implements BlockView {
     /** Instala o chunk e calcula a luz, inclusive a que atravessa as bordas. */
     public void addChunk(Chunk c) {
         chunks.put(new ChunkPos(c.cx, c.cz), c);
+        Cell s = grid[slot(c.cx, c.cz)];
+        Chunk was = s.c;
+        if (was != null && (was.cx != c.cx || was.cz != c.cz)) shared = true;
+        s.c = c;
         if (lights()) light.chunkAdded(c);
         c.lit = true;
     }
 
     public Chunk removeChunk(int cx, int cz) {
-        return chunks.remove(new ChunkPos(cx, cz));
+        Chunk c = chunks.remove(new ChunkPos(cx, cz));
+        if (c == null) return null;
+        Cell s = grid[slot(cx, cz)];
+        if (s.c == c) s.c = null;
+        for (int k = 0; k < 4; k++) {
+            Chunk n = chunk(cx + LightEngine.SX[k], cz + LightEngine.SZ[k]);
+            if (n != null) n.stale |= 1 << k;
+        }
+        return c;
     }
 
     @Override
@@ -157,15 +183,15 @@ public class World implements BlockView {
     }
 
     private static Hit box(double ox, double oy, double oz, double dx, double dy, double dz, int x, int y, int z, float[] b) {
-        double[] o = {ox - x, oy - y, oz - z}, d = {dx, dy, dz};
         double near = -1e30, far = 1e30;
         int axis = 0;
         for (int i = 0; i < 3; i++) {
-            if (Math.abs(d[i]) < 1e-12) {
-                if (o[i] < b[i] || o[i] > b[i + 3]) return null;
+            double d = i == 0 ? dx : i == 1 ? dy : dz, o = i == 0 ? ox - x : i == 1 ? oy - y : oz - z;
+            if (Math.abs(d) < 1e-12) {
+                if (o < b[i] || o > b[i + 3]) return null;
                 continue;
             }
-            double a = (b[i] - o[i]) / d[i], c = (b[i + 3] - o[i]) / d[i];
+            double a = (b[i] - o) / d, c = (b[i + 3] - o) / d;
             double lo = Math.min(a, c), hi = Math.max(a, c);
             if (lo > near) {
                 near = lo;
@@ -174,7 +200,7 @@ public class World implements BlockView {
             far = Math.min(far, hi);
         }
         if (near > far || far < 0) return null;
-        int s = d[axis] > 0 ? -1 : 1;
+        int s = (axis == 0 ? dx : axis == 1 ? dy : dz) > 0 ? -1 : 1;
         return new Hit(x, y, z, axis == 0 ? s : 0, axis == 1 ? s : 0, axis == 2 ? s : 0, Math.max(near, 0));
     }
 

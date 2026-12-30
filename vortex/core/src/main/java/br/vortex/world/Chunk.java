@@ -19,6 +19,8 @@ public final class Chunk {
     public volatile short[] blocks;
     /** 4 bits por canal: R, G, B, ceu. */
     public volatile short[] light;
+    /** Lados por onde pode ter ficado luz de um chunk que saiu (um bit por lado, visto do que saiu). */
+    int stale;
     public final byte[] biomes;
     public final Map<Integer, Container> containers = new HashMap<>();
     /** Alterado pelo jogador: precisa ser salvo. */
