@@ -41,7 +41,7 @@ Cada passo exige medição antes e depois e comparação de imagem. Passo sem ga
 | Lotes de seres enviados sem duas cópias; contas da câmera sem criar listas | mesmos dados, partes do navegador |
 | Boneco da mochila desenhado em um retrato próprio, sem parar o processador | revisão por imagem |
 | Frutas distantes e sombras com malha simples, ainda em volume | revisão por imagem |
-| Descarte do que a rocha esconde da câmera e do sol (`Hollow.java`, `visao.js`) | mesmo quadro com e sem descarte: 189 quadros em 5 sementes e 2 dimensões, 0 pixels diferentes |
+| Descarte do que a rocha esconde da câmera e do sol (`Hollow.java`; `visao.js` na página, `Sight.java` no programa) | mesmo quadro com e sem descarte: 189 na página (5 sementes, 2 dimensões) e 12 no programa, 0 pixels diferentes. No programa, seções à vista 1504 → 878 e na sombra 4730 → 4062, somando os 12 quadros |
 | Frutas finas só nas 3x3 colunas em volta do jogador, as únicas que chegam a desenhá-las | mesma regra de distância; 12 casos comparam as malhas |
 | Miniatura do mundo sem parar a placa | conferida lado a lado |
 | Painel de diagnóstico em Configurações, Tela | 19 casos; desligado, não faz nada |

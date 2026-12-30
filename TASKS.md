@@ -35,6 +35,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Frutas, itens e bichos em 3D, regeneração, mudas, galinha e ovelha; editor de personagem; 53 conquistas (0.18.0)
 - [x] Desempenho sem perda gráfica (0.18.0): resultados em `vortex/docs/DESEMPENHO.md`
 - [x] Saco de dormir, cochilo, fogueira que recupera e minérios com brilho (0.18.0)
-- [ ] Descarte do que a rocha esconde também no programa (`Hollow` já serve; falta ligar em `Sections`)
+- [x] Descarte do que a rocha esconde também no programa (`Sight`, `Sections`)
 - [ ] Névoa por profundidade: comparar com a atual e só mudar se ficar melhor
 - [ ] Pás de moinho com pano liso, se houver moinho

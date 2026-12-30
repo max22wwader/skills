@@ -253,4 +253,47 @@ class VideoTest extends Stage {
         g.settings.quality.view = view;
         g.applyVideo();
     }
+
+    @Test
+    void t66_descarteNaoMudaAImagem() throws Exception {
+        int view = g.settings.quality.view, shade = g.settings.quality.shadow;
+        g.settings.quality.shadow = 1024;
+        g.settings.quality.view = 5;
+        g.applyVideo();
+        on(() -> { p.mode = GameMode.ESPECTADOR; return null; });
+        java.util.Random r = new java.util.Random(66);
+        int[] all = new int[2], some = new int[2];
+        int n = 0;
+        for (int i = 0; i < 60 && n < 12; i++) {
+            int x = r.nextInt(60) - 22, y = i % 3 != 0 ? 64 + r.nextInt(36) : 8 + r.nextInt(55), z = r.nextInt(60) - 22;
+            boolean ok = on(() -> {
+                if (!p.world.loaded(x, z) || Blocks.of(p.world.get(x, y, z)) != Blocks.AR) return false;
+                p.teleport(p.world, x + .5, y - 1.1, z + .5);
+                return true;
+            });
+            if (!ok) continue;
+            n++;
+            frames(25);
+            g.session.me.yaw = r.nextInt(360);
+            g.session.me.pitch = r.nextInt(120) - 60;
+            frames(2);
+            var v = g.scene.view;
+            int[] a = br.vortex.client.render.Prova.again(g.renderer, v, W, H, false);
+            BufferedImage one = shot();
+            int[] b = br.vortex.client.render.Prova.again(g.renderer, v, W, H, true);
+            BufferedImage two = shot();
+            int bad = 0;
+            for (int py = 0; py < H; py++) for (int px = 0; px < W; px++) if (one.getRGB(px, py) != two.getRGB(px, py)) bad++;
+            assertEquals(0, bad, "pixels diferentes em " + x + " " + y + " " + z);
+            for (int k = 0; k < 2; k++) {
+                all[k] += a[k];
+                some[k] += b[k];
+            }
+        }
+        System.err.println("DESCARTE quadros " + n + " secoes " + all[0] + " -> " + some[0] + ", sombra " + all[1] + " -> " + some[1]);
+        assertTrue(n >= 10 && some[0] < all[0] && all[1] > 0 && some[1] <= all[1], n + " quadros, " + all[0] + " -> " + some[0]);
+        g.settings.quality.view = view;
+        g.settings.quality.shadow = shade;
+        g.applyVideo();
+    }
 }

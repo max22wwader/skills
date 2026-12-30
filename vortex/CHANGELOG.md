@@ -15,7 +15,7 @@
 
 **Minérios que brilham:** as gemas de Quartzo-Lume, Rubi-Brasa e Vortexita têm luz própria, com um clarão lento que percorre o veio. A rocha em volta continua escura.
 
-**Desempenho, com a mesma imagem:** o navegador deixa de desenhar o que a rocha esconde, reaproveita a memória da placa de vídeo e não repete comandos; o servidor gera, ilumina e grava mais rápido. Números em `docs/DESEMPENHO.md`. Em Configurações, Tela, há um painel de diagnóstico opcional.
+**Desempenho, com a mesma imagem:** o jogo deixa de desenhar o que a rocha esconde, no programa e no navegador; o navegador, reaproveita a memória da placa de vídeo e não repete comandos; o servidor gera, ilumina e grava mais rápido. Números em `docs/DESEMPENHO.md`. Em Configurações, Tela, há um painel de diagnóstico opcional.
 
 **Corrigido**
 - Navegador: o jogo engasgava a cada 9 segundos para tirar a miniatura do mundo.

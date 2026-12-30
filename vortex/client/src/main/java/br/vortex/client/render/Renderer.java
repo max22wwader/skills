@@ -195,7 +195,7 @@ public final class Renderer {
                 Gpu.offset(1.6, 2);
                 shSolid.use().set("shadowMat", sm).set("tex", 0);
                 shCut.use().set("shadowMat", sm).set("tex", 0);
-                sections.drawShadow(shSolid, shCut, sm, v.x, v.y, v.z, radius);
+                sections.drawShadow(shSolid, shCut, sm, sky.lightDir, v.x, v.y, v.z, radius);
                 shSer.use().set("shadowMat", sm).set("tex", 0);
                 draw(v.solid);
                 draw(v.shade);

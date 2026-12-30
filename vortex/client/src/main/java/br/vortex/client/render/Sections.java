@@ -5,8 +5,10 @@ import br.vortex.client.engine.Mesh;
 import br.vortex.client.engine.Shader;
 import br.vortex.client.world.ClientWorld;
 import br.vortex.util.MathX;
+import br.vortex.world.Blocks;
 import br.vortex.world.Chunk;
 import br.vortex.world.Dirty;
+import br.vortex.world.Shape;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -30,8 +32,13 @@ public final class Sections {
         /** Guarda as frutas finas, e as secoes que tem frutas. */
         boolean fine;
         int hung;
+        /** Por onde se ve atraves de cada secao (ver Hollow); quem nunca foi montada conta como aberta. */
+        final short[] hollow = new short[Chunk.SECTIONS];
+        /** Secoes que a camera e a luz podem alcancar, em bits. */
+        int seen, lit;
 
         Col(int cx, int cz, int built) {
+            java.util.Arrays.fill(hollow, (short) Hollow.ALL);
             this.built = built;
             this.cx = cx;
             this.cz = cz;
@@ -48,7 +55,7 @@ public final class Sections {
         }
     }
 
-    private record Built(ClientWorld w, Col col, int s, int version, int[] geo, int[] split, int[] water, Throwable error) {}
+    private record Built(ClientWorld w, Col col, int s, int version, int[] geo, int[] split, int[] water, int hollow, Throwable error) {}
     private record Job(Col c, int s, double d) {}
 
     /** Uma secao visivel no quadro atual. */
@@ -71,6 +78,14 @@ public final class Sections {
     private volatile boolean lush;
     private int inFlight;
     private ClientWorld world;
+    private final ThreadLocal<Hollow> hollow = ThreadLocal.withInitial(Hollow::new);
+    private final Sight sight = new Sight();
+    /** Muda quando uma malha ou coluna muda: so entao se refaz a conta do que se alcanca. */
+    private int rev;
+    private String eyeAt = "", sunAt = "";
+    /** Desligado, desenha tudo o que esta no quadro; serve para provar que a imagem e a mesma. */
+    boolean sift = true;
+    private boolean deep;
     private final List<Vis> visible = new ArrayList<>();
 
     public Sections(Textures t) {
@@ -95,6 +110,7 @@ public final class Sections {
     public void reset(ClientWorld w) {
         for (Col c : cols.values()) c.free();
         cols.clear();
+        rev++;
         world = w;
         if (w != null) w.chunks().forEach(c -> w.dirty.put(MathX.key(c.cx, c.cz), Dirty.sections(c)));
     }
@@ -114,6 +130,9 @@ public final class Sections {
 
     public int pending() { return inFlight + (world == null ? 0 : world.dirty.size()); }
     public int drawn() { return visible.size(); }
+    /** Secoes desenhadas no ultimo mapa de sombra. */
+    int shadowed;
+    private double reach;
     public int loaded() { return cols.size(); }
 
     /** Secoes da coluna com frutas, e quantas delas guardam as finas. */
@@ -135,13 +154,14 @@ public final class Sections {
             inFlight--;
             b.col.building &= ~(1 << b.s);
             if (b.error != null) throw new IllegalStateException("falha ao montar a malha", b.error);
-            if (b.w == world && cols.get(MathX.key(b.col.cx, b.col.cz)) == b.col && b.version == b.col.version[b.s]) store(b.col, b.s, b.geo, b.split, b.water);
+            if (b.w == world && cols.get(MathX.key(b.col.cx, b.col.cz)) == b.col && b.version == b.col.version[b.s]) store(b.col, b.s, b.geo, b.split, b.water, b.hollow);
             if (System.nanoTime() > end) break;
         }
         for (Iterator<Map.Entry<Long, Col>> it = cols.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Long, Col> e = it.next();
             if (world.chunk(e.getValue().cx, e.getValue().cz) == null) {
                 e.getValue().free();
+                rev++;
                 world.dirty.remove(e.getKey());
                 it.remove();
             }
@@ -175,7 +195,7 @@ public final class Sections {
                 now.fine = j.c.fine;
                 now.build(world, j.c.cx, j.s, j.c.cz);
                 j.c.version[j.s]++;
-                store(j.c, j.s, now.join(), new int[]{now.split(), now.far.n / 24, now.near.n / 24}, now.water.copy());
+                store(j.c, j.s, now.join(), new int[]{now.split(), now.far.n / 24, now.near.n / 24}, now.water.copy(), hollow.get().of(world.chunk(j.c.cx, j.c.cz), j.s));
             } else {
                 if (inFlight >= threads * 6) break;
                 if ((j.c.building >> j.s & 1) != 0) continue;
@@ -209,14 +229,16 @@ public final class Sections {
                 m.lush = lush;
                 m.fine = fine;
                 m.build(w, c.cx, s, c.cz);
-                done.add(new Built(w, c, s, v, m.join(), new int[]{m.split(), m.far.n / 24, m.near.n / 24}, m.water.copy(), null));
+                done.add(new Built(w, c, s, v, m.join(), new int[]{m.split(), m.far.n / 24, m.near.n / 24}, m.water.copy(), hollow(w, c.cx, s, c.cz), null));
             } catch (Throwable t) {
-                done.add(new Built(w, c, s, v, null, null, null, t));
+                done.add(new Built(w, c, s, v, null, null, null, 0, t));
             }
         });
     }
 
-    private void store(Col c, int s, int[] geo, int[] split, int[] wat) {
+    private void store(Col c, int s, int[] geo, int[] split, int[] wat, int open) {
+        rev++;
+        c.hollow[s] = (short) open;
         c.built |= 1 << s;
         c.split[s] = split;
         c.hung = split[1] > 0 ? c.hung | 1 << s : c.hung & ~(1 << s);
@@ -237,17 +259,59 @@ public final class Sections {
     /** Escolhe o que aparece pela camera; planos em coordenadas relativas a ela. */
     public void cull(Mat4 viewProj, double px, double py, double pz, double maxDist) {
         visible.clear();
-        gather(visible, viewProj, px, py, pz, maxDist);
+        reach = maxDist;
+        look(px, py, pz, maxDist);
+        gather(visible, viewProj, px, py, pz, maxDist, false);
         visible.sort((a, b) -> Double.compare(a.d, b.d));
     }
 
-    private void gather(List<Vis> out, Mat4 vp, double px, double py, double pz, double maxDist) {
+    private int hollow(ClientWorld w, int cx, int s, int cz) {
+        Chunk c = w.chunk(cx, cz);
+        return c == null ? Hollow.ALL : hollow.get().of(c, s);
+    }
+
+    private short[] open(int cx, int cz) {
+        Col c = cols.get(MathX.key(cx, cz));
+        return c == null ? null : c.hollow;
+    }
+
+    private static int span(double maxDist) { return (int) Math.ceil(maxDist / 16) + 3; }
+
+    private void look(double px, double py, double pz, double maxDist) {
+        int x = MathX.floor(px), y = MathX.floor(py), z = MathX.floor(pz), cs = y >> 4;
+        // espectador dentro da rocha enxerga atraves dela
+        deep = world != null && y >= 0 && y < Chunk.H && Blocks.of(world.get(x, y, z)).shape == Shape.CUBE;
+        boolean all = !sift || deep || cs < 0 || cs >= Chunk.SECTIONS;
+        String k = (x >> 4) + "," + cs + "," + (z >> 4) + "," + rev + "," + span(maxDist) + all;
+        if (k.equals(eyeAt)) return;
+        eyeAt = k;
+        for (Col c : cols.values()) c.seen = all ? Chunk.ALL : 0;
+        if (!all) sight.eye(x >> 4, cs, z >> 4, span(maxDist), this::open, (a, s, b) -> {
+            Col c = cols.get(MathX.key(a, b));
+            if (c != null) c.seen |= 1 << s;
+        });
+    }
+
+    private void shine(double px, double pz, double maxDist, float[] sun) {
+        boolean all = !sift || deep;
+        int x = MathX.floor(px) >> 4, z = MathX.floor(pz) >> 4;
+        String k = x + "," + z + "," + rev + "," + span(maxDist) + all + (sun[0] < 0) + (sun[1] < 0) + (sun[2] < 0);
+        if (k.equals(sunAt)) return;
+        sunAt = k;
+        for (Col c : cols.values()) c.lit = all ? Chunk.ALL : 0;
+        if (!all) sight.light(x, z, span(maxDist), -sun[0], -sun[1], -sun[2], this::open, (a, s, b) -> {
+            Col c = cols.get(MathX.key(a, b));
+            if (c != null) c.lit |= 1 << s;
+        });
+    }
+
+    private void gather(List<Vis> out, Mat4 vp, double px, double py, double pz, double maxDist, boolean sun) {
         float[][] pl = vp.planes();
         for (Col c : cols.values()) {
             float x = (float) (c.cx * 16 - px), z = (float) (c.cz * 16 - pz);
             if (Math.hypot(x + 8, z + 8) > maxDist + 12 || !Mat4.visible(pl, x - 1, (float) -py - 1, z - 1, x + 17, (float) (Chunk.H + 1 - py), z + 17)) continue;
             for (int s = 0; s < Chunk.SECTIONS; s++) {
-                if (c.mesh[s] == null && c.water[s] == null) continue;
+                if (c.mesh[s] == null && c.water[s] == null || ((sun ? c.lit : c.seen) >> s & 1) == 0) continue;
                 float y = (float) (s * 16 - py);
                 if (Mat4.visible(pl, x - 1, y - 1, z - 1, x + 17, y + 17, z + 17)) out.add(new Vis(c, s, (x + 8) * (x + 8) + (y + 8) * (y + 8) + (z + 8) * (z + 8)));
             }
@@ -284,9 +348,12 @@ public final class Sections {
     }
 
     /** Lista propria para o mapa de sombras, com o volume da luz. */
-    public void drawShadow(Shader solid, Shader cut, Mat4 lightVp, double px, double py, double pz, double maxDist) {
+    public void drawShadow(Shader solid, Shader cut, Mat4 lightVp, float[] sun, double px, double py, double pz, double maxDist) {
         List<Vis> l = new ArrayList<>();
-        gather(l, lightVp, px, py, pz, maxDist);
+        // a luz comeca fora do mapa de sombra: o alcance da conta e o do que esta montado
+        shine(px, pz, Math.max(maxDist, reach), sun);
+        gather(l, lightVp, px, py, pz, maxDist, true);
+        shadowed = l.size();
         solid.use();
         draw(l, solid, false, 0, px, py, pz);
         cut.use();
