@@ -18,6 +18,8 @@ layout(location = 0) out vec4 color;
 layout(location = 1) out vec4 gbuf;
 const vec3 NORMAL[8] = vec3[](vec3(-1, 0, 0), vec3(1, 0, 0), vec3(0, -1, 0), vec3(0, 1, 0), vec3(0, 0, -1), vec3(0, 0, 1), vec3(0, 1, 0), vec3(0, 1, 0));
 uniform int lavaLayer;
+// camadas dos tres minerios que emitem luz: lume, rubi e vortexita
+uniform vec3 veins;
 
 void main() {
 #ifdef DISSOLVE
@@ -106,6 +108,14 @@ void main() {
     vec3 c = lighting(alb, n, vLight, vAo, vRel, soft, vGlow);
 #if PBR > 0
     if (fog.w > .5 && face.y > .5) c += alb * sunCol * caustic(w.xz + lightDir.xz * 2.) * vLight.a * vLight.a * .8;
+#endif
+#ifndef CUT
+    if (any(equal(veins, vec3(vLayer))) && dist < 48.) {
+        // so a gema brilha: ela e mais viva ou mais clara que a rocha em volta; o clarao percorre o veio devagar
+        float hi = max(t.r, max(t.g, t.b)), sat = (hi - min(t.r, min(t.g, t.b))) / max(hi, .01);
+        float gem = max(smoothstep(.44, .62, sat), smoothstep(.68, .86, hi)), p = .5 + .5 * sin(time * 1.3 - dot(w, vec3(.9, 1.4, .7)));
+        c += alb * gem * (.35 + 1.5 * p * p) * smoothstep(48., 32., dist);
+    }
 #endif
     float fres = .08 + .6 * pow(1. - max(-dot(v, n), 0.), 4.), seen = pool * fres;
     if (pool > .01) c = mix(c, sky(reflect(v, n)), seen);

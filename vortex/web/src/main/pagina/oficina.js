@@ -15,17 +15,28 @@
     ring.sort((a, b) => a[2] - b[2]);
   }
 
+  const gap = (x, z) => Math.max(Math.abs(x - cx), Math.abs(z - cz));
+  /** A fruta fina so aparece a menos de 24 blocos: so as colunas em volta a guardam. As que se afastam mais um chunk a devolvem. */
+  function refine() {
+    for (const c of built.values()) {
+      if (c.fine ? gap(c.x, c.z) < 3 : gap(c.x, c.z) > 1) continue;
+      c.fine = !c.fine;
+      if (c.hung) V.redo(c.x, c.z, c.hung);
+    }
+  }
+
   /** Malhas sujas da coluna e a luz que as acompanha. slice: o vetor vem ligado ao do Java, e transferi-lo o esvaziaria. */
   function column(x, z, move) {
-    const bits = V.takeDirty(x, z), parts = [], l = V.lights(x, z).slice();
+    const bits = V.takeDirty(x, z), parts = [], l = V.lights(x, z).slice(), c = built.get(key(x, z)) || { x, z, fine: gap(x, z) < 2, hung: 0 };
     for (let s = 0; s < 16; s++) {
       if (!(bits >> s & 1)) continue;
-      const g = V.mesh(x, s, z), [k, far, near] = V.splits(), w = V.meshWater();
+      const g = V.mesh(x, s, z, c.fine), [k, far, near] = V.splits(), w = V.meshWater();
+      c.hung = far ? c.hung | 1 << s : c.hung & ~(1 << s);
       parts.push({ s, g, k, far, near, w, v: V.hollow(x, s, z) });
       move.push(g.buffer, w.buffer);
     }
     move.push(l.buffer);
-    built.set(key(x, z), [x, z]);
+    built.set(key(x, z), c);
     return { x, z, parts, l };
   }
 
@@ -44,7 +55,7 @@
     V.serverTick();
     const [d, x, z] = V.serverPlace();
     if (d !== dim) { dim = d; built.clear(); post({ t: 'limpa' }); }
-    cx = x; cz = z;
+    if (x !== cx || z !== cz) { cx = x; cz = z; refine(); }
     deliver(false);
     // o que mudou perto do jogador vai de uma vez, para nao piscar
     const cols = [], move = [];
@@ -70,7 +81,7 @@
   function work() {
     turn = !turn;
     if (turn ? V.job() || mesh() : mesh() || V.job()) return true;
-    for (const [k, [x, z]] of built) if (Math.hypot(x - cx, z - cz) > r + 3) {
+    for (const [k, { x, z }] of built) if (Math.hypot(x - cx, z - cz) > r + 3) {
       built.delete(k);
       V.forget(x, z);
       post({ t: 'solta', x, z });

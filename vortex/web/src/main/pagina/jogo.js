@@ -1747,9 +1747,9 @@ function render(c, dt) {
   gl.depthMask(true);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.CULL_FACE);
-  frame(S.solid).set('swayOn', 1).set('lavaLayer', lava);
+  frame(S.solid).set('swayOn', 1).set('lavaLayer', lava).set('veins', veins);
   // fruta: modelo fino so onde ela ocupa mais que poucos pixels
-  for (const q of vis) if (q.g && q.k) { const fine = q.d < 24, from = fine ? q.far : 0; S.solid.at(q); drawGeo(q.g, from, q.k - from - (fine ? 0 : q.near)); }
+  for (const q of vis) if (q.g && q.k) { const fine = q.d < 24 && q.near > 0, from = fine ? q.far : 0; S.solid.at(q); drawGeo(q.g, from, q.k - from - (fine ? 0 : q.near)); }
   gl.disable(gl.CULL_FACE);
   frame(S.cut).set('swayOn', 1).set('lavaLayer', -1);
   for (const q of vis) if (q.g && q.g.q > q.k) { S.cut.at(q); drawGeo(q.g, q.k, q.g.q - q.k); }
@@ -1823,7 +1823,7 @@ function render(c, dt) {
   full();
 }
 
-const lava = V.layerOf('lava');
+const lava = V.layerOf('lava'), veins = ['minerio_lume', 'minerio_rubi', 'minerio_vortexita'].map(k => V.layerOf(k));
 let last = performance.now(), ambAt = 0;
 let figureAt = 0, lastCam = [];
 const probe = diagnostico(gl, $('diagnostico'), () => ({

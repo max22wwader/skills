@@ -55,6 +55,8 @@ public final class Mesher {
     private final int fringe, pulp;
     /** Copas com quadros extras: mais bonito, mais vertices. */
     public boolean lush;
+    /** Guarda tambem as pecas finas. Fora das colunas vizinhas ninguem as ve, e elas pesam mais que o terreno. */
+    public boolean fine = true;
 
     public Mesher(Textures t) {
         tex = t;
@@ -403,17 +405,17 @@ public final class Mesher {
             float cx = x + .5f + DIR[side][0] * (.5f - Solids.REACH), cz = z + .5f + DIR[side][2] * (.5f - Solids.REACH), cy = y + .93f;
             // o engaco nasce em -Z do cacho
             pose.identity().translate(cx, cy, cz).rotY(side == 4 ? 0 : side == 5 ? 180 : side == 0 ? 90 : -90);
-            solid(near, Solids.stalk(1), pose, WAVE_PLANT, light);
+            if (fine) solid(near, Solids.stalk(1), pose, WAVE_PLANT, light);
             solid(far, Solids.stalk(0), pose, WAVE_PLANT, light);
             pose.identity().translate(cx, cy, cz).rotY(p.yaw()).scale(size, size, size);
-            solid(near, f, pose, WAVE_PLANT, light);
+            if (fine) solid(near, f, pose, WAVE_PLANT, light);
             solid(far, d, pose, WAVE_PLANT, light);
             return;
         }
         float hang = 1 - DROP;
         solid(solid, Solids.twig(), pose.identity().translate(x + p.x(), y + hang - .02f, z + p.z()).scale(1, DROP + INTO + .02f, 1), WAVE_LEAF, light);
         pose.identity().translate(x + p.x(), y + hang, z + p.z()).rotY(p.yaw()).scale(size, size, size).translate(0, stage == Fruit.FLOR || Solids.palm(k) ? 0 : -f.top, 0);
-        solid(near, f, pose, WAVE_LEAF, light);
+        if (fine) solid(near, f, pose, WAVE_LEAF, light);
         solid(far, d, pose, WAVE_LEAF, light);
     }
 
@@ -422,10 +424,10 @@ public final class Mesher {
         int light = wide(li[i] & 0xffff);
         pose.identity().translate(x + .5f, y, z + .5f);
         if (b != Blocks.SACO_DORMIR) pose.rotY((h & 7) * 45);
-        solid(near, Solids.camp(b.key, 1), pose, 0, light);
+        if (fine) solid(near, Solids.camp(b.key, 1), pose, 0, light);
         solid(far, Solids.camp(b.key, 0), pose, 0, light);
         if (b != Blocks.FOGUEIRA) return;
-        solid(near, Solids.camp("brasa", 1), pose, 0, light, true);
+        if (fine) solid(near, Solids.camp("brasa", 1), pose, 0, light, true);
         solid(far, Solids.camp("brasa", 0), pose, 0, light, true);
     }
 

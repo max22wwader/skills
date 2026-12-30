@@ -1,5 +1,7 @@
 package br.vortex.client;
 
+import br.vortex.server.GameMode;
+import br.vortex.world.Fruit;
 import static org.junit.jupiter.api.Assertions.*;
 
 import br.vortex.client.engine.Gpu;
@@ -227,5 +229,28 @@ class VideoTest extends Stage {
         frames(10);
         assertFalse(g.session.dead);
         assertNull(g.screen);
+    }
+
+    @Test
+    void t66_frutaFinaAcompanhaOJogador() throws Exception {
+        int view = g.settings.quality.view;
+        g.settings.quality.view = 6;
+        g.applyVideo();
+        on(() -> {
+            p.mode = GameMode.ESPECTADOR;
+            for (int x = 4; x < 12; x += 2) {
+                p.world.set(x, 104, 6, Blocks.FOLHA_MATA.id);
+                p.world.set(x, 103, 6, Blocks.state(Blocks.FR_MACA, Fruit.VERDE));
+            }
+            return null;
+        });
+        var s = g.renderer.sections;
+        until(200, () -> s.fruits(0, 0)[0] > 0 && s.fruits(0, 0)[1] == s.fruits(0, 0)[0], "fruta fina perto");
+        on(() -> { p.teleport(p.world, 56.5, 110, 8.5); return null; });
+        until(400, () -> s.fruits(0, 0)[0] > 0 && s.fruits(0, 0)[1] == 0, "so a simples de longe");
+        on(() -> { p.teleport(p.world, 8.5, 110, 8.5); return null; });
+        until(400, () -> s.fruits(0, 0)[1] == s.fruits(0, 0)[0], "fina outra vez");
+        g.settings.quality.view = view;
+        g.applyVideo();
     }
 }

@@ -156,9 +156,14 @@ public final class Web {
         else host.dirty().columns.remove(MathX.key(cx, cz));
     }
 
+    /** Pede de novo as secoes da coluna, em bits. */
+    @JSExport
+    public static void redo(int cx, int cz, int bits) { host.dirty().columns.merge(MathX.key(cx, cz), bits, (a, b) -> a | b); }
+
     /** Vertices da secao, na ordem de Mesher.join(); splits() diz onde muda. */
     @JSExport
-    public static Int32Array mesh(int cx, int sy, int cz) {
+    public static Int32Array mesh(int cx, int sy, int cz, boolean fine) {
+        mesher.fine = fine;
         mesher.build(host.world(), cx, sy, cz);
         split = new int[]{mesher.split(), mesher.far.n / 24, mesher.near.n / 24};
         return Int32Array.copyFromJavaArray(mesher.join());

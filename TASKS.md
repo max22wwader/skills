@@ -32,11 +32,9 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Navegador: tela inicial, painel de jogo, configurações completas, câmera e personagem 3D, recuperação da placa de vídeo (0.16.0)
 - [x] Criação em grade 3x3, livro de receitas e cenas de queda e de sono (0.17.0)
 - [ ] Ideias dos pacotes enviados, em versão própria: ferramenta nas costas, queda visível de árvore, marcos de viagem, mochila extra, item pesado afunda, chuva apaga fogueira, folhas amortecem queda
-- [ ] **Em andamento (dois agentes)**: frutas e itens em 3D, regeneração, mudas, galinha e ovelha; editor de personagem; conquistas completas
-- [ ] **Desempenho sem perda gráfica (0.18.0, depois de integrar o item acima)**: plano em `vortex/docs/DESEMPENHO.md`
-- [ ] Ideias dos cinco arquivos de 30/12, em versão própria:
-  - saco de dormir que não muda o ponto de renascer e volta à mochila de manhã; cochilo na rede até o anoitecer; cores;
-  - fogueira acesa recupera devagar vida e fome de quem descansa perto, e bichos mansos, nunca monstros;
-  - veios de minério com brilho animado leve, no próprio shader;
-  - névoa por profundidade: comparar com a atual e só mudar se ficar melhor;
-  - pás de moinho com pano liso, sem custo de transparência, se houver moinho
+- [x] Frutas, itens e bichos em 3D, regeneração, mudas, galinha e ovelha; editor de personagem; 53 conquistas (0.18.0)
+- [x] Desempenho sem perda gráfica (0.18.0): resultados em `vortex/docs/DESEMPENHO.md`
+- [x] Saco de dormir, cochilo, fogueira que recupera e minérios com brilho (0.18.0)
+- [ ] Descarte do que a rocha esconde também no programa (`Hollow` já serve; falta ligar em `Sections`)
+- [ ] Névoa por profundidade: comparar com a atual e só mudar se ficar melhor
+- [ ] Pás de moinho com pano liso, se houver moinho

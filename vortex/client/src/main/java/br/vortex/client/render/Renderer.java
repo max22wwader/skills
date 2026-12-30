@@ -211,7 +211,7 @@ public final class Renderer {
         Gpu.blend(Gpu.Blend.NENHUM);
         Gpu.depth(true, true);
         Gpu.cull(true);
-        frame(solid, v, vp, inv, sm, radius, near).set("swayOn", q.sway ? 1. : 0.).set("lavaLayer", tex.get("lava"));
+        frame(solid, v, vp, inv, sm, radius, near).set("swayOn", q.sway ? 1. : 0.).set("lavaLayer", tex.get("lava")).set("veins", tex.get("minerio_lume"), tex.get("minerio_rubi"), tex.get("minerio_vortexita"));
         sections.draw(solid, false, v.x, v.y, v.z);
         Gpu.cull(false);
         frame(cut, v, vp, inv, sm, radius, near).set("swayOn", q.sway ? 1. : 0.).set("lavaLayer", -1);

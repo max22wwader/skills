@@ -27,6 +27,9 @@ public final class Sections {
         int building;
         /** Secoes montadas ao menos uma vez, ou que ja nasceram vazias. */
         int built;
+        /** Guarda as frutas finas, e as secoes que tem frutas. */
+        boolean fine;
+        int hung;
 
         Col(int cx, int cz, int built) {
             this.built = built;
@@ -51,8 +54,12 @@ public final class Sections {
     /** Uma secao visivel no quadro atual. */
     private record Vis(Col c, int s, double d) {}
 
-    /** Ate esta distancia do meio da secao a fruta usa o modelo fino; dali em diante ocupa poucos pixels. */
-    double fine = 24;
+    /**
+     * Ate esta distancia do meio da secao a fruta usa o modelo fino; dali em diante ocupa poucos pixels.
+     * Com 24, so as colunas a RING chunks do jogador chegam a usa-lo, e so elas o guardam.
+     */
+    private static final double FINE = 24;
+    private static final int RING = 1;
 
     private final Textures tex;
     private final Map<Long, Col> cols = new HashMap<>();
@@ -109,6 +116,17 @@ public final class Sections {
     public int drawn() { return visible.size(); }
     public int loaded() { return cols.size(); }
 
+    /** Secoes da coluna com frutas, e quantas delas guardam as finas. */
+    public int[] fruits(int cx, int cz) {
+        Col c = cols.get(MathX.key(cx, cz));
+        int[] n = new int[2];
+        if (c != null) for (int[] k : c.split) {
+            if (k[1] > 0) n[0]++;
+            if (k[2] > 0) n[1]++;
+        }
+        return n;
+    }
+
     /** Recebe malhas prontas e agenda as sujas mais proximas. */
     public void update(double px, double py, double pz, double budgetMs) {
         if (world == null) return;
@@ -128,6 +146,7 @@ public final class Sections {
                 it.remove();
             }
         }
+        refine(MathX.floor(px) >> 4, MathX.floor(pz) >> 4);
         List<Job> jobs = new ArrayList<>();
         for (Iterator<Map.Entry<Long, Integer>> it = world.dirty.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Long, Integer> e = it.next();
@@ -153,6 +172,7 @@ public final class Sections {
             if (j.d < 0 && sync < 6) {
                 sync++;
                 now.lush = lush;
+                now.fine = j.c.fine;
                 now.build(world, j.c.cx, j.s, j.c.cz);
                 j.c.version[j.s]++;
                 store(j.c, j.s, now.join(), new int[]{now.split(), now.far.n / 24, now.near.n / 24}, now.water.copy());
@@ -167,15 +187,27 @@ public final class Sections {
         }
     }
 
+    /** Quem entra em volta do jogador ganha as frutas finas; quem se afasta mais um chunk as devolve. */
+    private void refine(int cx, int cz) {
+        for (Col c : cols.values()) {
+            int d = Math.max(Math.abs(c.cx - cx), Math.abs(c.cz - cz));
+            if (c.fine ? d <= RING + 1 : d > RING) continue;
+            c.fine = !c.fine;
+            if (c.hung != 0) world.dirty.merge(MathX.key(c.cx, c.cz), c.hung, (a, b) -> a | b);
+        }
+    }
+
     private void submit(Col c, int s) {
         ClientWorld w = world;
         int v = ++c.version[s];
+        boolean fine = c.fine;
         c.building |= 1 << s;
         inFlight++;
         pool.execute(() -> {
             try {
                 Mesher m = mesher.get();
                 m.lush = lush;
+                m.fine = fine;
                 m.build(w, c.cx, s, c.cz);
                 done.add(new Built(w, c, s, v, m.join(), new int[]{m.split(), m.far.n / 24, m.near.n / 24}, m.water.copy(), null));
             } catch (Throwable t) {
@@ -187,6 +219,9 @@ public final class Sections {
     private void store(Col c, int s, int[] geo, int[] split, int[] wat) {
         c.built |= 1 << s;
         c.split[s] = split;
+        c.hung = split[1] > 0 ? c.hung | 1 << s : c.hung & ~(1 << s);
+        // o jogador chegou ou se foi enquanto ela era montada
+        if (split[1] > 0 && split[2] > 0 != c.fine) world.dirty.merge(MathX.key(c.cx, c.cz), 1 << s, (a, b) -> a | b);
         c.mesh[s] = put(c.mesh[s], geo);
         c.water[s] = put(c.water[s], wat);
     }
@@ -219,14 +254,14 @@ public final class Sections {
         }
     }
 
-    public void draw(Shader sh, boolean cut, double px, double py, double pz) { draw(visible, sh, cut, fine * fine, px, py, pz); }
+    public void draw(Shader sh, boolean cut, double px, double py, double pz) { draw(visible, sh, cut, FINE * FINE, px, py, pz); }
 
     private static void draw(List<Vis> l, Shader sh, boolean cut, double near, double px, double py, double pz) {
         for (Vis v : l) {
             Mesh m = v.c.mesh[v.s];
             if (m == null) continue;
             int[] k = v.c.split[v.s];
-            boolean fine = v.d < near;
+            boolean fine = v.d < near && k[2] > 0;
             int a = cut ? k[0] : fine ? k[1] : 0, n = cut ? m.quads() - a : fine ? k[0] - k[1] : k[0] - k[2];
             if (n == 0) continue;
             sh.set("origin", v.c.cx * 16 - px, v.s * 16 - py, v.c.cz * 16 - pz);

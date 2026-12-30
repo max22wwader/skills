@@ -585,6 +585,8 @@ const parts = {
     await p.screenshot({ path: shots + '/noite.png' });
     // quatro monstros matam quem fica parado: ou o comando chega antes, ou renasce
     await say(p, '/modo 1'); await wait(500);
+    // a tela de morte so aparece no fim da cena de queda
+    if ((await info(p)).life <= 0) await p.waitForSelector('#morte', { state: 'visible' });
     if (await p.isVisible('#morte')) { await p.click('#renasce'); await until(p, () => VORTEX.info().life === 20); await say(p, '/modo 1'); await grab(p); }
     await say(p, '/dificuldade 0');
     ok('dificuldade tranquila afasta os monstros', await until(p, () => !VORTEX.info().beings.some(e => e.k === 'toco_vivo' && !e.dead)));
@@ -858,7 +860,10 @@ const parts = {
     await p.screenshot({ path: shots + '/conquistas.png' });
     await p.keyboard.press('Escape'); await p.evaluate(() => { const C = JSON.parse(VORTEX.V.catalog()).conquistas; for (const n of ['Cinza Fria', 'Mais Cinco']) { const i = C.findIndex(a => a.n === n); VORTEX.toast({ k: 5, t: n, x: '', i: -1, a: i }); } });
     await wait(500); await p.screenshot({ path: shots + '/conquistas-raras.png' });
-    await p.evaluate(() => document.exitPointerLock()); await p.locator('.recado.feito').last().click(); ok('clicar no aviso abre', await p.isVisible('#diarioLista .quadro'));
+    await p.evaluate(() => document.exitPointerLock());
+    // o aviso dura 7 s: um novo, para a foto acima nao gastar o tempo dele
+    await p.evaluate(() => VORTEX.toast({ k: 5, t: 'Pomar', x: '', i: -1, a: JSON.parse(VORTEX.V.catalog()).conquistas.findIndex(a => a.n === 'Pomar') }));
+    await p.locator('.recado.feito').last().click(); ok('clicar no aviso abre', await p.isVisible('#diarioLista .quadro'));
     for (const [w, h] of [[390, 780], [740, 360], [1280, 720], [1920, 1080]]) { await p.setViewportSize({ width: w, height: h }); await wait(300); ok(`cabe em ${w}x${h}`, await p.evaluate(() => { const r = document.querySelector('#diario>div').getBoundingClientRect(), l = document.getElementById('diarioLista'); return r.left >= 0 && r.right <= innerWidth && l.scrollWidth <= l.clientWidth + 1 && l.clientHeight > 100; })); await p.screenshot({ path: `${shots}/conquistas-${w}.png` }); }
     await p.setViewportSize({ width: 960, height: 540 }); await p.keyboard.press('Escape'); await wait(300);
     ok('conquista libera enfeite', await p.evaluate(() => VORTEX.dress.state().G.tem.length) >= 3);

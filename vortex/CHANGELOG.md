@@ -13,6 +13,8 @@
 
 **Acampamento:** saco de dormir que não muda onde você renasce e volta à mochila de manhã; cochilo na rede até o anoitecer; a fogueira acesa recupera aos poucos quem descansa perto, a chuva apaga a que está ao ar livre e dá para reacender.
 
+**Minérios que brilham:** as gemas de Quartzo-Lume, Rubi-Brasa e Vortexita têm luz própria, com um clarão lento que percorre o veio. A rocha em volta continua escura.
+
 **Desempenho, com a mesma imagem:** o navegador deixa de desenhar o que a rocha esconde, reaproveita a memória da placa de vídeo e não repete comandos; o servidor gera, ilumina e grava mais rápido. Números em `docs/DESEMPENHO.md`. Em Configurações, Tela, há um painel de diagnóstico opcional.
 
 **Corrigido**
