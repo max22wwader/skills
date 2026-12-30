@@ -4,6 +4,8 @@ import static br.vortex.client.render.Clay.*;
 
 import br.vortex.client.engine.Mat4;
 import br.vortex.item.Item;
+import br.vortex.world.Block;
+import br.vortex.world.Blocks;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -20,7 +22,7 @@ public final class Solids {
             "ovo", "la", "pena", "couro", "osso", "carne_porco", "carne_porco_assada", "carne_boi", "carne_boi_assada", "carne_caca", "carne_caca_assada", "carne_galinha", "galinha_assada", "carne_ovelha", "ovelha_assada", "peixe_cru", "peixe_assado",
             "escama", "presa", "gosma", "glandula", "essencia_breu", "seiva_guardia", "coracao_brasa", "galho", "fibra", "corda", "silex", "bola_argila", "turfa", "cobre_bruto", "ferro_bruto", "ouro_bruto", "barra_cobre", "barra_ferro", "barra_ouro",
             "barra_vortexita", "po_lume", "turmalina", "rubi_brasa", "vortexita", "moeda", "acucar", "farinha", "milho_assado", "tapioca", "rapadura", "doce_cacau", "ovo_frito", "moqueca", "feijoada_brasa", "cabaca", "cabaca_agua", "cabaca_lava",
-            "cafe_coado", "caldo_cana", "cha_boldo", "atadura", "unguento", "unguento_jenipapo", "garrafada"};
+            "cafe_coado", "caldo_cana", "cha_boldo", "atadura", "unguento", "unguento_jenipapo", "garrafada", "saco_dormir", "fogueira", "fogueira_apagada"};
     private static final java.util.Set<String> KNOWN = new java.util.HashSet<>(java.util.Arrays.asList(KEYS));
 
     /** Fruta no pe, por nome sem o prefixo. */
@@ -1325,8 +1327,129 @@ public final class Solids {
                 c.home();
                 return c.done().lay(0);
             }
+            case "saco_dormir" -> { return rolled(c); }
+            case "fogueira", "fogueira_apagada" -> {
+                boolean lit = k.equals("fogueira");
+                fire(c, lit, .44);
+                if (lit) embers(c, .44);
+                return c.done();
+            }
             default -> throw new IllegalArgumentException("sem modelo: " + k);
         }
+    }
+
+    // ---- acampamento: o bloco posto, em medidas de bloco e com a origem no meio do chao
+
+    private static final Map<String, Solid[]> CAMP = new HashMap<>();
+    private static final int LONA = 0x7d5a36, BARRO = 0xb5482c, CREME = 0xeadfc2, VERDE = 0x3f6f4a;
+
+    static boolean camp(Block b) { return b == Blocks.SACO_DORMIR || b == Blocks.FOGUEIRA || b == Blocks.FOGUEIRA_APAGADA; }
+
+    /** Modelo do bloco; "brasa" e a parte da fogueira que tem luz propria. */
+    static synchronized Solid camp(String key, int fine) {
+        Solid[] s = CAMP.computeIfAbsent(key, q -> new Solid[2]);
+        if (s[fine] == null) {
+            Clay c = new Clay(fine);
+            switch (key) {
+                case "saco_dormir" -> spread(c);
+                case "brasa" -> embers(c, 1);
+                default -> fire(c, key.equals("fogueira"), 1);
+            }
+            s[fine] = c.done();
+        }
+        return s[fine];
+    }
+
+    /** Aberto: esteira de lona, manta em gomos de cores, dobra de la e travesseiro em -X, onde fica a cabeca. */
+    private static void spread(Clay c) {
+        int a = c.cut(12, 24), v = c.cut(4, 7);
+        c.put(0, .022, 0);
+        c.skin(CASCA).brick(.96, .044, .6, .22, a, v, null, Clay.flat(LONA));
+        int[] col = {BARRO, CREME, BARRO, VERDE, BARRO, CREME, BARRO};
+        double[] wide = {.13, .045, .13, .07, .13, .045, .1};
+        double x = -.18;
+        for (int i = 0; i < col.length; i++) {
+            c.put(x + wide[i] / 2, .083, 0);
+            // cada gomo passa um pouco por baixo do vizinho
+            c.skin(PELO).brick(wide[i] + .022, wide[i] > .1 ? .108 : .092, .565 - (i == 6 ? .02 : 0), .42, a, v, null, Clay.flat(col[i]));
+            x += wide[i];
+        }
+        c.put(-.225, .1, 0);
+        c.skin(LA).brick(.12, .1, .58, .5, a, v, null, Clay.flat(CREME));
+        c.put(-.385, .095, 0).rotZ(-5);
+        c.skin(LA).brick(.17, .1, .4, .55, a, v, (g, t, p) -> p[1] -= p[1] > 0 ? .02 * (1 - 14 * p[2] * p[2]) : 0, Clay.flat(0xf6efdc));
+        c.home();
+    }
+
+    /** Enrolado, como vai na mochila: rolo com as voltas nas pontas e duas correias. */
+    private static Solid rolled(Clay c) {
+        double e = .19, r = .115;
+        c.put(0, 0, 0).rotX(90);
+        c.skin(PELO);
+        // as voltas da manta aparecem nas pontas
+        double[] cut = {-e, -.145, -.12, -.03, .03, .12, .145, e};
+        int[] col = {BARRO, CREME, BARRO, VERDE, BARRO, CREME, BARRO};
+        for (int i = 0; i < col.length; i++) {
+            double lo = cut[i], hi = cut[i + 1], m = Math.min(.012, (hi - lo) * .3);
+            c.turned(c.cut(12, 26), Clay.flat(col[i]), 0, lo, r - .01, lo, r, lo + m, r, hi - m, r - .01, hi, 0, hi);
+        }
+        for (int s = -1; s < 2; s += 2) for (int k = 1; k < 4; k++) {
+            c.put(0, 0, s * (e + .004 * k)).rotX(90);
+            c.turned(c.cut(10, 22), Clay.flat(k % 2 == 1 ? CREME : BARRO), 0, -.006, r * (.98 - (k - 1) * .3) - .012, -.006, r * (.98 - (k - 1) * .3) - .012, .006, 0, .006);
+        }
+        // a lona sobra por fora e fecha o rolo
+        c.home();
+        for (int s = -1; s < 2; s += 2) {
+            c.put(0, 0, s * .1);
+            c.skin(CASCA).hoop(4, c.cut(10, 24), r + .002, .013, 0, 360, Clay.flat(0x4a2f1c));
+            c.put(-r * .72, r * .72, s * .1).rotZ(45);
+            c.skin(METAL).brick(.036, .02, .04, .25, 8, 4, null, Clay.flat(0xc8a24a));
+        }
+        c.home();
+        return c.done();
+    }
+
+    /** Roda de pedras, cinza e lenha; acesa a lenha ainda e madeira, apagada e carvao com pontas de cinza. */
+    private static void fire(Clay c, boolean lit, double k) {
+        int n = c.cut(7, 9);
+        for (int i = 0; i < n; i++) {
+            double g = Math.PI * 2 * i / n + .2, r = (.36 + .02 * Clay.rand(i, 3)) * k;
+            c.put(Math.cos(g) * r, .055 * k, Math.sin(g) * r).rotY(i * 63);
+            int q = i;
+            c.skin(LISO).rock((.098 + .02 * Clay.rand(i, 4)) * k, c.cut(5, 8), c.cut(3, 5), i + 40, (x, y, z, a, v) -> Clay.mix(Clay.mix(0x5e5a56, 0x8c857c, Clay.rand(q, 9)), 0x2a2624, z * z + x * x > 0 && v < .3 ? .4 : 0));
+        }
+        c.home();
+        // monte de cinza, claro no meio e escuro na beira
+        c.skin(LISO).lathe(c.cut(9, 20), c.cut(3, 6), (a, v, p) -> p[1] *= 1 + .22 * Math.sin(a * 3 + 1), (x, y, z, a, v) -> Clay.mix(lit ? 0x3a2a24 : 0x5a5552, lit ? 0x5a4038 : 0xb4aea8, v * v), 0, 0, .33 * k, .004 * k, .24 * k, .035 * k, .12 * k, .062 * k, 0, .07 * k);
+        int logs = 5;
+        for (int i = 0; i < logs; i++) {
+            double g = Math.PI * 2 * i / logs + .5, len = (.36 + .05 * Clay.rand(i, 11)) * k, up = lit ? 34 + 6 * Clay.rand(i, 12) : i % 2 == 0 ? 6 : 17;
+            c.put(Math.cos(g) * .285 * k, (.06 + (lit ? 0 : i * .008)) * k, -Math.sin(g) * .285 * k).rotY(Math.toDegrees(g) + 180 + (lit ? 0 : (Clay.rand(i, 13) - .5) * 46)).rotZ(up);
+            double rad = (.042 + .008 * Clay.rand(i, 14)) * k;
+            int q = i;
+            c.skin(CASCA).tube(c.cut(5, 9), c.cut(2, 7), (t, p) -> {
+                p[0] = len * t;
+                p[1] = .012 * k * Math.sin(t * 5 + q);
+                p[2] = .01 * k * Math.cos(t * 4 + q);
+            }, t -> rad * (1 - (lit ? .12 : .3) * t), (x, y, z, a, v) -> {
+                if (v <= .001) return 0xb98a5a;
+                int coal = Clay.rand(q * 31 + (int) (v * 7), (int) (a * 1.4)) > .72 ? 0x8d8782 : 0x211c1b;
+                double burnt = Math.clamp((v - (lit ? .5 : .12)) * 4, 0, 1);
+                return Clay.mix(Clay.rand((int) (a * 2), q) > .5 ? 0x6b4427 : 0x5a3820, coal, burnt);
+            });
+        }
+        c.home();
+    }
+
+    /** Carvoes vivos no miolo. */
+    private static void embers(Clay c, double k) {
+        for (int i = 0; i < c.cut(5, 11); i++) {
+            double g = i * 2.4, r = .19 * Math.sqrt((i + .5) / 11) * k;
+            c.put(Math.cos(g) * r, .075 * k, Math.sin(g) * r).rotY(i * 71);
+            int q = i;
+            c.skin(LISO).rock((.04 + .016 * Clay.rand(i, 21)) * k, c.cut(5, 6), c.cut(3, 4), i + 80, (x, y, z, a, v) -> Clay.mix(0xc8380a, 0xffc04a, Clay.rand(q, (int) (a * 3) + (int) (v * 9) * 7)));
+        }
+        c.home();
     }
 
     // ---- retrato
@@ -1346,6 +1469,8 @@ public final class Solids {
                 pitch = -14;
             }
             case "espiga_milho", "milho_assado", "raiz_mandioca", "corda" -> pitch = 48;
+            case "fogueira", "fogueira_apagada" -> pitch = 32;
+            case "saco_dormir" -> yaw = -52;
             default -> { }
         }
         return shoot(of(key, 1), Px.S, yaw, pitch);

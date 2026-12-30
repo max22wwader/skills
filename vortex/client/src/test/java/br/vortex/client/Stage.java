@@ -150,11 +150,11 @@ abstract class Stage {
     /** Fracao de pixels visivelmente diferentes. */
     static double diff(BufferedImage a, BufferedImage b) {
         int n = 0;
-        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+        for (int y = 0; y < a.getHeight(); y++) for (int x = 0; x < a.getWidth(); x++) {
             int p = a.getRGB(x, y), q = b.getRGB(x, y);
             if (Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255)) > 24) n++;
         }
-        return n / (double) (W * H);
+        return n / (double) (a.getWidth() * a.getHeight());
     }
 
     static double light(BufferedImage a) {

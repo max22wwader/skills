@@ -193,7 +193,7 @@ final class Guest {
             public void play(String key, double x, double y, double z, double volume, double pitch) { sounds.play(key, x, y, z, volume, pitch); }
 
             @Override
-            public void ui(String key) { sounds.ui(key.equals("aviso") && !s.toasts.isEmpty() ? Wardrobe.chime(s.toasts.getLast()) : key); }
+            public void ui(String key) { sounds.ui(Wardrobe.chime(s, key)); }
         });
         ambience = new Ambience();
         map = new MapFrame(sheets, tex);

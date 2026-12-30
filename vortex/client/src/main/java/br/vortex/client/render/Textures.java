@@ -40,6 +40,11 @@ public final class Textures {
                 block[b.id * 3] = block[b.id * 3 + 1] = block[b.id * 3 + 2] = stages[b.id];
                 continue;
             }
+            if (b == Blocks.SACO_DORMIR || b == Blocks.FOGUEIRA_APAGADA) {
+                // o nucleo ainda aponta para desenhos emprestados
+                block[b.id * 3] = block[b.id * 3 + 1] = block[b.id * 3 + 2] = layer(b.key);
+                continue;
+            }
             block[b.id * 3] = layer(b.top);
             block[b.id * 3 + 1] = layer(b.bottom);
             block[b.id * 3 + 2] = layer(b.side);
@@ -249,6 +254,16 @@ public final class Textures {
                 int c = shade(rgb((x / 5 & 1) == 0 ? 0x5b3a22 : 0x493020), .8 + t.noise(x, y, 8, 16, 0) * .4);
                 double f = t.fbm(x, y, 4, 7);
                 return f > .56 ? ramp((f - .56) * 5, 0xe8590c, 0xffa726, 0xffe082) : c;
+            });
+            case "fogueira_apagada" -> t.fill((x, y) -> {
+                double f = t.fbm(x, y, 4, 7);
+                int c = shade(rgb((x / 5 & 1) == 0 ? 0x2c2523 : 0x1f1a19), .8 + t.noise(x, y, 8, 16, 0) * .5);
+                return f > .54 ? ramp((f - .54) * 5, 0x6b6663, 0x8f8985, 0xb8b2ac) : c;
+            });
+            case "saco_dormir" -> t.fill((x, y) -> {
+                int s = y & 15, c = s < 2 ? 0xeadfc2 : s < 4 ? 0x3f6f4a : s < 6 ? 0xeadfc2 : 0xb5482c;
+                // costura em losango
+                return shade(rgb(c), ((x + y & 7) == 0 || (x - y & 7) == 0 ? .8 : 1) * (.94 + t.noise(x, y, 8, 16, 0) * .1));
             });
             case "lume_azul" -> glow(t, 0x4aa3ff, 0xd6ecff);
             case "lume_verde" -> glow(t, 0x4fe07a, 0xe0ffe6);

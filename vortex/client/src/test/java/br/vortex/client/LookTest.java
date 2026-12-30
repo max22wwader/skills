@@ -289,6 +289,10 @@ class LookTest extends Stage {
         assertEquals("aviso", Wardrobe.chime(new Session.Toast(6, Achievement.POMAR.nome, "", -1, 0)));
     }
 
+    private static final int T = 30;
+
+    private static double tile(BufferedImage a, BufferedImage b, int x, int y) { return diff(a.getSubimage(x, y, T, T), b.getSubimage(x, y, T, T)); }
+
     @Test
     void t63_brilhoAoFabricar() throws Exception {
         Play.Bag b = new Play.Bag(-1);
@@ -297,10 +301,17 @@ class LookTest extends Stage {
         BufferedImage a = shot();
         set(b, "made", true);
         frames(4);
-        double lit = diff(a, shot());
-        assertTrue(lit > .002, "luz em volta do resultado: " + lit);
+        // a luz e pequena: procura o ladrilho que mais mudou e acompanha so ele
+        BufferedImage c = shot();
+        int bx = 0, by = 0;
+        for (int y = 0; y + T <= H; y += T / 2) for (int x = 0; x + T <= W; x += T / 2) if (tile(a, c, x, y) > tile(a, c, bx, by)) {
+            bx = x;
+            by = y;
+        }
+        double lit = tile(a, c, bx, by);
+        assertTrue(lit > .1, "luz em volta do resultado: " + lit);
         frames(14);
-        double after = diff(a, shot());
-        assertTrue(after < lit / 2, "e some logo: " + lit + " " + after);
+        double after = tile(a, shot(), bx, by);
+        assertTrue(after < .02, "e some logo: " + lit + " " + after);
     }
 }
