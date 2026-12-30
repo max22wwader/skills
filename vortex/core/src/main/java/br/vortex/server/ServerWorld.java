@@ -474,7 +474,7 @@ public final class ServerWorld extends World {
     }
 
     /** Ao cair um tronco, as folhas em volta sao verificadas aos poucos. */
-    void logRemoved(int x, int y, int z) {
+    public void logRemoved(int x, int y, int z) {
         for (int dy = -4; dy <= 5; dy++)
             for (int dz = -5; dz <= 5; dz++)
                 for (int dx = -5; dx <= 5; dx++)
