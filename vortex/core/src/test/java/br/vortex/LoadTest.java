@@ -37,12 +37,16 @@ class LoadTest {
         return f.get(o);
     }
 
-    /** Impressoes tiradas antes das otimizacoes: o mundo gerado e a luz tem de ser os mesmos, bit a bit. */
+    /**
+     * Blocos tirados antes das otimizacoes: o mundo gerado tem de ser o mesmo, bit a bit. A luz da superficie tambem e a de antes;
+     * a do Braseiro (duas ultimas linhas) ja conta com o ceu que entra de lado por baixo de saliencias.
+     */
     @ParameterizedTest
-    @CsvSource({"42, 5463b0f710a927a7, e9825cc4a6ec7f63", "7, 202400656fa9cb36, 6edbcdd060b2f2ee", "990011, 871588260ac0d742, c2b9061800f3dd28"})
-    void t65_mundoIdenticoAoDeAntes(long seed, String top, String low) {
-        assertEquals(top, Long.toHexString(Medidor.world(0, seed, 81)));
-        assertEquals(low, Long.toHexString(Medidor.world(1, seed, 81)));
+    @CsvSource({"0, 42, b8652834560e36b1, 23d2a0a4f08838", "0, 7, 94ad0ad347f1e7d, 14bb6c14451a13", "0, 990011, 8039ea7bcba9b68b, 1223286133bc6d",
+        "1, 42, 7b29f2165d8b143b, ff6e0c0f53150c3e", "1, 7, a8bd6e4acb7ff0d1, ffeaf3d74280799f", "1, 990011, 79e5af05ecb47a15, ffec844ad748549d"})
+    void t65_mundoIdenticoAoDeAntes(int dim, long seed, String blocks, String light) {
+        assertEquals(blocks, Long.toHexString(Medidor.world(dim, seed, 81, false)));
+        assertEquals(light, Long.toHexString(Medidor.world(dim, seed, 81, true)));
     }
 
     @Test

@@ -12,16 +12,22 @@ public class World implements BlockView {
     private final ConcurrentHashMap<ChunkPos, Chunk> chunks = new ConcurrentHashMap<>();
     private static final int GRID = 64;
     /** Atalho sem alocacao para o mapa. Quando dois chunks disputam a mesma casa, um deles so se acha pelo mapa. */
-    private final Chunk[] grid = new Chunk[GRID * GRID];
+    private final Cell[] grid = new Cell[GRID * GRID];
     private volatile boolean shared;
     private final LightEngine light = new LightEngine(this);
 
+    /** Casa da grade. Volatil: as linhas que montam malha leem enquanto chunks entram e saem. */
+    private static final class Cell {
+        volatile Chunk c;
+    }
+
     public World(int dim) {
         this.dim = dim;
+        for (int i = 0; i < grid.length; i++) grid[i] = new Cell();
     }
 
     public Chunk chunk(int cx, int cz) {
-        Chunk c = grid[slot(cx, cz)];
+        Chunk c = grid[slot(cx, cz)].c;
         if (c != null && c.cx == cx && c.cz == cz) return c;
         return shared ? chunks.get(new ChunkPos(cx, cz)) : null;
     }
@@ -43,16 +49,23 @@ public class World implements BlockView {
     /** Instala o chunk e calcula a luz, inclusive a que atravessa as bordas. */
     public void addChunk(Chunk c) {
         chunks.put(new ChunkPos(c.cx, c.cz), c);
-        int s = slot(c.cx, c.cz);
-        if (grid[s] != null && (grid[s].cx != c.cx || grid[s].cz != c.cz)) shared = true;
-        grid[s] = c;
+        Cell s = grid[slot(c.cx, c.cz)];
+        Chunk was = s.c;
+        if (was != null && (was.cx != c.cx || was.cz != c.cz)) shared = true;
+        s.c = c;
         if (lights()) light.chunkAdded(c);
         c.lit = true;
     }
 
     public Chunk removeChunk(int cx, int cz) {
         Chunk c = chunks.remove(new ChunkPos(cx, cz));
-        if (c != null && grid[slot(cx, cz)] == c) grid[slot(cx, cz)] = null;
+        if (c == null) return null;
+        Cell s = grid[slot(cx, cz)];
+        if (s.c == c) s.c = null;
+        for (int k = 0; k < 4; k++) {
+            Chunk n = chunk(cx + LightEngine.SX[k], cz + LightEngine.SZ[k]);
+            if (n != null) n.stale |= 1 << k;
+        }
         return c;
     }
 

@@ -42,7 +42,7 @@ import java.util.Random;
 import java.util.concurrent.Executor;
 
 /**
- * Medidor do nucleo, fora da suite: tarefa medidor do modulo core.
+ * Medidor do nucleo, fora da suite: rode o main com as classes de teste no classpath.
  * Tudo sai de semente fixa e roda numa so linha, entao as impressoes digitais so mudam se o jogo mudar.
  * Argumentos: partes do nome das medidas; nenhum = todas.
  */
@@ -167,13 +167,13 @@ public final class Medidor {
         return h;
     }
 
-    /** Impressao digital de n chunks de uma dimensao: blocos, biomas, baus e luz. */
-    static long world(int dim, long seed, int n) {
+    /** Impressao digital de n chunks de uma dimensao: blocos, biomas e baus, ou so a luz. */
+    static long world(int dim, long seed, int n, boolean light) {
         br.vortex.gen.Generator g = br.vortex.gen.Generator.of(dim, seed);
         World w = new World(dim);
         for (int i = 0; i < n; i++) w.addChunk(g.generate(i % 9 - 4 + (int) (seed % 97) * 5, i / 9 - 4 - (int) (seed % 89) * 7).chunk());
         long h = 0;
-        for (Chunk c : w.chunks()) h += (hash(c) * 31 + Arrays.hashCode(c.light)) * (c.cx * 7919L + c.cz | 1);
+        for (Chunk c : w.chunks()) h += (light ? Arrays.hashCode(c.light) : hash(c)) * (c.cx * 7919L + c.cz | 1);
         return h;
     }
 
@@ -186,7 +186,7 @@ public final class Medidor {
     public static void main(String[] a) throws Exception {
         only.addAll(List.of(a));
         if (only.contains("mundo")) {
-            for (long s : new long[]{42, 7, 990011}) System.out.println("mundo " + s + ": " + Long.toHexString(world(0, s, 81)) + " " + Long.toHexString(world(1, s, 81)));
+            for (long s : new long[]{42, 7, 990011}) System.out.println("mundo " + s + ": " + Long.toHexString(world(0, s, 81, false)) + " " + Long.toHexString(world(1, s, 81, false)) + " luz " + Long.toHexString(world(0, s, 81, true)) + " " + Long.toHexString(world(1, s, 81, true)));
             System.exit(0);
         }
         chunks();
@@ -232,6 +232,29 @@ public final class Medidor {
                 w.addChunk(n);
             }
             for (Chunk c : w.chunks()) h += Arrays.hashCode(c.light) * 31L + c.cx;
+            return h;
+        });
+        World back = new World(0);
+        for (Chunk c : l) back.addChunk(new Chunk(c.cx, c.cz, c.blocks.clone(), c.biomes));
+        measure("luz: chunk que sai e volta", 40, 60, 49, () -> {
+            for (Chunk c : l) {
+                back.removeChunk(c.cx, c.cz);
+                back.addChunk(new Chunk(c.cx, c.cz, c.blocks, c.biomes));
+            }
+            long h = 0;
+            for (Chunk c : back.chunks()) h += Arrays.hashCode(c.light) * 31L + c.cx;
+            return h;
+        });
+        World row = new World(0);
+        for (Chunk c : l) row.addChunk(new Chunk(c.cx, c.cz, c.blocks.clone(), c.biomes));
+        // quem anda perde uma fileira inteira de cada vez e a ganha de volta
+        measure("luz: fileira que sai e volta", 100, 150, 14, () -> {
+            for (int side = 0; side < 7; side += 6) {
+                for (Chunk c : l) if (c.cx == l.get(side).cx) row.removeChunk(c.cx, c.cz);
+                for (Chunk c : l) if (c.cx == l.get(side).cx) row.addChunk(new Chunk(c.cx, c.cz, c.blocks, c.biomes));
+            }
+            long h = 0;
+            for (Chunk c : row.chunks()) h += Arrays.hashCode(c.light) * 31L + c.cx;
             return h;
         });
         World w = new World(0);
