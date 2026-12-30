@@ -100,8 +100,13 @@ const parts = {
     o = await run([60, 40, 60, 60], { k: .7 });
     ok('se subir pesa, volta e espera mais', o[0] === .8 && same(o.slice(1), .7) && await p.evaluate(() => VORTEX.crisp.hold) === 24, o);
     await create(p, '7', 'criar');
-    await p.evaluate(() => Object.assign(VORTEX.crisp, { k: 1, was: 0, rest: 0 }));
-    const s0 = await p.evaluate(() => VORTEX.size());
+    // o teste acima deixou a escala em .7: o tamanho cheio so vale depois do quadro que aplica a nova
+    const [low, s0] = await p.evaluate(async () => {
+      const a = VORTEX.size();
+      for (let i = 0; i < 300 && VORTEX.size()[0] <= a[0]; i++) { Object.assign(VORTEX.crisp, { k: 1, was: 0, rest: 0, t: 0, n: 0 }); await new Promise(requestAnimationFrame); }
+      return [a, VORTEX.size()];
+    });
+    ok('escala 1 desenha no tamanho cheio', Math.abs(low[0] / s0[0] - .7) < .01, [low, s0]);
     ok('na pagina lenta a cena encolhe', await until(p, a => VORTEX.size()[0] < a[0] * .95, s0, 20000), s0);
     const s1 = await p.evaluate(() => VORTEX.size());
     ok('e a tela mantem o tamanho', s1[2] === s0[2] && s1[3] === s0[3], s1);
