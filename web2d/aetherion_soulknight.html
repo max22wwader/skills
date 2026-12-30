@@ -3013,8 +3013,9 @@ const ELQ={fire:0,ice:1,water:1,phys:2,wind:3};
 function sat(el,x,y,t,sc=1){if(PODA==='elem_maelstrom_ult'&&ELQ[el]!==undefined&&PA.elem_projectile){const i=ELQ[el];return arte('elem_projectile',x,y,{fr:[12+i,12+i,16+i],t,s:sc*.9})}
  if(!arte(PODA,x,y,{seq:['impacto','fim'],t,s:sc*.5}))animFx('boom_'+(SP.fxa['boom_'+el]?el:'phys'),x,y,t,sc)}
 function drawTiro(b){const f=b.qd?b.qd[Math.floor(G.t*10)%b.qd.length]:quadro(b.art,'ciclo',G.t*1.6%1);return quadroArte(b.art,f,b.x,b.y,b.art==='ember_dragon'?1.25:b.art==='elem_projectile'||b.r===3?.8:1,Math.atan2(b.vy,b.vx))}
-// conjuracao: a arma do personagem se ergue ao lado dele (6 quadros), sem cobrir o corpo
-function conjura(sp){G.podSel=poderesDe().indexOf(sp)+1;const c=Math.cos(P.aim),e=c<0?-1:1;arte('conj'+sp.cls,P.x+e*17,P.y-14+Math.sin(P.aim)*8,{fr:[0,1,2,3,4,5],t:.4,rot:e<0?Math.PI:0,s:sp.cls===3||sp.cls===5?1:.85,cima:1})}
+// conjuracao: a arma do personagem se ergue ao lado dele (6 quadros), sem cobrir o corpo.
+// Quem ja tem a arma na mao no proprio quadro (corpoComArma) nao ganha a copia flutuante
+function conjura(sp){G.podSel=poderesDe().indexOf(sp)+1;if(corpoComArma())return;const c=Math.cos(P.aim),e=c<0?-1:1;arte('conj'+sp.cls,P.x+e*17,P.y-14+Math.sin(P.aim)*8,{fr:[0,1,2,3,4,5],t:.4,rot:e<0?Math.PI:0,s:sp.cls===3||sp.cls===5?1:.85,cima:1})}
 // contorno da area no solo: circulo, cone ou linha
 function trilhaArea(v,x,y){if(v.forma==='cone'){ctx.moveTo(x,y);ctx.arc(x,y,v.r,v.a-v.arc/2,v.a+v.arc/2);ctx.closePath()}
  else if(v.forma==='linha'){const c=Math.cos(v.a),s=Math.sin(v.a),w=v.r;ctx.moveTo(x-s*w,y+c*w);ctx.lineTo(x-s*w+c*v.L,y+c*w+s*v.L);ctx.lineTo(x+s*w+c*v.L,y-c*w+s*v.L);ctx.lineTo(x+s*w,y-c*w);ctx.closePath()}

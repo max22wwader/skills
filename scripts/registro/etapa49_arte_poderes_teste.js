@@ -33,7 +33,8 @@ const raiz = path.resolve(__dirname, '../..'), arq = path.resolve(process.argv[2
       if (f === 'cone' && !S.some(v => v.forma === 'cone' && Math.abs(v.r * VS - alc) < 1 && v.arc === raio)) f2.push(q.id + ' cone');
       if ((f === 'alvo' || f === 'eu') && !S.some(v => !v.forma && Math.abs(v.r * VS - raio) < (raio <= 50 ? 5 : 1)) && q.id !== 'ember_meteor') f2.push(q.id + ' raio');
       if (f === 'alvo' && q.id !== 'ember_meteor' && !S.some(v => Math.hypot(v.x - P.x - 40, v.y - P.y) < 1)) f2.push(q.id + ' fora do alvo');
-      if (!ents.fx.some(v => v.k === 'arte' && v.id === 'conj' + q.cls)) f2.push(q.id + ' sem conjuracao');
+      // a arma flutuante so aparece em quem nao tem a arma desenhada no corpo
+      if (ents.fx.some(v => v.k === 'arte' && v.id === 'conj' + q.cls) === corpoComArma()) f2.push(q.id + (corpoComArma() ? ' arma duplicada' : ' sem conjuracao'));
       if (!ents.pr.every(v => v.team !== 'p' || v.art === q.id)) f2.push(q.id + ' tiro sem arte');
       // toda arte usada e da propria classe (o Tecedor usa os impactos do proprio projetil)
       let usou = false; for (let i = 0; i < 480; i++) { passo(1 / 60); for (const v of [...ents.sv, ...ents.fx]) { if (v.k === 'arte') { usou = usou || v.id === q.id; const dono = PODERES.find(z => z.id === v.id); if (dono && dono.cls !== q.cls) f2.push(q.id + ' arte de outra classe'); } } if (ents.pr.some(v => v.art === q.id)) usou = true; if (i % 24 === 0) { drawWorld(); drawHUD(); } }
