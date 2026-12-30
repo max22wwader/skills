@@ -18,6 +18,7 @@ import br.vortex.item.Recipe;
 import br.vortex.item.Recipes;
 import br.vortex.net.Fx;
 import br.vortex.net.Packets;
+import br.vortex.rpg.Blessing;
 import br.vortex.rpg.Quest;
 import br.vortex.rpg.Skill;
 import br.vortex.rpg.Stat;
@@ -144,6 +145,10 @@ public final class Actions {
         Block b = w.block(x, y, z);
         if (b.usable && !p.sneaking()) {
             activate(p, x, y, z, b);
+            return;
+        }
+        if (b == Blocks.ALTAR && p.inv.held() != null && Blessing.of(p.inv.held().item()) != null) {
+            bless(p, x, y, z);
             return;
         }
         if (!canBuild(p)) return;
@@ -357,7 +362,11 @@ public final class Actions {
             case "marco" -> waypoint(p, x, y, z);
             case "bancada" -> open(p, Packets.SCR_BANCADA, "Bancada de Ofício");
             case "fornalha" -> open(p, Packets.SCR_FORNALHA, "Fornalha de Barro");
-            case "altar" -> open(p, Packets.SCR_ALTAR, "Altar de Rezas");
+            case "altar" -> {
+                Blessing o = p.inv.held() == null ? null : Blessing.of(p.inv.held().item());
+                if (o != null && !p.blessed()) p.message("Agachado, use o altar para oferecer " + o.amount + "x " + p.inv.held().item().name + ": " + o.nome + ", " + o.effect.nome + " por " + o.time() + ".", 0x8fe3b0);
+                open(p, Packets.SCR_ALTAR, "Altar de Rezas");
+            }
             case "forja" -> open(p, Packets.SCR_FORJA, "Forja de Aprimoramento");
             case "porta" -> {
                 int s = w.get(x, y, z), n = Blocks.meta(s) ^ 4, oy = (n & 8) != 0 ? y - 1 : y + 1;
@@ -875,6 +884,30 @@ public final class Actions {
         p.inv.slots[best] = f.withCount(f.count() - 1);
         p.heat += f.item().fuel - 1;
         return true;
+    }
+
+    /** Oferenda no Altar de Rezas: so gasta quando a bencao vale. */
+    private void bless(ServerPlayer p, int x, int y, int z) {
+        ItemStack held = p.inv.held();
+        Blessing o = Blessing.of(held.item());
+        if (p.blessed()) {
+            p.message("O altar já atendeu você hoje. Volte amanhã.", 0xe0b46a);
+            return;
+        }
+        if (p.level(o.effect) > 1) {
+            p.message("Um efeito mais forte já está em você. Espere ele passar.", 0xe0b46a);
+            return;
+        }
+        if (!p.creative() && held.count() < o.amount) {
+            p.message("A oferenda pede " + o.amount + "x " + held.item().name + " na mão.", 0xe0b46a);
+            return;
+        }
+        p.spendHeld(o.amount);
+        p.bless();
+        p.effect(o.effect, o.secs * 20, 1);
+        p.message(o.nome + ": " + o.effect.nome + " por " + o.time() + ".", 0x8fe3b0);
+        p.world.fx(Fx.LUME, x + .5, y + 1.1, z + .5, 0);
+        p.world.sound("magia", x, y, z, 1, 1.1f);
     }
 
     /** Material da forja conforme o nivel do item. */

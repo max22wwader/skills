@@ -292,6 +292,66 @@ class PlayTest {
         assertEquals(0, b.has("barra_ferro"));
     }
 
+    /** Oferece no altar a frente, agachado ou de pe. */
+    private void offer(boolean low) {
+        put(2, 0, 0, Blocks.ALTAR);
+        b.send(new Packets.Move(b.p.x, b.p.y, b.p.z, 0, 0, low ? 5 : 1));
+        b.tick(1);
+        b.send(new Packets.UseBlock(b.bx() + 2, b.by(), b.bz(), -1, 0, 0, .5f));
+        b.tick(1);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"arruda,6", "arruda,9", "grao_cafe,8", "grao_cafe,20", "essencia_breu,2", "essencia_breu,3", "po_lume,6", "po_lume,64"})
+    void t80_oferendaViraBencaoUmaVezPorDia(String key, int n) {
+        br.vortex.rpg.Blessing o = br.vortex.rpg.Blessing.of(Items.get(key));
+        b.p.blessDay = -1;
+        b.hold(key, n);
+        offer(true);
+        assertEquals(1, b.p.level(o.effect));
+        assertEquals(o.secs * 20, b.p.effects.get(o.effect).ticks, 3);
+        assertEquals(n - o.amount, b.has(key));
+        b.hold(key, n);
+        offer(true);
+        assertEquals(n, b.has(key), "segunda no mesmo dia nao gasta");
+        b.p.load(b.p.save());
+        b.hold(key, n);
+        offer(true);
+        assertEquals(n, b.has(key), "sair e voltar nao zera");
+        b.s.time += br.vortex.server.GameServer.DAY;
+        offer(true);
+        assertEquals(n - o.amount, b.has(key), "no outro dia atende");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"arruda,5", "grao_cafe,7", "essencia_breu,1", "po_lume,1"})
+    void t80_oferendaPoucaNaoGasta(String key, int n) {
+        b.p.blessDay = -1;
+        b.hold(key, n);
+        offer(true);
+        assertEquals(n, b.has(key));
+        assertEquals(-1, b.p.blessDay);
+        assertTrue(b.p.effects.isEmpty());
+    }
+
+    @Test
+    void t80_dePeAbreAOficinaEOutroItemNaoVale() {
+        b.p.blessDay = -1;
+        b.hold("po_lume", 10);
+        offer(false);
+        assertEquals(Packets.SCR_ALTAR, b.last(Packets.Open.class).kind());
+        assertEquals(10, b.has("po_lume"));
+        b.hold("turfa", 10);
+        offer(true);
+        assertEquals(-1, b.p.blessDay);
+        // regeneracao mais forte em curso: o altar nao engole a oferenda
+        b.hold("po_lume", 10);
+        b.p.effect(br.vortex.combat.Effect.REGENERACAO, 300, 2);
+        offer(true);
+        assertEquals(10, b.has("po_lume"));
+        assertEquals(-1, b.p.blessDay);
+    }
+
     @ParameterizedTest
     @CsvSource({"tocha,11", "lanterna,12", "lamparina,11", "tocha_ritual,8", "lanterna_almas,12", "lamparina_vo,12"})
     void t14_luzNaMaoENoChao(String key, int min) {

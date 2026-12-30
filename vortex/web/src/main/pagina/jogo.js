@@ -800,6 +800,7 @@ function helpText() {
     + '<p><strong>Mãos.</strong> O botão esquerdo bate e quebra. O direito põe blocos, come, abre e conversa. O do meio copia o bloco mirado.</p>'
     + `<p><strong>Telas.</strong> ${k('KeyE')} mochila e criação, ${k('KeyK')} diário, ${k('KeyM')} mapa, ${k('KeyT')} conversa e comandos, ${k('KeyH')} esconde tudo.</p>`
     + `<p><strong>Itens.</strong> <kbd>1</kbd> a <kbd>9</kbd> ou a roda escolhem, ${k('KeyQ')} solta, ${k('KeyF')} troca de mão. No modo Criar, ${k('KeyF')} voa.</p>`
+    + `<p><strong>Altar de Rezas.</strong> Agache com ${k('KeyC')} e use uma oferenda nele: arruda, café, essência do breu ou pó de lume viram bênção, uma por dia.</p>`
     + '<p><strong>Controle.</strong> Os analógicos andam e olham, RT bate, LT usa, A pula, X troca de mão ou voa, Y abre a mochila, LB e RB escolhem, direcional para a esquerda abre o diário, Voltar abre o mapa.</p>'
     + '<p><strong>Primeiro dia.</strong> Quebre troncos, faça tábuas e uma bancada, e tenha luz e paredes antes de escurecer. A missão no canto da tela mostra o próximo passo.</p>';
 }

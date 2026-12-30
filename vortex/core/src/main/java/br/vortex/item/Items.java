@@ -38,6 +38,8 @@ public final class Items {
         get("marco").desc("Toque para guardar o lugar. De um marco você viaja a qualquer outro que já tocou, por um pouco de fome e sede.");
         get("saco_dormir").desc("Dorme em qualquer chão firme, sem mudar onde você renasce. Ao amanhecer volta para a mochila.").stack(1);
         get("fogueira").desc("Descansar perto dela recupera devagar vida e fome. A chuva apaga a que fica a céu aberto.");
+        get("altar").desc("Agachado, use nele uma oferenda da mão: arruda, café, essência do breu ou pó de lume. Atende um pedido por dia.");
+        get("arruda").desc("Seis no Altar de Rezas dão Proteção.");
         get("tocha_ritual").desc("Quem a carrega pode ser devolvido da morte. A chama se apaga.").revive(.35, 80).stack(4);
 
         item("galho", "Galho").fuel(1);
@@ -52,7 +54,7 @@ public final class Items {
         item("barra_cobre", "Barra de Cobre");
         item("barra_ferro", "Barra de Ferro");
         item("barra_ouro", "Barra de Ouro");
-        item("po_lume", "Pó de Lume").light(2, 5, 6).desc("Brilha sozinho no escuro.");
+        item("po_lume", "Pó de Lume").light(2, 5, 6).desc("Brilha sozinho no escuro. Seis no Altar de Rezas dão Regeneração.");
         item("turmalina", "Turmalina Melancia").light(4, 1, 3);
         item("rubi_brasa", "Rubi-Brasa").light(7, 2, 2);
         item("vortexita", "Vortexita Bruta").light(4, 2, 8);
@@ -64,7 +66,7 @@ public final class Items {
         item("presa", "Presa de Felino");
         item("gosma", "Gosma do Brejo");
         item("glandula", "Glândula de Peçonha");
-        item("essencia_breu", "Essência do Breu").light(3, 1, 6);
+        item("essencia_breu", "Essência do Breu").light(3, 1, 6).desc("Duas no Altar de Rezas dão Força.");
         item("seiva_guardia", "Seiva do Guardião").light(3, 9, 4).desc("Pulsa como um coração. Abre o caminho do Redemoinho.");
         item("coracao_brasa", "Coração de Brasa").light(12, 5, 2).desc("Ainda bate, ainda queima.");
         item("moeda", "Réis de Cobre").stack(99);
@@ -84,7 +86,7 @@ public final class Items {
         item("raiz_mandioca", "Mandioca Brava").food(1, 0).effect("veneno:4:1").desc("Crua faz mal. Vire farinha.");
         item("batata", "Batata").food(1, 0);
         item("batata_assada", "Batata Assada").food(6, 0);
-        item("grao_cafe", "Grão de Café");
+        item("grao_cafe", "Grão de Café").desc("Oito no Altar de Rezas dão Velocidade.");
         item("cana_colmo", "Colmo de Cana").food(1, 2);
         item("acucar", "Açúcar Mascavo");
         item("farinha", "Farinha de Mandioca").food(3, 0);

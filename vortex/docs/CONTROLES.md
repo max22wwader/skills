@@ -35,6 +35,7 @@ Tudo pode ser trocado em **Opções > Controles**: selecione a ação e aperte a
 - No controle, o analógico esquerdo anda e o direito olha. Nos menus, o direcional ou o analógico escolhe, **A** confirma e **B** volta.
 - A roda do mouse troca o item da barra.
 - No inventário: clique pega ou solta a pilha, botão direito pega metade ou solta uma unidade, agachar + clique manda para o outro lado.
+- Altar de Rezas: agachado, **Usar** com uma oferenda na mão dá uma bênção, uma por dia. 6 arrudas: Proteção por 2 min. 8 grãos de café: Velocidade por 8 min. 2 essências do breu: Força por 5 min. 6 pós de lume: Regeneração por 90 s.
 - Agache com um machado na mão para derrubar a árvore inteira.
 - **Usar** em um marco de viagem guarda o lugar e mostra os outros marcos que você já tocou.
 - **Usar** com o embornal na mão abre as 18 vagas dele.

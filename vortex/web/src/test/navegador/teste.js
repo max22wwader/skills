@@ -1115,6 +1115,32 @@ const parts = {
       await c.close();
     }
   },
+  /** Agachado, a oferenda da mao vira bencao no altar; de pe, ele abre a oficina. */
+  async bencao(b) {
+    const p = await open(b, { q: 0, r: 3 });
+    await create(p, '4242', 'explorar'); await say(p, '/hora dia', '/dificuldade 0', '/dar altar 1', '/dar po_lume 13');
+    await has(p, 'altar'); await has(p, 'po_lume', 13); await grab(p);
+    const click = () => p.mouse.click(480, 270, { button: 'right', delay: 70 }), dust = () => p.evaluate(() => VORTEX.info().bag.vagas.reduce((n, v) => n + (v && VORTEX.items[v[0]].k === 'po_lume' ? v[1] : 0), 0));
+    const heard = t => until(p, t => document.getElementById('conversa').textContent.includes(t), t, 5000);
+    await wield(p, 'altar');
+    for (let a = 0; a < 360; a += 45) {
+      await p.evaluate(a => VORTEX.look(a, 50), a); await wait(250); await click();
+      if (await until(p, () => { const a = VORTEX.info().aim; return a && VORTEX.at(a[0], a[1], a[2]) === 'altar'; }, null, 1200)) break;
+    }
+    await wield(p, 'po_lume'); await wait(300); await click();
+    ok('de pe abre a oficina', await until(p, () => VORTEX.info().screen === 3), (await info(p)).aim);
+    ok('e conta o que a oferenda da', await heard('Lume de Dentro'), await p.textContent('#conversa'));
+    await p.keyboard.press('Escape'); await grab(p);
+    await p.keyboard.down('KeyC'); await wait(400); await click();
+    ok('agachado gasta seis', await until(p, () => VORTEX.info().bag.vagas.some(v => v && VORTEX.items[v[0]].k === 'po_lume' && v[1] === 7)), await dust());
+    ok('o efeito aparece com a barrinha', await until(p, () => /Regenera/.test(document.getElementById('efeitos').textContent)), await p.textContent('#efeitos'));
+    ok('nao abre a oficina', (await info(p)).screen === null);
+    await p.screenshot({ path: shots + '/bencao.png' });
+    await wait(500); await click();
+    ok('no mesmo dia avisa e nao gasta', await heard('Volte amanh') && await dust() === 7, await dust());
+    await p.keyboard.up('KeyC');
+    ok('sem erros', !p.bad.length && (await info(p)).err === 0, p.bad);
+  },
   /** Os icones 3D entram na placa depois do menu: la tem de chegar o mesmo que foi pintado. */
   async camadas(b) {
     const check = p => p.evaluate(() => {

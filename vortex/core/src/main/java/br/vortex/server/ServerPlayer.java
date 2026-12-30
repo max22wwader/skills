@@ -753,6 +753,13 @@ public final class ServerPlayer extends Living {
     public long favorDay;
     public static final int FAVORS_A_DAY = 5;
 
+    /** Ultimo dia em que o Altar de Rezas atendeu; -1 se nunca. */
+    public long blessDay = -1;
+
+    boolean blessed() { return !creative() && blessDay == day(); }
+
+    void bless() { if (!creative()) blessDay = day(); }
+
     private long day() { return server.time / GameServer.DAY; }
 
     boolean tired() { return errand < 0 && favorDay == day() && favorsToday >= FAVORS_A_DAY; }
@@ -985,7 +992,7 @@ public final class ServerPlayer extends Living {
     public Tag save() {
         Tag t = super.save().put("formato", br.vortex.save.Migration.VERSION).put("dim", world.dim).put("pitch", pitch).put("nome", name).put("modo", mode.ordinal()).put("food", food).put("water", water).put("stamina", stamina).put("temp", temp)
                 .put("xp", xp).put("nivel", level).put("pontos", points).put("hab", skills.clone()).put("missao", questIndex).put("missaoN", questProgress)
-                .put("encomenda", errand < 0 ? "" : Errand.ALL.get(errand).key()).put("encomendaN", errandDone).put("favores", favors).put("favoresHoje", favorsToday).put("favoresDia", favorDay).put("sel", inv.selected).put("itens", Tag.items(inv)).put("morto", dead);
+                .put("encomenda", errand < 0 ? "" : Errand.ALL.get(errand).key()).put("encomendaN", errandDone).put("favores", favors).put("favoresHoje", favorsToday).put("favoresDia", favorDay).put("bencaoDia", blessDay).put("sel", inv.selected).put("itens", Tag.items(inv)).put("morto", dead);
         if (warmDay >= 0) t.put("fogoDia", warmDay).put("fogoFome", warmFood);
         if (cursor != null) t.put("cursor", Tag.stack(cursor));
         if (!marks.isEmpty()) {
@@ -1031,6 +1038,7 @@ public final class ServerPlayer extends Living {
         favors = t.i("favores", 0);
         favorsToday = t.i("favoresHoje", 0);
         favorDay = t.l("favoresDia", 0);
+        blessDay = t.l("bencaoDia", -1);
         inv.selected = MathX.clamp(t.i("sel", 0), 0, 8);
         Tag.items(inv, t.list("itens"));
         Tag.items(pack, t.list("embornal"));

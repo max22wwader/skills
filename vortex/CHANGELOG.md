@@ -1,5 +1,16 @@
 # Mudanças
 
+## 0.24.0
+**Altar de Rezas:** agachado, use nele uma oferenda da mão e receba uma bênção, uma por dia.
+- 6 arrudas: Corpo Fechado (Proteção por 2 min).
+- 8 grãos de café: Pés de Madrugada (Velocidade por 8 min).
+- 2 essências do breu: Coragem do Breu (Força por 5 min).
+- 6 pós de lume: Lume de Dentro (Regeneração por 90 s).
+
+**Navegador:** as mensagens da conversa ganharam fundo escuro e se leem sobre capim claro.
+
+Pedido recusado não gasta a oferenda. De pé, o altar continua abrindo a oficina. Mundos antigos funcionam sem mudança.
+
 ## 0.23.0
 **Forja:** agora dá para desfazer o último aprimoramento. A peça volta um nível e metade do material usado é devolvida. O jogo explica antes e só faz depois de confirmar. Peças com mais de um quarto gasto não aceitam, para que desfazer e refazer não vire conserto barato.
 **Navegador:** no celular em pé, as vagas de equipamento ficaram maiores e os nomes não se sobrepõem mais.
