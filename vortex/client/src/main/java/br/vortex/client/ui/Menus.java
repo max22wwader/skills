@@ -161,7 +161,7 @@ public final class Menus {
 
         @Override
         public void draw(Ui u) {
-            float w = 380, h = 252, x = u.w / 2 - w / 2, y = u.h / 2 - h / 2, half = (w - 36) / 2;
+            float w = 380, h = 268, x = u.w / 2 - w / 2, y = u.h / 2 - h / 2, half = (w - 36) / 2;
             u.panel(x, y, w, h);
             u.header("Novo mundo", x, y + 12, w);
             u.text("Nome", x + 15, y + 33, 8.5f, Ui.IPE, 0);
@@ -179,6 +179,7 @@ public final class Menus {
             c.temperature = u.toggle("Temperatura", c.temperature, x + 22 + half, y + 157, half, 18);
             c.keepInventory = u.toggle("Manter itens ao morrer", c.keepInventory, x + 14, y + 180, half, 18);
             c.pvp = u.toggle("Dano entre jogadores", c.pvp, x + 22 + half, y + 180, half, 18);
+            c.friends = u.toggle("Ver amigos no mapa", c.friends, x + 14, y + 203, w - 28, 18);
             if (u.button("Criar e jogar", x + 14, y + h - 34, half, 22, !name.toString().isBlank(), false)) try {
                 c.name = name.toString().trim();
                 c.seed = Worlds.seed(seed.toString());

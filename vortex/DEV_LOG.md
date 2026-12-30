@@ -1,5 +1,10 @@
 # Diário de desenvolvimento
 
+## 2026-12-30: jogar em grupo (0.21.0)
+- Um teste conta cada item enquanto quatro jogadores agem ao acaso. Ele achou uma duplicação real: a travessia de portal é marcada para o tick seguinte, e quem saía do mundo nesse intervalo voltava como cópia.
+- Ida e volta do Braseiro: o deslocamento de lá vale quatro vezes aqui, então procurar o portal mais próximo não bastava. Cada jogador guarda o par que usou.
+- Nos testes, `vortex.estrito=sim` faz um erro inesperado parar tudo; no jogo, ele só tira quem o causou.
+
 ## 2026-12-30: marcos de viagem e regiões no mapa (0.20.0)
 - Cada jogador guarda os marcos que tocou; o bloco é conferido só na hora da viagem, então não há lista global para manter em dia.
 - A folha do mapa ganhou 256 bytes com o bioma de cada chunk (formato VXM2). O VXM1 ainda é lido, sem biomas. Uma versão anterior à 0.20.0 ignora folhas novas e as redesenha.

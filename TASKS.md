@@ -44,5 +44,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Itens entre vários jogadores, mensagens malformadas e isolamento de erros no servidor
 - [x] Companheiros no mapa, mostrar lugar e sussurro
 - [x] Ferramenta nas costas vista por outro jogador em rede
-- [ ] Fila: mais mundos ao acaso; opção "ver amigos no mapa" ao criar o mundo; sala da dimensão Braseiro com quatro jogadores
+- [x] "Ver amigos no mapa" ao criar o mundo; Braseiro com quatro jogadores; volta pelo mesmo portal
+- [ ] Fila: mais mundos ao acaso; teste de itens com morador, encomenda e fornalha entre jogadores
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

@@ -88,6 +88,8 @@ public final class ServerPlayer extends Living {
     private double lastGroundX, lastGroundY, lastGroundZ;
     /** Quem chega so volta depois de sair do redemoinho. */
     boolean portalLock;
+    /** Ultimo portal usado em cada dimensao, {x, y, z}: quem volta por onde chegou sai por onde entrou. */
+    final int[][] gates = new int[2][];
     private boolean sawNight;
     int breakX, breakY = -1, breakZ, breakAt;
     /** Bau aberto {x,y,z}, ou null. */
@@ -996,6 +998,7 @@ public final class ServerPlayer extends Living {
         if (!look.equals(Look.of(name))) t.put("aparencia", look.code());
         journal.save(t);
         if (bed != null) t.put("cama", new int[]{(int) bed[0], MathX.floor(bed[1]), MathX.floor(bed[2]), MathX.floor(bed[3])});
+        for (int i = 0; i < 2; i++) if (gates[i] != null) t.put("portal" + i, gates[i]);
         List<Tag> fx = new ArrayList<>();
         for (var e : effects.entrySet()) fx.add(new Tag().put("k", e.getKey().name()).put("t", e.getValue().ticks).put("n", e.getValue().level));
         return t.put("efeitos", fx);
@@ -1042,6 +1045,7 @@ public final class ServerPlayer extends Living {
         journal.load(t, seen);
         int[] b = t.ints("cama");
         if (b.length == 4) bed = new double[]{b[0], b[1] + .5, b[2], b[3] + .5};
+        for (int i = 0; i < 2; i++) gates[i] = t.ints("portal" + i).length == 3 ? t.ints("portal" + i) : null;
         for (Tag e : t.list("efeitos")) {
             Effect f = Effect.byKey(e.s("k", ""));
             if (f != null) effect(f, e.i("t", 1), e.i("n", 1));

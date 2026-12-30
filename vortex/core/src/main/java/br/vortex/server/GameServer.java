@@ -631,12 +631,23 @@ public final class GameServer {
         for (ServerPlayer p : l.world.players()) if (p != l.lastAttacker && p.dist2(l) < 40 * 40) p.killed((Mob) l);
     }
 
+    /** O deslocamento do outro lado vale quatro vezes aqui: sem lembrar o par, a volta sairia longe da ida. */
+    private int[] linked(ServerPlayer p, int[] here, ServerWorld to) {
+        int[] mine = p.gates[p.world.dim], other = p.gates[to.dim];
+        if (mine == null || other == null || Math.abs(mine[0] - here[0]) > 3 || Math.abs(mine[1] - here[1]) > 3 || Math.abs(mine[2] - here[2]) > 3) return null;
+        to.requireAround(other[0], other[2], 2);
+        return Portals.find(to, other[0], other[2], 3);
+    }
+
     void travel(ServerPlayer p) {
+        // saiu do mundo entre pisar no portal e a hora de atravessar
+        if (player(p.name) != p) return;
         ServerWorld from = p.world, to = worlds[from.dim == 0 ? 1 : 0];
         double k = to.dim == 1 ? .25 : 4;
         int x = MathX.floor(p.x * k), z = MathX.floor(p.z * k);
         to.requireAround(x, z, 2);
-        int[] at = Portals.find(to, x, z, 36);
+        int[] here = Portals.find(from, MathX.floor(p.x), MathX.floor(p.z), 4), at = here == null ? null : linked(p, here, to);
+        if (at == null) at = Portals.find(to, x, z, 36);
         if (at == null) {
             int bx = x, bz = z, y = -1;
             for (int r = 0; r <= 24 && y < 0; r += 3)
@@ -653,6 +664,8 @@ public final class GameServer {
             Portals.build(to, bx, Math.min(y, World.H - 8), bz);
             at = new int[]{bx, Math.min(y, World.H - 8), bz};
         }
+        p.gates[from.dim] = here;
+        p.gates[to.dim] = at;
         p.portalLock = true;
         from.sound("portal", p.x, p.y, p.z, 1, 1);
         p.teleport(to, at[0] + .5, at[1] + 1, at[2] + .5);

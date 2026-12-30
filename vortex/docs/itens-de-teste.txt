@@ -72,3 +72,4 @@
 73 Itens entre vários jogadores
 74 Mensagens malformadas
 75 Companheiros no mapa, lugares mostrados e sussurro
+76 Braseiro com quatro jogadores

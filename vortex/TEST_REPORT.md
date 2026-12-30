@@ -93,13 +93,15 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 70 | Embornal: vagas a mais | 16 | 16 | 0 | 0 |
 | 71 | Marco de viagem | 21 | 21 | 0 | 0 |
 | 72 | Figuras do diário | 22 | 22 | 0 | 0 |
-| 73 | Itens entre vários jogadores | 10 | 10 | 0 | 0 |
+| 73 | Itens entre vários jogadores | 24 | 24 | 0 | 0 |
 | 74 | Mensagens malformadas | 30 | 30 | 0 | 0 |
 | 75 | Companheiros no mapa, lugares mostrados e sussurro | 29 | 29 | 0 | 0 |
+| 76 | Braseiro com quatro jogadores | 18 | 18 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
 | BackTest | 15 | 15 | 0 | 0 |
+| BraseiroTest | 18 | 18 | 0 | 0 |
 | BuoyTest | 29 | 29 | 0 | 0 |
 | CampTest | 27 | 27 | 0 | 0 |
 | CanoeTest | 21 | 21 | 0 | 0 |
@@ -136,7 +138,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | ProtocolTest | 1 | 1 | 0 | 0 |
 | RandomTest | 10 | 10 | 0 | 0 |
 | ScreenTest | 36 | 36 | 0 | 0 |
-| SharedTest | 10 | 10 | 0 | 0 |
+| SharedTest | 24 | 24 | 0 | 0 |
 | SightTest | 10 | 10 | 0 | 0 |
 | SmokeTest | 1 | 1 | 0 | 0 |
 | SoakTest | 3 | 3 | 0 | 0 |
@@ -147,7 +149,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **2733** | **2733** | **0** | **0** |
+| **Total** | **2765** | **2765** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela
