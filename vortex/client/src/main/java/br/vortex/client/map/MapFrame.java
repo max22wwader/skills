@@ -58,6 +58,12 @@ public final class MapFrame {
         // marca o lugar onde o jogador caiu
         if (s.spawned && s.dead && !fallen) map.death(s.world.dim, MathX.floor(s.me.x), MathX.floor(s.me.y), MathX.floor(s.me.z));
         fallen = s.spawned ? s.dead : fallen;
+        if (s.charted != null) {
+            int i = s.charted.here() * 3;
+            int[] a = s.charted.at();
+            map.travel(s.world.dim, a[i], a[i + 1], a[i + 2], s.charted.names()[s.charted.here()]);
+            s.charted = null;
+        }
         if (!show || !s.spawned) return false;
         wait -= dt;
         scanWait -= dt;

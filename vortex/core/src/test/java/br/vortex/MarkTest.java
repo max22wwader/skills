@@ -68,7 +68,9 @@ class MarkTest {
     @Test
     void t71_tocarGuardaUmaVez() {
         touch(2, 0);
+        assertTrue(b.last(Packets.Marks.class).fresh());
         touch(2, 0);
+        assertFalse(b.last(Packets.Marks.class).fresh());
         assertEquals(1, b.p.marks.size());
         Packets.Marks m = b.last(Packets.Marks.class);
         assertEquals(0, m.here());

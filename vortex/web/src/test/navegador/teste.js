@@ -712,6 +712,7 @@ const parts = {
     await p.keyboard.press('Escape'); await grab(p);
     ok('abre o marco de viagem', await use('marco', 10) && /Você está em/.test(await p.textContent('#lado')), await p.textContent('#lado'));
     const there = (await info(p)).aim;
+    ok('marco novo vai para o mapa', await until(p, t => JSON.parse(VORTEX.V.marks()).some(m => m[1] === t[0] && m[3] === t[2]), there), await p.evaluate(() => VORTEX.V.marks()));
     ok('sozinho nao oferece viagem', await p.locator('#lado .destino').count() === 0);
     await p.keyboard.press('Escape'); await grab(p);
     ok('marca outro lugar', await use('marco', 10) && await until(p, () => document.querySelectorAll('#lado .destino').length === 1), await p.textContent('#lado'));

@@ -1,7 +1,7 @@
 # Mudanças
 
 ## Próxima versão (em preparo)
-**Marco de viagem:** pilar de pedra feito na bancada (4 Pedras Lavradas, 2 Pós de Lume, 1 Barra de Cobre). Tocar guarda o lugar; de um marco você viaja a qualquer outro que já tocou na mesma dimensão. Cada viagem gasta 2 de fome e 2 de sede, e não funciona logo depois de apanhar. Marco quebrado sai da lista sem cobrar nada.
+**Marco de viagem:** pilar de pedra feito na bancada (4 Pedras Lavradas, 2 Pós de Lume, 1 Barra de Cobre). Tocar guarda o lugar, inclusive no mapa; de um marco você viaja a qualquer outro que já tocou na mesma dimensão. Cada viagem gasta 2 de fome e 2 de sede, e não funciona logo depois de apanhar. Marco quebrado sai da lista sem cobrar nada.
 
 **Rede:** o protocolo mudou (10): servidor e clientes precisam ser da mesma versão. Mundos antigos abrem normalmente.
 

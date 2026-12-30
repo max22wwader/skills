@@ -41,3 +41,4 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Árvore cortada tomba inteira; ferramenta nas costas
 - [x] Itens leves boiam e pesados afundam; folhagem e palha amortecem queda
 - [x] Pás de moinho com pano: não há moinho no jogo; não se aplica
+- [ ] Fila: legenda e biomas no mapa; ícones no diário; ícone do marco e do baú com a forma real; mais mundos ao acaso

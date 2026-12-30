@@ -287,6 +287,12 @@ public final class WorldMap {
         mark(new Mark(dim, x, y, z, DEATH, 1));
     }
 
+    /** Marco de viagem tocado pela primeira vez. */
+    public void travel(int dim, int x, int y, int z, String name) {
+        for (Mark m : marks) if (m.dim == dim && m.x == x && m.y == y && m.z == z) return;
+        mark(new Mark(dim, x, y, z, name, 3));
+    }
+
     public void remove(Mark m) {
         marks.remove(m);
         saveMarks();

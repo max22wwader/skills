@@ -383,7 +383,8 @@ public final class Actions {
         ServerWorld w = p.world;
         ServerPlayer.Mark m = null;
         for (ServerPlayer.Mark q : p.marks) if (q.is(w.dim, x, y, z)) m = q;
-        if (m == null) {
+        boolean fresh = m == null;
+        if (fresh) {
             if (p.marks.size() >= MAX_MARKS) {
                 p.message("Você já guarda " + MAX_MARKS + " marcos. Quebre um que não use e tente viajar até ele para esquecê-lo.", WARN);
                 return;
@@ -406,7 +407,7 @@ public final class Actions {
             at[i * 3 + 1] = l.get(i).y();
             at[i * 3 + 2] = l.get(i).z();
         }
-        p.send(new Packets.Marks(l.indexOf(m), at, l.stream().map(ServerPlayer.Mark::name).toArray(String[]::new)));
+        p.send(new Packets.Marks(l.indexOf(m), at, l.stream().map(ServerPlayer.Mark::name).toArray(String[]::new), fresh));
     }
 
     private static boolean named(ServerPlayer p, String n) {

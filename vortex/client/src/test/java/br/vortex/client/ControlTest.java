@@ -272,8 +272,8 @@ class ControlTest extends Stage {
             case "pausa" -> new Play.Pause();
             case "morte" -> new Play.Death();
             case "mercado" -> new Play.Market(new Packets.Trades(1, "Zefa", "Bom dia!", new ItemStack[]{ItemStack.of("moeda", 2), null, ItemStack.of("manga", 3)}, 0));
-            case "marco" -> new Play.Route(new Packets.Marks(1, java.util.stream.IntStream.range(0, 36).map(i -> i * i * 7 % 900 - 300).toArray(), java.util.stream.IntStream.range(0, 12).mapToObj(i -> "Chapada Dourada " + i).toArray(String[]::new)));
-            case "marcoSo" -> new Play.Route(new Packets.Marks(0, new int[]{1, 2, 3}, new String[]{"Só"}));
+            case "marco" -> new Play.Route(new Packets.Marks(1, java.util.stream.IntStream.range(0, 36).map(i -> i * i * 7 % 900 - 300).toArray(), java.util.stream.IntStream.range(0, 12).mapToObj(i -> "Chapada Dourada " + i).toArray(String[]::new), false));
+            case "marcoSo" -> new Play.Route(new Packets.Marks(0, new int[]{1, 2, 3}, new String[]{"Só"}, false));
             case "conversa" -> new Play.Talk("oi");
             case "opcoes" -> new Menus.Options(new Play.Pause());
             case "erro" -> new Menus.Problem("Título", "Motivo", () -> { });
@@ -317,6 +317,8 @@ class ControlTest extends Stage {
         tap(Action.Code.mouse(0));
         until(60, () -> Math.abs(g.session.me.x - (x - 4.5)) < 1.6, "chegar ao outro marco");
         assertNull(g.screen);
+        assertEquals(1, g.mini.map.marks.stream().filter(m -> m.x == x + 2 && m.y == y && m.z == z).count(), "o marco novo vai para o mapa");
+        g.mini.map.marks.clear();
         on(() -> {
             p.world.set(x + 2, y, z, Blocks.AR);
             p.world.set(x - 5, y, z, Blocks.AR);

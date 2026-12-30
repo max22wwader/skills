@@ -77,8 +77,8 @@ public final class Packets {
     public record Rest(int state, double x, double y, double z) implements Packet {}
     public record Open(int kind, String title, ItemStack[] slots) implements Packet {}
     public record Slots(ItemStack[] slots) implements Packet {}
-    /** Marcos conhecidos; at = {x, y, z} repetidos, here = lugar na lista do marco aberto. */
-    public record Marks(int here, int[] at, String[] names) implements Packet {}
+    /** Marcos conhecidos; at = {x, y, z} repetidos, here = lugar na lista do marco aberto; fresh = acabou de ser guardado. */
+    public record Marks(int here, int[] at, String[] names, boolean fresh) implements Packet {}
     /** offers = {custo1, custo2, saida} repetidos; errand = indice em Errand.ALL do que o morador pede, ou -1. */
     public record Trades(int npc, String name, String line, ItemStack[] offers, int errand) implements Packet {}
     public record Chat(String text, int color) implements Packet {}

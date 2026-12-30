@@ -80,6 +80,8 @@ public final class Session {
     public String title = "";
     public Packets.Trades trades;
     public Packets.Marks marks;
+    /** Marco de viagem recem-guardado, a espera de ir para o mapa. */
+    public Packets.Marks charted;
 
     /** Quanto da encomenda ja esta em maos ou vencido. */
     public int errandHave() {
@@ -287,7 +289,10 @@ public final class Session {
             }
             case Packets.Slots p -> chest = p.slots();
             case Packets.Trades p -> trades = p;
-            case Packets.Marks p -> marks = p;
+            case Packets.Marks p -> {
+                marks = p;
+                if (p.fresh()) charted = p;
+            }
             case Packets.Chat p -> say(p.text(), p.color());
             case Packets.Toast p -> {
                 // um letreiro de lugar por vez: quem cruza duas regioes depressa ve so a ultima
