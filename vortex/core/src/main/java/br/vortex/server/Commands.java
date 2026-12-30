@@ -26,7 +26,7 @@ final class Commands {
         try {
             switch (c) {
                 case "ajuda" -> {
-                    p.message("/semente  /lista  /localizar aldeia|templo|ruina|poco_breu|engenho|forte", OK);
+                    p.message("/semente  /lista  /localizar aldeia|templo|ruina|poco_breu|farol|acampamento|palafita|mina|engenho|forte", OK);
                     if (p.op) p.message("/modo 0-3  /hora dia|noite|N  /clima 0-2  /tp X Y Z|jogador  /dar item [n]  /invocar ser  /evento 0-4  /dimensao  /xp n  /dificuldade 0-3  /op  /expulsar  /banir  /salvar", OK);
                     return;
                 }

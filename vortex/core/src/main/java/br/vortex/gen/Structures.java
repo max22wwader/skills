@@ -4,6 +4,7 @@ import static br.vortex.world.Blocks.*;
 
 import br.vortex.world.Block;
 import br.vortex.world.Blocks;
+import br.vortex.world.World;
 import java.util.SplittableRandom;
 
 /** Construcoes originais de Vortex. */
@@ -19,6 +20,10 @@ final class Structures {
             case "poco_breu" -> breu(p, r, s.x(), s.y(), s.z());
             case "engenho" -> mill(p, r, s.x(), s.y(), s.z());
             case "forte" -> fort(p, r, s.x(), s.y(), s.z());
+            case "farol" -> lighthouse(p, s.x(), s.y(), s.z());
+            case "acampamento" -> camp(p, r, s.x(), s.y(), s.z());
+            case "palafita" -> stilts(p, r, s.x(), s.y(), s.z());
+            case "mina" -> mine(p, r, s.x(), s.y(), s.z());
             default -> throw new IllegalArgumentException(s.kind());
         }
     }
@@ -264,6 +269,161 @@ final class Structures {
         for (int i = -5; i <= 5; i++) p.set(x + i, y - 1, z, BASALTO);
         p.set(x, y, z, ALTAR_BREU);
         p.chest(x, y, z - 2, "bau_breu");
+    }
+
+    /** Torre caiada de faixas vermelhas; por dentro, uma escada de mao ate a luz. */
+    private static void lighthouse(Placer p, int x, int y, int z) {
+        int top = 21;
+        for (int dx = -6; dx <= 6; dx++)
+            for (int dz = -6; dz <= 6; dz++) {
+                double d = Math.sqrt(dx * dx + dz * dz);
+                if (d > 6.4) continue;
+                p.found(x + dx, y - 1, z + dz, PEDRA_LAVRADA);
+                p.set(x + dx, y - 1, z + dz, d > 3.5 ? CALCADA : PEDRA_LAVRADA);
+                for (int h = 0; h < 30; h++) {
+                    boolean wall = d > 2.5 && d <= 3.5, floor = h == top || h == 7 || h == 14;
+                    Block b = AR;
+                    if (h < top && wall) b = h / 4 % 2 == 1 ? TIJOLO : CAIADO;
+                    else if (h < top && d <= 2.5 && floor) b = TABUA_IPE;
+                    else if (h == top && d <= 5.3) b = PEDRA_LAVRADA;
+                    else if (h == top + 1 && d > 4.4 && d <= 5.3) b = CERCA;
+                    else if (h > top && h < top + 4 && d > 1.5 && d <= 2.4) b = VIDRO;
+                    else if (h == top + 4 && d <= 3.3 || h == top + 5 && d <= 2.3 || h == top + 6 && d <= 1.2) b = TELHA;
+                    p.set(x + dx, y + h, z + dz, b);
+                }
+            }
+        // janelas viradas para os quatro lados
+        for (int h : new int[]{4, 10, 17}) for (int[] o : new int[][]{{0, 3}, {0, -3}, {-3, 0}}) p.set(x + o[0], y + h, z + o[1], VIDRO);
+        p.set(x, y, z - 3, state(PORTA, 0));
+        p.set(x, y + 1, z - 3, state(PORTA, 8));
+        // a escada sai fora do vidro, no passadico
+        for (int h = 0; h <= top; h++) p.set(x + 2, y + h, z, state(ESCADA_MAO, 4));
+        p.set(x + 2, y + top + 1, z, AR);
+        p.set(x + 2, y + top + 2, z, AR);
+        for (int h = 1; h < 4; h++) p.set(x, y + top + h, z, LANTERNA);
+        p.set(x - 1, y, z + 1, REDE);
+        p.set(x, y, z + 1, REDE);
+        p.set(x - 2, y + 2, z, state(TOCHA, 3));
+        p.chest(x - 1, y, z - 1, "bau_farol");
+        p.chest(x - 1, y + 15, z + 1, "bau_farol");
+        p.spawn("npc_contador", x + .5, y, z - 3.5 - 1);
+    }
+
+    /** Pouso de tropeiros: barracas de palha, fogueira, curral e um mascate de passagem. */
+    private static void camp(Placer p, SplittableRandom r, int x, int y, int z) {
+        for (int dx = -9; dx <= 9; dx++)
+            for (int dz = -9; dz <= 9; dz++) {
+                double d = Math.sqrt(dx * dx + dz * dz);
+                if (d > 9.2) continue;
+                p.found(x + dx, y - 1, z + dz, TERRA);
+                p.set(x + dx, y - 1, z + dz, d < 3.3 || r.nextInt(9) == 0 ? TRILHA : GRAMA);
+                for (int h = 0; h < 7; h++) p.set(x + dx, y + h, z + dz, AR);
+            }
+        p.set(x, y, z, FOGUEIRA);
+        for (int[] o : new int[][]{{-2, 0, 3}, {0, 2, 2}}) p.set(x + o[0], y, z + o[1], state(DEGRAU_MADEIRA, o[2]));
+        // barracas em A, abertas para a fogueira
+        for (int s = -1; s <= 1; s += 2) {
+            int tx = x + s * 5;
+            for (int k = 0; k < 4; k++) {
+                int tz = z - 6 + k;
+                for (int h = 0; h < 3; h++) for (int e = -1; e <= 1; e += 2) p.set(tx + e * (2 - h), y + h, tz, PALHA);
+                if (k == 0) for (int e = -1; e <= 1; e++) for (int h = 0; h < 2 - Math.abs(e); h++) p.set(tx + e, y + h, tz, PALHA);
+            }
+            p.set(tx, y, z - 5, REDE);
+            p.set(tx, y, z - 4, REDE);
+        }
+        p.chest(x, y, z - 5, "bau_tropeiro");
+        p.set(x + 1, y, z - 5, BANCADA);
+        p.set(x - 1, y, z - 5, LAMPARINA);
+        // curral com porteira aberta seria fuga certa: fica fechado
+        for (int dx = -3; dx <= 3; dx++) for (int dz = 4; dz <= 8; dz++) if (Math.abs(dx) == 3 || dz == 4 || dz == 8) p.set(x + dx, y, z + dz, CERCA);
+        p.spawn("vaca", x - .5, y, z + 6.5);
+        p.spawn("vaca", x + 1.5, y, z + 6.5);
+        p.spawn("npc_mascate", x + 2.5, y, z + .5);
+        p.spawn("npc_guarda", x - 1.5, y, z - 2.5);
+    }
+
+    /** Casa de pescador sobre estacas, com varanda e escada para a agua. y = altura de quem pisa no assoalho. */
+    private static void stilts(Placer p, SplittableRandom r, int x, int y, int z) {
+        for (int dx = -5; dx <= 5; dx++)
+            for (int dz = -5; dz <= 5; dz++) {
+                boolean post = dx % 5 == 0 && dz % 5 == 0;
+                if (post) p.found(x + dx, y - 2, z + dz, TRONCO_MANGUE);
+                p.set(x + dx, y - 1, z + dz, post ? TRONCO_MANGUE : TABUA_PALMA);
+                boolean edge = Math.abs(dx) == 5 || Math.abs(dz) == 5;
+                for (int h = 0; h < 9; h++) p.set(x + dx, y + h, z + dz, AR);
+                if (edge && !(dz == -5 && Math.abs(dx) <= 1)) p.set(x + dx, y, z + dz, CERCA);
+            }
+        // casa de 7 por 6 no fundo do assoalho
+        for (int dx = -3; dx <= 3; dx++)
+            for (int dz = -1; dz <= 4; dz++) {
+                boolean ex = Math.abs(dx) == 3, ez = dz == -1 || dz == 4;
+                if (ex || ez) for (int h = 0; h < 3; h++) p.set(x + dx, y + h, z + dz, ex && ez ? TRONCO_PALMA : h == 1 && (ex && (dz == 1 || dz == 2) || dz == 4 && Math.abs(dx) == 1) ? VIDRO : TABUA_PALMA);
+            }
+        for (int k = 0; k <= 4; k++)
+            for (int dz = -2; dz <= 5; dz++) {
+                p.set(x - 4 + k, y + 3 + k, z + dz, PALHA);
+                p.set(x + 4 - k, y + 3 + k, z + dz, PALHA);
+                if (dz == -1 || dz == 4) for (int dx = -3 + k; dx <= 3 - k; dx++) p.set(x + dx, y + 3 + k, z + dz, TABUA_PALMA);
+            }
+        p.set(x, y, z - 1, state(PORTA, 0));
+        p.set(x, y + 1, z - 1, state(PORTA, 8));
+        p.set(x - 2, y, z + 3, REDE);
+        p.set(x - 1, y, z + 3, REDE);
+        p.set(x + 2, y, z + 3, r.nextBoolean() ? FORNALHA : BANCADA);
+        p.set(x, y + 2, z + 3, state(TOCHA, 2));
+        p.chest(x + 2, y, z, "bau_palafita");
+        p.set(x + 4, y, z - 4, LAMPARINA);
+        for (int dx = -1; dx <= 1; dx++) for (int h = 0; h < 4; h++) p.set(x + dx, y + h, z - 6, AR);
+        for (int h = y - 1; h > World.SEA; h--) {
+            // raiz de mangue sai da frente; barranco fica
+            if (Blocks.of(p.get(x, h, z - 6)).mat != br.vortex.world.Mat.MADEIRA) p.soft(x, h, z - 6, state(ESCADA_MAO, 2));
+            else p.set(x, h, z - 6, state(ESCADA_MAO, 2));
+        }
+        p.spawn(r.nextBoolean() ? "npc_curandeira" : "npc_lavrador", x + .5, y, z - 2.5);
+    }
+
+    /** Mina abandonada: casinha do guincho, poco com escada e duas galerias escoradas. */
+    private static void mine(Placer p, SplittableRandom r, int x, int y, int z) {
+        int b = Math.max(14, y - 18);
+        for (int dx = -3; dx <= 3; dx++)
+            for (int dz = -3; dz <= 3; dz++) {
+                p.found(x + dx, y - 1, z + dz, PEDRA_SOLTA);
+                p.set(x + dx, y - 1, z + dz, TABUA_IPE);
+                boolean post = Math.abs(dx) == 3 && Math.abs(dz) == 3;
+                for (int h = 0; h < 7; h++) p.set(x + dx, y + h, z + dz, post && h < 4 ? TRONCO_IPE : h == 4 ? TELHA : AR);
+                if (Math.abs(dx) < 3 && Math.abs(dz) < 3) p.set(x + dx, y + 5, z + dz, TELHA);
+            }
+        for (int h = b - 1; h < y; h++)
+            for (int dx = -2; dx <= 2; dx++)
+                for (int dz = -2; dz <= 2; dz++) p.set(x + dx, h, z + dz, Math.abs(dx) == 2 || Math.abs(dz) == 2 || h == b - 1 ? h == y - 1 ? TABUA_IPE : PEDRA_SOLTA : AR);
+        for (int d = -16; d <= 16; d++)
+            for (int side = 0; side < 2; side++) {
+                boolean prop = d % 4 == 0 && Math.abs(d) > 2;
+                for (int e = -2; e <= 2; e++)
+                    for (int h = -1; h <= 3; h++) {
+                        int gx = side == 0 ? x + d : x + e, gz = side == 0 ? z + e : z + d;
+                        boolean shell = Math.abs(e) == 2 || h == -1 || h == 3, end = Math.abs(d) == 16;
+                        int roll = r.nextInt(100);
+                        // dentro do poco as paredes ja foram feitas; so abre a passagem
+                        if (Math.abs(d) <= 2 && (shell || h == 3)) continue;
+                        if (Math.abs(d) <= 2) p.set(gx, b + h, gz, AR);
+                        else if (shell || end) {
+                            Block ore = roll < 4 ? MIN_COBRE : roll < 8 ? MIN_FERRO : roll < 10 ? MIN_TURFA : roll == 10 ? MIN_OURO : null;
+                            if (h == -1) p.set(gx, b + h, gz, roll < 50 ? CASCALHO : PEDRA_SOLTA);
+                            else if (ore != null) p.set(gx, b + h, gz, ore);
+                            else p.soft(gx, b + h, gz, PEDRA_SOLTA);
+                        } else p.set(gx, b + h, gz, prop && (Math.abs(e) == 1 || h == 2) ? h == 2 ? TABUA_IPE : TRONCO_IPE : AR);
+                    }
+                if (Math.abs(d) == 10) p.set(side == 0 ? x + d : x + 1, b, side == 0 ? z + 1 : z + d, LAMPARINA);
+            }
+        for (int h = b; h < y; h++) p.set(x + 1, h, z + 1, state(ESCADA_MAO, 4));
+        p.set(x - 2, y, z - 2, CERCA);
+        p.set(x + 2, y, z - 2, BANCADA);
+        p.chest(x + 15, b, z, "bau_mina");
+        p.chest(x, b, z - 15, "bau_mina");
+        p.spawn("casca_oca", x - 9.5, b, z + .5);
+        p.spawn("espinhaco", x + .5, b, z + 11.5);
     }
 
     /** Engenho abandonado: paredes, chamine, moenda e fornalhas ainda acesas. */

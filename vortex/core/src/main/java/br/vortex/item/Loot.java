@@ -69,7 +69,10 @@ public final class Loot {
     }
 
     public static void fill(Container c, String key, SplittableRandom r) {
-        for (ItemStack s : roll(key, r)) {
+        List<ItemStack> l = roll(key, r);
+        // bau de construcao nunca decepciona por completo
+        if (l.isEmpty() && !table(key).isEmpty()) l = List.of(new ItemStack(table(key).get(0).item, Math.max(1, table(key).get(0).min)));
+        for (ItemStack s : l) {
             while (s != null) {
                 int n = Math.min(s.count(), s.item().maxStack), i = r.nextInt(c.slots.length);
                 for (int t = 0; t < c.slots.length && c.slots[i] != null; t++) i = (i + 1) % c.slots.length;

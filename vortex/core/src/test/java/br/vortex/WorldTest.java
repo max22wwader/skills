@@ -90,6 +90,46 @@ class WorldTest {
         }
     }
 
+    static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> newSites() {
+        return java.util.stream.Stream.of("farol", "acampamento", "palafita", "mina").flatMap(k -> java.util.stream.LongStream.of(7, 42, 99, -5, 1234).mapToObj(s -> org.junit.jupiter.params.provider.Arguments.of(k, s)));
+    }
+
+    /** Baus com saque, moradores com lugar para pe e, onde ha escada, caminho inteiro de cima a baixo. */
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.MethodSource("newSites")
+    void t11_construcaoInteiraEUtil(String kind, long seed) {
+        var g = (br.vortex.gen.OverworldGen) Generator.of(0, seed);
+        var s = g.sites().nearest(kind, 0, 0, 14);
+        assertNotNull(s, "nenhuma por perto");
+        java.util.Map<Long, Generator.Result> m = new java.util.HashMap<>();
+        for (int x = s.x() - 18 >> 4; x <= s.x() + 18 >> 4; x++) for (int z = s.z() - 18 >> 4; z <= s.z() + 18 >> 4; z++) m.put((long) x << 32 | z & 0xffffffffL, g.generate(x, z));
+        int chests = 0, full = 0, people = 0, ladder = 0;
+        for (var r : m.values()) {
+            for (var c : r.chunk().containers.values()) {
+                chests++;
+                if (c.total() > 0) full++;
+            }
+            for (var p : r.spawns()) {
+                int x = (int) Math.floor(p.x()), y = (int) p.y(), z = (int) Math.floor(p.z());
+                assertFalse(at(m, x, y, z).solid, p.kind() + " preso");
+                assertFalse(at(m, x, y + 1, z).solid, p.kind() + " preso");
+                assertTrue(at(m, x, y - 1, z).solid, p + " sem chao, local " + s + " bloco " + at(m, x, y - 1, z).key);
+                people++;
+            }
+        }
+        assertTrue(chests >= 1 && full == chests, "baus " + chests + ", com saque " + full);
+        assertTrue(people >= 1);
+        int lx = s.x() + (kind.equals("farol") ? 2 : kind.equals("mina") ? 1 : 0), lz = s.z() + (kind.equals("mina") ? 1 : kind.equals("palafita") ? -6 : 0);
+        int from = switch (kind) { case "farol" -> s.y() + 21; case "mina", "palafita" -> s.y() - 1; default -> 0; };
+        for (int y = from; y > 0 && at(m, lx, y, lz) == Blocks.ESCADA_MAO; y--) ladder++;
+        assertTrue(ladder >= switch (kind) { case "farol" -> 22; case "mina" -> 18; case "palafita" -> 1; default -> 0; }, "escada " + ladder);
+        if (from > 0) for (int h = 1; h <= 2; h++) assertFalse(at(m, lx, from + h, lz).solid, "saida da escada tampada");
+    }
+
+    private static br.vortex.world.Block at(java.util.Map<Long, Generator.Result> m, int x, int y, int z) {
+        return Blocks.of(m.get((long) (x >> 4) << 32 | (z >> 4) & 0xffffffffL).chunk().get(x & 15, y, z & 15));
+    }
+
     @Test
     void t02_minerioDeTodosOsTiposEmAlgumLugar() {
         for (int dim = 0; dim < 2; dim++) {

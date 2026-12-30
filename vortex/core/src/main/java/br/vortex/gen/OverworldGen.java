@@ -22,6 +22,9 @@ public final class OverworldGen implements Generator {
     private static final int SEA = World.SEA;
     private final long seed;
     private final Noise cont, temp, moist, mnt, hill, ridge, val, riv, trail, det;
+    /** Lugares que a mata ja tomou: as arvores crescem por cima. */
+    private static final java.util.Set<String> OLD = java.util.Set.of("templo", "ruina", "poco_breu");
+
     private final CaveGenerator caves;
     private final CaveGenerator.Surface surface;
     private final Sites sites;
@@ -49,6 +52,23 @@ public final class OverworldGen implements Generator {
                 new Sites.Grid("poco_breu", 352, 18, 14, .9, (x, z) -> {
                     Col c = raw(x, z);
                     return c.h > SEA && c.h < SEA + 30 && c.river < .02 && c.biome != Biome.COSTA && far(x, z) && clear("templo", x, z, 40) ? c.h + 1 : -1;
+                }),
+                // novas grades entram no fim: as de cima nao mudam de lugar em mundos ja criados
+                new Sites.Grid("farol", 208, 12, 15, 1, (x, z) -> {
+                    Col c = raw(x, z);
+                    return c.biome != Biome.MAR && c.biome != Biome.MANGUE && c.h > SEA && c.h < SEA + 9 && c.river < .02 && sea(x, z) && free(x, z) ? c.h + 1 : -1;
+                }),
+                new Sites.Grid("acampamento", 224, 16, 16, .85, (x, z) -> {
+                    Col c = raw(x, z);
+                    return c.h > SEA + 1 && c.h < SEA + 30 && c.river < .02 && (c.biome == Biome.CHAPADA || c.biome == Biome.COXILHAS || c.biome == Biome.SERTAO) && level(x, z, 7, 2) && free(x, z) && clear("farol", x, z, 30) ? c.h + 1 : -1;
+                }),
+                new Sites.Grid("palafita", 176, 14, 17, .9, (x, z) -> {
+                    Col c = raw(x, z);
+                    return (c.biome == Biome.MANGUE || c.biome == Biome.ALAGADOS) && c.h > SEA - 4 && c.h < SEA + 3 && free(x, z) && clear("farol", x, z, 30) ? Math.max(c.h, SEA) + 4 : -1;
+                }),
+                new Sites.Grid("mina", 240, 20, 18, .9, (x, z) -> {
+                    Col c = raw(x, z);
+                    return c.h > SEA + 6 && c.h < SEA + 60 && c.river < .02 && c.biome != Biome.MATA_YBYRA && c.biome != Biome.MATA_NEBLINA && level(x, z, 4, 3) && free(x, z) && clear("farol", x, z, 34) && clear("acampamento", x, z, 40) ? c.h + 1 : -1;
                 })));
         surface = new CaveGenerator.Surface() {
             @Override
@@ -67,6 +87,27 @@ public final class OverworldGen implements Generator {
 
     /** Celulas de caverna do chunk com um bloco de borda; ver CaveGenerator.carve. */
     public byte[] caves(int cx, int cz) { return caves.carve(cx, cz, surface); }
+
+    /** Longe de tudo o que ja tinha lugar antes. */
+    private boolean free(int x, int z) {
+        return far(x, z) && clear("templo", x, z, 40) && clear("ruina", x, z, 30) && clear("poco_breu", x, z, 34);
+    }
+
+    private boolean level(int x, int z, int r, int max) {
+        int lo = 999, hi = 0;
+        for (int dx = -r; dx <= r; dx += r) for (int dz = -r; dz <= r; dz += r) {
+            int h = raw(x + dx, z + dz).h;
+            lo = Math.min(lo, h);
+            hi = Math.max(hi, h);
+        }
+        return hi - lo <= max;
+    }
+
+    /** Mar aberto a vista? */
+    private boolean sea(int x, int z) {
+        for (int a = 0; a < 8; a++) if (raw(x + (int) (Math.cos(a * Math.PI / 4) * 30), z + (int) (Math.sin(a * Math.PI / 4) * 30)).biome == Biome.MAR) return true;
+        return false;
+    }
 
     /** Longe o bastante da aldeia da mesma celula. */
     private boolean far(int x, int z) {
@@ -209,10 +250,10 @@ public final class OverworldGen implements Generator {
             }
         ores(p, r, bx, bz);
         walls(c, cave, bx, bz);
-        for (Sites.Site s : sites.near(cx, cz, 48)) if (!s.kind().equals("aldeia")) Structures.build(p, s);
+        for (Sites.Site s : sites.near(cx, cz, 48)) if (OLD.contains(s.kind())) Structures.build(p, s);
         for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) trees(p, cx + dx, cz + dz);
-        // a aldeia vem por ultimo para limpar arvores que cairiam sobre as casas
-        for (Sites.Site s : sites.near(cx, cz, 48)) if (s.kind().equals("aldeia")) Structures.build(p, s);
+        // aldeia e demais construcoes habitadas vem por ultimo, para limpar arvores que cairiam sobre elas
+        for (Sites.Site s : sites.near(cx, cz, 48)) if (!OLD.contains(s.kind())) Structures.build(p, s);
         falls(p, r, cols, bx, bz);
         plants(p, r, cols, bx, bz);
         return new Result(c.trim(), p.spawns);
@@ -381,7 +422,7 @@ public final class OverworldGen implements Generator {
                 if (b == null && k.h == SEA && q > .9 && k.biome != Biome.MANGUE && k.biome != Biome.MAR) b = CANA;
                 if (b == null || g == AREIA && b != CANA && b != BROMELIA && b != ARBUSTO_SECO && b != XIQUE && b != CAPIM) continue;
                 p.set(gx, y, gz, b.stages > 0 ? state(b, 3) : b.id);
-                if (b == CANA) for (int i = 1; i < stack; i++) p.set(gx, y + i, gz, CANA);
+                if (b == CANA) for (int i = 1; i < stack && p.get(gx, y + i, gz) == 0; i++) p.set(gx, y + i, gz, CANA);
             }
     }
 }

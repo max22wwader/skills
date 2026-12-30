@@ -40,7 +40,11 @@ public final class Trades {
             "No Braseiro a água some antes de tocar o chão. Leve unguento de jenipapo.",
             "Se a lua ficar vermelha, tranque a porta. Se não tiver porta, corra.",
             "Toco no meio da mata nem sempre é toco. Bata com o machado antes de sentar.",
-            "Alimente a onça três vezes. Se ela não te comer, é sua."};
+            "Alimente a onça três vezes. Se ela não te comer, é sua.",
+            "Quem fecha a cerca dorme. Bicho nenhum pula cerca, nem os que não são bicho.",
+            "A luz do farol não é para barco. É para você achar o caminho de volta.",
+            "Pararam a mina no meio do turno. Deixaram o baú, a lamparina e quem estava lá embaixo.",
+            "Morador de aldeia sempre precisa de alguma coisa. Pergunte, leve, e ele paga."};
 
     public static String line(EntityType t, int salt) {
         return switch (t) {
