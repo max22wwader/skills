@@ -39,6 +39,7 @@ final class LightEngine {
 
     private final World w;
     private final Queue add = new Queue(), rem = new Queue();
+    private int[] lamps = new int[64];
     private Chunk cur;
 
     LightEngine(World w) {
@@ -95,9 +96,20 @@ final class LightEngine {
             }
         pull(nb, bx, bz, SKY);
         spread(SKY);
+        // uma so passada acha quem brilha; quase todo chunk nao tem nenhum
+        int n = 0;
+        short[] bs = c.blocks;
+        for (int i = 0; i < bs.length; i++) {
+            if (bs[i] == 0) continue;
+            Block b = Blocks.of(bs[i] & 0xffff);
+            if ((b.lr | b.lg | b.lb) == 0) continue;
+            if (n == lamps.length) lamps = java.util.Arrays.copyOf(lamps, n * 2);
+            lamps[n++] = i;
+        }
+        if (n == 0 && !tinted(nb)) return;
         for (int ch = 0; ch < 3; ch++) {
-            for (int i = 0, n = c.blocks.length; i < n; i++) {
-                int e = emit(Blocks.of(c.at(i)), ch);
+            for (int j = 0; j < n; j++) {
+                int i = lamps[j], e = emit(Blocks.of(c.at(i)), ch);
                 if (e > 0) {
                     c.light[i] |= (short) (e << (ch << 2));
                     add.push(bx + (i & 15), i >> 8, bz + (i >> 4 & 15), 0);
@@ -106,6 +118,17 @@ final class LightEngine {
             pull(nb, bx, bz, ch);
             spread(ch);
         }
+    }
+
+    /** Alguma luz de cor na borda dos vizinhos? */
+    private static boolean tinted(Chunk[] nb) {
+        for (int k = 0; k < 4; k++) {
+            if (nb[k] == null) continue;
+            short[] l = nb[k].light;
+            for (int y = 0; y < l.length; y += 256)
+                for (int i = 0; i < 16; i++) if ((l[y | (k == 0 ? i << 4 : k == 1 ? i << 4 | 15 : k == 2 ? i : 240 | i)] & 0xfff) != 0) return true;
+        }
+        return false;
     }
 
     /** Semeia a fila com as bordas iluminadas dos vizinhos ja carregados. */
