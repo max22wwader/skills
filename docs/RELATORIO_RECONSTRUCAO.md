@@ -21,7 +21,7 @@ O jogo e 2D em Canvas. PBR, iluminacao global, HDRI e ray tracing nao se aplicam
 625 imagens embutidas e 931 do repositorio conferidas: nenhuma corrompida ou vazia. Revisao visual em fundo claro e escuro de 118 folhas (60 de monstros, 58 de personagens): nenhuma quebrada, cortada ou com halo; nada precisou ser refeito.
 
 ## Testes
-- Regressao completa depois da mescla com a `main` (`85db792`): 65 de 66 scripts passam. O `etapa45` contava 57 folhas e a `main` trouxe mais uma (`d2b`, Vigia sem a lanca); teste atualizado e passando.
+- Regressao completa no commit `a9c56e3`: 66 de 67 scripts passam. O `etapa45` procurava o desenho antigo da arma parada, substituido de proposito; teste atualizado e passando.
 - Aplicativo Windows: os testes fecham o prologo antes de andar; resultado no CI do PR.
 - `npm test`: 63 passam, 0 falham.
 - Jogo extraido do APK: abre, joga e termina sem erro no Chromium em modo de toque.

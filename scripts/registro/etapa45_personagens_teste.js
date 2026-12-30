@@ -43,7 +43,7 @@ const HTML = process.argv[2] || path.resolve(__dirname, '..', '..', 'web2d', 'ae
       P._sw = 0; P.magT = -9; P.swing = .2; const at = kaelImg(P, 0); P._sw = 0; P.magT = G.t; const mg = kaelImg(P, 0); P.swing = 0; P._at = -9; P.dashT = .1; const im = kaelImg(P, 0); P.dashT = 0;
       const gv = !!GVIS[curW()], G0 = gv ? [7, 5, corpoComArma() ? 1 : A.anda[0], A.anda[0], A.anda[0], A.anda[0]][s] : A.atq[0], M0 = s < 2 || !gv ? A.mag[0] : G0;
       if (an !== q(A.anda[1]) || at !== q(G0) || mg !== q(M0) || im !== q(A.imp)) r.poses = false;
-      SAVE.toolSel = null; const w = SP['w_' + curW()], com = imgs(() => drawPlayer()).includes(w); SAVE.toolSel = 'machado'; const sem = imgs(() => drawPlayer()).includes(w); SAVE.toolSel = null;
+      SAVE.toolSel = null; const ws = [SP['w_' + curW()], (GVIS[curW()] || {}).im].filter(Boolean), tem = () => imgs(() => drawPlayer()).filter(i => ws.includes(i)).length, n = tem(), com = n > 0; if (n > 1) r.arma = false; SAVE.toolSel = 'machado'; const sem = tem() > 0; SAVE.toolSel = null;
       P._at = P.magT = -9; if (com === corpoComArma() || sem || !usavel(curW(), s)) r.arma = false;
     }
     equipChar(skin0);
