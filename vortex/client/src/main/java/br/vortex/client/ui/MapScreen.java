@@ -49,6 +49,9 @@ public final class MapScreen extends Screen {
         } else g.close();
     }
 
+    /** Nome das regioes por cima do mapa. */
+    private boolean names = true;
+
     private WorldMap map() { return g.mini.map; }
 
     private void open(Mark m) {
@@ -112,6 +115,16 @@ public final class MapScreen extends Screen {
         float tu = iw / (float) TEX, tv = ih / (float) TEX;
         u.chart(new float[]{0, 0, vw, 0, vw, vh, 0, vh}, new float[]{0, 0, tu, 0, tu, tv, 0, tv}, -1);
 
+        List<float[]> taken = new java.util.ArrayList<>();
+        if (names) for (WorldMap.Region r : map().regions(dim, cx - vw / 2 * step, cz - vh / 2 * step, cx + vw / 2 * step, cz + vh / 2 * step, WorldMap.fits(step))) {
+            float x = sx(r.x(), vw, step), y = sy(r.z(), vh, step), half = u.width(r.biome().nome, 11) / 2 + 4;
+            if (half * 2 > vw) continue;
+            float tx = Math.clamp(x, half, vw - half), ty = Math.clamp(y - 6, 4, vh - 16);
+            // o maior vem primeiro; quem encosta nele fica sem nome
+            if (taken.stream().anyMatch(q -> Math.abs(q[0] - tx) < q[2] + half && Math.abs(q[1] - ty) < 14)) continue;
+            taken.add(new float[]{tx, ty, half});
+            u.title(r.biome().nome, tx, ty, 11, 0xd0ffffff, 1);
+        }
         Mark hot = null;
         for (Mark m : map().marks) {
             if (m.dim != dim) continue;
@@ -163,7 +176,10 @@ public final class MapScreen extends Screen {
         if (u.button("+", 29, b, 20, 16, zoom > 0, false)) zoom(zoom - 1, 0, 0);
         if (u.button("Onde estou", 53, b, 66, 16)) center(s);
         if (u.button("Marcar aqui", 123, b, 66, 16)) add(s, MathX.floor(s.me.x), MathX.floor(s.me.z));
-        u.text(over ? "X " + bx + "   Z " + bz + (s.world.loaded(bx, bz) ? "   " + s.world.biome(bx, bz).nome : "") : "Botão direito marca um lugar", 196, b + 3, 8, Ui.PAPEL, 0);
+        if (u.button("Regiões", 193, b, 52, 16, true, names)) names = !names;
+        br.vortex.world.Biome at = over ? map().biome(dim, bx, bz) : null;
+        u.text(over ? "X " + bx + "   Z " + bz : "Botão direito", 252, b - 1, 7.5f, Ui.PAPEL, 0);
+        u.text(!over ? "marca um lugar" : at == null ? "" : at.nome, 252, b + 8, 7.5f, over ? Ui.IPE : Ui.PAPEL, 0);
         if (edit != null) editor(u, vw);
     }
 

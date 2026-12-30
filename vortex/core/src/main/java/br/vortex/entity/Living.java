@@ -149,8 +149,20 @@ public abstract class Living extends Entity {
     }
 
     private boolean onLeaves() {
-        Block b = world.block(MathX.floor(x), MathX.floor(y - .1), MathX.floor(z));
-        return b.solid && b.mat == Mat.FOLHA;
+        int by = MathX.floor(y - .1);
+        Block b = world.block(MathX.floor(x), by, MathX.floor(z));
+        if (b.solid) return b.mat == Mat.FOLHA;
+        // na beirada, o centro fica no ar: vale o que segura os lados
+        boolean leaf = false;
+        double r = w / 2 - 1e-3;
+        for (int bx = MathX.floor(x - r); bx <= MathX.floor(x + r); bx++)
+            for (int bz = MathX.floor(z - r); bz <= MathX.floor(z + r); bz++) {
+                Block q = world.block(bx, by, bz);
+                if (!q.solid) continue;
+                if (q.mat != Mat.FOLHA) return false;
+                leaf = true;
+            }
+        return leaf;
     }
 
     public void resetFall() { fallTop = Double.NaN; }

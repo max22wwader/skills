@@ -69,7 +69,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 45 | Cavernas e camadas verticais | 33 | 33 | 0 | 0 |
 | 46 | Conversão de mundos antigos | 11 | 11 | 0 | 0 |
 | 47 | Versão de navegador: mesmo mundo do Java | 21 | 21 | 0 | 0 |
-| 48 | Mapa, minimapa e marcos | 33 | 33 | 0 | 0 |
+| 48 | Mapa, minimapa e marcos | 38 | 38 | 0 | 0 |
 | 49 | Organização da tela de jogo | 25 | 25 | 0 | 0 |
 | 50 | Texturas que emendam entre blocos | 22 | 22 | 0 | 0 |
 | 51 | Física visual | 27 | 27 | 0 | 0 |
@@ -87,22 +87,24 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 64 | Saco de dormir, cochilo e fogueira | 35 | 35 | 0 | 0 |
 | 65 | Desempenho do núcleo | 26 | 26 | 0 | 0 |
 | 66 | O que não se vê não pesa: rocha fechada e frutas distantes | 36 | 36 | 0 | 0 |
-| 67 | Água e folhas: o que boia, o que afunda e o que amortece | 26 | 26 | 0 | 0 |
+| 67 | Água e folhas: o que boia, o que afunda e o que amortece | 29 | 29 | 0 | 0 |
 | 68 | Árvore cortada tomba inteira | 23 | 23 | 0 | 0 |
 | 69 | Ferramenta guardada nas costas | 15 | 15 | 0 | 0 |
 | 70 | Embornal: vagas a mais | 16 | 16 | 0 | 0 |
 | 71 | Marco de viagem | 21 | 21 | 0 | 0 |
+| 72 | Figuras do diário | 22 | 22 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
 | BackTest | 15 | 15 | 0 | 0 |
-| BuoyTest | 26 | 26 | 0 | 0 |
+| BuoyTest | 29 | 29 | 0 | 0 |
 | CampTest | 27 | 27 | 0 | 0 |
 | CanoeTest | 21 | 21 | 0 | 0 |
 | CineTest | 12 | 12 | 0 | 0 |
 | ControlTest | 34 | 34 | 0 | 0 |
 | DedicatedTest | 10 | 10 | 0 | 0 |
 | DetailTest | 12 | 12 | 0 | 0 |
+| DiaryTest | 22 | 22 | 0 | 0 |
 | FeatsTest | 27 | 27 | 0 | 0 |
 | FigureTest | 34 | 34 | 0 | 0 |
 | GridTest | 343 | 343 | 0 | 0 |
@@ -116,7 +118,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | LightTest | 4 | 4 | 0 | 0 |
 | LoadTest | 22 | 22 | 0 | 0 |
 | LookTest | 26 | 26 | 0 | 0 |
-| MapTest | 25 | 25 | 0 | 0 |
+| MapTest | 30 | 30 | 0 | 0 |
 | MarkTest | 20 | 20 | 0 | 0 |
 | MaterialsTest | 9 | 9 | 0 | 0 |
 | NetTest | 88 | 88 | 0 | 0 |
@@ -139,7 +141,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **2631** | **2631** | **0** | **0** |
+| **Total** | **2661** | **2661** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

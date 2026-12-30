@@ -95,7 +95,8 @@ class BuoyTest {
     private float fall(Block floor) {
         ServerWorld w = b.p.world;
         int x = b.bx() + 5, y = b.by(), z = b.bz() + 5;
-        w.set(x, y - 1, z, floor);
+        // o bicho anda um pouco enquanto cai
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) w.set(x + dx, y - 1, z + dz, floor);
         Mob m = new Mob(w, EntityType.CAPIVARA);
         m.maxHp = m.hp = 100;
         m.pos(x + .5, y + 11, z + .5);
@@ -107,8 +108,35 @@ class BuoyTest {
         float lost = 100 - m.hp;
         m.removed = true;
         b.tick(1);
-        w.set(x, y - 1, z, Blocks.PEDRA);
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) w.set(x + dx, y - 1, z + dz, Blocks.PEDRA);
         return lost;
+    }
+
+    /** Pousar com o centro no ar, apoiado so na beirada. */
+    @ParameterizedTest
+    @CsvSource({"palha,ar,true", "pedra,ar,false", "palha,pedra,false"})
+    void t67_beiradaTambemConta(String left, String right, boolean soft) {
+        ServerWorld w = b.p.world;
+        int x = b.bx() + 5, y = b.by() + 3, z = b.bz();
+        for (int dz = -1; dz <= 1; dz++) {
+            w.set(x - 1, y - 1, z + dz, Blocks.byKey(left));
+            w.set(x + 1, y - 1, z + dz, Blocks.byKey(right));
+        }
+        Mob m = new Mob(w, EntityType.CAPIVARA);
+        double at = right.equals("ar") ? x + .1 : x + .5;
+        // largo o bastante para tocar os dois lados
+        m.w = right.equals("ar") ? .6f : 1.2f;
+        m.maxHp = m.hp = 100;
+        m.pos(at, y + 9, z + .5);
+        w.spawn(m);
+        for (int i = 0; i < 60 && m.hp == 100; i++) {
+            m.pos(at, m.y, z + .5);
+            m.vx = m.vz = 0;
+            b.tick(1);
+        }
+        float lost = 100 - m.hp;
+        m.removed = true;
+        assertEquals(soft ? 2.4f : 6, lost, .9f);
     }
 
     @ParameterizedTest

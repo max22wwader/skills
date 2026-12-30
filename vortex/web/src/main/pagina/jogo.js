@@ -329,12 +329,18 @@ function icon(id) {
     const flat = b.icon >= 0 || !/^(CUBE|BOXES)$/.test(b.shape);
     if (flat) { const l = b.icon >= 0 ? b.icon : b.side; g.drawImage(picture(l, b.shape === 'CROSS' && grey(l) && [.43, .71, .29]), 0, 0, 64, 64); }
     else {
-      // cubo visto de quina, como na barra do jogo
-      const h = /^laje/.test(b.key) ? .5 : 1, face = (l, m, k) => { g.setTransform(...m); g.drawImage(picture(l, (l === b.top || !/^grama/.test(b.key)) && b.green), 0, 0, 32, 32); g.globalAlpha = k; g.fillStyle = '#000'; if (k && h) g.fillRect(0, 0, 32, 32); g.globalAlpha = 1; };
-      const dy = 28 * (1 - h);
-      face(b.side, [28 / 32, 14 / 32, 0, 28 * h / 32, 4, 18 + dy], .32);
-      face(b.side, [28 / 32, -14 / 32, 0, 28 * h / 32, 32, 32 + dy], .14);
-      face(b.top, [28 / 32, 14 / 32, -28 / 32, 14 / 32, 32, 4 + dy], 0);
+      // visto de quina, com a forma real do bloco, como na barra do programa
+      const f = V.shapeOf(id), face = (l, m, k, u, v, a, d) => {
+        g.setTransform(28 / 32, m[0], m[1], m[2], m[3], m[4]);
+        g.drawImage(picture(l, (l === b.top || !/^grama/.test(b.key)) && b.green), u * 32, v * 32, a * 32, d * 32, u * 32, v * 32, a * 32, d * 32);
+        if (k) { g.globalAlpha = k; g.fillStyle = '#000'; g.fillRect(u * 32, v * 32, a * 32, d * 32); g.globalAlpha = 1; }
+      };
+      for (let q = 0; q < f.length; q += 6) {
+        const [x0, y0, z0, x1, y1, z1] = f.subarray(q, q + 6);
+        face(b.side, [14 / 32, 0, 28 / 32, 32 - z1 * 28, 4 + z1 * 14], .32, x0, 1 - y1, x1 - x0, y1 - y0);
+        face(b.side, [-14 / 32, 0, 28 / 32, 4 + x1 * 28, 18 + x1 * 14], .14, 1 - z1, 1 - y1, z1 - z0, y1 - y0);
+        face(b.top, [14 / 32, -28 / 32, 14 / 32, 32, 4 + (1 - y1) * 28], 0, x0, z0, x1 - x0, z1 - z0);
+      }
       g.setTransform(1, 0, 0, 1, 0, 0);
     }
     icons.set(id, c);
@@ -1015,22 +1021,22 @@ function journal() {
   }
   if (!stale(g, JSON.stringify([tab, I.hab, I.pontos, I.missao, I.feito, I.conq, I.enc, I.encN]))) return;
   $('diario').querySelectorAll('[data-aba]').forEach(b => b.classList.toggle('forte', +b.dataset.aba === tab));
-  const line = (t, x, on) => { const d = el('div', 'item' + (on ? ' vale' : '')), s = el('div'), b = el('strong'), p = el('small'); b.textContent = t; p.textContent = x; s.append(b, p); d.append(s); g.append(d); return d; };
+  const line = (t, x, on, i = -1) => { const d = el('div', 'item' + (on ? ' vale' : '')), s = el('div'), b = el('strong'), p = el('small'); b.textContent = t; p.textContent = x; s.append(b, p); if (i >= 0) { const c = paint(el('span', 'vaga'), [i, 1]); c.removeAttribute('title'); c.removeAttribute('aria-label'); c.setAttribute('aria-hidden', 'true'); d.append(c); } d.append(s); g.append(d); return d; };
   if (tab === 0) C.habilidades.forEach((h, i) => {
-    const v = I.hab[i] || 0, d = line(h.n + '  ' + '●'.repeat(v) + '○'.repeat(h.max - v), h.d, v), b = el('button');
+    const v = I.hab[i] || 0, d = line(h.n + '  ' + '●'.repeat(v) + '○'.repeat(h.max - v), h.d, v, h.i), b = el('button');
     b.textContent = '+'; b.setAttribute('aria-label', 'Melhorar ' + h.n); b.disabled = !I.pontos || v >= h.max;
     b.onclick = () => { V.skillUp(i); send(); play('nivel', .6); };
     d.append(b);
   });
   else if (tab === 1) {
     if (I.enc >= 0) {
-      const e = C.encomendas[I.enc], d = line('Encomenda: ' + e.t, e.de + ': ' + e.x, true), s = el('span'), k = el('button');
+      const e = C.encomendas[I.enc], d = line('Encomenda: ' + e.t, e.de + ': ' + e.x, true, e.i), s = el('span'), k = el('button');
       s.textContent = I.encN + '/' + e.n; k.textContent = 'Desistir'; k.onclick = () => { V.favor(0, 2); send(); };
       d.append(s, k);
     }
     C.missoes.forEach((q, i) => {
       if (i > I.missao + 1) return;
-      const d = line(i > I.missao ? '???' : q.t, i > I.missao ? 'Conclua a missão atual para descobrir.' : q.x, i === I.missao);
+      const d = line(i > I.missao ? '???' : q.t, i > I.missao ? 'Conclua a missão atual para descobrir.' : q.x, i === I.missao, i > I.missao ? -1 : q.i);
       if (i < I.missao) { const s = el('span'); s.textContent = 'Feita'; d.append(s); }
       else if (i === I.missao) { const s = el('span'); s.textContent = Math.min(I.feito, q.n) + '/' + q.n; d.append(s, ...q.p.map(r => paint(el('span', 'vaga'), r))); }
     });
@@ -1157,7 +1163,21 @@ function drawChart(now) {
   g.imageSmoothingEnabled = false;
   const [px, py] = at(x0, z0);
   g.drawImage(big, px, py, nx * q / s, nz * q / s);
-  g.font = '600 13px "Chakra Petch",system-ui'; g.textAlign = 'center';
+  g.textAlign = 'center';
+  if (regionNames) {
+    g.font = '800 15px "Chakra Petch",system-ui'; g.lineWidth = 4; g.lineJoin = 'round';
+    const taken = [];
+    for (const [n, x, z] of JSON.parse(V.regions(view.x - w / 2 * s, view.z - h / 2 * s, view.x + w / 2 * s, view.z + h / 2 * s, s * .8))) {
+      const [a, b] = at(x, z), t = n.toUpperCase(), half = g.measureText(t).width / 2 + 6;
+      if (half * 2 > w) continue;
+      const X = clamp(a, half, w - half), Y = clamp(b, 22, h - 10);
+      // o maior vem primeiro; quem encosta nele fica sem nome
+      if (taken.some(q => Math.abs(q[0] - X) < q[2] + half && Math.abs(q[1] - Y) < 20)) continue;
+      taken.push([X, Y, half]);
+      g.strokeStyle = '#0a1512cc'; g.strokeText(t, X, Y); g.fillStyle = '#fff4d6e0'; g.fillText(t, X, Y);
+    }
+  }
+  g.font = '600 13px "Chakra Petch",system-ui';
   for (const m of marks) if (m.dim === I.dim) {
     const [x, y] = at(m.x + .5, m.z + .5);
     g.globalAlpha = m.on ? 1 : .45; gem(g, x, y, m.i === chosen ? 10 : 7, HUES[m.c]);
@@ -1166,6 +1186,8 @@ function drawChart(now) {
   }
   arrow(g, ...at(P[0], P[2]), 9);
 }
+let regionNames = true;
+$('mapaNomes').onclick = e => { regionNames = !regionNames; e.currentTarget.classList.toggle('ligado', regionNames); e.currentTarget.setAttribute('aria-pressed', regionNames); drawChart(performance.now()); };
 const zoomMap = (d, e) => { const k = clamp(view.k + d, 0, STEPS.length - 1); if (e) { const [x, z] = spot(e), f = STEPS[k] / STEPS[view.k]; view.x = x + (view.x - x) * f; view.z = z + (view.z - z) * f; } view.k = k; drawChart(performance.now()); };
 const markAt = e => { const [x, z] = spot(e), r = 14 * STEPS[view.k]; return marks.filter(m => m.dim === I.dim).map(m => [Math.hypot(m.x + .5 - x, m.z + .5 - z), m.i]).filter(m => m[0] < r).sort((a, b) => a[0] - b[0])[0]?.[1] ?? -1; };
 /** Ficha do marco escolhido; -1 fecha. */
@@ -1198,7 +1220,7 @@ $('mapaFecha').onclick = () => close();
   };
   c.onpointermove = e => {
     const [x, z] = spot(e);
-    $('mapaOnde').textContent = `X ${Math.floor(x)}  Z ${Math.floor(z)}`;
+    { const b = V.biomeAt(Math.floor(x), Math.floor(z)); $('mapaOnde').textContent = `X ${Math.floor(x)}  Z ${Math.floor(z)}${b && '  ' + b}`; }
     if (!pinch.has(e.pointerId)) return;
     if (pinch.size === 2) {
       // dois dedos: afastar ou juntar troca o nivel

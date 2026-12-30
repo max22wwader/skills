@@ -251,6 +251,30 @@ public final class Web {
         return Int32Array.copyFromJavaArray(chart);
     }
 
+    /** Caixas do bloco, seis numeros cada: menor e maior canto. */
+    @JSExport
+    public static Float32Array shapeOf(int id) {
+        Block b = Blocks.of(id);
+        float[][] m = b.shape == br.vortex.world.Shape.BOXES ? b.model.boxes(0, 0) : Block.FULL;
+        float[] f = new float[m.length * 6];
+        for (int i = 0; i < m.length; i++) System.arraycopy(m[i], 0, f, i * 6, 6);
+        return Float32Array.copyFromJavaArray(f);
+    }
+
+    /** Nomes das regioes na janela: [nome, x, z]. */
+    @JSExport
+    public static String regions(double x0, double z0, double x1, double z1, double step) {
+        var l = new java.util.ArrayList<String>();
+        for (var r : guest.map.map.regions(guest.s.world.dim, x0, z0, x1, z1, br.vortex.client.map.WorldMap.fits(step))) l.add("[\"" + r.biome().nome + "\"," + r.x() + "," + r.z() + "]");
+        return "[" + String.join(",", l) + "]";
+    }
+
+    @JSExport
+    public static String biomeAt(int x, int z) {
+        var b = guest.map.map.biome(guest.s.world.dim, x, z);
+        return b == null ? "" : b.nome;
+    }
+
     /** Muda quando o mapa muda; negativo enquanto faltam folhas por ler. */
     @JSExport
     public static int chartVersion() { return guest.map.map.partial ? -1 : guest.map.map.version; }

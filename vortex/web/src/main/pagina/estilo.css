@@ -160,3 +160,5 @@ body.toque #tarefas{left:70px}body.toque #mini{right:68px}body.toque #recados{ri
 .foco{outline:3px solid #fff!important;outline-offset:1px}
 #marco label{margin:0}
 .destino strong,.destino small{display:block}.destino small{opacity:.75}
+#mapaBase .ligado{border-color:var(--ipe);color:var(--ipe)}
+#diarioLista>.item>.vaga:first-child{width:38px;height:38px;flex:none;background:#0b1814}

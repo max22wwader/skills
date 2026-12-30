@@ -1,6 +1,7 @@
 package br.vortex.client.map;
 
 import br.vortex.util.MathX;
+import br.vortex.world.Biome;
 import br.vortex.world.Blocks;
 import br.vortex.world.Chunk;
 import br.vortex.world.Shape;
@@ -28,7 +29,7 @@ public final class WorldMap {
     public static final int MAX_MARKS = 500, MAX_NAME = 24;
     private static final String MARKS = "marcos.txt";
     public static final String DEATH = "Última queda";
-    private static final int MAGIC = 0x56584d31, KEEP = 160;
+    private static final int MAGIC = 0x56584d32, OLD = 0x56584d31, KEEP = 160;
     private static final int WATER = 0x3f86b4;
 
     /** Lugar marcado pelo jogador. */
@@ -52,9 +53,14 @@ public final class WorldMap {
 
     private static final class Sheet {
         final int[] px;
+        /** Bioma de cada chunk mais um; 0 = nao se sabe. */
+        final byte[] land;
         boolean dirty;
 
-        Sheet(int[] px) { this.px = px; }
+        Sheet(int[] px, byte[] land) {
+            this.px = px;
+            this.land = land;
+        }
     }
 
     private record Key(int dim, int x, int z) {}
@@ -108,6 +114,7 @@ public final class WorldMap {
                 before = y;
             }
         }
+        s.land[(c.cz & 15) << 4 | c.cx & 15] = (byte) (c.biome(8, 8).ordinal() + 1);
         s.dirty = true;
     }
 
@@ -148,6 +155,65 @@ public final class WorldMap {
         return s == null ? 0 : s.px[(z & 255) << 8 | x & 255];
     }
 
+    /** Bioma do chunk que contem a coluna, ou null se nunca foi visto (ou veio de um mapa antigo). */
+    public Biome biome(int dim, int x, int z) {
+        Sheet s = sheet(dim, x >> 8, z >> 8, false);
+        int b = s == null ? 0 : s.land[(z >> 4 & 15) << 4 | x >> 4 & 15];
+        return b < 1 || b > Biome.values().length ? null : Biome.of(b - 1);
+    }
+
+    /** Uma mancha continua do mesmo bioma dentro da vista; (x,z) fica sempre dentro dela. */
+    public record Region(Biome biome, int x, int z, int chunks) {}
+
+    /** Manchas com ao menos min chunks na janela, da maior para a menor. */
+    public List<Region> regions(int dim, double x0, double z0, double x1, double z1, int min) {
+        int cx = MathX.floor(x0) >> 4, cz = MathX.floor(z0) >> 4, w = (MathX.floor(x1) >> 4) - cx + 1, h = (MathX.floor(z1) >> 4) - cz + 1;
+        List<Region> out = new ArrayList<>();
+        if (w < 1 || h < 1 || (long) w * h > 1 << 18) return out;
+        byte[] g = new byte[w * h];
+        for (int j = 0; j < h; j++) {
+            Sheet s = null;
+            for (int i = 0; i < w; i++) {
+                if (i == 0 || (cx + i & 15) == 0) s = sheet(dim, cx + i >> 4, cz + j >> 4, false);
+                if (s != null) g[j * w + i] = s.land[(cz + j & 15) << 4 | cx + i & 15];
+            }
+        }
+        int[] q = new int[w * h];
+        for (int k = 0; k < g.length; k++) {
+            byte b = g[k];
+            if (b < 1 || b > Biome.values().length) continue;
+            int n = 0;
+            long sx = 0, sz = 0;
+            q[n++] = k;
+            g[k] = 0;
+            for (int i = 0; i < n; i++) {
+                int x = q[i] % w, z = q[i] / w;
+                sx += x;
+                sz += z;
+                if (x > 0 && g[q[i] - 1] == b) g[q[n++] = q[i] - 1] = 0;
+                if (x < w - 1 && g[q[i] + 1] == b) g[q[n++] = q[i] + 1] = 0;
+                if (z > 0 && g[q[i] - w] == b) g[q[n++] = q[i] - w] = 0;
+                if (z < h - 1 && g[q[i] + w] == b) g[q[n++] = q[i] + w] = 0;
+            }
+            if (n < min) continue;
+            double mx = (double) sx / n, mz = (double) sz / n, best = 1e18;
+            int at = k;
+            for (int i = 0; i < n; i++) {
+                double d = Math.pow(q[i] % w - mx, 2) + Math.pow(q[i] / w - mz, 2);
+                if (d < best) {
+                    best = d;
+                    at = q[i];
+                }
+            }
+            out.add(new Region(Biome.of(b - 1), (cx + at % w << 4) + 8, (cz + at / w << 4) + 8, n));
+        }
+        out.sort((a, b) -> b.chunks - a.chunks);
+        return out;
+    }
+
+    /** Quantos chunks uma mancha precisa ter para o nome caber nela, com step blocos por ponto. */
+    public static int fits(double step) { return Math.max(4, (int) Math.ceil(5200 * step * step / 256)); }
+
     /** Preenche uma imagem de w por h, com o canto superior esquerdo em (x0,z0) e step/down blocos por ponto na horizontal/vertical. */
     public void view(int[] out, int w, int h, int dim, double x0, double z0, double step, double down) {
         Arrays.fill(out, 0, w * h, 0);
@@ -183,7 +249,7 @@ public final class WorldMap {
             trim();
         }
         if (s == null && create) {
-            s = new Sheet(new int[SIDE * SIDE]);
+            s = new Sheet(new int[SIDE * SIDE], new byte[256]);
             sheets.put(k, s);
         }
         return s;
@@ -210,15 +276,17 @@ public final class WorldMap {
     private Sheet read(Key k) {
         String f = file(k);
         try (var in = new DataInputStream(new InflaterInputStream(new ByteArrayInputStream(shelf.get(f))))) {
-            if (in.readInt() != MAGIC) throw new IOException("formato desconhecido");
+            int kind = in.readInt();
+            if (kind != MAGIC && kind != OLD) throw new IOException("formato desconhecido");
             byte[] b = in.readNBytes(SIDE * SIDE * 3);
-            if (b.length != SIDE * SIDE * 3 || in.read() != -1) throw new IOException("tamanho errado");
+            byte[] land = kind == MAGIC ? in.readNBytes(256) : new byte[256];
+            if (b.length != SIDE * SIDE * 3 || land.length != 256 || in.read() != -1) throw new IOException("tamanho errado");
             int[] px = new int[SIDE * SIDE];
             for (int i = 0; i < px.length; i++) {
                 int c = (b[i * 3] & 255) << 16 | (b[i * 3 + 1] & 255) << 8 | b[i * 3 + 2] & 255;
                 px[i] = c == 0 ? 0 : 0xff000000 | c;
             }
-            return new Sheet(px);
+            return new Sheet(px, land);
         } catch (IOException e) {
             // so um desenho: a area volta a aparecer quando for visitada
             System.err.println("Folha do mapa ignorada (" + f + "): " + e.getMessage());
@@ -240,6 +308,7 @@ public final class WorldMap {
             try (var out = new DataOutputStream(new DeflaterOutputStream(o, d))) {
                 out.writeInt(MAGIC);
                 out.write(b);
+                out.write(s.land);
             }
             shelf.put(file(k), o.toByteArray());
             s.dirty = false;

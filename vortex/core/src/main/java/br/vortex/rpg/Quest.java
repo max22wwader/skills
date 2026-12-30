@@ -13,6 +13,21 @@ public record Quest(String key, String title, String text, Goal goal, String tar
         return new Quest(k, t, txt, g, target, n, xp, a);
     }
 
+    /** Item que representa a missao no diario. */
+    public String icon() {
+        return switch (key) {
+            case "tronco" -> "tronco_ipe";
+            case "picareta" -> "picareta_madeira";
+            case "monstro" -> "espada_ferro";
+            case "criacao" -> "espiga_milho";
+            case "aldeia" -> "cafe_coado";
+            case "guardiao" -> "altar_buriti";
+            case "braseiro" -> "chama_redemoinho";
+            case "senhor" -> "altar_braseiro";
+            default -> goal == Goal.FABRICAR ? target : "moeda";
+        };
+    }
+
     /** Alvo com prefixo terminado em * aceita qualquer sufixo. */
     public boolean matches(String k) {
         return target.isEmpty() || (target.endsWith("*") ? k.startsWith(target.substring(0, target.length() - 1)) : target.equals(k));

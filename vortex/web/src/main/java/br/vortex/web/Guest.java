@@ -362,11 +362,11 @@ final class Guest {
         j.raw("]").key("categorias").raw("[");
         for (String c : Recipes.CATEGORIES) j.next().text(c);
         j.raw("]").key("missoes").raw("[");
-        for (Quest q : Quest.MAIN) j.next().raw("{").put("t", q.title()).put("x", q.text()).put("n", q.amount()).put("p", q.reward()).raw("}");
+        for (Quest q : Quest.MAIN) j.next().raw("{").put("i", Items.get(q.icon()).id).put("t", q.title()).put("x", q.text()).put("n", q.amount()).put("p", q.reward()).raw("}");
         j.raw("]").key("encomendas").raw("[");
         for (Errand e : Errand.ALL) j.next().raw("{").put("t", e.title()).put("x", e.text()).put("de", e.giver().nome).put("i", e.item() == null ? -1 : e.item().id).put("n", e.amount()).put("xp", e.xp()).put("p", e.reward()).raw("}");
         j.raw("]").key("habilidades").raw("[");
-        for (Skill k : Skill.values()) j.next().raw("{").put("n", k.nome).put("d", k.desc).put("max", Skill.MAX).raw("}");
+        for (Skill k : Skill.values()) j.next().raw("{").put("i", Items.get(k.icon).id).put("n", k.nome).put("d", k.desc).put("max", Skill.MAX).raw("}");
         j.raw("]").key("conquistas").raw("[");
         for (Achievement a : Achievement.values()) j.next().raw("{").put("n", a.nome).put("d", a.desc).put("g", a.cat.ordinal()).put("r", a.rarity.nome).put("rr", a.rarity.ordinal()).put("cor", hex(a.rarity.color)).put("m", a.goal).put("s", a.secret).put("i", Items.find(a.icon) == null ? -1 : Items.get(a.icon).id).put("p", Wardrobe.gift(a)).raw("}");
         j.raw("]").key("grupos").raw("[");

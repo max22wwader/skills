@@ -562,8 +562,9 @@ public final class Play {
                     float ry = t + 17 + i * 30;
                     int v = s.skill(k[i]);
                     u.plate(x + 14, ry, w - 28, 27, 4, 0xff14281f);
-                    u.text(k[i].nome, x + 22, ry + 3, 10, Ui.PAPEL, 0);
-                    u.text(k[i].desc, x + 22, ry + 15, 8, Ui.CINZA, 0);
+                    u.item(Items.get(k[i].icon), x + 18, ry + 3, 21);
+                    u.text(k[i].nome, x + 45, ry + 3, 10, Ui.PAPEL, 0);
+                    u.text(k[i].desc, x + 45, ry + 15, 8, Ui.CINZA, 0);
                     for (int p = 0; p < Skill.MAX; p++) u.plate(x + w - 146 + p * 9, ry + 5, 7, 7, 1.6f, p < v ? Ui.IPE : 0xff2c4d40);
                     if (u.button("+", x + w - 48, ry + 4, 26, 19, s.stats.points() > 0 && v < Skill.MAX, false)) {
                         s.conn.send(new Packets.SkillUp(i));
@@ -578,8 +579,9 @@ public final class Play {
                     boolean now = i == at, done = i < at;
                     u.plate(x + 14, ry, w - 28, 29, 4, now ? 0xff2a4630 : 0xff14281f);
                     if (now) u.rect(x + 14, ry + 4, 2, 21, Ui.IPE);
-                    u.text(i > at ? "???" : q.title(), x + 23, ry + 3, 10, now ? Ui.IPE : done ? 0xffa8f070 : Ui.CINZA, 0);
-                    u.text(i > at ? "Conclua a missão atual para descobrir." : q.text(), x + 23, ry + 16, 8, Ui.PAPEL, 0);
+                    if (i <= at) u.item(Items.get(q.icon()), x + 19, ry + 4, 21);
+                    u.text(i > at ? "???" : q.title(), x + 46, ry + 3, 10, now ? Ui.IPE : done ? 0xffa8f070 : Ui.CINZA, 0);
+                    u.text(i > at ? "Conclua a missão atual para descobrir." : q.text(), x + 46, ry + 16, 8, Ui.PAPEL, 0);
                     if (done) u.text("Feita", x + w - 22, ry + 3, 8.5f, 0xffa8f070, 2);
                     else if (now) {
                         u.text(Math.min(s.quests.progress(), q.amount()) + "/" + q.amount(), x + w - 60, ry + 3, 8.5f, Ui.PAPEL, 2);
@@ -591,8 +593,9 @@ public final class Play {
                     float ry = t + 5 * 32;
                     u.plate(x + 14, ry, w - 28, 29, 4, 0xff17383a);
                     u.rect(x + 14, ry + 4, 2, 21, 0xff7fd0c0);
-                    u.text("Encomenda: " + e.title() + "  " + s.errandHave() + "/" + e.amount(), x + 23, ry + 3, 10, 0xff9fe0d0, 0);
-                    u.text(e.giver().nome + ": " + e.text(), x + 23, ry + 16, 7.5f, Ui.PAPEL, 0);
+                    if (e.item() != null) u.item(e.item(), x + 19, ry + 4, 21);
+                    u.text("Encomenda: " + e.title() + "  " + s.errandHave() + "/" + e.amount(), x + 46, ry + 3, 10, 0xff9fe0d0, 0);
+                    u.text(e.giver().nome + ": " + e.text(), x + 46, ry + 16, 7.5f, Ui.PAPEL, 0);
                     if (u.button("Desistir", x + w - 76, ry + 2, 54, 15, true, false)) s.conn.send(new Packets.Favor(0, Packets.FAVOR_DESISTIR));
                 } else if (at >= Quest.MAIN.size()) u.text("Todas as missões principais foram cumpridas.", x + w / 2, y + h - 24, 9, Ui.IPE, 1);
             } else {

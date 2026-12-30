@@ -68,3 +68,4 @@
 69 Ferramenta guardada nas costas
 70 Embornal: vagas a mais
 71 Marco de viagem
+72 Figuras do diário

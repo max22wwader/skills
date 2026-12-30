@@ -436,6 +436,11 @@ const parts = {
     ok('M abre o mapa', await until(p, () => VORTEX.info().screen === 'mapa'));
     await wait(600);
     ok('mapa grande desenhado', await lit('carta2') > 30, await lit('carta2'));
+    const here = await p.evaluate(() => { const [x, , z] = VORTEX.info().pos; return [VORTEX.V.biomeAt(Math.floor(x), Math.floor(z)), JSON.parse(VORTEX.V.regions(x - 400, z - 300, x + 400, z + 300, 1))]; });
+    ok('mapa sabe a regiao de cada ponto', here[0].length > 3 && here[1].length > 0 && await p.evaluate(l => l.every(r => VORTEX.V.biomeAt(r[1], r[2]) === r[0]), here[1]), here);
+    const inked = () => p.evaluate(() => document.getElementById('carta2').toDataURL().length), withNames = await inked();
+    await p.click('#mapaNomes'); const plain = await inked(); await p.click('#mapaNomes');
+    ok('nomes das regioes ligam e desligam', withNames !== plain && await inked() === withNames, [withNames, plain, await inked()]);
     await p.click('#mapaMarca'); await p.fill('#marcoNome', 'Casa; da Vó'); await p.click('#marco button.forte');
     ok('marco criado com nome limpo', await until(p, () => VORTEX.map().marks.length === 1 && VORTEX.map().marks[0].n === 'Casa  da Vó'), await p.evaluate(() => VORTEX.map().marks));
     await p.mouse.click(300, 200, { button: 'right' }); await wait(200);

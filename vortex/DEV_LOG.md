@@ -1,5 +1,10 @@
 # Diário de desenvolvimento
 
+## 2026-12-30: marcos de viagem e regiões no mapa (0.20.0)
+- Cada jogador guarda os marcos que tocou; o bloco é conferido só na hora da viagem, então não há lista global para manter em dia.
+- A folha do mapa ganhou 256 bytes com o bioma de cada chunk (formato VXM2). O VXM1 ainda é lido, sem biomas. Uma versão anterior à 0.20.0 ignora folhas novas e as redesenha.
+- Um teste de queda falhava às vezes porque a capivara andava para o piso vizinho. Investigar mostrou um defeito real na beirada das folhas.
+
 ## 2026-12-30: árvore que tomba, boiar, embornal (0.19.0)
 - `Timber` escolhe troncos e folhas de uma árvore; o servidor quebra em silêncio e manda um efeito, e o cliente anima com `Treefall`. Cada folha segue o tronco mais perto, senão a copa ficava presa na vizinha.
 - `Sight` faz no programa de computador o descarte que `visao.js` faz na página; `VideoTest` compara os quadros com e sem.

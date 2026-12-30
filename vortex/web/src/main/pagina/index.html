@@ -50,7 +50,7 @@
     <button data-vai="ajuda">Como jogar</button>
     <button id="abreConfigMenu">Configurações</button>
   </nav>
-  <aside id="novidades"><strong>Novidades da @VERSAO@</strong><ul><li>Árvores que tombam inteiras: agache com o machado</li><li>Embornal: 18 vagas a mais</li><li>Ferramenta nas costas</li><li>Madeira boia, pedra afunda</li></ul></aside>
+  <aside id="novidades"><strong>Novidades da @VERSAO@</strong><ul><li>Marcos de viagem: volte depressa a lugares conhecidos</li><li>Mapa com o nome das regiões</li><li>Embornal: 18 vagas a mais</li><li>Árvores que tombam inteiras: agache com o machado</li></ul></aside>
   <section id="mundos" class="folha"><h2>Seus mundos</h2><div id="lista"></div><div class="linha"><button data-vai="inicio">Voltar</button><button data-vai="criarMundo" class="forte">Criar mundo</button></div></section>
   <section id="criarMundo" class="folha"><h2>Criar mundo</h2>
     <label>Nome <input id="nomeMundo" type="text" maxlength="30" placeholder="Terra Nova" autocomplete="off"></label>
@@ -97,7 +97,7 @@
 <div id="mapa" class="oculto">
   <canvas id="carta2" aria-label="Mapa do que já foi visitado"></canvas>
   <form id="marco" class="oculto"><input id="marcoNome" type="text" maxlength="24" aria-label="Nome do marco" autocomplete="off"><small id="marcoOnde"></small><div id="marcoCores"></div><label><input id="marcoVer" type="checkbox"> Mostrar na tela</label><div class="linha"><button class="forte">Pronto</button><button type="button" id="marcoApaga" class="perigo">Apagar</button></div></form>
-  <div id="mapaBase"><button id="mapaMenos" aria-label="Afastar">−</button><button id="mapaMais" aria-label="Aproximar">+</button><button id="mapaEu">Onde estou</button><button id="mapaMarca">Marcar aqui</button><span id="mapaOnde"></span><button id="mapaFecha" class="forte">Fechar</button></div>
+  <div id="mapaBase"><button id="mapaMenos" aria-label="Afastar">−</button><button id="mapaMais" aria-label="Aproximar">+</button><button id="mapaEu">Onde estou</button><button id="mapaMarca">Marcar aqui</button><button id="mapaNomes" class="ligado" aria-pressed="true">Regiões</button><span id="mapaOnde"></span><button id="mapaFecha" class="forte">Fechar</button></div>
 </div>
 <div id="recados" role="status"></div>
 <div id="roupa" class="painel oculto" role="dialog" aria-label="Personagem"><div>

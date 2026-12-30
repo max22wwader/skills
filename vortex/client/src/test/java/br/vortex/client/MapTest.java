@@ -6,6 +6,7 @@ import br.vortex.client.map.CaveView;
 import br.vortex.client.map.Minimap;
 import br.vortex.client.map.WorldMap;
 import br.vortex.client.map.WorldMap.Mark;
+import br.vortex.world.Biome;
 import br.vortex.world.Block;
 import br.vortex.world.Blocks;
 import br.vortex.world.Chunk;
@@ -68,6 +69,77 @@ class MapTest {
         assertEquals(0, m.at(1 - dim, cx * 16, cz * 16), "outra dimensão é outro mapa");
         m.close();
         assertEquals(c, map().at(dim, cx * 16 + 5, cz * 16 + 9));
+    }
+
+    /** Mundo em que o bioma e escolhido por chunk; ' ' = nunca visto. */
+    private WorldMap painted(String... rows) {
+        Flat w = new Flat(0);
+        Set<Long> q = new LinkedHashSet<>();
+        for (int j = 0; j < rows.length; j++) for (int i = 0; i < rows[j].length(); i++) {
+            char c = rows[j].charAt(i);
+            if (c == ' ') continue;
+            fill(w, i - 3, j - 2, 60, Blocks.AREIA);
+            java.util.Arrays.fill(w.chunk(i - 3, j - 2).biomes, (byte) (c == 's' ? Biome.SERTAO : c == 'm' ? Biome.MAR : Biome.SERRA).ordinal());
+            q.add(key(i - 3, j - 2));
+        }
+        WorldMap m = map();
+        m.absorb(w, q, 9999);
+        return m;
+    }
+
+    private static java.util.List<WorldMap.Region> all(WorldMap m, int min) { return m.regions(0, -200, -200, 400, 400, min); }
+
+    @Test
+    void t48_regioesPorMancha() {
+        WorldMap m = painted("sssmm", "ss mm", "s   s");
+        var l = all(m, 1);
+        assertEquals(java.util.List.of(Biome.SERTAO, Biome.MAR, Biome.SERTAO), l.stream().map(WorldMap.Region::biome).toList(), "da maior para a menor");
+        assertEquals(java.util.List.of(6, 4, 1), l.stream().map(WorldMap.Region::chunks).toList());
+        assertEquals(2, all(m, 2).size(), "manchas pequenas ficam sem nome");
+        for (var r : l) assertEquals(r.biome(), m.biome(0, r.x(), r.z()), "o nome fica dentro da mancha");
+    }
+
+    @Test
+    void t48_nomeDentroMesmoEmFerradura() {
+        WorldMap m = painted("sssss", "smmms", "smmms", "s   s");
+        for (var r : all(m, 1)) assertEquals(r.biome(), m.biome(0, r.x(), r.z()));
+    }
+
+    @Test
+    void t48_biomaGuardaELe() {
+        WorldMap m = painted("sm", "xs");
+        m.close();
+        WorldMap n = map();
+        assertEquals(Biome.SERTAO, n.biome(0, -48, -32));
+        assertEquals(Biome.MAR, n.biome(0, -17, -17));
+        assertEquals(Biome.SERRA, n.biome(0, -48, -1));
+        assertNull(n.biome(0, 500, 500));
+        assertNull(n.biome(1, -48, -32));
+        assertEquals(4, all(n, 1).size());
+    }
+
+    @Test
+    void t48_folhaAntigaAbreSemBiomas() throws Exception {
+        WorldMap m = painted("s");
+        int c = m.at(0, -48, -32);
+        m.close();
+        Path f;
+        try (var l = Files.list(dir)) { f = l.filter(x -> x.toString().endsWith(".map")).findFirst().orElseThrow(); }
+        byte[] b;
+        try (var in = new java.util.zip.InflaterInputStream(Files.newInputStream(f))) { b = in.readAllBytes(); }
+        b[3] = 0x31;
+        try (var out = new java.util.zip.DeflaterOutputStream(Files.newOutputStream(f))) { out.write(b, 0, b.length - 256); }
+        WorldMap n = map();
+        assertEquals(c, n.at(0, -48, -32), "o desenho antigo continua");
+        assertNull(n.biome(0, -48, -32));
+        assertTrue(all(n, 1).isEmpty());
+    }
+
+    @Test
+    void t48_janelaVaziaOuEnorme() {
+        WorldMap m = painted("s");
+        assertTrue(m.regions(0, 10, 10, -500, -500, 1).isEmpty());
+        assertTrue(m.regions(0, -1e6, -1e6, 1e6, 1e6, 1).isEmpty(), "grande demais nao trava");
     }
 
     @Test
