@@ -83,7 +83,11 @@ public final class Session {
     }
     public Packets.Env env = new Packets.Env(1000, 0, 0);
     public double time = 1000, rain, flash;
-    public Packets.Quests quests = new Packets.Quests(0, 0, 0, -1, 0);
+    public Packets.Quests quests = new Packets.Quests(0, 0, -1, 0);
+    public Packets.Feats feats = new Packets.Feats(new int[0], new int[0]);
+    /** Quando a conquista saiu, em segundos desde 1970; 0 = ainda nao. */
+    public int when(br.vortex.rpg.Achievement a) { return a.ordinal() < feats.when().length ? feats.when()[a.ordinal()] : 0; }
+    public int have(br.vortex.rpg.Achievement a) { return a.ordinal() < feats.have().length ? feats.have()[a.ordinal()] : 0; }
     public Packets.Roster roster = new Packets.Roster(new String[0], new int[0]);
     public final Deque<Line> chat = new ArrayDeque<>();
     public final List<Toast> toasts = new ArrayList<>();
@@ -174,6 +178,12 @@ public final class Session {
                 self = new ClientEntity(id, EntityType.JOGADOR, 0, 0, 0, 0, "", 0, 20, 20);
                 self.local = true;
                 joined = true;
+            }
+            case Packets.Feats p -> feats = p;
+            case Packets.Looks p -> {
+                ClientEntity e = p.id() == id ? self : entities.get(p.id());
+                br.vortex.rpg.Look l = br.vortex.rpg.Look.parse(p.look());
+                if (e != null && l != null) e.look = l;
             }
             case Packets.Kick p -> kick = p.reason();
             case Packets.ChunkData p -> {

@@ -16,6 +16,8 @@ import br.vortex.net.Fx;
 import br.vortex.net.Packet;
 import br.vortex.net.Packets;
 import br.vortex.rpg.Achievement;
+import br.vortex.rpg.Look;
+import br.vortex.rpg.Stat;
 import br.vortex.rpg.Errand;
 import br.vortex.rpg.Quest;
 import br.vortex.rpg.Skill;
@@ -48,7 +50,7 @@ public final class ServerPlayer extends Living {
     private float exhaustion, thirstAcc;
     public int xp, level = 1, points;
     public final int[] skills = new int[Skill.values().length];
-    public int questIndex, questProgress, achievements, harvests, bredCount, trades;
+    public int questIndex, questProgress, harvests, bredCount, trades;
     private int biomes;
     /** Ponto de renascimento proprio (rede), ou null. */
     public double[] bed;
@@ -661,13 +663,18 @@ public final class ServerPlayer extends Living {
         return true;
     }
 
+    /** Quando cada conquista foi obtida, em segundos desde 1970; 0 = ainda nao. */
+    public final int[] feats = new int[Achievement.values().length];
+    /** Contas do jogador, por Stat. */
+    public final int[] counts = new int[Stat.values().length];
+    public Look look = Look.of("");
+
     public void achieve(Achievement a) {
-        int bit = 1 << a.ordinal();
-        if ((achievements & bit) != 0 || creative() || spectator()) return;
-        achievements |= bit;
-        toast(5, a.nome, a.desc, null);
-        gainXp(15);
-        sendQuests();
+        if (feats[a.ordinal()] != 0 || creative() || spectator()) return;
+        feats[a.ordinal()] = (int) (System.currentTimeMillis() / 1000);
+        toast(5, a.nome, a.desc, Items.find(a.icon));
+        gainXp(a.rarity.xp);
+        sendFeats();
     }
 
     public void give(ItemStack s) {
@@ -815,14 +822,20 @@ public final class ServerPlayer extends Living {
         send(new Packets.Stats(hp, maxHp, food, water, stamina, maxStamina(), temp, breath / 300, xp, xpNext(level), level, points, inv.armor(), skills.clone(), fx));
     }
 
-    void sendQuests() { send(new Packets.Quests(questIndex, questProgress, achievements, errand, errandDone)); }
+    void sendQuests() { send(new Packets.Quests(questIndex, questProgress, errand, errandDone)); }
+
+    void sendFeats() {
+        int[] have = new int[feats.length];
+        for (Achievement a : Achievement.values()) have[a.ordinal()] = Math.min(a.goal, counts[a.stat.ordinal()]);
+        send(new Packets.Feats(feats.clone(), have));
+    }
 
     // ---- persistencia
 
     @Override
     public Tag save() {
         Tag t = super.save().put("formato", br.vortex.save.Migration.VERSION).put("dim", world.dim).put("pitch", pitch).put("nome", name).put("modo", mode.ordinal()).put("food", food).put("water", water).put("stamina", stamina).put("temp", temp)
-                .put("xp", xp).put("nivel", level).put("pontos", points).put("hab", skills.clone()).put("missao", questIndex).put("missaoN", questProgress).put("conq", achievements).put("biomas", biomes)
+                .put("xp", xp).put("nivel", level).put("pontos", points).put("hab", skills.clone()).put("missao", questIndex).put("missaoN", questProgress).put("biomas", biomes)
                 .put("colheitas", harvests).put("crias", bredCount).put("trocas", trades).put("encomenda", errand < 0 ? "" : Errand.ALL.get(errand).key()).put("encomendaN", errandDone).put("favores", favors).put("favoresHoje", favorsToday).put("favoresDia", favorDay).put("sel", inv.selected).put("itens", Tag.items(inv)).put("morto", dead);
         if (cursor != null) t.put("cursor", Tag.stack(cursor));
         t.put("grade", Tag.items(grid));
@@ -852,7 +865,8 @@ public final class ServerPlayer extends Living {
         points = t.i("pontos", 0);
         questIndex = t.i("missao", 0);
         questProgress = t.i("missaoN", 0);
-        achievements = t.i("conq", 0);
+        int old = t.i("conq", 0);
+        for (int i = 0; i < 21; i++) if ((old >> i & 1) != 0) feats[i] = 1;
         biomes = t.i("biomas", 0);
         harvests = t.i("colheitas", 0);
         bredCount = t.i("crias", 0);

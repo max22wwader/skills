@@ -165,6 +165,13 @@ public final class Blocks {
 
     public static final Block ESTANTE = b("estante", "Estante de Cordéis").hard(1.2, MACHADO, 0).mat(Mat.MADEIRA).tex("tabua_ipe", "tabua_ipe", "estante");
 
+    // ---- pomar (0.18.0), no fim da lista para nao mudar os numeros dos outros
+    public static final Block FR_LARANJA = fruit("fruto_laranja", "Laranja no Pé", "laranja");
+    public static final Block FR_MACA = fruit("fruto_maca", "Maçã no Pé", "maca");
+    public static final Block FR_PERA = fruit("fruto_pera", "Pera no Pé", "pera");
+    public static final Block MUDA_IPE = sapling("ipe", "Ipê"), MUDA_MANGUEIRA = sapling("mangueira", "Mangueira"), MUDA_LARANJEIRA = sapling("laranjeira", "Laranjeira"),
+            MUDA_MACIEIRA = sapling("macieira", "Macieira"), MUDA_PEREIRA = sapling("pereira", "Pereira"), MUDA_CAJUEIRO = sapling("cajueiro", "Cajueiro"), MUDA_COQUEIRO = sapling("coqueiro", "Coqueiro");
+
     private static final Block[] ARR = LIST.toArray(new Block[0]);
 
     private static Block air() {
@@ -207,6 +214,12 @@ public final class Blocks {
 
     private static Block fruit(String k, String n, String item) {
         return b(k, n).hard(.1, NENHUMA, 0).mat(Mat.FOLHA).drop(item, 1, 2).boxes(.28, .35, .28, .72, 1, .72).ghost();
+    }
+
+    private static Block sapling(String k, String n) {
+        Block x = b("muda_" + k, "Muda de " + n).plant();
+        x.replaceable = false;
+        return x;
     }
 
     private static Block crop(String k, String n, String item) {

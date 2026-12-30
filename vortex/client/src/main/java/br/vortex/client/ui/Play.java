@@ -528,7 +528,7 @@ public final class Play {
                 Achievement[] a = Achievement.values();
                 float cw = (w - 32) / 2, step = Math.min(20.5f, 206f / ((a.length + 1) / 2));
                 for (int i = 0; i < a.length; i++) {
-                    boolean on = (s.quests.achievements() >> i & 1) != 0;
+                    boolean on = s.when(a[i]) != 0;
                     float ax = x + 14 + i % 2 * (cw + 4), ay = t - 2 + i / 2 * step;
                     u.plate(ax, ay, cw, step - 1.6f, 3, on ? 0xff2a4630 : 0xff14281f);
                     u.image("fx_estrela", ax + 3, ay + 3, 12, on ? Ui.IPE : 0x40ffffff);

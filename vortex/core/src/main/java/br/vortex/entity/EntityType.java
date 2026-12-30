@@ -33,6 +33,8 @@ public enum EntityType {
     PEIXE("Tambaqui", ANIMAL, NADO, ARISCO, .45, .4, 4, .13, 0, "farinha"),
     SAPO("Sapo-Boi", ANIMAL, ANFIBIO, ARISCO, .4, .35, 5, .14, 0, "gosma"),
     TARTARUGA("Tartaruga", ANIMAL, ANFIBIO, PASSIVO, .8, .45, 22, .06, 0, "vitoria_regia", "banana"),
+    GALINHA("Galinha", ANIMAL, CHAO, PASSIVO, .45, .65, 6, .12, 0, "espiga_milho", "farinha"),
+    OVELHA("Ovelha", ANIMAL, CHAO, PASSIVO, .8, 1.05, 12, .11, 0, "capim_dourado", "espiga_milho", "cana_colmo"),
 
     TOCO_VIVO("Toco-Vivo", MONSTRO, CHAO, HOSTIL, .8, 1.5, 22, .13, 4),
     VULTO("Vulto da Mata", MONSTRO, CHAO, HOSTIL, .6, 2, 18, .2, 5),
