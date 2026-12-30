@@ -272,6 +272,13 @@ const parts = {
     await say(p, '/hora 14500'); await until(p, () => VORTEX.info().state.hora % 24000 > 14400); await wait(400);
     await lay(); await wait(400); await p.keyboard.press('Space');
     ok('Espaco levanta antes', await until(p, () => VORTEX.cine()[0] !== 2, null, 3000)); await wait(2500); ok('e a noite continua', (await info(p)).state.hora % 24000 > 14000);
+    // cochilo: de dia a mesma rede leva ate o entardecer, e o ceu da cena chega na mesma hora
+    await say(p, '/hora 6000'); await until(p, () => VORTEX.info().state.hora % 24000 < 7000); await wait(400);
+    ok('cochila de dia', await lay(), await p.textContent('#conversa'));
+    await wait(1300); await p.screenshot({ path: shots + '/cochilo0.png' }); await wait(700); await p.screenshot({ path: shots + '/cochilo.png' });
+    ok('desperta do cochilo', await until(p, () => VORTEX.cine()[0] === 3, null, 15000));
+    ok('no entardecer', await until(p, () => { const h = VORTEX.info().state.hora % 24000; return h >= 12900 && h < 13100; }, null, 3000), (await info(p)).state.hora);
+    await wait(700); await p.screenshot({ path: shots + '/cochilo-fim.png' }); await until(p, () => VORTEX.cine()[0] === 0 && !document.body.classList.contains('cena'), null, 9000);
     // queda
     await say(p, '/hora 6000'); await wait(400);
     const q = (await info(p)).pos; await go(p, q[0], q[1] + 60, q[2]);
@@ -352,6 +359,19 @@ const parts = {
     const scr = () => p.evaluate(() => VORTEX.info().screen);
     await tap(13);
     ok('moldura aparece no menu', !!await focus(), await focus());
+    // editor de personagem so com o controle
+    for (let i = 0; i < 14 && await focus() !== 'abrePersonagem'; i++) await tap(13);
+    await tap(0); ok('A abre o editor', await p.isVisible('#roupa'), await focus());
+    const dress = () => p.evaluate(() => { const s = VORTEX.dress.state(); return { turn: s.turn, near: s.near, tab: s.tab, c: s.G.l[s.G.cur].c }; }), d0 = await dress();
+    await axes(0, 0, 1, 0); await wait(500); await axes(0, 0, 0, 0); ok('analogico direito gira o boneco', Math.abs((await dress()).turn - d0.turn) > 15, [d0, await dress()]);
+    await tap(5); ok('RB aproxima', (await dress()).near > d0.near); await tap(4); ok('LB afasta', Math.abs((await dress()).near - d0.near) < .02, await dress());
+    const reach = async f => { for (const k of [12, 12, 12, 12, 12, 12, 12, 15, 15, 15, 15, 15, 15, 13, 14, 14, 14, 14, 14, 13, 15, 15, 15, 15, 15, 13, 14, 14, 14, 14, 13, 15, 15, 15]) { if (await p.evaluate(f, null)) return true; await tap(k); } return p.evaluate(f, null); };
+    ok('chega na aba Roupa', await reach(() => document.querySelector('.foco')?.textContent === 'Roupa')); await tap(0); ok('A troca de aba', (await dress()).tab === 3, await dress());
+    const piece = free => p.evaluate(free => { const e = document.querySelector('.foco'); return !!e?.dataset.parte && (!free || !e.classList.contains('ativo') && !e.classList.contains('trancado')); }, free);
+    for (let i = 0; i < 6 && !await piece(false); i++) await tap(13);
+    for (let i = 0; i < 6 && !await piece(true); i++) await tap(15);
+    ok('chega numa peca', await piece(true), await focus()); await tap(0); ok('A veste', (await dress()).c !== d0.c, await dress());
+    await p.screenshot({ path: shots + '/controle-roupa.png' }); await tap(1); ok('B fecha o editor', !await p.isVisible('#roupa'));
     await create(p, '7', 'criar');
     await tap(1); await wait(200);
     if (await p.isVisible('#pausado')) await tap(1);
