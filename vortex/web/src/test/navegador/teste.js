@@ -56,6 +56,25 @@ async function craft(p, k) {
   await p.locator('#receita button').first().click();
 }
 
+/** Anda ate a mascate mais perto e abre a conversa. */
+async function chat(p) {
+  await grab(p);
+  for (let i = 0; i < 40 && (await info(p)).screen !== 9; i++) {
+    const d = await p.evaluate(() => {
+      const i = VORTEX.info(), e = i.beings.filter(e => e.k === 'npc_mascate').sort((a, b) => a.d - b.d)[0];
+      if (!e) return 99;
+      const dx = e.x - i.pos[0], dy = e.y + 1.2 - i.pos[1] - 1.6, dz = e.z - i.pos[2];
+      VORTEX.look(Math.atan2(-dx, dz) * 180 / Math.PI, -Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI);
+      return e.d;
+    });
+    if (d > 2.6) { await p.keyboard.down('KeyW'); await p.keyboard.down('Space'); } else { await p.keyboard.up('KeyW'); await p.keyboard.up('Space'); }
+    if (d < 3.6) await p.mouse.click(480, 270, { button: 'right', delay: 70 });
+    await wait(150);
+  }
+  await p.keyboard.up('KeyW'); await p.keyboard.up('Space');
+  await until(p, () => !document.pointerLockElement); await wait(300);
+}
+
 const parts = {
   async criar(b) {
     const p = await open(b, { q: 1, r: 4 });
@@ -180,24 +199,29 @@ const parts = {
     await say(p, '/modo 0', '/hora 3000', '/dar moeda 40');
     await summon(p, 'npc_mascate');
     await until(p, () => VORTEX.info().beings.some(e => e.k === 'npc_mascate' && e.d < 9));
-    for (let i = 0; i < 40 && (await info(p)).screen !== 9; i++) {
-      const d = await p.evaluate(() => {
-        const i = VORTEX.info(), e = i.beings.filter(e => e.k === 'npc_mascate').sort((a, b) => a.d - b.d)[0];
-        if (!e) return 99;
-        const dx = e.x - i.pos[0], dy = e.y + 1.2 - i.pos[1] - 1.6, dz = e.z - i.pos[2];
-        VORTEX.look(Math.atan2(-dx, dz) * 180 / Math.PI, -Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI);
-        return e.d;
-      });
-      if (d > 2.6) { await p.keyboard.down('KeyW'); await p.keyboard.down('Space'); } else { await p.keyboard.up('KeyW'); await p.keyboard.up('Space'); }
-      if (d < 3.6) await p.mouse.click(480, 270, { button: 'right', delay: 70 });
-      await wait(150);
-    }
-    await p.keyboard.up('KeyW'); await p.keyboard.up('Space');
+    await chat(p);
     if ((await info(p)).screen !== 9) await p.screenshot({ path: shots + '/mercado-falha.png' });
     ok('mercador abre o mercado', (await info(p)).screen === 9, await p.evaluate(() => { const i = VORTEX.info(); return [i.pos, i.aim, i.state.alvo, i.life, i.screen, i.beings.filter(e => e.d < 9)]; }));
-    await until(p, () => !document.pointerLockElement); await wait(300);
     ok('mostra ofertas', await p.locator('.oferta').count() > 0);
     await p.screenshot({ path: shots + '/mercado.png' });
+    // encomenda: aceitar, juntar, entregar e receber
+    ok('morador faz um pedido', await p.locator('.pedido').count() === 1);
+    await p.click('.pedido button');
+    ok('encomenda aceita aparece', await until(p, () => VORTEX.info().state.enc >= 0 && !document.getElementById('encomenda').classList.contains('oculto')));
+    ok('nao entrega de maos vazias', await p.locator('.pedido button').isDisabled());
+    const want = await p.evaluate(() => VORTEX.info().order);
+    await p.keyboard.press('Escape');
+    await say(p, `/dar ${want.item} ${want.n}`);
+    ok('progresso acompanha a mochila', await until(p, n => VORTEX.info().state.encN === n, want.n));
+    await p.keyboard.press('KeyK'); await wait(300);
+    if (await p.isVisible('#diario')) { await p.click('[data-aba="1"]'); await wait(200); await p.screenshot({ path: shots + '/encomenda-diario.png' }); }
+    ok('diario mostra a encomenda', (await p.textContent('#diarioLista')).includes('Encomenda: '));
+    await p.keyboard.press('Escape');
+    await chat(p);
+    await p.screenshot({ path: shots + '/encomenda.png' });
+    await p.click('.pedido button');
+    ok('entrega encerra o pedido', await until(p, () => VORTEX.info().state.enc < 0));
+    ok('morador ja tem outro pedido', await until(p, () => document.querySelector('.pedido button')?.textContent === 'Aceitar'));
     const buy = p.locator('.oferta button:enabled').first();
     if (await buy.count()) { const m = (await info(p)).bag.vagas; await buy.click(); ok('troca entrega e cobra', await until(p, m => JSON.stringify(VORTEX.info().bag.vagas) !== m, JSON.stringify(m)), await p.evaluate(() => [VORTEX.info().screen, VORTEX.info().beings.filter(e => e.d < 9), VORTEX.info().bag.vagas.filter(Boolean)])); } else ok('troca entrega e cobra', false, 'nenhuma oferta ao alcance');
     await p.keyboard.press('Escape');

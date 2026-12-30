@@ -22,7 +22,7 @@ public final class Pathfinder {
 
     public static boolean walkable(World w, int x, int y, int z, int tall) {
         Block f = w.block(x, y - 1, z);
-        if (!f.solid || f.contact > 0) return false;
+        if (!f.solid || f.contact > 0 || f == Blocks.CERCA) return false;
         for (int i = 0; i < tall; i++) {
             Block b = w.block(x, y + i, z);
             if (b.solid && b != Blocks.PORTA || b == Blocks.LAVA || b.contact > 0) return false;

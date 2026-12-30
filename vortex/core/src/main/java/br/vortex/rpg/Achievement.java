@@ -20,7 +20,8 @@ public enum Achievement {
     PROFUNDEZA("Fundo do Poço", "Chegue perto da Rocha-Raiz."),
     CUME("Vento na Cara", "Suba acima de 150 blocos."),
     NIVEL_10("Calejado", "Alcance o nível 10."),
-    LUA_BRASA("Lua de Brasa", "Sobreviva a uma Lua de Brasa.");
+    LUA_BRASA("Lua de Brasa", "Sobreviva a uma Lua de Brasa."),
+    MAO_AMIGA("Mão Amiga", "Entregue 10 encomendas.");
 
     public final String nome, desc;
 

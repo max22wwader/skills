@@ -15,6 +15,7 @@ import br.vortex.net.Fx;
 import br.vortex.net.Packet;
 import br.vortex.net.Packets;
 import br.vortex.rpg.Achievement;
+import br.vortex.rpg.Errand;
 import br.vortex.rpg.Quest;
 import br.vortex.rpg.Skill;
 import br.vortex.save.Tag;
@@ -508,6 +509,21 @@ public final class ServerPlayer extends Living {
         return s != null && server.config.reviveItems.contains(s.item().key);
     }
 
+    // folga depois de renascer: ninguem persegue, ate o tempo acabar ou o jogador atacar
+    private int restUntil = -1;
+    private final int[] struck = {-100, -100, -100};
+
+    public boolean resting() { return age < restUntil; }
+
+    /** Quantos seres podem acertar no mesmo segundo depende da dificuldade; os demais esperam a vez. */
+    public boolean opening() {
+        int n = MathX.clamp(server.config.difficulty, 1, 3), old = 0;
+        for (int i = 1; i < n; i++) if (struck[i] < struck[old]) old = i;
+        if (age - struck[old] < 20) return false;
+        struck[old] = age;
+        return true;
+    }
+
     void respawn() {
         if (!dead) return;
         dead = false;
@@ -523,6 +539,8 @@ public final class ServerPlayer extends Living {
         invuln = 60;
         double[] s = server.spawnFor(this);
         teleport(server.world((int) s[0]), s[1], s[2], s[3]);
+        restUntil = age + 200;
+        for (Entity e : world.entities()) if (e instanceof Mob m && dist2(m) < 32 * 32) m.disband();
         stateVersion++;
     }
 
@@ -568,6 +586,37 @@ public final class ServerPlayer extends Living {
         sendQuests();
     }
 
+    /** Encomenda em andamento (indice em Errand.ALL, ou -1), criaturas ja vencidas por ela e total entregue. */
+    public int errand = -1, errandDone, favors;
+
+    /** O que o morador deste oficio mostra: a encomenda em andamento, se for dele, ou a proxima. */
+    int offered(EntityType giver) {
+        if (errand >= 0 && Errand.ALL.get(errand).giver() == giver) return errand;
+        return Errand.offer(server.config.seed, server.time / GameServer.DAY, giver, level, favors);
+    }
+
+    void errand(int i) {
+        errand = i;
+        errandDone = 0;
+        sendQuests();
+    }
+
+    /** Entrega a encomenda a qualquer morador do mesmo oficio. */
+    boolean deliver(EntityType giver) {
+        if (errand < 0) return false;
+        Errand e = Errand.ALL.get(errand);
+        if (e.giver() != giver || (e.item() != null ? inv.count(e.item()) : errandDone) < e.amount()) return false;
+        if (e.item() != null) inv.take(e.item(), e.amount());
+        favors++;
+        errand(-1);
+        invDirty = true;
+        toast(4, "Encomenda entregue: " + e.title(), "+" + e.xp() + " de experiência", e.reward()[0].item());
+        for (ItemStack s : e.reward()) give(s);
+        gainXp(e.xp());
+        if (favors >= 10) achieve(Achievement.MAO_AMIGA);
+        return true;
+    }
+
     public void achieve(Achievement a) {
         int bit = 1 << a.ordinal();
         if ((achievements & bit) != 0 || creative() || spectator()) return;
@@ -588,6 +637,10 @@ public final class ServerPlayer extends Living {
     void crafted(ItemStack s) { goal(Quest.Goal.FABRICAR, s.item().key, s.count()); }
 
     public void killed(Mob m) {
+        if (errand >= 0 && errandDone < Errand.ALL.get(errand).amount() && Errand.ALL.get(errand).hunts(m.type)) {
+            errandDone++;
+            sendQuests();
+        }
         gainXp(m.type.cat == EntityType.Cat.CHEFE ? 250 : m.type.monster() ? 6 + Math.round(m.maxHp / 4) : 3);
         if (m.type.monster()) goal(Quest.Goal.DERROTAR, quest() != null && quest().target().equals("monstro") ? "monstro" : m.type.key, 1);
         switch (m.type) {
@@ -613,6 +666,7 @@ public final class ServerPlayer extends Living {
             return;
         }
         if (!alive() || spectator() || !(e instanceof Living l) || !l.alive() || l == this) return;
+        restUntil = -1;
         ItemStack held = inv.held();
         double reach = (held == null ? 3.4 : held.item().reach) + 1 + l.w / 2;
         double cy = MathX.clamp(y + 1.62, l.y, l.y + l.h);
@@ -693,7 +747,7 @@ public final class ServerPlayer extends Living {
         send(new Packets.Stats(hp, maxHp, food, water, stamina, maxStamina(), temp, breath / 300, xp, xpNext(level), level, points, inv.armor(), skills.clone(), fx));
     }
 
-    void sendQuests() { send(new Packets.Quests(questIndex, questProgress, achievements)); }
+    void sendQuests() { send(new Packets.Quests(questIndex, questProgress, achievements, errand, errandDone)); }
 
     // ---- persistencia
 
@@ -701,7 +755,7 @@ public final class ServerPlayer extends Living {
     public Tag save() {
         Tag t = super.save().put("formato", br.vortex.save.Migration.VERSION).put("dim", world.dim).put("pitch", pitch).put("nome", name).put("modo", mode.ordinal()).put("food", food).put("water", water).put("stamina", stamina).put("temp", temp)
                 .put("xp", xp).put("nivel", level).put("pontos", points).put("hab", skills.clone()).put("missao", questIndex).put("missaoN", questProgress).put("conq", achievements).put("biomas", biomes)
-                .put("colheitas", harvests).put("crias", bredCount).put("trocas", trades).put("sel", inv.selected).put("itens", Tag.items(inv)).put("morto", dead);
+                .put("colheitas", harvests).put("crias", bredCount).put("trocas", trades).put("encomenda", errand < 0 ? "" : Errand.ALL.get(errand).key()).put("encomendaN", errandDone).put("favores", favors).put("sel", inv.selected).put("itens", Tag.items(inv)).put("morto", dead);
         if (cursor != null) t.put("cursor", Tag.stack(cursor));
         if (bed != null) t.put("cama", new int[]{(int) bed[0], MathX.floor(bed[1]), MathX.floor(bed[2]), MathX.floor(bed[3])});
         List<Tag> fx = new ArrayList<>();
@@ -731,6 +785,9 @@ public final class ServerPlayer extends Living {
         harvests = t.i("colheitas", 0);
         bredCount = t.i("crias", 0);
         trades = t.i("trocas", 0);
+        errand = Errand.find(t.s("encomenda", ""));
+        errandDone = errand < 0 ? 0 : t.i("encomendaN", 0);
+        favors = t.i("favores", 0);
         inv.selected = MathX.clamp(t.i("sel", 0), 0, 8);
         Tag.items(inv, t.list("itens"));
         ItemStack c = Tag.stack(t.tag("cursor"));

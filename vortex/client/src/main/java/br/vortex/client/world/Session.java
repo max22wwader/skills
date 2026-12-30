@@ -70,9 +70,15 @@ public final class Session {
     public String deathCause = "", kick;
     public Packets.Open open;
     public Packets.Trades trades;
+
+    /** Quanto da encomenda ja esta em maos ou vencido. */
+    public int errandHave() {
+        var e = br.vortex.rpg.Errand.ALL.get(quests.errand());
+        return Math.min(e.amount(), e.item() != null ? inv.count(e.item()) : quests.done());
+    }
     public Packets.Env env = new Packets.Env(1000, 0, 0);
     public double time = 1000, rain, flash;
-    public Packets.Quests quests = new Packets.Quests(0, 0, 0);
+    public Packets.Quests quests = new Packets.Quests(0, 0, 0, -1, 0);
     public Packets.Roster roster = new Packets.Roster(new String[0], new int[0]);
     public final Deque<Line> chat = new ArrayDeque<>();
     public final List<Toast> toasts = new ArrayList<>();

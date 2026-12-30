@@ -15,6 +15,7 @@ import br.vortex.item.Item;
 import br.vortex.item.ItemStack;
 import br.vortex.item.Items;
 import br.vortex.net.Packets;
+import br.vortex.rpg.Errand;
 import br.vortex.rpg.Quest;
 import br.vortex.util.MathX;
 import br.vortex.world.Layer;
@@ -402,6 +403,17 @@ public final class Hud {
             u.text(q.title(), 14, y + 4, 9.5f, Ui.IPE, 0);
             if (q.amount() > 1) u.text(Math.min(s.quests.progress(), q.amount()) + "/" + q.amount(), 168, y + 4, 9, Ui.PAPEL, 2);
             for (int i = 0; i < l.size(); i++) u.text(l.get(i), 14, y + 16 + i * 10, 8, 0xffd8dccc, 0);
+            y += h + 4;
+        }
+        if (g.settings.hints && s.quests.errand() >= 0 && s.survival()) {
+            Errand e = Errand.ALL.get(s.quests.errand());
+            int have = s.errandHave();
+            boolean ok = have >= e.amount();
+            u.plate(6, y, 168, 26, 4, 0x900a1512);
+            u.rect(6, y + 4, 2, 18, 0xff7fd0c0);
+            u.text(e.title(), 14, y + 3, 9, 0xff9fe0d0, 0);
+            u.text(have + "/" + e.amount(), 168, y + 3, 9, Ui.PAPEL, 2);
+            u.text(ok ? "Pronta: volte a falar com " + e.giver().nome : "Encomenda: " + e.giver().nome, 14, y + 15, 7.5f, ok ? 0xffa8f070 : 0xffd8dccc, 0);
         }
     }
 

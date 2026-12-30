@@ -10,6 +10,7 @@ import br.vortex.item.Recipe;
 import br.vortex.item.Recipes;
 import br.vortex.net.Packets;
 import br.vortex.rpg.Achievement;
+import br.vortex.rpg.Errand;
 import br.vortex.rpg.Quest;
 import br.vortex.rpg.Skill;
 import br.vortex.server.Actions;
@@ -365,6 +366,7 @@ public final class Play {
     }
 
     public static final class Market extends Slots {
+        private static final float SIDE = 142;
         private final Packets.Trades t;
 
         public Market(Packets.Trades t) { this.t = t; }
@@ -373,7 +375,7 @@ public final class Play {
         public void draw(Ui u) {
             Session s = g.session;
             int n = t.offers().length / 3;
-            float w = 270, h = 74 + Math.max(1, n) * 26, x = u.w / 2 - w / 2, y = u.h / 2 - h / 2;
+            float w = 270, h = 74 + Math.max(1, n) * 26, x = u.w / 2 - (t.errand() >= 0 ? w + SIDE + 4 : w) / 2, y = u.h / 2 - h / 2;
             u.panel(x, y, w, h);
             u.header(t.name(), x, y + 11, w);
             float ty = u.paragraph("“" + t.line() + "”", x + 16, y + 28, 8.8f, 0xffe8dcc0, w - 32) + 2;
@@ -389,6 +391,22 @@ public final class Play {
                 if (u.button("Trocar", x + w - 62, ty + 2, 48, 18, can, false)) s.conn.send(new Packets.Trade(t.npc(), i));
             }
             if (n == 0) u.text("Hoje só conversa.", x + w / 2, ty + 4, 9, Ui.CINZA, 1);
+            if (t.errand() >= 0) errand(u, s, x + w + 4, u.h / 2 - 64);
+        }
+
+        /** Pedido do morador, com o botao que cabe agora. */
+        private void errand(Ui u, Session s, float x, float y) {
+            Errand e = Errand.ALL.get(t.errand());
+            boolean mine = s.quests.errand() == t.errand(), busy = s.quests.errand() >= 0 && !mine;
+            int have = mine ? s.errandHave() : 0;
+            u.panel(x, y, SIDE, 128);
+            u.text("ENCOMENDA", x + 12, y + 9, 7, 0xff7fd0c0, 0);
+            u.text(e.title(), x + 12, y + 19, 10, Ui.IPE, 0);
+            u.paragraph(busy ? "Termine antes a outra encomenda." : e.text(), x + 12, y + 35, 8, Ui.PAPEL, SIDE - 24);
+            for (int i = 0; i < e.reward().length; i++) u.stack(e.reward()[i], x + 12 + i * 21, y + 74, 17);
+            u.text("+" + e.xp() + " exp.", x + SIDE - 12, y + 79, 8, 0xffa8f070, 2);
+            if (!busy && u.button(mine ? "Entregar  " + have + "/" + e.amount() : "Aceitar", x + 12, y + 100, SIDE - 24, 18, !mine || have >= e.amount(), false))
+                s.conn.send(new Packets.Favor(t.npc(), mine ? Packets.FAVOR_ENTREGAR : Packets.FAVOR_ACEITAR));
         }
     }
 
@@ -411,7 +429,7 @@ public final class Play {
             float t = y + 56;
             if (tab == 0) {
                 u.text("Nível " + s.stats.level() + "   Experiência " + s.stats.xp() + "/" + s.stats.xpNext(), x + 16, t, 9, 0xffa8f070, 0);
-                u.text(s.stats.points() + " pontos livres", x + w - 16, t, 9, Ui.IPE, 2);
+                u.text(s.stats.points() + (s.stats.points() == 1 ? " ponto livre" : " pontos livres"), x + w - 16, t, 9, Ui.IPE, 2);
                 Skill[] k = Skill.values();
                 for (int i = 0; i < k.length; i++) {
                     float ry = t + 17 + i * 30;
@@ -426,8 +444,8 @@ public final class Play {
                     }
                 }
             } else if (tab == 1) {
-                int at = s.quests.index(), from = Math.max(0, Math.min(at - 2, Quest.MAIN.size() - 6));
-                for (int i = from; i < Math.min(Quest.MAIN.size(), from + 6); i++) {
+                int at = s.quests.index(), rows = s.quests.errand() >= 0 ? 5 : 6, from = Math.max(0, Math.min(at - 2, Quest.MAIN.size() - rows));
+                for (int i = from; i < Math.min(Quest.MAIN.size(), from + rows); i++) {
                     Quest q = Quest.MAIN.get(i);
                     float ry = t + (i - from) * 32;
                     boolean now = i == at, done = i < at;
@@ -441,14 +459,22 @@ public final class Play {
                         for (int r = 0; r < q.reward().length; r++) u.stack(q.reward()[r], x + w - 40 - r * 20, ry + 2, 18);
                     }
                 }
-                if (at >= Quest.MAIN.size()) u.text("Todas as missões principais foram cumpridas.", x + w / 2, y + h - 24, 9, Ui.IPE, 1);
+                if (rows == 5) {
+                    Errand e = Errand.ALL.get(s.quests.errand());
+                    float ry = t + 5 * 32;
+                    u.plate(x + 14, ry, w - 28, 29, 4, 0xff17383a);
+                    u.rect(x + 14, ry + 4, 2, 21, 0xff7fd0c0);
+                    u.text("Encomenda: " + e.title() + "  " + s.errandHave() + "/" + e.amount(), x + 23, ry + 3, 10, 0xff9fe0d0, 0);
+                    u.text(e.giver().nome + ": " + e.text(), x + 23, ry + 16, 7.5f, Ui.PAPEL, 0);
+                    if (u.button("Desistir", x + w - 76, ry + 2, 54, 15, true, false)) s.conn.send(new Packets.Favor(0, Packets.FAVOR_DESISTIR));
+                } else if (at >= Quest.MAIN.size()) u.text("Todas as missões principais foram cumpridas.", x + w / 2, y + h - 24, 9, Ui.IPE, 1);
             } else {
                 Achievement[] a = Achievement.values();
-                float cw = (w - 32) / 2;
+                float cw = (w - 32) / 2, step = Math.min(20.5f, 206f / ((a.length + 1) / 2));
                 for (int i = 0; i < a.length; i++) {
                     boolean on = (s.quests.achievements() >> i & 1) != 0;
-                    float ax = x + 14 + i % 2 * (cw + 4), ay = t - 2 + i / 2 * 20.5f;
-                    u.plate(ax, ay, cw, 18.5f, 3, on ? 0xff2a4630 : 0xff14281f);
+                    float ax = x + 14 + i % 2 * (cw + 4), ay = t - 2 + i / 2 * step;
+                    u.plate(ax, ay, cw, step - 1.6f, 3, on ? 0xff2a4630 : 0xff14281f);
                     u.image("fx_estrela", ax + 3, ay + 3, 12, on ? Ui.IPE : 0x40ffffff);
                     u.text(a[i].nome, ax + 19, ay + 1, 8.2f, on ? Ui.IPE : Ui.CINZA, 0);
                     u.text(a[i].desc, ax + 19, ay + 10, 6.6f, on ? Ui.PAPEL : 0xff708078, 0);

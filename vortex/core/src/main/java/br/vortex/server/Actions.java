@@ -471,16 +471,35 @@ public final class Actions {
         if (e instanceof Mob m) {
             if (m.type.cat == EntityType.Cat.NPC) {
                 p.goal(Quest.Goal.CONVERSAR, m.type.key, 1);
-                List<Trades.Offer> o = Trades.of(m.type);
-                ItemStack[] f = new ItemStack[o.size() * 3];
-                for (int i = 0; i < o.size(); i++) {
-                    f[i * 3] = o.get(i).a();
-                    f[i * 3 + 1] = o.get(i).b();
-                    f[i * 3 + 2] = o.get(i).out();
-                }
-                p.send(new Packets.Trades(m.id, m.type.nome, Trades.line(m.type, p.age / 60), f));
+                chat(p, m);
             } else if (p.inv.held() != null && m.feed(p, p.inv.held())) p.spendHeld(1);
             else useItem(p);
+        }
+    }
+
+    /** Fala, trocas e encomenda do morador. */
+    private void chat(ServerPlayer p, Mob m) {
+        List<Trades.Offer> o = Trades.of(m.type);
+        ItemStack[] f = new ItemStack[o.size() * 3];
+        for (int i = 0; i < o.size(); i++) {
+            f[i * 3] = o.get(i).a();
+            f[i * 3 + 1] = o.get(i).b();
+            f[i * 3 + 2] = o.get(i).out();
+        }
+        p.send(new Packets.Trades(m.id, m.type.nome, Trades.line(m.type, p.age / 60), f, p.offered(m.type)));
+    }
+
+    void favor(ServerPlayer p, int npc, int action) {
+        if (!p.alive() || p.spectator()) return;
+        if (action == Packets.FAVOR_DESISTIR) {
+            p.errand(-1);
+            return;
+        }
+        if (!(p.world.entity(npc) instanceof Mob m) || !m.alive() || m.type.cat != EntityType.Cat.NPC || p.dist2(m) > 64) return;
+        if (action == Packets.FAVOR_ACEITAR && p.errand < 0) p.errand(p.offered(m.type));
+        else if (action == Packets.FAVOR_ENTREGAR && p.deliver(m.type)) {
+            p.world.sound("moeda", p.x, p.y, p.z, .7f, 1);
+            chat(p, m);
         }
     }
 

@@ -13,6 +13,7 @@ import br.vortex.item.Items;
 import br.vortex.item.Loot;
 import br.vortex.net.Fx;
 import br.vortex.net.Packets;
+import br.vortex.rpg.Errand;
 import br.vortex.rpg.Quest;
 import br.vortex.rpg.Skill;
 import br.vortex.server.GameMode;
@@ -478,6 +479,55 @@ class LifeTest {
         assertFalse(cow.removed);
     }
 
+    @ParameterizedTest
+    @EnumSource(value = EntityType.class, names = {"VACA", "PORCO", "CAPIVARA", "ANTA", "ONCA", "LOBO_GUARA", "TOCO_VIVO", "VULTO"})
+    void t24_cercaSegura(EntityType t) {
+        int x = b.bx(), y = b.by(), z = b.bz();
+        for (int d = -2; d <= 2; d++) for (int[] o : new int[][]{{d, -7}, {d, -3}, {-2, d - 5}, {2, d - 5}}) b.p.world.set(x + o[0], y, z + o[1], Blocks.CERCA);
+        Mob m = b.mob(t, 0, -5);
+        for (int i = 0; i < 300; i++) {
+            // assustado ou irritado, tenta sair
+            if (i % 40 == 0) m.hurt(DamageType.CORPO, .1f, b.p, .4);
+            b.p.hp = 20;
+            b.tick(1);
+        }
+        assertTrue(Math.abs(m.x - b.p.x) < 2.6 && Math.abs(m.z - b.p.z + 5) < 2.6, t + " saiu do curral");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = EntityType.class, names = {"TOCO_VIVO", "VULTO", "LAMACENTO", "CASCA_OCA"})
+    void t24_quemRenasceTemFolga(EntityType t) {
+        b.p.hurt(DamageType.VAZIO, 1000, null, 0);
+        b.send(new Packets.RespawnReq());
+        b.tick(3);
+        b.arena();
+        b.p.age -= 1000;
+        s.time = 14000; // de dia o Vulto se desfaz sozinho
+        Mob m = b.mob(t, 0, -4);
+        b.tick(100);
+        assertEquals(b.p.maxHp, b.p.hp, "ninguem persegue logo apos renascer");
+        b.send(new Packets.Attack(m.id));
+        b.until(300, () -> b.p.hp < b.p.maxHp, "atacar acaba com a folga");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3})
+    void t24_multidaoEsperaAVez(int difficulty) {
+        s.config.difficulty = difficulty;
+        for (int i = 0; i < 6; i++) b.mob(EntityType.TOCO_VIVO, i % 3 - 1, i < 3 ? -1.5 : 1.5);
+        b.p.maxHp = 5000;
+        b.p.hp = 5000;
+        b.tick(40);
+        int hits = 0;
+        float last = b.p.hp;
+        for (int i = 0; i < 200; i++) {
+            b.tick(1);
+            if (b.p.hp < last - 1) hits++;
+            last = b.p.hp;
+        }
+        assertTrue(hits > 0 && hits <= 10 * difficulty + 1, "golpes em 10 s: " + hits);
+    }
+
     /** O jogador num terraco de um bloco: quem o persegue pelo chao tem de subir ate ele. */
     @ParameterizedTest
     @EnumSource(value = EntityType.class, names = {"TOCO_VIVO", "VULTO", "LAMACENTO", "CASCA_OCA", "ONCA", "PANTERA", "LOBO_GUARA"})
@@ -686,5 +736,88 @@ class LifeTest {
                 assertEquals(tr.offers()[i * 3 + 2].count(), b.p.inv.total());
             }
         }
+    }
+
+    static java.util.stream.IntStream errands() { return java.util.stream.IntStream.range(0, Errand.ALL.size()); }
+
+    @ParameterizedTest
+    @MethodSource("errands")
+    void t54_encomendaInteira(int i) {
+        Errand e = Errand.ALL.get(i);
+        Mob m = b.mob(e.giver(), 1.5, 0);
+        b.p.level = 10;
+        b.p.errand = -1;
+        // avanca o rodizio ate este pedido aparecer
+        for (int k = 0; k < 8 && b.p.errand != i; k++) {
+            b.p.favors = k;
+            b.p.errand = -1;
+            b.send(new Packets.Favor(m.id, Packets.FAVOR_ACEITAR));
+            b.tick(1);
+        }
+        assertEquals(i, b.p.errand, "o morador nunca pede " + e.key());
+        b.send(new Packets.Favor(m.id, Packets.FAVOR_ENTREGAR));
+        b.tick(1);
+        assertEquals(i, b.p.errand, "entregou sem cumprir");
+        if (e.item() != null) b.p.give(new ItemStack(e.item(), e.amount()));
+        else for (int k = 0; k < e.amount(); k++) {
+            Mob w = b.mob(EntityType.PORCO, 3, 0);
+            b.p.killed(w);
+            w.removed = true;
+            assertEquals(k, b.p.errandDone, "porco nao conta");
+            Mob q = b.mob(e.prey().equals("monstro") ? EntityType.VULTO : EntityType.valueOf(e.prey().toUpperCase(java.util.Locale.ROOT)), 3, 0);
+            q.hurt(DamageType.CORPO, 10000, b.p, 0);
+            assertEquals(k + 1, b.p.errandDone);
+        }
+        int favors = b.p.favors, had = b.p.inv.count(e.reward()[0].item());
+        b.send(new Packets.Favor(m.id, Packets.FAVOR_ENTREGAR));
+        b.tick(1);
+        assertEquals(-1, b.p.errand);
+        assertEquals(favors + 1, b.p.favors);
+        assertEquals(had + e.reward()[0].count(), b.p.inv.count(e.reward()[0].item()));
+        if (e.item() != null) assertEquals(0, b.p.inv.count(e.item()));
+        int next = b.last(Packets.Trades.class).errand();
+        assertNotEquals(i, next, "pediu a mesma coisa em seguida");
+        assertEquals(e.giver(), Errand.ALL.get(next).giver());
+    }
+
+    @Test
+    void t54_encomendaNaoSeBurla() {
+        Mob g = b.mob(EntityType.NPC_GUARDA, 1.5, 0), l = b.mob(EntityType.NPC_LAVRADOR, -1.5, 0);
+        b.p.errand = -1;
+        b.send(new Packets.Favor(g.id, 7));
+        b.send(new Packets.Favor(99999, Packets.FAVOR_ACEITAR));
+        b.tick(1);
+        assertEquals(-1, b.p.errand);
+        b.p.errand = Errand.find("milho");
+        b.p.give(ItemStack.of("espiga_milho", 12));
+        b.send(new Packets.Favor(g.id, Packets.FAVOR_ENTREGAR));
+        b.send(new Packets.Favor(g.id, Packets.FAVOR_ACEITAR));
+        b.tick(1);
+        assertEquals(Errand.find("milho"), b.p.errand, "outro oficio nao recebe nem troca a encomenda");
+        l.pos(b.p.x + 12, b.p.y, b.p.z);
+        b.send(new Packets.Favor(l.id, Packets.FAVOR_ENTREGAR));
+        b.tick(1);
+        assertEquals(12, b.p.inv.count(ItemStack.of("espiga_milho", 1).item()), "longe demais");
+        b.send(new Packets.Favor(0, Packets.FAVOR_DESISTIR));
+        b.tick(1);
+        assertEquals(-1, b.p.errand);
+        assertEquals(-1, b.last(Packets.Quests.class).errand());
+    }
+
+    @Test
+    void t54_encomendaVaiParaODisco() {
+        b.p.errand = Errand.find("ronda");
+        b.p.errandDone = 3;
+        b.p.favors = 9;
+        var t = b.p.save();
+        b.p.errand = -1;
+        b.p.errandDone = b.p.favors = 0;
+        b.p.load(t);
+        assertEquals("ronda", Errand.ALL.get(b.p.errand).key());
+        assertEquals(3, b.p.errandDone);
+        assertEquals(9, b.p.favors);
+        b.p.load(t.put("encomenda", "de_outra_versao"));
+        assertEquals(-1, b.p.errand, "encomenda desconhecida e esquecida");
+        assertEquals(0, b.p.errandDone);
     }
 }

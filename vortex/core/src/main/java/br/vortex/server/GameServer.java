@@ -442,6 +442,7 @@ public final class GameServer {
             case Packets.Upgrade v -> actions.upgrade(p, v.slot());
             case Packets.SkillUp v -> p.skillUp(v.skill());
             case Packets.Trade v -> actions.trade(p, v.npc(), v.index());
+            case Packets.Favor v -> actions.favor(p, v.npc(), v.action());
             case Packets.CreativeTake v -> actions.creativeTake(p, v.item());
             case Packets.Say v -> say(p, v.text());
             case Packets.RespawnReq v -> p.respawn();

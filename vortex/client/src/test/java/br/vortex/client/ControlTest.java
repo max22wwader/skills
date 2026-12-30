@@ -188,7 +188,7 @@ class ControlTest extends Stage {
             case "diario" -> new Play.Journal();
             case "pausa" -> new Play.Pause();
             case "morte" -> new Play.Death();
-            case "mercado" -> new Play.Market(new Packets.Trades(1, "Zefa", "Bom dia!", new ItemStack[]{ItemStack.of("moeda", 2), null, ItemStack.of("manga", 3)}));
+            case "mercado" -> new Play.Market(new Packets.Trades(1, "Zefa", "Bom dia!", new ItemStack[]{ItemStack.of("moeda", 2), null, ItemStack.of("manga", 3)}, 0));
             case "conversa" -> new Play.Talk("oi");
             case "opcoes" -> new Menus.Options(new Play.Pause());
             case "erro" -> new Menus.Problem("Título", "Motivo", () -> { });

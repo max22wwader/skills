@@ -6,7 +6,7 @@ import br.vortex.item.ItemStack;
 public final class Packets {
     private Packets() {}
 
-    public static final int PROTOCOL = 5, PORT = 27420, DISCOVERY_PORT = 27421;
+    public static final int PROTOCOL = 6, PORT = 27420, DISCOVERY_PORT = 27421;
 
     // ---- cliente -> servidor
     public record Hello(int protocol, String name, byte[] key, int view) implements Packet {}
@@ -36,6 +36,8 @@ public final class Packets {
     public record Upgrade(int slot) implements Packet {}
     public record SkillUp(int skill) implements Packet {}
     public record Trade(int npc, int index) implements Packet {}
+    /** Encomenda de um morador; action: ver FAVOR_*. Desistir nao precisa de morador. */
+    public record Favor(int npc, int action) implements Packet {}
     public record CreativeTake(int item) implements Packet {}
     public record Say(String text) implements Packet {}
     public record RespawnReq() implements Packet {}
@@ -64,8 +66,8 @@ public final class Packets {
     /** kind: ver ScreenKind. */
     public record Open(int kind, String title, ItemStack[] slots) implements Packet {}
     public record Slots(ItemStack[] slots) implements Packet {}
-    /** offers = {custo1, custo2, saida} repetidos. */
-    public record Trades(int npc, String name, String line, ItemStack[] offers) implements Packet {}
+    /** offers = {custo1, custo2, saida} repetidos; errand = indice em Errand.ALL do que o morador pede, ou -1. */
+    public record Trades(int npc, String name, String line, ItemStack[] offers, int errand) implements Packet {}
     public record Chat(String text, int color) implements Packet {}
     public record Toast(int kind, String title, String text, int item) implements Packet {}
     public record Env(long time, int weather, int event) implements Packet {}
@@ -77,17 +79,19 @@ public final class Packets {
     public record Mount(int id, float yaw) implements Packet {}
     public record Push(double vx, double vy, double vz) implements Packet {}
     public record Roster(String[] names, int[] pings) implements Packet {}
-    public record Quests(int index, int progress, int achievements) implements Packet {}
+    /** errand = encomenda em andamento, ou -1; done = criaturas ja vencidas por ela. */
+    public record Quests(int index, int progress, int achievements, int errand, int done) implements Packet {}
     public record Mode(int mode, boolean op) implements Packet {}
     public record Dead(String cause) implements Packet {}
     public record Ping(long stamp) implements Packet {}
 
     /** Telas abertas pelo servidor. */
     public static final int SCR_BAU = 0, SCR_BANCADA = 1, SCR_FORNALHA = 2, SCR_ALTAR = 3, SCR_FORJA = 4;
+    public static final int FAVOR_ACEITAR = 0, FAVOR_ENTREGAR = 1, FAVOR_DESISTIR = 2;
 
     static final Class<?>[] ALL = {Hello.class, Proof.class, Challenge.class, Move.class, TpAck.class, BreakStart.class, BreakEnd.class, UseBlock.class, UseItem.class, Release.class, Interact.class, Attack.class,
             Swing.class, Select.class, Click.class, Throw.class, SwapHands.class, CloseScreen.class, Craft.class, Upgrade.class, SkillUp.class, Trade.class, CreativeTake.class,
             Say.class, RespawnReq.class, Pong.class, View.class, Welcome.class, Kick.class, ChunkData.class, ChunkDrop.class, BlockSet.class, Spawn.class, Despawn.class, Moves.class,
             State.class, Event.class, Stats.class, Inv.class, Open.class, Slots.class, Trades.class, Chat.class, Toast.class, Env.class, Fx.class, Sound.class, Teleport.class,
-            Push.class, Roster.class, Quests.class, Mode.class, Dead.class, Ping.class, Row.class, Mount.class};
+            Push.class, Roster.class, Quests.class, Mode.class, Dead.class, Ping.class, Row.class, Mount.class, Favor.class};
 }

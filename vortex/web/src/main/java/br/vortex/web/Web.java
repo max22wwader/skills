@@ -340,6 +340,8 @@ public final class Web {
     @JSExport
     public static void trade(int npc, int index) { send(new Packets.Trade(npc, index)); }
     @JSExport
+    public static void favor(int npc, int action) { send(new Packets.Favor(npc, action)); }
+    @JSExport
     public static void creativeTake(int item) { send(new Packets.CreativeTake(item)); }
     @JSExport
     public static void respawn() { send(new Packets.RespawnReq()); }

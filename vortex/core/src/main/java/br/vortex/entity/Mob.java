@@ -89,7 +89,7 @@ public final class Mob extends Living {
         if (fleeTicks > 0) fleeTicks--;
         boolean had = target != null;
         if ((age + id) % 5 == 0) think();
-        if (target != null && (!target.alive() || target.world != world || target instanceof ServerPlayer p && !p.vulnerable() || dist2(target) > 40 * 40)) target = null;
+        if (target != null && (!target.alive() || target.world != world || target instanceof ServerPlayer p && (!p.vulnerable() || p.resting()) || dist2(target) > 40 * 40)) target = null;
         if (had != (target != null)) stateVersion++;
         if (target != null) fight();
         locomote();
@@ -223,7 +223,7 @@ public final class Mob extends Living {
 
     private ServerPlayer seekPlayer(double max) {
         ServerPlayer p = nearest(max);
-        if (p == null || !p.vulnerable()) return null;
+        if (p == null || !p.vulnerable() || p.resting()) return null;
         if (p.sneaking() && dist2(p) > max * max / 6) return null;
         return dist2(p) < 9 || canSee(p) ? p : null;
     }
@@ -385,7 +385,7 @@ public final class Mob extends Living {
             world.track(this, new Packets.Event(id, Fx.E_FURIA));
         }
         if (type.cat == Cat.CHEFE) boss(t, d);
-        if (d < reach && attackCd == 0 && Math.abs(t.y - y) < h + 1 && see) {
+        if (d < reach && attackCd == 0 && Math.abs(t.y - y) < h + 1 && see && (type.cat == Cat.CHEFE || !(t instanceof ServerPlayer p) || p.opening())) {
             attackCd = type.cat == Cat.CHEFE ? 26 : 20;
             world.track(this, new Packets.Event(id, Fx.E_ATAQUE));
             boolean hit = t.hurt(DamageType.CORPO, damageOut(), this, type.cat == Cat.CHEFE ? .75 : .42);
@@ -607,7 +607,7 @@ public final class Mob extends Living {
             }
             if (hitWall) {
                 // sobe 1,1 bloco: com menos que isto um degrau inteiro prende a criatura
-                if (onGround) vy = .48;
+                if (onGround && !fenced()) vy = .48;
                 stuckTicks++;
                 if (stuckTicks > 12 && path == null) {
                     path = Pathfinder.find(world, this, gx, gy, gz, target != null ? 350 : 120);
@@ -631,6 +631,16 @@ public final class Mob extends Living {
             vx = kx * .92;
             vz = kz * .92;
         }
+    }
+
+    /** Cerca encostada no lado para onde vai: bicho nenhum pula, senao curral nao serviria. */
+    private boolean fenced() {
+        double r = w / 2 + .12, dx = Math.signum(gx - x), dz = Math.signum(gz - z);
+        int by = MathX.floor(y + .1);
+        for (int bz = MathX.floor(z - r); bz <= MathX.floor(z + r); bz++)
+            for (int bx = MathX.floor(x - r); bx <= MathX.floor(x + r); bx++)
+                if (world.block(bx, by, bz) == Blocks.CERCA && ((bx + .5 - x) * dx > 0 || (bz + .5 - z) * dz > 0)) return true;
+        return false;
     }
 
     /** Ha lava, espinho ou abismo logo a frente? */
@@ -730,14 +740,17 @@ public final class Mob extends Living {
         }
     }
 
+    /** Monstro comum some em fumaca; chefe, bicho manso e morador de construcao ficam. */
+    public boolean disband() {
+        if (persistent || owner != null || !type.monster() || type.cat == Cat.CHEFE) return false;
+        world.fx(Fx.FUMACA, x, y + h / 2, z, 0);
+        return removed = true;
+    }
+
     private void despawn() {
         if (persistent || owner != null) return;
         // no modo tranquilo os monstros que ja existiam se desfazem
-        if (type.monster() && type.cat != Cat.CHEFE && world.server.config.difficulty == 0) {
-            world.fx(Fx.FUMACA, x, y + h / 2, z, 0);
-            removed = true;
-            return;
-        }
+        if (world.server.config.difficulty == 0 && disband()) return;
         double bd = 1e18;
         for (ServerPlayer p : world.players()) bd = Math.min(bd, dist2(p));
         if (bd > 96 * 96) removed = true;

@@ -21,6 +21,7 @@ import br.vortex.net.Connection;
 import br.vortex.net.Packet;
 import br.vortex.net.Packets;
 import br.vortex.rpg.Achievement;
+import br.vortex.rpg.Errand;
 import br.vortex.rpg.Quest;
 import br.vortex.rpg.Skill;
 import br.vortex.server.Actions;
@@ -236,6 +237,8 @@ final class Guest {
         for (String c : Recipes.CATEGORIES) j.next().text(c);
         j.raw("]").key("missoes").raw("[");
         for (Quest q : Quest.MAIN) j.next().raw("{").put("t", q.title()).put("x", q.text()).put("n", q.amount()).put("p", q.reward()).raw("}");
+        j.raw("]").key("encomendas").raw("[");
+        for (Errand e : Errand.ALL) j.next().raw("{").put("t", e.title()).put("x", e.text()).put("de", e.giver().nome).put("i", e.item() == null ? -1 : e.item().id).put("n", e.amount()).put("xp", e.xp()).put("p", e.reward()).raw("}");
         j.raw("]").key("habilidades").raw("[");
         for (Skill k : Skill.values()) j.next().raw("{").put("n", k.nome).put("d", k.desc).put("max", Skill.MAX).raw("}");
         j.raw("]").key("conquistas").raw("[");
@@ -257,7 +260,7 @@ final class Guest {
         Packets.Stats t = s.stats;
         Json j = new Json().raw("{").put("hp", t.hp()).put("hpMax", t.maxHp()).put("fome", t.food()).put("sede", t.water()).put("folego", t.stamina() / t.maxStamina()).put("temp", t.temp()).put("ar", t.breath()).put("xp", t.xp()).put("xpProx", t.xpNext()).put("nivel", t.level())
                 .put("pontos", t.points()).put("defesa", t.armor()).put("hab", t.skills()).put("efeitos", t.effects()).put("modo", s.mode.ordinal()).put("morto", s.dead).put("causa", s.deathCause).put("missao", s.quests.index()).put("feito", s.quests.progress())
-                .put("conq", s.quests.achievements()).put("clima", s.env.weather()).put("evento", s.env.event()).put("hora", s.time).put("montado", s.mount != 0).put("dim", s.world.dim).put("fim", s.kick != null ? s.kick : line.open() ? "" : line.reason());
+                .put("conq", s.quests.achievements()).put("enc", s.quests.errand()).put("encN", s.quests.errand() < 0 ? 0 : s.errandHave()).put("clima", s.env.weather()).put("evento", s.env.event()).put("hora", s.time).put("montado", s.mount != 0).put("dim", s.world.dim).put("fim", s.kick != null ? s.kick : line.open() ? "" : line.reason());
         ClientEntity e = s.aimEntity;
         if (e != null) being(j.key("alvo"), e);
         else if (s.aim != null) {
@@ -293,7 +296,7 @@ final class Guest {
     String screen() {
         String o = "";
         if (s.open != null && !s.dead) o = new Json().raw("{").put("k", s.open.kind()).put("t", s.open.title()).raw("}").b.toString();
-        else if (s.trades != null && !s.dead) o = new Json().raw("{").put("k", 9).put("t", s.trades.name()).put("x", s.trades.line()).put("npc", s.trades.npc()).put("of", s.trades.offers()).raw("}").b.toString();
+        else if (s.trades != null && !s.dead) o = new Json().raw("{").put("k", 9).put("t", s.trades.name()).put("x", s.trades.line()).put("npc", s.trades.npc()).put("of", s.trades.offers()).put("enc", s.trades.errand()).raw("}").b.toString();
         s.open = null;
         s.trades = null;
         return o;

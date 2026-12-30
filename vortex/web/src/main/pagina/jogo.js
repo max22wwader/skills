@@ -679,9 +679,17 @@ function forge(g) {
 }
 function market(g) {
   const d = screen.data, p = el('p'), m = el('p');
-  if (!stale(g, JSON.stringify([d.npc, B.vagas.slice(0, 36)]))) return;
+  if (!stale(g, JSON.stringify([d.npc, d.enc, I.enc, I.encN, B.vagas.slice(0, 36)]))) return;
   p.textContent = '“' + d.x + '”';
   g.append(p);
+  if (d.enc >= 0) {
+    // pedido do morador: aceitar, entregar ou esperar a outra terminar
+    const e = C.encomendas[d.enc], mine = I.enc === d.enc, busy = I.enc >= 0 && !mine, r = el('div', 'pedido'), t = el('strong'), x = el('p'), w = el('div', 'oferta'), n = el('span'), k = el('button', 'forte');
+    t.textContent = e.t + (mine ? `  ${I.encN}/${e.n}` : ''); x.textContent = busy ? 'Termine antes a outra encomenda.' : e.x;
+    n.textContent = `+${e.xp} exp.`; k.textContent = mine ? 'Entregar' : 'Aceitar'; k.disabled = busy || mine && I.encN < e.n;
+    k.onclick = () => { V.favor(d.npc, mine ? 1 : 0); send(); };
+    w.append(...e.p.map(s => paint(el('span', 'vaga'), s)), n, k); r.append(t, x, w); g.append(r);
+  }
   for (let i = 0; i + 2 < d.of.length; i += 3) {
     const [a, b, o] = d.of.slice(i, i + 3), r = el('div', 'oferta'), t = el('span'), k = el('button');
     r.append(paint(el('span', 'vaga'), a));
@@ -699,8 +707,8 @@ function market(g) {
 }
 function journal() {
   const g = $('diarioLista');
-  $('diarioTopo').textContent = `Nível ${I.nivel} · Experiência ${I.xp}/${I.xpProx} · ${I.pontos} pontos livres`;
-  if (!stale(g, JSON.stringify([tab, I.hab, I.pontos, I.missao, I.feito, I.conq]))) return;
+  $('diarioTopo').textContent = `Nível ${I.nivel} · Experiência ${I.xp}/${I.xpProx} · ${I.pontos} ${I.pontos === 1 ? 'ponto livre' : 'pontos livres'}`;
+  if (!stale(g, JSON.stringify([tab, I.hab, I.pontos, I.missao, I.feito, I.conq, I.enc, I.encN]))) return;
   $('diario').querySelectorAll('[data-aba]').forEach(b => b.classList.toggle('forte', +b.dataset.aba === tab));
   const line = (t, x, on) => { const d = el('div', 'item' + (on ? ' vale' : '')), s = el('div'), b = el('strong'), p = el('small'); b.textContent = t; p.textContent = x; s.append(b, p); d.append(s); g.append(d); return d; };
   if (tab === 0) C.habilidades.forEach((h, i) => {
@@ -710,6 +718,11 @@ function journal() {
     d.append(b);
   });
   else if (tab === 1) {
+    if (I.enc >= 0) {
+      const e = C.encomendas[I.enc], d = line('Encomenda: ' + e.t, e.de + ': ' + e.x, true), s = el('span'), k = el('button');
+      s.textContent = I.encN + '/' + e.n; k.textContent = 'Desistir'; k.onclick = () => { V.favor(0, 2); send(); };
+      d.append(s, k);
+    }
     C.missoes.forEach((q, i) => {
       if (i > I.missao + 1) return;
       const d = line(i > I.missao ? '???' : q.t, i > I.missao ? 'Conclua a missão atual para descobrir.' : q.x, i === I.missao);
@@ -717,7 +730,7 @@ function journal() {
       else if (i === I.missao) { const s = el('span'); s.textContent = Math.min(I.feito, q.n) + '/' + q.n; d.append(s, ...q.p.map(r => paint(el('span', 'vaga'), r))); }
     });
     if (I.missao >= C.missoes.length) line('Fim', 'Todas as missões principais foram cumpridas.', true);
-    else g.children[I.missao].scrollIntoView({ block: 'center' });
+    else if (I.enc < 0) g.children[I.missao].scrollIntoView({ block: 'center' });
   } else C.conquistas.forEach((a, i) => line(a.n, a.d, I.conq >> i & 1));
 }
 $('diario').querySelectorAll('[data-aba]').forEach(b => b.onclick = () => { tab = +b.dataset.aba; journal(); });
@@ -905,7 +918,7 @@ function sync(now) {
     const t = V.status(), was = I;
     if (t !== stateText) {
       stateText = t; I = JSON.parse(t);
-      const j = i => i && JSON.stringify([i.nivel, i.pontos, i.xp, i.missao, i.feito, i.conq, i.defesa, Math.ceil(i.hp), i.modo]);
+      const j = i => i && JSON.stringify([i.nivel, i.pontos, i.xp, i.missao, i.feito, i.conq, i.enc, i.encN, i.defesa, Math.ceil(i.hp), i.modo]);
       if (!was || was.morto !== I.morto) { if (I.morto && screen) close(true); if (I.morto) { free(); if (talking) hush(false); } $('morte').classList.toggle('oculto', !I.morto); $('causa').textContent = I.causa; }
       if (screen && j(was) !== j(I)) { if (screen.k === 'diario') journal(); else refresh(); }
       vitals();
@@ -945,6 +958,9 @@ function vitals() {
   const q = alive && C.missoes[I.missao];
   $('missao').classList.toggle('oculto', !q);
   if (q) { $('missao').textContent = ''; const b = el('strong'); b.textContent = q.t + (q.n > 1 ? '  ' + Math.min(I.feito, q.n) + '/' + q.n : ''); $('missao').append(b, q.x); }
+  const e = alive && C.encomendas[I.enc];
+  $('encomenda').classList.toggle('oculto', !e);
+  if (e) { const b = el('strong'); b.textContent = `${e.t}  ${I.encN}/${e.n}`; $('encomenda').replaceChildren(b, I.encN < e.n ? 'Encomenda: ' + e.de : 'Pronta: volte a falar com ' + e.de); }
   const f = [];
   for (let i = 0; i + 2 < I.efeitos.length; i += 3) { const e = C.efeitos[I.efeitos[i]], s = Math.floor(I.efeitos[i + 1] / 20); f.push(e.n + (I.efeitos[i + 2] > 1 ? ' ' + I.efeitos[i + 2] : '') + ' ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')); }
   if (I.evento) f.push(C.eventos[I.evento]);
@@ -1188,7 +1204,7 @@ if (!db) note('Sem gravação neste navegador', 'O mundo some ao fechar a págin
 await listWorlds();
 // para testes automaticos: leitura do estado e comandos que o jogador tambem pode digitar na conversa
 window.VORTEX = {
-  V, info: () => ({ open, pos: playing ? [...V.me()] : null, sections: sections.size, total, drawn, fps, life: I && I.hp, state: I, bag: B, bar: B.vagas.slice(0, 9).map(s => s && { k: items[s[0]].k, n: s[1] }), aim: playing && V.aim().length ? [...V.aim()] : null, beings: playing ? V.beings().map(l => { const p = l.split('|'); return { id: +p[0], k: p[1], x: +p[2], y: +p[3], z: +p[4], hp: +p[5], d: +p[6], dead: +p[7] }; }) : [], quads: batches.map(b => b.q), screen: screen && screen.k, mode: W && W.mode, err: gl.getError(), apart, db: !!db }),
+  V, info: () => ({ open, pos: playing ? [...V.me()] : null, sections: sections.size, total, drawn, fps, life: I && I.hp, order: I && I.enc >= 0 ? { n: C.encomendas[I.enc].n, item: items[C.encomendas[I.enc].i]?.k } : null, state: I, bag: B, bar: B.vagas.slice(0, 9).map(s => s && { k: items[s[0]].k, n: s[1] }), aim: playing && V.aim().length ? [...V.aim()] : null, beings: playing ? V.beings().map(l => { const p = l.split('|'); return { id: +p[0], k: p[1], x: +p[2], y: +p[3], z: +p[4], hp: +p[5], d: +p[6], dead: +p[7] }; }) : [], quads: batches.map(b => b.q), screen: screen && screen.k, mode: W && W.mode, err: gl.getError(), apart, db: !!db }),
   items: C.itens, recipes: C.receitas, look: (a, b) => { yaw = a; pitch = b; }, say: t => { V.say(t); send(); }, at: (x, y, z) => blocks[V.blockId(V.get(x, y, z))].key
 };
 requestAnimationFrame(loop);
