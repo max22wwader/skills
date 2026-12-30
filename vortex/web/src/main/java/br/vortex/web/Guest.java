@@ -476,6 +476,6 @@ final class Guest {
 
     String place() {
         int x = MathX.floor(s.me.x), y = MathX.floor(s.me.y), z = MathX.floor(s.me.z);
-        return "X " + x + "  Y " + y + "  Z " + z + " · " + (s.world.dim == 0 ? Layer.of(MathX.clamp(y, 0, 255)).nome : "Braseiro") + (s.world.loaded(x, z) ? " · " + s.world.biome(x, z).nome : "");
+        return "X " + x + "  Y " + y + "  Z " + z + " · " + Layer.name(s.world, x, MathX.clamp(y, 0, 255), z) + (s.world.loaded(x, z) ? " · " + s.world.biome(x, z).nome : "");
     }
 }

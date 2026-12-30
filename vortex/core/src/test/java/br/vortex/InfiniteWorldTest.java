@@ -236,6 +236,29 @@ class InfiniteWorldTest {
     @CsvSource({"0,BASE", "4,BASE", "5,PROFUNDO", "39,PROFUNDO", "40,INTERMEDIARIO", "63,INTERMEDIARIO", "64,SUPERFICIE", "140,SUPERFICIE", "141,PICOS", "200,PICOS", "201,CEU", "255,CEU"})
     void t45_faixaDeAltura(int y, Layer want) { assertEquals(want, Layer.of(y)); }
 
+    /** Fundo do mar e praia baixa nao sao subsolo; a gruta embaixo deles e. */
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', value = {"10;Subsolo Profundo", "45;Subsolo Intermediário", "51;Debaixo d'Água", "62;Debaixo d'Água", "63;Superfície", "64;Superfície", "150;Picos e Montanhas"})
+    void t45_nomeDoLugarNoMar(int y, String want) {
+        World w = new World(0);
+        w.addChunk(new Chunk(0, 0));
+        for (int h = 0; h < 63; h++) if (h != 10 && h != 45) w.set(5, h, 5, h <= 50 ? Blocks.PEDRA : Blocks.AGUA);
+        assertEquals(want, Layer.name(w, 5, y, 5));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0,engenho,no Braseiro", "0,aldeia, em ", "1,aldeia,fora do Braseiro", "0,castelo,conheço"})
+    void t45_localizarDizOndeProcurar(int dim, String kind, String want, @org.junit.jupiter.api.io.TempDir java.nio.file.Path d) throws Exception {
+        var s = Bot.server(d);
+        Bot b = Bot.join(s, "Bia");
+        if (dim == 1) b.tp(s.world(1), 0, 100, 0);
+        b.got.clear();
+        b.send(new br.vortex.net.Packets.Say("/localizar " + kind));
+        b.tick(2);
+        assertTrue(b.got.toString().contains(want), b.got.toString());
+        s.stop();
+    }
+
     @Test
     void t45_relevoVaiDoMarAosPicos() {
         OverworldGen g = new OverworldGen(42);

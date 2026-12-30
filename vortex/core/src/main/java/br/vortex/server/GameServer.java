@@ -633,10 +633,24 @@ public final class GameServer {
 
     /** O deslocamento do outro lado vale quatro vezes aqui: sem lembrar o par, a volta sairia longe da ida. */
     private int[] linked(ServerPlayer p, int[] here, ServerWorld to) {
-        int[] mine = p.gates[p.world.dim], other = p.gates[to.dim];
-        if (mine == null || other == null || Math.abs(mine[0] - here[0]) > 3 || Math.abs(mine[1] - here[1]) > 3 || Math.abs(mine[2] - here[2]) > 3) return null;
+        int[] other = pair(p, here);
+        if (other == null) return null;
         to.requireAround(other[0], other[2], 2);
         return Portals.find(to, other[0], other[2], 3);
+    }
+
+    private static int[] pair(ServerPlayer p, int[] here) {
+        int[] mine = p.gates[p.world.dim];
+        return mine == null || Math.abs(mine[0] - here[0]) > 3 || Math.abs(mine[1] - here[1]) > 3 || Math.abs(mine[2] - here[2]) > 3 ? null : p.gates[p.world.dim == 0 ? 1 : 0];
+    }
+
+    /** Pisou no portal: o outro lado vai sendo carregado fora do ciclo, para a travessia nao travar o mundo. */
+    void prepare(ServerPlayer p) {
+        ServerWorld to = worlds[p.world.dim == 0 ? 1 : 0];
+        double k = to.dim == 1 ? .25 : 4;
+        to.requestAround(MathX.floor(p.x * k), MathX.floor(p.z * k), 2);
+        int[] other = pair(p, new int[]{MathX.floor(p.x), MathX.floor(p.y), MathX.floor(p.z)});
+        if (other != null) to.requestAround(other[0], other[2], 2);
     }
 
     void travel(ServerPlayer p) {

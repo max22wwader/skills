@@ -657,7 +657,7 @@ public final class Actions {
     }
 
     void trade(ServerPlayer p, int npc, int index) {
-        if (!(p.world.entity(npc) instanceof Mob m) || m.type.cat != EntityType.Cat.NPC || p.dist2(m) > 64 || !p.alive()) return;
+        if (!p.alive() || p.spectator() || !(p.world.entity(npc) instanceof Mob m) || !m.alive() || m.type.cat != EntityType.Cat.NPC || p.dist2(m) > 64) return;
         List<Trades.Offer> l = Trades.of(m.type);
         if (index < 0 || index >= l.size()) return;
         Trades.Offer o = l.get(index);

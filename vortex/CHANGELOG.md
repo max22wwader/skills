@@ -1,5 +1,12 @@
 # Mudanças
 
+## Próxima versão (em preparo)
+**Portal mais suave:** o outro lado começa a carregar quando você pisa no portal, e não na hora da travessia, que podia dar um tranco em todos.
+
+**Tocha na mão:** a chama mostra a borda colorida e o miolo claro, em vez de uma mancha só.
+
+**Corrigido:** o painel dizia "Subsolo" no fundo do mar e na praia baixa. Espectador não faz mais trocas com moradores. `/localizar` avisa quando a construção só existe no outro mundo.
+
 ## 0.21.0
 **Jogar em grupo:** cada pessoa aparece no mapa, no minimapa e na bússola dos outros, a qualquer distância. A lista de jogadores mostra a distância e a vida de cada um. Quem se agacha some, e o dono do mundo pode desligar tudo com `amigos_no_mapa=false`.
 

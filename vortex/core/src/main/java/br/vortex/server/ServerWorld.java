@@ -69,6 +69,8 @@ public final class ServerWorld extends World {
 
     public List<Entity> entities() { return entities; }
 
+    public br.vortex.gen.Sites sites() { return gen instanceof br.vortex.gen.OverworldGen o ? o.sites() : ((br.vortex.gen.BraseiroGen) gen).sites(); }
+
     public List<ServerPlayer> players() {
         if (here == null) {
             List<ServerPlayer> l = new ArrayList<>();
@@ -133,6 +135,10 @@ public final class ServerWorld extends World {
     // ---- chunks
 
     /** Pede o chunk em segundo plano, do disco ou do gerador. */
+    void requestAround(int x, int z, int radius) {
+        for (int dx = -radius; dx <= radius; dx++) for (int dz = -radius; dz <= radius; dz++) request((x >> 4) + dx, (z >> 4) + dz);
+    }
+
     void request(int cx, int cz) {
         long k = MathX.key(cx, cz);
         if (chunk(cx, cz) != null || !requested.add(k)) return;

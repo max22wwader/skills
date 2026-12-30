@@ -448,14 +448,13 @@ public final class Hud {
             if (Math.abs(px - cx) < 5 && Math.hypot(q[0] - s.me.x, q[2] - s.me.z) > 24) u.text(m.name() + "  " + distance(Math.hypot(q[0] - s.me.x, q[2] - s.me.z)), cx, y + 24, 7.5f, Ui.PAPEL, 1);
         }
         u.rect(cx - .6f, y + 10, 1.2f, 2.5f, Ui.IPE);
-        String t = "X " + bx + "  Y " + by + "  Z " + bz + "   chunk " + WorldCoords.worldToChunk(bx) + ", " + WorldCoords.worldToChunk(bz) + "   " + layer(s, by)
+        String t = "X " + bx + "  Y " + by + "  Z " + bz + "   chunk " + WorldCoords.worldToChunk(bx) + ", " + WorldCoords.worldToChunk(bz) + "   " + Layer.name(s.world, bx, by, bz)
                 + (s.world.loaded(bx, bz) ? "   " + s.world.biome(bx, bz).nome : "");
         float tw = u.width(t, 7) + 10;
         u.plate(cx - tw / 2, y + 13, tw, 9.5f, 2, 0x700a1512);
         u.text(t, cx, y + 14.2f, 7, 0xffd8dccc, 1);
     }
 
-    private static String layer(Session s, int y) { return s.world.dim == 0 ? Layer.of(y).nome : "Braseiro"; }
 
     private void boss(Ui u, Session s) {
         float y = g.settings.layout.on(Part.BUSSOLA) ? 28 : 10;
@@ -619,7 +618,7 @@ public final class Hud {
         String[] l = {
             "VORTEX " + Game.VERSION + "   " + Math.round(g.fps) + " qps   quadro " + String.format("%.1f", g.frameMs) + " ms",
             String.format("XYZ %.2f / %.2f / %.2f   dir %s %.0f° %.0f°", s.me.x, s.me.y, s.me.z, WorldCoords.cardinal(s.me.yaw), s.me.yaw, s.me.pitch),
-            "Chunk CX " + WorldCoords.worldToChunk(bx) + "  CZ " + WorldCoords.worldToChunk(bz) + "   local " + WorldCoords.worldToLocal(bx) + ", " + by + ", " + WorldCoords.worldToLocal(bz) + "   camada: " + layer(s, by),
+            "Chunk CX " + WorldCoords.worldToChunk(bx) + "  CZ " + WorldCoords.worldToChunk(bz) + "   local " + WorldCoords.worldToLocal(bx) + ", " + by + ", " + WorldCoords.worldToLocal(bz) + "   camada: " + Layer.name(s.world, bx, by, bz),
             s.world.loaded(bx, bz) ? "Bioma " + s.world.biome(bx, bz).nome + " (" + s.world.biome(bx, bz).inspiracao + ")" : "",
             "Luz: céu " + s.world.skyLight(bx, by + 1, bz) + "  bloco " + s.world.blockLight(bx, by + 1, bz) + "   hora " + (t / 1000 + 6) % 24 + ":" + String.format("%02d", t % 1000 * 60 / 1000),
             "Partes " + g.renderer.sections.drawn() + "/" + g.renderer.sections.loaded() * br.vortex.world.Chunk.SECTIONS + "  fila " + g.renderer.sections.pending() + "   " + Gpu.drawCalls() + " chamadas  " + Gpu.quads() + " faces",

@@ -27,7 +27,13 @@ void main() {
     n = material(vec3(vUv.xy, floor(vUv.z + .5)), n, frame(n, vRel, vUv.xy), smoothstep(30., 12., length(vRel)));
     seen = pow(1. - mRough, 2.) * (mMetal > .5 ? .5 : .05) * step(vGlow, .3);
 #endif
-    vec3 c = vGlow > .9 ? alb * 2.4 : lighting(alb, n, vLight, 1., vRel, vGlow > .3 && vGlow < .6 ? 1. : 0., 0.);
+#ifdef HAND
+    // de perto, o miolo claro da chama brilha mais que a borda colorida, senao o desenho vira uma mancha
+    float lit = mix(1.05, 2.5, smoothstep(.12, .8, alb.g));
+#else
+    const float lit = 2.4;
+#endif
+    vec3 c = vGlow > .9 ? alb * lit : lighting(alb, n, vLight, 1., vRel, vGlow > .3 && vGlow < .6 ? 1. : 0., 0.);
 #if PBR > 0 && !defined(BLEND)
     // luz de contorno: destaca bicho e gente do fundo
     if (vGlow < .9) c += (ambCol * vLight.a * vLight.a + vLight.rgb * vLight.rgb * .6) * alb * pow(1. - max(-dot(n, normalize(vRel)), 0.), 3.) * .9;

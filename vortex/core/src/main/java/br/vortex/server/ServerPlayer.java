@@ -412,7 +412,10 @@ public final class ServerPlayer extends Living {
             server.run(() -> {
                 if (alive() && conn.open()) server.travel(this);
             });
-        } else if (!portalLock && portalTicks % 10 == 1) world.fx(Fx.PORTAL, x, y, z, 0);
+        } else if (!portalLock && portalTicks % 10 == 1) {
+            if (portalTicks == 1) server.prepare(this);
+            world.fx(Fx.PORTAL, x, y, z, 0);
+        }
     }
 
     /** Ticks deitado ate a noite passar. */

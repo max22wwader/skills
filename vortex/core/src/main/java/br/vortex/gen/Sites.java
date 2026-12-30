@@ -75,6 +75,8 @@ public final class Sites {
         return l;
     }
 
+    public boolean has(String kind) { return grids.stream().anyMatch(g -> g.kind.equals(kind)); }
+
     /** Local mais proximo do tipo, procurando em celulas ao redor. */
     public Site nearest(String kind, int x, int z, int rings) {
         Site best = null;

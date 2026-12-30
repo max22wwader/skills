@@ -18,4 +18,20 @@ public enum Layer {
         for (Layer l : values()) if (y <= l.max) return l;
         return CEU;
     }
+
+    private static boolean covered(World w, int x, int y, int z) {
+        for (int h = y + 1, top = w.top(x, z); h <= top; h++) {
+            Block b = Blocks.of(w.get(x, h, z));
+            if (b.solid && b.mat != Mat.FOLHA) return true;
+        }
+        return false;
+    }
+
+    /** Nome do lugar em que se esta: praia baixa e fundo do mar ficam na altura do subsolo, mas nao sao subsolo. */
+    public static String name(World w, int x, int y, int z) {
+        if (w.dim != 0) return "Braseiro";
+        Layer l = of(y);
+        if (l.max >= SUPERFICIE.min || !w.loaded(x, z) || covered(w, x, y, z)) return l.nome;
+        return Blocks.of(w.get(x, y, z)).fluid() ? "Debaixo d'Água" : SUPERFICIE.nome;
+    }
 }

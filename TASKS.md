@@ -45,5 +45,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Companheiros no mapa, mostrar lugar e sussurro
 - [x] Ferramenta nas costas vista por outro jogador em rede
 - [x] "Ver amigos no mapa" ao criar o mundo; Braseiro com quatro jogadores; volta pelo mesmo portal
-- [ ] Fila: mais mundos ao acaso; teste de itens com morador, encomenda e fornalha entre jogadores
+- [x] Troca, encomenda, fornalha, forja e grade com 4 jogadores: cada ação confere com a regra (item 77)
+- [ ] Fila: mais mundos ao acaso; árvore que nasce colada na praça da aldeia
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

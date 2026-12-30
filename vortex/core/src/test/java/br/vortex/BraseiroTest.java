@@ -92,6 +92,33 @@ class BraseiroTest {
         s.stop();
     }
 
+    /** Quem espera no portal encontra o outro lado ja carregado. */
+    @Test
+    void t76_destinoCarregaDuranteAEspera(@TempDir Path d) throws Exception {
+        open(d);
+        Bot a = bots.get(0);
+        ServerWorld w = s.world(0), f = s.world(1);
+        int x = a.bx() + 200, z = a.bz();
+        w.requireAround(x, z, 1);
+        Portals.build(w, x, 120, z);
+        a.tp(w, x + .5, 121, z + .5);
+        int cx = Math.floorDiv(x, 4) >> 4, cz = Math.floorDiv(z, 4) >> 4;
+        assertFalse(f.loaded(cx << 4, cz << 4));
+        for (int i = 0; i < 39 && a.p.world == w; i++) {
+            a.p.pos(x + .5, 120.2, z + .5);
+            run(1);
+            Thread.sleep(20);
+        }
+        assertSame(w, a.p.world);
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) assertTrue(f.loaded(cx + dx << 4, cz + dz << 4), dx + " " + dz);
+        for (int i = 0; i < 10 && a.p.world == w; i++) {
+            a.p.pos(x + .5, 120.2, z + .5);
+            run(1);
+        }
+        assertSame(f, a.p.world);
+        s.stop();
+    }
+
     /** A travessia fica marcada para o tick seguinte; quem cai da rede nesse meio tempo nao pode voltar como copia. */
     @ParameterizedTest
     @ValueSource(strings = {"cai", "volta", "outra janela"})
