@@ -21,7 +21,9 @@ public final class Sections {
     private static final class Col {
         final int cx, cz;
         final Mesh[] mesh = new Mesh[Chunk.SECTIONS], water = new Mesh[Chunk.SECTIONS];
-        final int[] split = new int[Chunk.SECTIONS], version = new int[Chunk.SECTIONS];
+        /** Onde comecam os recortados, e quantas faces tem as frutas simples e as finas. */
+        final int[][] split = new int[Chunk.SECTIONS][3];
+        final int[] version = new int[Chunk.SECTIONS];
         int building;
         /** Secoes montadas ao menos uma vez, ou que ja nasceram vazias. */
         int built;
@@ -43,11 +45,14 @@ public final class Sections {
         }
     }
 
-    private record Built(ClientWorld w, Col col, int s, int version, int[] geo, int split, int[] water, Throwable error) {}
+    private record Built(ClientWorld w, Col col, int s, int version, int[] geo, int[] split, int[] water, Throwable error) {}
     private record Job(Col c, int s, double d) {}
 
     /** Uma secao visivel no quadro atual. */
     private record Vis(Col c, int s, double d) {}
+
+    /** Ate esta distancia do meio da secao a fruta usa o modelo fino; dali em diante ocupa poucos pixels. */
+    double fine = 24;
 
     private final Textures tex;
     private final Map<Long, Col> cols = new HashMap<>();
@@ -150,8 +155,7 @@ public final class Sections {
                 now.lush = lush;
                 now.build(world, j.c.cx, j.s, j.c.cz);
                 j.c.version[j.s]++;
-                int[] g = join(now);
-                store(j.c, j.s, g, now.solid.n / 24, now.water.copy());
+                store(j.c, j.s, now.join(), new int[]{now.split(), now.far.n / 24, now.near.n / 24}, now.water.copy());
             } else {
                 if (inFlight >= threads * 6) break;
                 if ((j.c.building >> j.s & 1) != 0) continue;
@@ -161,12 +165,6 @@ public final class Sections {
             if (left == 0) world.dirty.remove(k);
             else world.dirty.put(k, left);
         }
-    }
-
-    private static int[] join(Mesher m) {
-        int[] g = java.util.Arrays.copyOf(m.solid.a, m.solid.n + m.cut.n);
-        System.arraycopy(m.cut.a, 0, g, m.solid.n, m.cut.n);
-        return g;
     }
 
     private void submit(Col c, int s) {
@@ -179,14 +177,14 @@ public final class Sections {
                 Mesher m = mesher.get();
                 m.lush = lush;
                 m.build(w, c.cx, s, c.cz);
-                done.add(new Built(w, c, s, v, join(m), m.solid.n / 24, m.water.copy(), null));
+                done.add(new Built(w, c, s, v, m.join(), new int[]{m.split(), m.far.n / 24, m.near.n / 24}, m.water.copy(), null));
             } catch (Throwable t) {
-                done.add(new Built(w, c, s, v, null, 0, null, t));
+                done.add(new Built(w, c, s, v, null, null, null, t));
             }
         });
     }
 
-    private void store(Col c, int s, int[] geo, int split, int[] wat) {
+    private void store(Col c, int s, int[] geo, int[] split, int[] wat) {
         c.built |= 1 << s;
         c.split[s] = split;
         c.mesh[s] = put(c.mesh[s], geo);
@@ -221,13 +219,15 @@ public final class Sections {
         }
     }
 
-    public void draw(Shader sh, boolean cut, double px, double py, double pz) { draw(visible, sh, cut, px, py, pz); }
+    public void draw(Shader sh, boolean cut, double px, double py, double pz) { draw(visible, sh, cut, fine * fine, px, py, pz); }
 
-    private static void draw(List<Vis> l, Shader sh, boolean cut, double px, double py, double pz) {
+    private static void draw(List<Vis> l, Shader sh, boolean cut, double near, double px, double py, double pz) {
         for (Vis v : l) {
             Mesh m = v.c.mesh[v.s];
             if (m == null) continue;
-            int a = cut ? v.c.split[v.s] : 0, n = cut ? m.quads() - a : v.c.split[v.s];
+            int[] k = v.c.split[v.s];
+            boolean fine = v.d < near;
+            int a = cut ? k[0] : fine ? k[1] : 0, n = cut ? m.quads() - a : fine ? k[0] - k[1] : k[0] - k[2];
             if (n == 0) continue;
             sh.set("origin", v.c.cx * 16 - px, v.s * 16 - py, v.c.cz * 16 - pz);
             m.draw(a, n);
@@ -253,9 +253,9 @@ public final class Sections {
         List<Vis> l = new ArrayList<>();
         gather(l, lightVp, px, py, pz, maxDist);
         solid.use();
-        draw(l, solid, false, px, py, pz);
+        draw(l, solid, false, 0, px, py, pz);
         cut.use();
-        draw(l, cut, true, px, py, pz);
+        draw(l, cut, true, 0, px, py, pz);
     }
 
     public void close() {

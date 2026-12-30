@@ -45,6 +45,8 @@ public final class Mesher {
 
     private static int step(int[] a, int[] b) { return b[0] - a[0] + (b[1] - a[1]) * N * N + (b[2] - a[2]) * N; }
 
+    /** Frutas em duas versoes: fina para perto, simples para secoes distantes e para a sombra. */
+    public final IntList near = new IntList(1 << 8), far = new IntList(1 << 8);
     public final IntList solid = new IntList(1 << 14), cut = new IntList(1 << 13), water = new IntList(1 << 12);
     private final Textures tex;
     private final short[] bl = new short[N * N * N], li = new short[N * N * N];
@@ -59,6 +61,20 @@ public final class Mesher {
         fringe = t.get("franja");
         pulp = t.get("polpa");
     }
+
+    /** Tudo em um vetor: frutas simples, solidos, frutas finas e recortados. De longe se desenha do comeco; de perto, a partir dos solidos. */
+    public int[] join() {
+        int[] g = new int[far.n + solid.n + near.n + cut.n];
+        int at = 0;
+        for (IntList l : new IntList[]{far, solid, near, cut}) {
+            System.arraycopy(l.a, 0, g, at, l.n);
+            at += l.n;
+        }
+        return g;
+    }
+
+    /** Onde comecam os recortados, em faces. */
+    public int split() { return (far.n + solid.n + near.n) / 24; }
 
     private static int p(int x, int y, int z) { return (y + 1) * N * N + (z + 1) * N + x + 1; }
 
@@ -76,6 +92,8 @@ public final class Mesher {
     /** Devolve false se a secao nao tem nada a desenhar. */
     public boolean build(World w, int cx, int sy, int cz) {
         solid.clear();
+        near.clear();
+        far.clear();
         cut.clear();
         water.clear();
         Chunk[] nb = new Chunk[9];
@@ -124,7 +142,7 @@ public final class Mesher {
                         default -> { }
                     }
                 }
-        return solid.n + cut.n + water.n > 0;
+        return solid.n + near.n + cut.n + water.n > 0;
     }
 
     private void tints(Chunk[] nb) {
@@ -379,20 +397,26 @@ public final class Mesher {
         Fruit.Pose p = Fruit.pose(wx, wy, wz);
         float size = p.scale() * (stage == Fruit.FLOR ? 1 : Fruit.SIZE[stage]);
         if (Solids.palm(k)) for (int d = 0; d < 6 && side < 0; d++) if (d != 2 && d != 3 && (bl[i + STEP[d]] & 1023) == Blocks.TRONCO_PALMA.id) side = d;
+        Clay.Solid f = Solids.hung(k, stage), d = Solids.distant(k, stage);
         if (side >= 0) {
             float cx = x + .5f + DIR[side][0] * (.5f - Solids.REACH), cz = z + .5f + DIR[side][2] * (.5f - Solids.REACH), cy = y + .93f;
             // o engaco nasce em -Z do cacho
-            solid(Solids.stalk(), pose.identity().translate(cx, cy, cz).rotY(side == 4 ? 0 : side == 5 ? 180 : side == 0 ? 90 : -90), WAVE_PLANT, light);
-            solid(Solids.hung(k, stage), pose.identity().translate(cx, cy, cz).rotY(p.yaw()).scale(size, size, size), WAVE_PLANT, light);
+            pose.identity().translate(cx, cy, cz).rotY(side == 4 ? 0 : side == 5 ? 180 : side == 0 ? 90 : -90);
+            solid(near, Solids.stalk(1), pose, WAVE_PLANT, light);
+            solid(far, Solids.stalk(0), pose, WAVE_PLANT, light);
+            pose.identity().translate(cx, cy, cz).rotY(p.yaw()).scale(size, size, size);
+            solid(near, f, pose, WAVE_PLANT, light);
+            solid(far, d, pose, WAVE_PLANT, light);
             return;
         }
-        Clay.Solid f = Solids.hung(k, stage);
         float hang = 1 - DROP;
-        solid(Solids.twig(), pose.identity().translate(x + p.x(), y + hang - .02f, z + p.z()).scale(1, DROP + INTO + .02f, 1), WAVE_LEAF, light);
-        solid(f, pose.identity().translate(x + p.x(), y + hang, z + p.z()).rotY(p.yaw()).scale(size, size, size).translate(0, stage == Fruit.FLOR || Solids.palm(k) ? 0 : -f.top, 0), WAVE_LEAF, light);
+        solid(solid, Solids.twig(), pose.identity().translate(x + p.x(), y + hang - .02f, z + p.z()).scale(1, DROP + INTO + .02f, 1), WAVE_LEAF, light);
+        pose.identity().translate(x + p.x(), y + hang, z + p.z()).rotY(p.yaw()).scale(size, size, size).translate(0, stage == Fruit.FLOR || Solids.palm(k) ? 0 : -f.top, 0);
+        solid(near, f, pose, WAVE_LEAF, light);
+        solid(far, d, pose, WAVE_LEAF, light);
     }
 
-    private void solid(Clay.Solid q, Mat4 m, int wave, int light) {
+    private void solid(IntList solid, Clay.Solid q, Mat4 m, int wave, int light) {
         edges = 0;
         int n = q.color.length;
         solid.need(n * 6);

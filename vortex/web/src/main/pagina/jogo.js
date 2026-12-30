@@ -260,7 +260,7 @@ function putMesh(cols) {
       const o = c.get(p.s);
       if (o) { freeGeo(o.g); freeGeo(o.w); }
       if (!p.g.length && !p.w.length) { c.delete(p.s); continue; }
-      c.set(p.s, { x, z, s: p.s, k: p.k, g: p.g.length ? geometry(p.g) : null, w: p.w.length ? geometry(p.w) : null });
+      c.set(p.s, { x, z, s: p.s, k: p.k, far: p.far, near: p.near, g: p.g.length ? geometry(p.g) : null, w: p.w.length ? geometry(p.w) : null });
     }
   }
 }
@@ -1651,7 +1651,7 @@ function render(c, dt) {
       gl.polygonOffset(1.6, 2);
       const near = all.filter(q => q.g && Math.hypot(sm[0] * (q.ox + 8) + sm[4] * (q.oy + 8) + sm[8] * (q.oz + 8), sm[1] * (q.ox + 8) + sm[5] * (q.oy + 8) + sm[9] * (q.oz + 8)) < 1.25);
       S.shSolid.use().set('shadowMat', sm).set('tex', 0);
-      for (const q of near) if (q.k) { S.shSolid.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, 0, q.k); }
+      for (const q of near) if (q.k > q.near) { S.shSolid.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, 0, q.k - q.near); }
       S.shCut.use().set('shadowMat', sm).set('tex', 0);
       for (const q of near) if (q.g.q > q.k) { S.shCut.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, q.k, q.g.q - q.k); }
       S.shSer.use().set('shadowMat', sm).set('tex', 0);
@@ -1675,7 +1675,8 @@ function render(c, dt) {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.CULL_FACE);
   frame(S.solid).set('swayOn', 1).set('lavaLayer', lava);
-  for (const q of vis) if (q.g && q.k) { S.solid.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, 0, q.k); }
+  // fruta: modelo fino so onde ela ocupa mais que poucos pixels
+  for (const q of vis) if (q.g && q.k) { const fine = q.d < 24, from = fine ? q.far : 0; S.solid.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, from, q.k - from - (fine ? 0 : q.near)); }
   gl.disable(gl.CULL_FACE);
   frame(S.cut).set('swayOn', 1).set('lavaLayer', -1);
   for (const q of vis) if (q.g && q.g.q > q.k) { S.cut.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, q.k, q.g.q - q.k); }

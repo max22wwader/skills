@@ -45,7 +45,7 @@ public final class Web {
     private static Mesher mesher;
     private static Host host;
     private static Guest guest;
-    private static int[] split = new int[1];
+    private static int[] split = new int[3];
 
     public static void main(String[] a) {}
 
@@ -153,18 +153,17 @@ public final class Web {
         else host.dirty().columns.remove(MathX.key(cx, cz));
     }
 
-    /** Vertices da secao: solidos seguidos dos recortados. solidQuads() diz onde muda. */
+    /** Vertices da secao, na ordem de Mesher.join(); splits() diz onde muda. */
     @JSExport
     public static Int32Array mesh(int cx, int sy, int cz) {
         mesher.build(host.world(), cx, sy, cz);
-        split[0] = mesher.solid.n / 24;
-        int[] g = java.util.Arrays.copyOf(mesher.solid.a, mesher.solid.n + mesher.cut.n);
-        System.arraycopy(mesher.cut.a, 0, g, mesher.solid.n, mesher.cut.n);
-        return Int32Array.copyFromJavaArray(g);
+        split = new int[]{mesher.split(), mesher.far.n / 24, mesher.near.n / 24};
+        return Int32Array.copyFromJavaArray(mesher.join());
     }
 
+    /** Onde comecam os recortados e quantas faces tem as frutas simples e as finas. */
     @JSExport
-    public static int solidQuads() { return split[0]; }
+    public static Int32Array splits() { return Int32Array.copyFromJavaArray(split); }
 
     @JSExport
     public static Int32Array meshWater() { return Int32Array.copyFromJavaArray(mesher.water.copy()); }

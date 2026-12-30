@@ -20,8 +20,8 @@
     const bits = V.takeDirty(x, z), parts = [], l = V.lights(x, z).slice();
     for (let s = 0; s < 16; s++) {
       if (!(bits >> s & 1)) continue;
-      const g = V.mesh(x, s, z), k = V.solidQuads(), w = V.meshWater();
-      parts.push({ s, g, k, w });
+      const g = V.mesh(x, s, z), [k, far, near] = V.splits(), w = V.meshWater();
+      parts.push({ s, g, k, far, near, w });
       move.push(g.buffer, w.buffer);
     }
     move.push(l.buffer);

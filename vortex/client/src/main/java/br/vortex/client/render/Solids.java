@@ -59,22 +59,163 @@ public final class Solids {
         return s[stage];
     }
 
-    private static Solid twig, stalk;
+    private static final Map<String, Solid[]> FAR = new HashMap<>();
+
+    /** A mesma fruta com poucas faces, ainda em volume: secoes distantes e mapa de sombras. */
+    static synchronized Solid distant(String fruit, int stage) {
+        Solid[] s = FAR.computeIfAbsent(fruit, q -> new Solid[4]);
+        if (s[stage] == null) {
+            Solid near = hung(fruit, stage);
+            Clay c = new Clay(0);
+            simple(c, fruit, stage, near);
+            s[stage] = c.done().top(near.top);
+        }
+        return s[stage];
+    }
+
+    /** Cor media do modelo de perto na faixa de altura dada, de 0 a 1. */
+    private static int average(Solid q, double from, double to) {
+        double[] t = new double[4];
+        double y0 = q.y0 + (q.y1 - q.y0) * from, y1 = q.y0 + (q.y1 - q.y0) * to;
+        for (int i = 0; i < q.color.length; i++) {
+            if (q.pos[i * 3 + 1] < y0 || q.pos[i * 3 + 1] > y1) continue;
+            for (int k = 0; k < 3; k++) t[k] += q.color[i] >> 16 - k * 8 & 255;
+            t[3]++;
+        }
+        // faixa sem nenhum vertice: olha um pouco em volta
+        if (t[3] == 0) return average(q, from - .1, to + .1);
+        int r = 0;
+        for (int k = 0; k < 3; k++) r |= (int) (t[2 - k] / Math.max(1, t[3])) << 16 - k * 8;
+        return r;
+    }
+
+    private static void simple(Clay c, String k, int stage, Solid q) {
+        c.home();
+        boolean flower = stage == br.vortex.world.Fruit.FLOR;
+        if (!palm(k)) {
+            if (flower) {
+                int petal = average(q, 0, .3), heart = average(q, .7, 1);
+                c.put(.03, -.108, 0).rotZ(20);
+                c.sheet(10, 2, (a, v, p) -> {
+                    double r = v == .5 ? .088 + .022 * Math.cos(5 * a) : 0;
+                    p[0] = Math.cos(a) * r;
+                    p[1] = v == .5 ? -.028 : v < .5 ? -.02 : .012;
+                    p[2] = Math.sin(a) * r;
+                }, (x, y, z, a, v) -> v == .5 ? petal : heart, false);
+                c.home();
+                return;
+            }
+            // corpo por baixo do cabo: as medidas saem do modelo de perto
+            double low = q.y0, up = switch (k) { case "maca" -> .118; case "laranja" -> .147; case "pera" -> .168; case "caju" -> .14; default -> .165; };
+            int[] tone = new int[4];
+            for (int i = 0; i < 4; i++) tone[i] = average(q, (i * .25) * (up - low) / (q.y1 - low), (i * .25 + .25) * (up - low) / (q.y1 - low));
+            double h = up - low;
+            double[] at = {0, .1, .44, .84};
+            // o olho escuro da base nao pode tingir a fruta inteira
+            tone[0] = Clay.mix(tone[1], tone[0], .3);
+            double[] w = switch (k) {
+                case "maca" -> new double[]{0, .112, .152, .105};
+                case "laranja" -> new double[]{0, .092, .15, .095};
+                case "pera" -> new double[]{0, .102, .13, .06};
+                case "manga" -> new double[]{0, .068, .116, .07};
+                case "caju" -> new double[]{0, .05, .114, .082};
+                default -> new double[]{0, .05, .104, .058};
+            };
+            c.skin(CERA).turned(6, (x, y, z, a, v) -> tone[Math.min(3, (int) (v * 4))], 0, low, w[1], low + h * at[1], w[2], low + h * at[2], w[3], low + h * at[3], 0, up);
+            if (!k.equals("cacau")) {
+                c.put(.006, up, 0).rotY(25).rotZ(-14);
+                c.sheet(3, 2, (a, v, p) -> {
+                    p[0] = .075 + Math.cos(a) * (v == .5 ? .075 : 0);
+                    p[1] = (v - .5) * .02;
+                    p[2] = Math.sin(a) * (v == .5 ? .04 : 0);
+                }, Clay.flat(FOLHA), false);
+                c.home();
+            }
+            return;
+        }
+        if (flower) {
+            c.skin(LISO).turned(6, (x, y, z, a, v) -> v > .8 ? 0x9aa850 : 0xf4ecc4, 0, -.3, .1, -.24, .085, -.14, 0, -.05);
+            return;
+        }
+        int main = average(q, 0, .8);
+        switch (k) {
+            case "banana" -> {
+                shaft(c, 3, 0, -.6, .02, 0x6a8a3a);
+                for (int j = 0; j < 3; j++) {
+                    int n = 6 - j;
+                    double r = .2 - j * .015, top = -.13 - j * .115;
+                    // cada gomo da coroa e uma banana
+                    int tone = average(q, .5, .8);
+                    c.put(0, top, .04).rotY(j * 34);
+                    c.skin(CERA).sheet(n * 2, 2, (a, v, p) -> {
+                        double t = v == .5 ? r * (.8 + .2 * Math.cos(n * a)) : v < .5 ? .05 : .1;
+                        p[0] = Math.cos(a) * t;
+                        p[1] = v == .5 ? -.045 : v < .5 ? -.1 : -.01;
+                        p[2] = Math.sin(a) * t;
+                    }, (x, y, z, a, v) -> Clay.mix(tone, 0x6a5a20, .28 - .28 * Math.cos(n * a)), false);
+                }
+                c.put(0, -.65, .034);
+                c.skin(LISO).turned(4, Clay.flat(0x6a2a48), 0, -.09, .046, -.01, 0, .055);
+                c.home();
+            }
+            case "coco" -> {
+                for (int i = 0; i < 3; i++) {
+                    double g = i * 120 + 20, r = .13;
+                    c.put(0, 0, 0).rotY(g).translate(.135, -.31 - (i == 1 ? .06 : 0), 0).rotZ(13);
+                    c.skin(CERA).turned(6, (x, y, z, a, v) -> v > .9 ? 0x7a6a3a : main, 0, -r * 1.2, r * .82, -r * .7, r, 0, r * .72, r * .8, 0, r * 1.25);
+                    c.put(0, 0, 0).rotY(g + 90);
+                    shaft(c, 3, 0, -.2, .014, 0x8a7a44);
+                }
+                c.home();
+            }
+            default -> {
+                shaft(c, 3, 0, -.14, .022, 0x8a7a44);
+                for (int i = 0; i < 9; i++) {
+                    double g = i * 40, far = i % 2 == 0 ? .15 : .085;
+                    c.put(0, -.1, 0).rotY(g);
+                    c.skin(CERA).tube(3, 2, (t, p) -> {
+                        p[0] = far * Math.sin(Math.min(1, t * 1.6) * Math.PI / 2);
+                        p[1] = -.5 * t * t - .05 * t;
+                        p[2] = 0;
+                    }, t -> t < .1 ? .012 : .029, (x, y, z, a, v) -> v < .1 ? 0x9a8a4c : main);
+                }
+                c.home();
+            }
+        }
+    }
+
+    /** Vara sem tampas, para quando as pontas ficam escondidas. */
+    private static void shaft(Clay c, int na, double y0, double y1, double r, int col) {
+        double lo = Math.min(y0, y1), up = Math.max(y0, y1);
+        c.skin(CASCA).sheet(na, 1, (a, v, p) -> {
+            p[0] = Math.cos(a) * r;
+            p[1] = lo + (up - lo) * v;
+            p[2] = Math.sin(a) * r;
+        }, Clay.flat(col), false);
+    }
+
+    private static Solid twig;
+    private static final Solid[] stalk = new Solid[2];
 
     /** Cabinho que liga a fruta a folha: de 0 a 1 em Y, engrossando para cima. */
     static synchronized Solid twig() {
-        if (twig == null) twig = new Clay(0).skin(CASCA).rod(5, 0, 0, 0, 0, 1, 0, .009, .013, 0x6b4c2c).done();
+        if (twig == null) {
+            Clay c = new Clay(0);
+            shaft(c, 4, 0, 1, .011, 0x6b4c2c);
+            twig = c.done();
+        }
         return twig;
     }
 
     /** Engaco: sai do tronco, em z = -REACH, e termina na origem, onde o cacho pende. */
-    static synchronized Solid stalk() {
-        if (stalk == null) stalk = new Clay(0).skin(CASCA).tube(5, 5, (t, p) -> {
-            p[0] = 0;
-            p[1] = -.13 * (1 - t) * (1 - t) + .045 * Math.sin(Math.PI * t);
+    static synchronized Solid stalk(int fine) {
+        if (stalk[fine] == null) stalk[fine] = new Clay(fine).skin(CASCA).sheet(fine > 0 ? 5 : 3, fine > 0 ? 4 : 2, (a, t, p) -> {
+            double r = .034 - .01 * t;
+            p[0] = Math.cos(-a) * r;
+            p[1] = -.13 * (1 - t) * (1 - t) + .045 * Math.sin(Math.PI * t) + Math.sin(-a) * r;
             p[2] = -(REACH + .03) * (1 - t);
-        }, t -> .034 - .01 * t, (x, y, z, a, v) -> Clay.mix(0x7a6a3a, 0x8a9a4a, v)).done();
-        return stalk;
+        }, (x, y, z, a, v) -> Clay.mix(0x7a6a3a, 0x8a9a4a, v), false).done();
+        return stalk[fine];
     }
 
     /** Distancia do cacho ao tronco. */
