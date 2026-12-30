@@ -31,7 +31,7 @@ const { chromium } = require('playwright'), path = require('path');
       info.golpesEm5s = n; r.seguidosUmPorJanela = n >= 5 && n <= 6; r.seguidosSemAcumulo = ents.pa.filter(q => !q.wsp).length < 80 /* sem contar o vento do cenario */ && ents.tx.length < 5 && Math.abs(P.x - livre[0]) < n * 12; r.seguidosVisivel = L.every(o => o.pj > 0);
       const x = P.x; roda(30, () => { teclas('KeyD'); hurtP(1); }); r.seguidosObedece = P.x > x + 20; }
     // C: vida baixa: mesma rota e mesma camera que com a vida cheia; so muda o visual
-    { const rota = hp => { limpa(...livre); P.mhp = 6; const g = WD.kind; return roda(120, i => { P.hp = hp; teclas(i < 60 ? 'KeyD' : 'KeyS'); if (i === 20) { P.inv = 0; } }).map(o => [o.x, o.y, o.cx, o.cy].join()).join('|'); };
+    { const rota = hp => { limpa(...livre); P.mhp = 6; const g = WD.kind; return roda(120, i => { P.hp = hp; teclas(i < 60 ? 'KeyD' : 'KeyS'); if (i === 20) { P.inv = 0; } }).map(o => [o.x, o.y, o.cx, o.cy].map(v => v.toFixed(6)).join()).join('|'); };
       const cheia = rota(6), baixa = rota(1); r.vidaBaixaMesmaCamera = cheia === baixa; r.vidaBaixaAviso = G.perigo > .9; r.vidaBaixaZoom = VS === 4.5 * .7;
       const px = () => { const a = ctx.getImageData(14, 14, 40, 6).data; let s = 0; for (const v of a) s = (s * 31 + v) >>> 0; return s; };
       const h0 = px(); shake(12); let fixo = true; roda(20, () => { if (px() !== h0) fixo = false; }); r.hudFixo = fixo;

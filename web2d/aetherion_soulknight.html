@@ -292,7 +292,7 @@ const SORTN=['PAD','RAR','CAT','NIV'];
 const owned=()=>{const a=WORDER.filter(k=>SAVE.weapons[k]!==undefined&&usavel(k)),m=SAVE.sortm|0;if(!m)return a;const key=m===1?k=>-(WD_[k].rar||0):m===2?k=>String(WD_[k].cat||'z'):k=>-(SAVE.weapons[k]||0);return a.map((k,i)=>[k,i]).sort((p,q)=>{const x=key(p[0]),y=key(q[0]);return x<y?-1:x>y?1:p[1]-q[1]}).map(p=>p[0])};
 const curW=()=>{const o=owned();return o.length?o[P.cur%o.length]:CLS[SAVE.skin].ini};
 // bolsa: armas do personagem e, no fim, as de antes do sistema de classes que ele nao pode usar (guardadas, bloqueadas)
-const travada=id=>!usavel(id),bolsa=()=>[...owned(),...WORDER.filter(k=>SAVE.weapons[k]!==undefined&&!usavel(k)&&herdada(k,SAVE.skin))];
+const travada=id=>!usavel(id),bolsa=()=>[...owned(),...WORDER.filter(k=>SAVE.weapons[k]!==undefined&&!usavel(k)&&(herdada(k,SAVE.skin)||achada(k)))];
 
 /* ---------- partículas e textos ---------- */
 function puff(x,y,n,cols,sp=40,life=.5,sz=2,grav=0){if(ents.pa.length>520)n=Math.min(n,2);for(let i=0;i<n;i++){const a=rnd()*6.283,s=rr(.2,1)*sp;ents.pa.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:life*rr(.6,1.2),max:life,col:pick(cols),sz:rnd()<.4?sz+1:sz,grav})}}
@@ -789,9 +789,9 @@ function updDrops(dt){
  for(const d of ents.dr){
   d.t+=dt;if(!d.ground){d.vh-=260*dt;d.h+=d.vh*dt;moveE({get x(){return d.x},set x(v){d.x=v},get y(){return d.y},set y(v){d.y=v},r:2},d.vx*dt,d.vy*dt,'d');
    if(d.h<=0){d.h=0;d.vh=-d.vh*.45;d.vx*=.6;d.vy*=.6;if(Math.abs(d.vh)<18){d.ground=true;d.vh=0}}}
-  const dd=Math.hypot(P.x-d.x,P.y-d.y),pode=!(d.kind==='wpn'&&!podeReceber(d.m)),mag=pode?56:14;
-  if(d.t>.25&&dd<mag&&dd>0.5&&pode){const s=200*dt;d.x+=(P.x-d.x)/dd*s;d.y+=(P.y-d.y)/dd*s}
-  if(d.t>.25&&dd<14&&!(d.kind==='wpn'&&!podeReceber(d.m))){d.t=-99;d.got=true;
+  const dd=Math.hypot(P.x-d.x,P.y-d.y);
+  if(d.t>.25&&dd<56&&dd>0.5){const s=200*dt;d.x+=(P.x-d.x)/dd*s;d.y+=(P.y-d.y)/dd*s}
+  if(d.t>.25&&dd<14){d.t=-99;d.got=true;
    if(d.kind==='coin'){SAVE.coins++;sfx('coin');ftxt(P.x,P.y-16,'+1','#ffd76a',1)}
    else if(d.kind==='mat'){SAVE.mats[d.m]=(SAVE.mats[d.m]||0)+1;bumpStat('matsGot');sfx('coin');ftxt(P.x,P.y-16,'+1 '+MATN[d.m],RARC[MATR[d.m]||0],1)}
    else if(d.kind==='wpn'){gotWeapon(d.m)}
@@ -2681,7 +2681,7 @@ const realm=()=>REALMS[G.realm||0];
 function openPortal(){P.y+=26;const d={npc:{n:'Portal dos Reinos'},i:0,shown:0,text:'ESCOLHA O REINO. NO FIM DE CADA UM, UM GUARDIAO SEGURA UM FIO DA TRAMA. FIOS: '+fiosN()+'/5',choices:[],sel:0};G.dlg=d;sfx('talk');
  for(let i=0;i<REALMS.length;i++){const r=REALMS[i];d.choices.push({l:r.n+(SAVE.cleared&&SAVE.cleared[r.id]?' *':''),f:()=>{G.dlg=null;startRun(i);histReino(i)}})}
  d.choices.push({l:'CANCELAR',f:()=>{G.dlg=null}})}
-const bauList=()=>WORDER.filter(k=>SAVE.wstash[k]!==undefined&&(usavel(k)||herdada(k,SAVE.skin)));
+const bauList=()=>WORDER.filter(k=>SAVE.wstash[k]!==undefined&&(usavel(k)||herdada(k,SAVE.skin)||achada(k)));
 function bauMove(){const L=bolsa(),S=bauList(),c=curW();G.bs=G.bs||[0,0];
  if(!G.bf){const id=L[G.bs[0]];if(!id)return;if(!travada(id)&&owned().length<=1){G.msg={s:'MANTENHA UMA ARMA NA BOLSA',t:1.6};sfx('hurt');return}
   SAVE.wstash[id]=SAVE.weapons[id];delete SAVE.weapons[id];const o=owned();P.cur=Math.max(0,o.indexOf(c===id?o[0]:c));G.msg={s:'GUARDADA: '+WD_[id].n,t:1.4}}
@@ -2867,6 +2867,8 @@ const CLS=[
  {id:'vazio',tipo:'ADAGA DO VAZIO',esc:['void','teleportation','stealth','mobility'],ini:'adaga_vazio',sk:['manto','passo'],tl:['MANTO','PASSO']}];
 // elemento da arma -> escola (para as armas de saves antigos)
 const ELSC={fire:'fire',ice:'ice',water:'water',wind:'air',elec:'air',poison:'earth',arcane:'void',dark:'darkness',light:'light'};
+// arma de outra classe recolhida no chao: SAVE.achou[id] = quem achou. Fica na bolsa dele, sem equipar, ate o dono da classe entrar em jogo
+const achada=(id,s=SAVE.skin)=>(SAVE.achou||{})[id]===s;
 const herdada=(id,s)=>!!((SAVE.herd||{})[id]&&(SAVE.hcls||{})[s]);
 function usavel(id,s=SAVE.skin){const w=WD_[id];if(!w)return false;if(w.cls===s)return true;return herdada(id,s)&&(w.elem==='phys'||CLS[s].esc.includes(ELSC[w.elem]))}
 const podeMagia=(id,s=SAVE.skin)=>{const m=SPELLS.find(q=>q.id===id);return!!m&&(m.cls!==undefined?m.cls===s:CLS[s].esc.includes(m.esc))};
@@ -2882,7 +2884,8 @@ function arsenalMigra(){if(SAVE.arsv>=2)return;SAVE.legado=SAVE.legado||{};
  for(const k of Object.keys(SAVE.wstash||{}))if(!WD_[k]){const q=SAVE.wstash[k]|0;delete SAVE.wstash[k];SAVE.legado[k]=SAVE.legado[k]||{q,para:null}}
  for(const k of Object.keys(SAVE.herd||{}))if(!WD_[k])delete SAVE.herd[k];
  SAVE.arsv=2;if(tinha)save()}
-function garanteInicial(){const s=SAVE.skin,i=CLS[s].ini;SAVE.ini=SAVE.ini||{};if(!owned().length){SAVE.weapons[i]=(SAVE.wstash||{})[i]||0;if(SAVE.wstash)delete SAVE.wstash[i];SAVE.ini[s]=1;save()}else SAVE.ini[s]=1}
+function garanteInicial(){const s=SAVE.skin,i=CLS[s].ini;SAVE.ini=SAVE.ini||{};const A=SAVE.achou||{},so=!owned().length||!SAVE.ini[s]&&!owned().includes(i)&&owned().every(k=>A[k]!==undefined);for(const k of Object.keys(A))if(!WD_[k]||WD_[k].cls===s||!hasW(k))delete A[k];
+ if(so){SAVE.weapons[i]=(SAVE.wstash||{})[i]||0;if(SAVE.wstash)delete SAVE.wstash[i];SAVE.ini[s]=1;save()}else SAVE.ini[s]=1}
 
 /* catalogo */
 const RARM=[1,1.15,1.35,1.65,2,2];          // multiplicador dos atributos-base por raridade
@@ -2927,7 +2930,7 @@ function drawLoot(){const l=G.loot&&G.loot[0];if(!l||G.modal||G.dlg||G.over)retu
  ctx.fillStyle=c;ctx.fillRect(x+3,y+3,lw-6,1);ctx.fillRect(x+3,y+68,lw-6,1);ctx.fillStyle='#14101a';ctx.fillRect(x+6,y+8,24,24);ctx.drawImage(SP['i_'+l.id],x+8,y+10,20,20);
  txt('ARMA ENCONTRADA',x+35,y+8,'#8F7440',1);txt(RARN[w.rar]+' - NIVEL '+w.nv,x+35,y+17,c,1);txt(ELPT[w.elem]||'',x+35,y+26,'#cbd5e1',1);
  txtO(w.n,x+7,y+36,c,1);txt('DANO '+Math.round(wdmg(l.id))+'  CUSTO '+w.cost+'  VELOC '+(1/w.cd).toFixed(1),x+7,y+45,'#E09F3E',1);
- txt(w.cls===undefined?'HERDADA':KSK[w.cls].name,x+7,y+53,'#8fe0a0',1);txt(w.desc,x+7,y+61,'#cbd5e1',1);ctx.globalAlpha=1}
+ txt(w.cls===undefined?'HERDADA':(usavel(l.id)?'':'SO PARA ')+KSK[w.cls].name,x+7,y+53,usavel(l.id)?'#8fe0a0':'#ff8a7a',1);txt(w.desc,x+7,y+61,'#cbd5e1',1);ctx.globalAlpha=1}
 
 /* magias novas, com efeitos que o jogo ja tinha */
 Object.assign(SPF,{
@@ -3161,9 +3164,9 @@ function dicaPoder(sp,x,yb){const[f,alc,r,dur,dano]=FICHA[sp.id],L=[[sp.n.toUppe
 const ATKC=['atk_cajado','atk_cajado','atk_cajado','atk_espada','atk_cajado'];for(const k of WORDER)if(WD_[k].cls!==undefined&&ATKC[WD_[k].cls])ATK_MAP[k]=ATKC[WD_[k].cls];
 const nvTxt=(id,q)=>'N'+WD_[id].nv+(q?'+'+q:'');
 const podeReceber=id=>!!WD_[id]&&(WD_[id].cls===SAVE.skin||hasW(id));
-function gotWeapon(id){const w=WD_[id];if(!podeReceber(id)){avisaClasse('ARMA DE OUTRA CLASSE');return false}
+function gotWeapon(id){const w=WD_[id];
  if(hasW(id)){const c=20+w.rar*25;SAVE.coins+=c;ftxt(P.x,P.y-16,'DUPLICADA +'+c,'#ffd76a',1);sfx('coin');return false}
- const c=curW();SAVE.weapons[id]=0;P.cur=Math.max(0,owned().indexOf(c));mostraLoot(id);sfx('crit');save();impactFx(P.x,P.y-6,w.elem,true);return true}
+ const c=curW();SAVE.weapons[id]=0;if(w.cls!==SAVE.skin)(SAVE.achou=SAVE.achou||{})[id]=SAVE.skin;P.cur=Math.max(0,owned().indexOf(c));mostraLoot(id);sfx('crit');save();impactFx(P.x,P.y-6,w.elem,true);return true}
 /* saves de antes deste sistema: nada e apagado; marca as armas e os personagens que ja existiam. Roda uma vez por save */
 function lootMigra(){if(SAVE.lootv)return;SAVE.herd={};SAVE.hcls={[SAVE.skin]:1};for(const k in SAVE.weapons)SAVE.herd[k]=1;for(const k in SAVE.wstash||{})SAVE.herd[k]=1;
  for(const s in SAVE.cx||{})if(SAVE.cx[s]>0)SAVE.hcls[s]=1;SAVE.lootv=1}
