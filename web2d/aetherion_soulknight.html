@@ -1561,7 +1561,7 @@ function updMenu(dt){
  if(G.audioMenu){if(KP.Escape)G.audioMenu=false;return}
  if(rnd()<dt*14)menuParts.push({x:rr(40,330),y:260,vx:rr(-6,6),vy:-rr(14,40),life:rr(2,4),max:3,col:pick(['#ff6a1f','#ffb43a','#ffe9a0'])});
  for(const p of menuParts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}menuParts=menuParts.filter(p=>p.life>0);
- if(KP.ArrowLeft||KP.KeyA){nextSkin(-1);sfx('ui');save()}if(KP.ArrowRight||KP.KeyD){nextSkin(1);sfx('ui');save()}
+ if(KP.ArrowLeft||KP.KeyA)menuSeta(-1);if(KP.ArrowRight||KP.KeyD)menuSeta(1);
  if(KP.Enter||KP.Space)menuJogar();if(KP.KeyM){SAVE.mute=!SAVE.mute;save()}}
 function startGame(){VEIO_MATS.forEach(veioIcon);fadeTo(()=>{G.scene='play';G.world='hub';WD=hubWorld;resetEnts();P=newPlayer(368,238);D=null;RM=null;G.over=null;G.modal=null;G.dlg=null;G.paused=false;banner('VILA DE AETHERION','MUNDO ABERTO - A FOGUEIRA LEVA A SAFE ZONE',3.4);updCam()},.25)}
 // arte da tela inicial (16:9, referencia 2000x1125): cobre a janela sem esticar
@@ -3599,7 +3599,7 @@ function jogArte(p){const sk=SAVE.skin;if(!skArte(sk))return null;const A=PERS_A
  if(p.swing>(p._sw||0)+.01){p._at=G.t;p._am=p.magT>0&&G.t-p.magT<.05}p._sw=p.swing;
  const q=p._am?A.mag:A.atq,k=(G.t-(p._at===undefined?-9:p._at))/.34;let i=0;
  if(p.swing>0&&GVIS[curW()]&&!(sk<2&&p._am))i=sk<2?[[7,8,9,10],[5,6,7,8]][sk][Math.min(3,Math.floor((1-p.swing/.2)*4))]:sk===2&&window.CORPO_VIG&&curW()==='gelo'?[1,2,3,4,5,6,7,8][Math.min(7,Math.floor((1-p.swing/.2)*8))]:A.anda[0];else if(k>=0&&k<1)i=q[Math.floor(k*q.length)];else if(p.dashT>0||p.jumpT>0)i=!(p.dashT>0)&&A.pulo!==undefined?A.pulo:A.imp;else if(p.moving)i=A.anda[Math.floor(p.anim)%A.anda.length];
- return persImg('d'+sk,i)}
+ return persImg(sk===2&&window.CORPO_VIG&&curW()!=='gelo'?'d2b':'d'+sk,i)}
 const pjU=im=>im._u||[-9,-20,im.width,im.height];
 // desenha o jogador (ou uma copia tingida dele) com o pe na origem
 function pjDraw(im,ref){const u=pjU(ref||im);ctx.drawImage(im,u[0],u[1],u[2],u[3])}

@@ -1,0 +1,151 @@
+name: Desktop Windows
+# Publicacao automatica, autorizada pelo dono do projeto: um merge na main com `version` nova em desktop/package.json
+# cria a tag e a Release depois que todos os testes passam. Versao ja publicada: nao faz nada.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    paths: ['desktop/**', 'web2d/**', '.github/workflows/desktop.yml']
+permissions:
+  contents: read
+jobs:
+  versao:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      testar: ${{ steps.v.outputs.testar }}
+      publicar: ${{ steps.v.outputs.publicar }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash desktop/scripts/versao.sh >> "$GITHUB_OUTPUT"
+  windows:
+    needs: versao
+    if: needs.versao.outputs.testar == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Compilar
+        shell: pwsh
+        env: # assinatura so nas versoes publicadas e so se houver um certificado legitimo nos Secrets
+          CERT: ${{ needs.versao.outputs.publicar == 'true' && secrets.WIN_CSC_LINK || '' }}
+          SENHA: ${{ needs.versao.outputs.publicar == 'true' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
+        run: |
+          if ($env:CERT) { $env:WIN_CSC_LINK = $env:CERT; $env:WIN_CSC_KEY_PASSWORD = $env:SENHA }
+          npm run dist; if ($LASTEXITCODE) { exit 1 }
+          foreach ($f in 'release/Aetherion-Soulknight.exe', 'release/Aetherion-Soulknight-Setup.exe', 'release/win-unpacked/Aetherion Soulknight.exe') {
+            $a = Get-AuthenticodeSignature $f; Write-Host "assinatura de ${f}: $($a.Status) $($a.SignerCertificate.Subject)"
+            if ($env:CERT -and ($a.Status -ne 'Valid' -or -not $a.TimeStamperCertificate)) { throw "assinatura invalida ou sem carimbo de tempo: $f" }
+          }
+          if (Test-Path release/win-unpacked/resources/elevate.exe) { throw 'elevate.exe nao deveria estar no pacote' }
+      - name: Pacote da Microsoft Store
+        run: npm run loja
+      - run: Copy-Item LEIA-ME.txt release/
+        shell: pwsh
+      - name: Assistente de instalacao
+        run: ./tests/instalador.ps1 -Parte assistente
+        shell: pwsh
+      - name: Instalar, abrir, testar e desinstalar
+        run: ./tests/instalador.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aetherion-Windows
+          path: |
+            desktop/release/Aetherion-Soulknight.exe
+            desktop/release/Aetherion-Soulknight-Setup.exe
+            desktop/release/Aetherion-Soulknight-Portable.zip
+            desktop/release/LEIA-ME.txt
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aetherion-Loja
+          path: desktop/release/Aetherion-Loja.appx
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teste-limpo
+          path: desktop/tests/*.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fotos-teste
+          path: desktop/release/fotos
+  limpo:
+    needs: windows
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025, windows-11-arm]
+        teste: [limpo, unico]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Aetherion-Windows
+          path: C:\baixado
+      - uses: actions/download-artifact@v4
+        with:
+          name: teste-limpo
+          path: C:\teste
+      - name: Usar so o arquivo final, sem internet
+        shell: powershell
+        run: C:\teste\${{ matrix.teste }}.ps1
+  loja:
+    needs: windows
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Aetherion-Loja
+          path: C:\baixado
+      - uses: actions/download-artifact@v4
+        with:
+          name: teste-limpo
+          path: C:\teste
+      - name: Instalar, jogar, desinstalar e verificar o pacote da Loja
+        shell: powershell
+        run: C:\teste\loja.ps1
+  release:
+    if: needs.versao.outputs.publicar == 'true'
+    needs: [versao, windows, limpo]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: desktop/scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: Aetherion-Windows
+          path: pacote
+      - name: Publicar os arquivos testados
+        working-directory: pacote
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.versao.outputs.tag }}
+        run: bash ../desktop/scripts/publicar.sh

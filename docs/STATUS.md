@@ -143,3 +143,6 @@ Atualizar somente após mudanças relevantes.
 - Pendente: teste em celular, teste de inventario com icone, sheets de lanca, martelo, adaga e arco (aguardam arma no jogo), e a sheet de cajado com alfa limpo para avaliar em tela ampla.
 
 Atualizacao (sheet atk_livro nova, 8 quadros): sheet do usuario (5068x704) reduzida para 144x20 (BOX + alfa binario 128), embutida como ATK_SHEETS.atk_livro. Durante o disparo a sheet substitui a mao; o sprite aberto 10x7 (LIVRO_OPEN_PX) so aparece se o sheet nao existir.
+
+## Aplicativo desktop (Windows)
+- `desktop/`: Electron com instalador e versão portátil. Estado em `PROJECT_STATE.md`.

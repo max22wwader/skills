@@ -1,0 +1,37 @@
+﻿AETHERION SOULKNIGHT
+Windows 10 ou 11 (64 bits). Não precisa de internet nem de outros programas.
+
+1. COMO JOGAR
+- Baixe Aetherion-Soulknight.exe e dê dois cliques. Não instala nada.
+- Ele prepara o jogo por alguns segundos e abre a janela.
+- F11: tela cheia. F10: opções.
+
+2. AVISO AZUL DO WINDOWS
+O jogo ainda não tem assinatura digital. Por isso o Windows pode mostrar
+"O Windows protegeu o computador". Se você baixou da página oficial e confia
+na origem: "Mais informações" e depois "Executar assim mesmo".
+- Não desative o antivírus nem crie exclusões para o jogo.
+- O código SHA-256 de cada arquivo está na página do download, para quem
+  quiser conferir.
+
+OUTRAS FORMAS DE USAR (opcionais)
+- Aetherion-Soulknight-Setup.exe: instala e cria atalhos na área de trabalho
+  e no Menu Iniciar. Abre mais rápido.
+- Aetherion-Soulknight-Portable.zip: extraia tudo e abra
+  "Aetherion Soulknight.exe" na pasta.
+As três usam os mesmos saves.
+
+3. COMO FIXAR NA BARRA DE TAREFAS
+Só na versão instalada. O Windows não deixa um instalador fazer isso sozinho.
+- Abra o jogo.
+- Clique com o botão direito no ícone dele na barra de tarefas.
+- Escolha "Fixar na barra de tarefas".
+
+4. ONDE FICAM OS SAVES
+- Aperte Windows+R, digite %APPDATA%\Aetherion\saves e aperte Enter.
+- Há uma cópia por dia em saves\copias (as 7 mais recentes).
+- Atualizar ou desinstalar o jogo não apaga os saves.
+
+5. COMO REMOVER
+- Arquivo único: apague Aetherion-Soulknight.exe.
+- Configurações > Aplicativos > Aetherion Soulknight > Desinstalar.
