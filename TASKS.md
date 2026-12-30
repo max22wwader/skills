@@ -60,5 +60,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Oficinas com texto maior e aviso de conquista no celular (0.24.4)
 - [x] Conversa, comandos e tela de queda no celular (0.24.5)
 - [x] Metade, Soltar e agachar preso no toque (0.24.6)
+- [x] Entradas ao acaso também pelo toque: `macaco.js … toque`, 14 mundos sem erro
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador
