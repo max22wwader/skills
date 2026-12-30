@@ -59,6 +59,9 @@ public final class Mob extends Living {
     public boolean baby() { return growTicks > 0; }
     public boolean angry() { return target != null && alive(); }
 
+    /** Bicho manso machucado e em paz melhora perto do fogo; monstro nunca. */
+    public boolean warms() { return type.cat == Cat.ANIMAL && (owner != null || type.temper == Temper.PASSIVO) && alive() && hp < maxHp && target == null && sinceHurt > 100; }
+
     /** Endurece conforme o perigo do bioma. */
     public void scale(int danger) {
         maxHp = hp = maxHp * (1 + .1f * (danger - 1));

@@ -536,6 +536,16 @@ public final class GameServer {
         }
     }
 
+    /** Cochilo de dia: chega ate a beira do anoitecer, que acontece logo depois do jeito de sempre. */
+    void skipDay() {
+        long left = 12900 - Math.floorMod(time, DAY);
+        if (left <= 0) return;
+        time += left;
+        weatherLeft = (int) Math.max(1, weatherLeft - left);
+        for (ServerPlayer p : players.values()) env(p);
+        broadcast("A tarde passou. Logo escurece.", 0xf2c14e);
+    }
+
     void skipNight() {
         time += DAY - Math.floorMod(time, DAY) + 200;
         if (weather > 0) setWeather(0);

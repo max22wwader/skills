@@ -325,6 +325,11 @@ public final class Actions {
             refresh(p, x, y, z);
             return;
         }
+        if (b == Blocks.SACO_DORMIR && !(w.block(x, y - 1, z).solid && w.block(x, y - 1, z).shape == Shape.CUBE && w.block(x, y - 1, z).mat != br.vortex.world.Mat.FOLHA)) {
+            p.message("O saco de dormir precisa de chão firme.", 0xe0b46a);
+            refresh(p, x, y, z);
+            return;
+        }
         if (b.stages > 0) meta = 0;
         float[][] boxes = b.collision(meta, 0);
         for (Entity e : w.entities()) if (e instanceof Living l && l.alive() && !(e instanceof ServerPlayer q && q.spectator()) && e.intersects(x, y, z, boxes)) {
@@ -364,11 +369,33 @@ public final class Actions {
                 w.sound("porta", x, y, z, 1, (n & 4) != 0 ? 1.1f : .9f);
             }
             case "rede" -> p.lieDown(x, y, z);
+            case "saco_dormir" -> p.camp(x, y, z);
+            case "fogueira_apagada" -> kindle(p, x, y, z);
             case "altar_buriti" -> server.wakeBoss(p, EntityType.GUARDIAO_BURITI, x, y, z);
             case "altar_breu" -> server.wakeBoss(p, EntityType.MAE_BREU, x, y, z);
             case "altar_braseiro" -> server.wakeBoss(p, EntityType.SENHOR_BRASEIRO, x, y, z);
             default -> { }
         }
+    }
+
+    /** Tocha na mao acende de graca; sem ela, gasta um punhado de galho, fibra ou turfa. */
+    private void kindle(ServerPlayer p, int x, int y, int z) {
+        ServerWorld w = p.world;
+        if (w.rained(x, y, z)) {
+            p.message("Com essa chuva o fogo não pega. Cubra a fogueira.", 0xe0b46a);
+            return;
+        }
+        ItemStack h = p.inv.held(), o = p.inv.offhand();
+        boolean torch = h != null && h.item().key.startsWith("tocha") || o != null && o.item().key.startsWith("tocha");
+        boolean fuel = h != null && (h.item().key.equals("galho") || h.item().key.equals("fibra") || h.item().key.equals("turfa"));
+        if (!torch && !fuel && !p.creative()) {
+            p.message("Acenda com uma tocha na mão, ou com galho, fibra ou turfa.", 0xe0b46a);
+            return;
+        }
+        w.set(x, y, z, Blocks.FOGUEIRA);
+        w.fx(Fx.CHAMA, x + .5, y + .4, z + .5, 0);
+        w.sound("fogo", x, y, z, 1, 1);
+        if (!torch) p.spendHeld(1);
     }
 
     private static void open(ServerPlayer p, int kind, String title) {

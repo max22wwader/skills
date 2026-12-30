@@ -55,11 +55,13 @@ public final class Medidor {
     /** Mundo guardado so na memoria. */
     static final class Memory implements Vault {
         final Map<String, Tag> files = new HashMap<>();
+        final List<String> names = new ArrayList<>();
         int writes;
 
         @Override
         public void writeLater(String name, Tag t) {
             files.put(name, t);
+            names.add(name);
             writes++;
         }
 
@@ -165,6 +167,16 @@ public final class Medidor {
         return h;
     }
 
+    /** Impressao digital de n chunks de uma dimensao: blocos, biomas, baus e luz. */
+    static long world(int dim, long seed, int n) {
+        br.vortex.gen.Generator g = br.vortex.gen.Generator.of(dim, seed);
+        World w = new World(dim);
+        for (int i = 0; i < n; i++) w.addChunk(g.generate(i % 9 - 4 + (int) (seed % 97) * 5, i / 9 - 4 - (int) (seed % 89) * 7).chunk());
+        long h = 0;
+        for (Chunk c : w.chunks()) h += (hash(c) * 31 + Arrays.hashCode(c.light)) * (c.cx * 7919L + c.cz | 1);
+        return h;
+    }
+
     static long hash(ServerWorld w) {
         long h = 1;
         for (Entity e : w.entities()) h = (((h * 31 + e.type.ordinal()) * 31 + Double.doubleToLongBits(e.x)) * 31 + Double.doubleToLongBits(e.y)) * 31 + Double.doubleToLongBits(e.z) + e.age;
@@ -173,6 +185,10 @@ public final class Medidor {
 
     public static void main(String[] a) throws Exception {
         only.addAll(List.of(a));
+        if (only.contains("mundo")) {
+            for (long s : new long[]{42, 7, 990011}) System.out.println("mundo " + s + ": " + Long.toHexString(world(0, s, 81)) + " " + Long.toHexString(world(1, s, 81)));
+            System.exit(0);
+        }
         chunks();
         light();
         codec();

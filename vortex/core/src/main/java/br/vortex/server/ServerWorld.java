@@ -176,6 +176,7 @@ public final class ServerWorld extends World {
             }
         }
         resume(c, r.saved);
+        embers(c);
         List<Tag> l = dormant.remove(k);
         if (l != null) for (Tag t : l) wake(t);
     }
@@ -271,6 +272,7 @@ public final class ServerWorld extends World {
                 e.removed = true;
             }
             removeChunk(c.cx, c.cz);
+            if (!fires.isEmpty()) fires.values().removeIf(f -> f[0] >> 4 == c.cx && f[2] >> 4 == c.cz);
         }
     }
 
@@ -303,7 +305,69 @@ public final class ServerWorld extends World {
         entities.removeIf(e -> e.removed && !(e instanceof ServerPlayer));
         if (ticks % 10 == 3) tidy();
         if (ticks % 20 == 7) spawner.run();
+        if (ticks % 20 == 13) camp();
         if (ticks % 40 == 11) unload();
+    }
+
+    // ---- fogueiras
+
+    /** Alcance do calor, em blocos. */
+    public static final int WARM = 5;
+    /** Fogueiras carregadas, acesas ou nao, para nao procurar bloco a bloco. */
+    private final Map<Long, int[]> fires = new java.util.LinkedHashMap<>();
+
+    private static boolean campfire(Block b) { return b == Blocks.FOGUEIRA || b == Blocks.FOGUEIRA_APAGADA; }
+
+    private void embers(Chunk c) {
+        short[] bs = c.blocks;
+        for (int i = 0; i < bs.length; i++) {
+            int id = bs[i] & 1023;
+            if (id != Blocks.FOGUEIRA.id && id != Blocks.FOGUEIRA_APAGADA.id) continue;
+            int x = (c.cx << 4) + (i & 15), z = (c.cz << 4) + (i >> 4 & 15);
+            fires.put(pack(x, i >> 8, z), new int[]{x, i >> 8, z});
+        }
+    }
+
+    /** Chove em cima deste bloco? */
+    public boolean rained(int x, int y, int z) { return dim == 0 && server.weather > 0 && skyLight(x, y + 1, z) == 15; }
+
+    /** Uma vez por segundo: chuva apaga, morador reacende no tempo seco e quem descansa se aquece. */
+    private void camp() {
+        if (fires.isEmpty()) {
+            for (ServerPlayer p : players()) p.warm(false);
+            return;
+        }
+        // copia: trocar o bloco mexe no mapa
+        List<int[]> lit = new ArrayList<>();
+        for (int[] f : new ArrayList<>(fires.values())) {
+            int x = f[0], y = f[1], z = f[2];
+            boolean on = block(x, y, z) == Blocks.FOGUEIRA, turn = Math.floorMod(ticks / 20 + x + z, 4) == 0;
+            if (on && rained(x, y, z)) {
+                if (turn) {
+                    set(x, y, z, Blocks.FOGUEIRA_APAGADA);
+                    fx(Fx.VAPOR, x + .5, y + .5, z + .5, 0);
+                    continue;
+                }
+            } else if (!on && turn && server.weather == 0 && tended(x, y, z)) {
+                set(x, y, z, Blocks.FOGUEIRA);
+                fx(Fx.CHAMA, x + .5, y + .4, z + .5, 0);
+                on = true;
+            }
+            if (on) lit.add(f);
+        }
+        for (ServerPlayer p : players()) p.warm(heated(p, lit));
+        if (!lit.isEmpty() && ticks % 80 == 13) for (Entity e : entities) if (e instanceof Mob m && m.warms() && heated(m, lit)) m.heal(1);
+    }
+
+    private static boolean heated(Entity e, List<int[]> lit) {
+        for (int[] f : lit) if (e.dist2(f[0] + .5, f[1], f[2] + .5) <= WARM * WARM) return true;
+        return false;
+    }
+
+    /** Ha morador por perto para cuidar do fogo? */
+    private boolean tended(int x, int y, int z) {
+        for (Entity e : entities) if (e instanceof Mob m && m.type.cat == EntityType.Cat.NPC && m.alive() && m.dist2(x + .5, y, z + .5) < 100) return true;
+        return false;
     }
 
     // ---- itens demais no chao
@@ -389,6 +453,8 @@ public final class ServerWorld extends World {
             Container c = chunkAt(x, z).containers.remove(Chunk.idx(x, y, z));
             if (c != null) for (ItemStack s : c.slots) drop(s, x + .5, y + .5, z + .5);
         }
+        if (campfire(Blocks.of(state))) fires.put(pack(x, y, z), new int[]{x, y, z});
+        else if (campfire(Blocks.of(old))) fires.remove(pack(x, y, z));
         if (Blocks.of(old) == Blocks.PEDRA_VORTICE) Portals.check(this, x, y, z);
         schedule(x, y, z);
         schedule(x + 1, y, z);

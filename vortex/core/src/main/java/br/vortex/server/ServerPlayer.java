@@ -244,6 +244,12 @@ public final class ServerPlayer extends Living {
         journal.tick();
         dressUp();
         if (!alive()) return;
+        if (dist2(stillX, stillY, stillZ) > .04) {
+            stillX = x;
+            stillY = y;
+            stillZ = z;
+            stillSince = age;
+        }
         sense(world);
         onGround = supported();
         if (canoe != null && (canoe.removed || canoe.world != world)) drift();
@@ -378,48 +384,117 @@ public final class ServerPlayer extends Living {
     private static final int NAP = 70;
 
     void lieDown(int bx, int by, int bz) {
+        double[] was = bed;
         bed = new double[]{world.dim, bx + .5, by + .6, bz + .5};
+        boolean mine = java.util.Arrays.equals(was, bed);
         if (!world.night()) {
-            message("Rede marcada como sua. Só dá para dormir à noite.", 0xe8d9a0);
+            if (!mine) message("Rede marcada como sua. Use de novo para cochilar até o anoitecer.", 0xe8d9a0);
+            else if (world.dim != 0 || Math.floorMod(server.time, GameServer.DAY) > 12500) message("Agora não dá tempo de cochilar.", 0xe8d9a0);
+            else rest(bx, by, bz, true);
             return;
         }
+        rest(bx, by, bz, false);
+    }
+
+    /** Saco de dormir: so a noite e sem mudar onde se renasce. */
+    void camp(int bx, int by, int bz) {
+        if (!world.night()) {
+            message("O saco de dormir só serve à noite.", 0xe8d9a0);
+            return;
+        }
+        for (ServerPlayer p : world.players()) if (p != this && p.sleepTicks > 0 && p.bag != null && java.util.Arrays.equals(p.bag, new int[]{bx, by, bz})) {
+            message("Já tem gente nesse saco de dormir.", 0xe8d9a0);
+            return;
+        }
+        if (rest(bx, by, bz, false)) bag = new int[]{bx, by, bz};
+    }
+
+    /** Dormindo num saco de dormir, a casa dele; senao null. */
+    private int[] bag;
+    /** Cochilo de dia, que acaba ao anoitecer. */
+    private boolean nap;
+
+    private boolean rest(int bx, int by, int bz, boolean day) {
+        if (sleepTicks > 0) return false;
         for (Entity e : world.entities()) if (e instanceof Mob m && m.type.monster() && m.alive() && dist2(m) < 100) {
             message("Tem coisa rondando. Não dá para dormir.", 0xe0876a);
-            return;
+            return false;
         }
         sleepTicks = 1;
-        message("Você se ajeita na rede...", 0xe8d9a0);
+        bag = null;
+        nap = day;
+        message(day ? "Você se ajeita para um cochilo..." : "Você se ajeita para dormir...", 0xe8d9a0);
         send(new Packets.Rest(1, bx + .5, by, bz + .5));
+        return true;
     }
 
     private void sleep() {
-        if (sinceHurt < 20 || !world.night()) {
+        if (sinceHurt < 20 || world.night() == nap || bag != null && world.block(bag[0], bag[1], bag[2]) != Blocks.SACO_DORMIR) {
             standUp();
             return;
         }
         if (++sleepTicks < NAP) return;
         for (ServerPlayer p : world.players()) if (p.sleepTicks < NAP && p.alive() && !p.spectator()) return;
-        server.skipNight();
+        if (nap) server.skipDay();
+        else server.skipNight();
         for (ServerPlayer p : world.players()) if (p.sleepTicks > 0) p.wake();
     }
 
     /** Uma noite de sono: folego cheio, parte da vida de volta e o corpo pedindo cafe da manha. */
     private void wake() {
         sleepTicks = 0;
-        heal(maxHp * .4f);
+        heal(maxHp * (nap ? .2f : .4f));
         stamina = maxStamina();
         temp = 50;
-        food = Math.max(4, food - 2);
-        water = Math.max(4, water - 3);
+        // o cochilo nunca devolve comida nem agua a quem ja estava no fim
+        food = nap ? Math.min(food, Math.max(4, food - 1)) : Math.max(4, food - 2);
+        water = nap ? Math.min(water, Math.max(4, water - 2)) : Math.max(4, water - 3);
         send(new Packets.Rest(2, x, y, z));
-        journal.count(Stat.SONOS, 1);
+        if (!nap) journal.count(Stat.SONOS, 1);
+        if (bag == null) return;
+        int[] b = bag;
+        bag = null;
+        if (world.block(b[0], b[1], b[2]) != Blocks.SACO_DORMIR) return;
+        world.set(b[0], b[1], b[2], Blocks.AR);
+        if (!creative()) give(new ItemStack(Items.of(Blocks.SACO_DORMIR), 1));
     }
 
     /** Levanta antes da hora. */
     void standUp() {
         if (sleepTicks == 0) return;
         sleepTicks = 0;
+        bag = null;
         send(new Packets.Rest(0, x, y, z));
+    }
+
+    // ---- fogueira
+
+    /** Ate onde o fogo ajuda: comida de verdade continua fazendo falta. */
+    private static final float WARM_HP = .7f, WARM_FOOD = 10, WARM_DAILY = 4;
+    private double stillX, stillY, stillZ;
+    private int stillSince, warmth;
+    private long warmDay = -1;
+    private float warmFood;
+
+    /** Uma vez por segundo. Parado e em paz junto do fogo, recupera aos poucos vida e um pouco de fome. */
+    void warm(boolean near) {
+        boolean calm = near && vulnerable() && (age - stillSince >= 40 || sleepTicks > 0) && sinceHurt >= 100 && age - lastAttack >= 100;
+        if (!calm) {
+            warmth = 0;
+            return;
+        }
+        long day = server.time / GameServer.DAY;
+        if (day != warmDay) {
+            warmDay = day;
+            warmFood = 0;
+        }
+        boolean hungry = food < WARM_FOOD && warmFood < WARM_DAILY, weak = hp < maxHp * WARM_HP;
+        if ((warmth += 20) == 20 && (hungry || weak)) message("O calor da fogueira ajuda a descansar.", 0xf2c14e);
+        if (warmth % 80 != 0) return;
+        if (weak) hp = Math.min(maxHp * WARM_HP, hp + 1);
+        if (!hungry) return;
+        food = Math.min(WARM_FOOD, food + .5f);
+        warmFood += .5f;
     }
 
     private void explore() {
@@ -485,6 +560,7 @@ public final class ServerPlayer extends Living {
         if (t != DamageType.VAZIO && revive()) return;
         dead = true;
         sawNight = false;
+        standUp();
         journal.died();
         drift();
         String cause = name + " " + (!t.physical() || t == DamageType.ESPINHO ? t.msg : src == null ? "tombou" : t.msg + " " + (src instanceof ServerPlayer p ? p.name : src.type.nome)) + ".";
@@ -865,6 +941,7 @@ public final class ServerPlayer extends Living {
         Tag t = super.save().put("formato", br.vortex.save.Migration.VERSION).put("dim", world.dim).put("pitch", pitch).put("nome", name).put("modo", mode.ordinal()).put("food", food).put("water", water).put("stamina", stamina).put("temp", temp)
                 .put("xp", xp).put("nivel", level).put("pontos", points).put("hab", skills.clone()).put("missao", questIndex).put("missaoN", questProgress)
                 .put("encomenda", errand < 0 ? "" : Errand.ALL.get(errand).key()).put("encomendaN", errandDone).put("favores", favors).put("favoresHoje", favorsToday).put("favoresDia", favorDay).put("sel", inv.selected).put("itens", Tag.items(inv)).put("morto", dead);
+        if (warmDay >= 0) t.put("fogoDia", warmDay).put("fogoFome", warmFood);
         if (cursor != null) t.put("cursor", Tag.stack(cursor));
         t.put("grade", Tag.items(grid));
         List<Tag> known = new ArrayList<>();
@@ -888,6 +965,8 @@ public final class ServerPlayer extends Living {
         mode = GameMode.of(t.i("modo", server.config.mode.ordinal()));
         food = t.f("food", 20);
         water = t.f("water", 20);
+        warmDay = t.l("fogoDia", -1);
+        warmFood = t.f("fogoFome", 0);
         stamina = t.f("stamina", 100);
         temp = t.f("temp", 50);
         xp = t.i("xp", 0);
