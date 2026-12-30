@@ -32,7 +32,7 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Navegador: tela inicial, painel de jogo, configurações completas, câmera e personagem 3D, recuperação da placa de vídeo (0.16.0)
 - [x] Criação em grade 3x3, livro de receitas e cenas de queda e de sono (0.17.0)
 - [x] Embornal com 18 vagas (0.19.0)
-- [ ] Ideias dos pacotes enviados, em versão própria: marcos de viagem
+- [x] Marcos de viagem
 - [x] Frutas, itens e bichos em 3D, regeneração, mudas, galinha e ovelha; editor de personagem; 53 conquistas (0.18.0)
 - [x] Desempenho sem perda gráfica (0.18.0): resultados em `vortex/docs/DESEMPENHO.md`
 - [x] Saco de dormir, cochilo, fogueira que recupera e minérios com brilho (0.18.0)

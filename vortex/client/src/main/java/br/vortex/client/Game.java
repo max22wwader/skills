@@ -494,6 +494,10 @@ public final class Game {
             open(k == Packets.SCR_FORJA ? new Play.Forge() : new Play.Bag(k));
             s.open = null;
         }
+        if (s.marks != null && !s.dead) {
+            open(new Play.Route(s.marks));
+            s.marks = null;
+        }
         if (s.trades != null && !s.dead) {
             open(new Play.Market(s.trades));
             s.trades = null;

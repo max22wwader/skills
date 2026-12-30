@@ -35,6 +35,7 @@ public final class Items {
         get("tocha").desc("Ilumina na mão ou presa a um bloco.");
         get("lanterna").desc("Luz branca e forte. Funciona na mão.").stack(16);
         get("lamparina").desc("Luz quente de pavio. Funciona na mão.").stack(16);
+        get("marco").desc("Toque para guardar o lugar. De um marco você viaja a qualquer outro que já tocou, por um pouco de fome e sede.");
         get("saco_dormir").desc("Dorme em qualquer chão firme, sem mudar onde você renasce. Ao amanhecer volta para a mochila.").stack(1);
         get("fogueira").desc("Descansar perto dela recupera devagar vida e fome. A chuva apaga a que fica a céu aberto.");
         get("tocha_ritual").desc("Quem a carrega pode ser devolvido da morte. A chama se apaga.").revive(.35, 80).stack(4);

@@ -260,7 +260,7 @@ class ControlTest extends Stage {
     // ---- telas
 
     @ParameterizedTest
-    @ValueSource(strings = {"bag", "bancada", "bau", "forja", "diario", "pausa", "morte", "mercado", "conversa", "opcoes", "erro", "mundos", "criar", "rede", "creditos"})
+    @ValueSource(strings = {"bag", "bancada", "bau", "forja", "diario", "pausa", "morte", "mercado", "marco", "marcoSo", "conversa", "opcoes", "erro", "mundos", "criar", "rede", "creditos"})
     void t30_t33_todaTelaDesenha(String k) throws Exception {
         BufferedImage before = shot();
         Screen s = switch (k) {
@@ -272,6 +272,8 @@ class ControlTest extends Stage {
             case "pausa" -> new Play.Pause();
             case "morte" -> new Play.Death();
             case "mercado" -> new Play.Market(new Packets.Trades(1, "Zefa", "Bom dia!", new ItemStack[]{ItemStack.of("moeda", 2), null, ItemStack.of("manga", 3)}, 0));
+            case "marco" -> new Play.Route(new Packets.Marks(1, java.util.stream.IntStream.range(0, 36).map(i -> i * i * 7 % 900 - 300).toArray(), java.util.stream.IntStream.range(0, 12).mapToObj(i -> "Chapada Dourada " + i).toArray(String[]::new)));
+            case "marcoSo" -> new Play.Route(new Packets.Marks(0, new int[]{1, 2, 3}, new String[]{"Só"}));
             case "conversa" -> new Play.Talk("oi");
             case "opcoes" -> new Menus.Options(new Play.Pause());
             case "erro" -> new Menus.Problem("Título", "Motivo", () -> { });
@@ -294,6 +296,33 @@ class ControlTest extends Stage {
         }
         g.settings.gui = 0;
         g.session.dead = false;
+    }
+
+    @Test
+    void t71_viajaPelaTela() throws Exception {
+        int x = (int) Math.floor(p.x), y = (int) Math.floor(p.y), z = (int) Math.floor(p.z);
+        on(() -> {
+            p.world.set(x + 2, y, z, Blocks.MARCO);
+            p.world.set(x - 5, y, z, Blocks.MARCO);
+            p.marks.add(new br.vortex.server.ServerPlayer.Mark(0, x - 5, y, z, "Roça"));
+            p.sinceHurt = 1000;
+            return 0;
+        });
+        frames(4);
+        g.session.conn.send(new Packets.UseBlock(x + 2, y, z, 0, 1, 0, .2f));
+        until(40, () -> g.screen instanceof Play.Route, "abrir a lista");
+        frames(3);
+        in.mouseX = (g.ui.w / 2 + 95) * g.ui.scale;
+        in.mouseY = (g.ui.h / 2 + 5) * g.ui.scale;
+        tap(Action.Code.mouse(0));
+        until(60, () -> Math.abs(g.session.me.x - (x - 4.5)) < 1.6, "chegar ao outro marco");
+        assertNull(g.screen);
+        on(() -> {
+            p.world.set(x + 2, y, z, Blocks.AR);
+            p.world.set(x - 5, y, z, Blocks.AR);
+            p.marks.clear();
+            return 0;
+        });
     }
 
     @Test

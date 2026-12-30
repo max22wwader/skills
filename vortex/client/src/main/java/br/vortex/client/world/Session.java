@@ -79,6 +79,7 @@ public final class Session {
     /** Nome do que esta aberto, para o alto da janela. */
     public String title = "";
     public Packets.Trades trades;
+    public Packets.Marks marks;
 
     /** Quanto da encomenda ja esta em maos ou vencido. */
     public int errandHave() {
@@ -286,6 +287,7 @@ public final class Session {
             }
             case Packets.Slots p -> chest = p.slots();
             case Packets.Trades p -> trades = p;
+            case Packets.Marks p -> marks = p;
             case Packets.Chat p -> say(p.text(), p.color());
             case Packets.Toast p -> {
                 // um letreiro de lugar por vez: quem cruza duas regioes depressa ve so a ultima
@@ -504,6 +506,24 @@ public final class Session {
     // ---- tick de 50 ms
 
     private long lastSelect = -100;
+
+    /** Distancia e rumo de um marco, a partir do que esta aberto. */
+    public static String way(Packets.Marks m, int i) {
+        int[] a = m.at();
+        double dx = a[i * 3] - a[m.here() * 3], dz = a[i * 3 + 2] - a[m.here() * 3 + 2];
+        // norte = -Z, leste = +X
+        String[] n = {"norte", "nordeste", "leste", "sudeste", "sul", "sudoeste", "oeste", "noroeste"};
+        return Math.round(Math.hypot(dx, dz)) + " blocos, " + n[Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(dx, -dz)) / 45), 8)];
+    }
+
+    /** Os outros marcos, do mais perto ao mais longe. */
+    public static List<Integer> others(Packets.Marks m) {
+        int[] a = m.at();
+        List<Integer> l = new ArrayList<>();
+        for (int i = 0; i < m.names().length; i++) if (i != m.here()) l.add(i);
+        l.sort(java.util.Comparator.comparingDouble(i -> Math.hypot(a[i * 3] - a[m.here() * 3], a[i * 3 + 2] - a[m.here() * 3 + 2])));
+        return l;
+    }
 
     public void select(int slot) {
         slot = Math.floorMod(slot, Inventory.HOTBAR);

@@ -448,8 +448,14 @@ final class Guest {
         String o = "";
         if (s.open != null && !s.dead) o = new Json().raw("{").put("k", s.open.kind()).put("t", s.open.title()).raw("}").b.toString();
         else if (s.trades != null && !s.dead) o = new Json().raw("{").put("k", 9).put("t", s.trades.name()).put("x", s.trades.line()).put("npc", s.trades.npc()).put("of", s.trades.offers()).put("enc", s.trades.errand()).raw("}").b.toString();
+        else if (s.marks != null && !s.dead) {
+            Json j = new Json().raw("{").put("k", 10).put("t", "Marco de Viagem").put("a", s.marks.names()[s.marks.here()]).key("m").raw("[");
+            for (int i : Session.others(s.marks)) j.next().raw("{").put("i", i).put("n", s.marks.names()[i]).put("d", Session.way(s.marks, i)).raw("}");
+            o = j.raw("]}").b.toString();
+        }
         s.open = null;
         s.trades = null;
+        s.marks = null;
         return o;
     }
 

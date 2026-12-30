@@ -19,7 +19,7 @@ public final class Recipes {
 
     static {
         String[] s = {
-            "tabua_ a", "bancada aa/aa", "galho a/a", "bau aaa/aaa/a.a", "porta aa/a./a.", "canoa b.b/aaa", "embornal bab/a.a/aaa", "corda a/a/a", "laje_ aa", "degrau_ a../aaa", "estante aaa/cbc/aaa",
+            "tabua_ a", "bancada aa/aa", "galho a/a", "bau aaa/aaa/a.a", "porta aa/a./a.", "canoa b.b/aaa", "embornal bab/a.a/aaa", "marco .c./bab/aaa", "corda a/a/a", "laje_ aa", "degrau_ a../aaa", "estante aaa/cbc/aaa",
             "cerca aaa/aaa", "escada_mao a.a/aaa/a.a", "palha a.a/a.a", "rede b.b/aaa/.a.", "saco_dormir aaa/aaa/b.b", "fornalha aaa/aba/aaa", "pedra_lavrada aa/aa", "pedra_musgo .a./aba/.a.", "taipa aa/ab", "caiado .a./aba/.a.",
             "calcada ab/ba", "tijolo_brasa aa/aa", "forja bab/aaa/a.a", "altar bcb/aaa/aaa",
             "machado_ aab/ab.", "picareta_ .aa/.ba/b..", "pa_ ..a/.b./b..", "enxada_ .aa/.b./b..", "foice_ aaa/b../b..", "espada_ .a./.a./bac", "lanca_ ..a/cba/bb.",
@@ -65,6 +65,7 @@ public final class Recipes {
         r(c, F, 2, "azulejo", 4, "bola_argila", 2, "calcario", 1, "po_lume", 1);
         r(c, B, 1, "tijolo_brasa", 4, "rocha_brasa", 4);
         r(c, B, 3, "forja", 1, "basalto", 6, "barra_ferro", 4);
+        r(c, B, 3, "marco", 1, "pedra_lavrada", 4, "po_lume", 2, "barra_cobre", 1);
         r(c, B, 4, "altar", 1, "pedra_lavrada", 6, "po_lume", 4, "barra_ouro", 1);
 
         c = "Metais";

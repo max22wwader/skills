@@ -678,7 +678,7 @@ const parts = {
       for (let a = 0; a < 360; a += 45) {
         await p.evaluate(a => VORTEX.look(a, 50), a); await wait(250);
         // mirar outra oficina a abriria
-        if (await p.evaluate(() => { const a = VORTEX.info().aim; return !a || /bancada|bau|forja/.test(VORTEX.at(a[0], a[1], a[2])); })) continue;
+        if (await p.evaluate(() => { const a = VORTEX.info().aim; return !a || /bancada|bau|forja|marco/.test(VORTEX.at(a[0], a[1], a[2])); })) continue;
         await p.mouse.click(480, 270, { button: 'right', delay: 70 });
         if (await until(p, k => { const a = VORTEX.info().aim; return a && VORTEX.at(a[0], a[1], a[2]) === k; }, k, 1200)) break;
       }
@@ -710,6 +710,15 @@ const parts = {
     await p.mouse.click(480, 270, { button: 'right', delay: 70 });
     ok('reabre com o que foi guardado', await until(p, () => VORTEX.info().screen === 0 && VORTEX.info().bag.bau.some(v => v && VORTEX.items[v[0]].k === 'tocha')));
     await p.keyboard.press('Escape'); await grab(p);
+    ok('abre o marco de viagem', await use('marco', 10) && /Você está em/.test(await p.textContent('#lado')), await p.textContent('#lado'));
+    const there = (await info(p)).aim;
+    ok('sozinho nao oferece viagem', await p.locator('#lado .destino').count() === 0);
+    await p.keyboard.press('Escape'); await grab(p);
+    ok('marca outro lugar', await use('marco', 10) && await until(p, () => document.querySelectorAll('#lado .destino').length === 1), await p.textContent('#lado'));
+    await p.screenshot({ path: shots + '/marco.png' });
+    await p.locator('#lado .destino button').click();
+    ok('viaja para o primeiro marco', await until(p, t => { const m = VORTEX.info().pos; return Math.hypot(m[0] - t[0] - .5, m[2] - t[2] - .5) < 1.6 && Math.abs(m[1] - t[1]) < 2; }, there, 8000) && (await info(p)).screen === null, (await info(p)).pos);
+    await grab(p);
     ok('abre a forja', await use('forja', 4));
     await say(p, '/dar espada_ferro 1');
     await has(p, 'espada_ferro');

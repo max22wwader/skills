@@ -75,6 +75,14 @@ public final class ServerPlayer extends Living {
     /** Embornal: vagas a mais, do jogador e nao do item. Quem perde o item abre com outro. */
     public final Container pack = new Container(18);
     boolean packOpen;
+    /** Marcos de viagem ja tocados. */
+    public final List<Mark> marks = new ArrayList<>();
+    /** O marco aberto agora; null = nenhum. */
+    Mark at;
+
+    public record Mark(int dim, int x, int y, int z, String name) {
+        boolean is(int d, int px, int py, int pz) { return dim == d && x == px && y == py && z == pz; }
+    }
     int screen = -1;
     /** Canoa em que rema, ou null. */
     public br.vortex.entity.Canoe canoe;
@@ -175,6 +183,7 @@ public final class ServerPlayer extends Living {
             known.clear();
             chest = null;
             packOpen = false;
+            at = null;
         }
         pos(nx, ny, nz);
         resetFall();
@@ -589,6 +598,7 @@ public final class ServerPlayer extends Living {
         effects.clear();
         chest = null;
         packOpen = false;
+        at = null;
         invDirty = true;
         sendInv();
         sendStats();
@@ -953,6 +963,11 @@ public final class ServerPlayer extends Living {
                 .put("encomenda", errand < 0 ? "" : Errand.ALL.get(errand).key()).put("encomendaN", errandDone).put("favores", favors).put("favoresHoje", favorsToday).put("favoresDia", favorDay).put("sel", inv.selected).put("itens", Tag.items(inv)).put("morto", dead);
         if (warmDay >= 0) t.put("fogoDia", warmDay).put("fogoFome", warmFood);
         if (cursor != null) t.put("cursor", Tag.stack(cursor));
+        if (!marks.isEmpty()) {
+            List<Tag> l = new ArrayList<>();
+            for (Mark m : marks) l.add(new Tag().put("p", new int[]{m.dim, m.x, m.y, m.z}).put("n", m.name));
+            t.put("marcos", l);
+        }
         if (!pack.isEmpty()) t.put("embornal", Tag.items(pack));
         t.put("grade", Tag.items(grid));
         List<Tag> known = new ArrayList<>();
@@ -993,6 +1008,11 @@ public final class ServerPlayer extends Living {
         inv.selected = MathX.clamp(t.i("sel", 0), 0, 8);
         Tag.items(inv, t.list("itens"));
         Tag.items(pack, t.list("embornal"));
+        marks.clear();
+        for (Tag m : t.list("marcos")) {
+            int[] q = m.ints("p");
+            if (q.length == 4 && marks.size() < Actions.MAX_MARKS) marks.add(new Mark(q[0], q[1], q[2], q[3], m.s("n", "Marco")));
+        }
         ItemStack c = Tag.stack(t.tag("cursor"));
         if (c != null) inv.add(c);
         Tag.items(grid, t.list("grade"));

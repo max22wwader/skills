@@ -176,6 +176,10 @@ public final class Blocks {
     public static final Block SACO_DORMIR = b("saco_dormir", "Saco de Dormir").hard(.2, NENHUMA, 0).mat(Mat.FOLHA).use().ground().tex("rede").boxes(.02, 0, .2, .98, .16, .8);
     public static final Block FOGUEIRA_APAGADA = b("fogueira_apagada", "Fogueira Apagada").hard(.6, MACHADO, 0).mat(Mat.MADEIRA).use().ground().drop("fogueira").tex("tronco_ipe").boxes(.1, 0, .1, .9, .3, .9).ghost();
 
+    /** Quem tocou nele viaja para la a partir de outro. */
+    public static final Block MARCO = b("marco", "Marco de Viagem").hard(2.4, PICARETA, 1).use().light(3, 6, 5).tex("marco_topo", "pedra_lavrada", "marco")
+            .boxes((m, c) -> new float[][]{{.12f, 0, .12f, .88f, .16f, .88f}, {.26f, .16f, .26f, .74f, .86f, .74f}, {.2f, .86f, .2f, .8f, 1, .8f}});
+
     private static final Block[] ARR = LIST.toArray(new Block[0]);
 
     private static Block air() {

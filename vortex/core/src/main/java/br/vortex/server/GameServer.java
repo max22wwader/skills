@@ -447,6 +447,7 @@ public final class GameServer {
             case Packets.Craft v -> actions.craft(p, v.recipe(), v.times());
             case Packets.Upgrade v -> actions.upgrade(p, v.slot());
             case Packets.SkillUp v -> p.skillUp(v.skill());
+            case Packets.Travel v -> actions.travel(p, v.index());
             case Packets.Trade v -> actions.trade(p, v.npc(), v.index());
             case Packets.Dress v -> p.dress(v.look());
             case Packets.Favor v -> actions.favor(p, v.npc(), v.action());

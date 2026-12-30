@@ -493,6 +493,45 @@ public final class Play {
         }
     }
 
+    /** Marco de viagem: para onde ir. */
+    public static final class Route extends Slots {
+        private static final int ROWS = 8;
+        private final Packets.Marks m;
+        private final List<Integer> to;
+        private int scroll;
+
+        public Route(Packets.Marks m) {
+            this.m = m;
+            to = Session.others(m);
+        }
+
+        @Override
+        public void draw(Ui u) {
+            Session s = g.session;
+            float w = 270, h = 78 + Math.max(1, Math.min(ROWS, to.size())) * 26, x = u.w / 2 - w / 2, y = u.h / 2 - h / 2;
+            u.panel(x, y, w, h);
+            u.header("Marco de Viagem", x, y + 11, w);
+            u.text("Você está em " + m.names()[m.here()], x + w / 2, y + 30, 8.8f, 0xffe8dcc0, 1);
+            if (g.in.scroll != 0) scroll -= (int) Math.signum(g.in.scroll);
+            if (g.in.codeHit(Action.Code.pad(5))) scroll += ROWS - 1;
+            if (g.in.codeHit(Action.Code.pad(4))) scroll -= ROWS - 1;
+            scroll = Math.max(0, Math.min(scroll, to.size() - ROWS));
+            float ty = y + 46;
+            for (int i = scroll; i < Math.min(to.size(), scroll + ROWS); i++, ty += 26) {
+                int k = to.get(i);
+                u.text(m.names()[k], x + 16, ty + 2, 9.5f, Ui.PAPEL, 0);
+                u.text(Session.way(m, k), x + 16, ty + 13, 7.5f, Ui.CINZA, 0);
+                if (u.button("Viajar", x + w - 66, ty + 2, 52, 18)) {
+                    s.conn.send(new Packets.Travel(k));
+                    g.open(null);
+                    return;
+                }
+            }
+            if (to.isEmpty()) u.text("Toque em outro marco para poder viajar entre eles.", x + w / 2, ty + 6, 8.5f, Ui.CINZA, 1);
+            u.text(to.size() > ROWS ? scroll + 1 + "–" + (scroll + ROWS) + " de " + to.size() + "  ·  cada viagem gasta fome e sede" : "Cada viagem gasta um pouco de fome e sede.", x + w / 2, y + h - 18, 7.5f, Ui.CINZA, 1);
+        }
+    }
+
     /** Habilidades, missoes e conquistas. */
     public static final class Journal extends Screen {
         private int tab;

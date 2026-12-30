@@ -349,10 +349,12 @@ public final class Actions {
             case "bau" -> {
                 p.chest = new int[]{x, y, z};
                 p.packOpen = false;
+                p.at = null;
                 p.screen = Packets.SCR_BAU;
                 w.sound("bau", x, y, z, 1, 1);
                 p.send(new Packets.Open(Packets.SCR_BAU, "Baú", w.container(x, y, z).slots.clone()));
             }
+            case "marco" -> waypoint(p, x, y, z);
             case "bancada" -> open(p, Packets.SCR_BANCADA, "Bancada de Ofício");
             case "fornalha" -> open(p, Packets.SCR_FORNALHA, "Fornalha de Barro");
             case "altar" -> open(p, Packets.SCR_ALTAR, "Altar de Rezas");
@@ -372,6 +374,101 @@ public final class Actions {
             default -> { }
         }
     }
+
+    static final int MAX_MARKS = 64;
+    private static final int TOLL = 2, WARN = 0xe0b46a;
+
+    /** Guarda o marco tocado e mostra os outros da mesma dimensao. */
+    private void waypoint(ServerPlayer p, int x, int y, int z) {
+        ServerWorld w = p.world;
+        ServerPlayer.Mark m = null;
+        for (ServerPlayer.Mark q : p.marks) if (q.is(w.dim, x, y, z)) m = q;
+        if (m == null) {
+            if (p.marks.size() >= MAX_MARKS) {
+                p.message("Você já guarda " + MAX_MARKS + " marcos. Quebre um que não use e tente viajar até ele para esquecê-lo.", WARN);
+                return;
+            }
+            String base = w.biome(x, z).nome, n = base;
+            for (int i = 2; named(p, n); i++) n = base + " " + i;
+            p.marks.add(m = new ServerPlayer.Mark(w.dim, x, y, z, n));
+            p.message("Marco guardado: " + n + ".", 0x8fe3d0);
+            w.fx(Fx.PORTAL, x + .5, y + 1, z + .5, 1);
+        }
+        p.screen = -1;
+        p.chest = null;
+        p.packOpen = false;
+        p.at = m;
+        w.sound("combina", x, y, z, .7f, 1.3f);
+        List<ServerPlayer.Mark> l = route(p);
+        int[] at = new int[l.size() * 3];
+        for (int i = 0; i < l.size(); i++) {
+            at[i * 3] = l.get(i).x();
+            at[i * 3 + 1] = l.get(i).y();
+            at[i * 3 + 2] = l.get(i).z();
+        }
+        p.send(new Packets.Marks(l.indexOf(m), at, l.stream().map(ServerPlayer.Mark::name).toArray(String[]::new)));
+    }
+
+    private static boolean named(ServerPlayer p, String n) {
+        for (ServerPlayer.Mark q : p.marks) if (q.name().equals(n)) return true;
+        return false;
+    }
+
+    private static List<ServerPlayer.Mark> route(ServerPlayer p) { return p.marks.stream().filter(q -> q.dim() == p.world.dim).toList(); }
+
+    void travel(ServerPlayer p, int index) {
+        ServerPlayer.Mark from = p.at;
+        ServerWorld w = p.world;
+        if (!p.alive() || from == null || from.dim() != w.dim || !near(p, from.x(), from.y(), from.z(), 8) || w.block(from.x(), from.y(), from.z()) != Blocks.MARCO) return;
+        List<ServerPlayer.Mark> l = route(p);
+        if (index < 0 || index >= l.size() || l.get(index) == from) return;
+        ServerPlayer.Mark to = l.get(index);
+        boolean pays = !p.creative() && !p.spectator();
+        if (pays && p.sinceHurt < 100) {
+            p.message("Espere o susto passar antes de viajar.", WARN);
+            return;
+        }
+        if (pays && (p.food <= TOLL || p.water <= TOLL)) {
+            p.message("A viagem cansa: coma e beba antes.", WARN);
+            return;
+        }
+        w.requireAround(to.x(), to.z(), 1);
+        if (w.block(to.x(), to.y(), to.z()) != Blocks.MARCO) {
+            p.marks.remove(to);
+            p.message("O marco " + to.name() + " não existe mais.", WARN);
+            return;
+        }
+        int[] s = landing(w, to.x(), to.y(), to.z());
+        if (s == null) {
+            p.message("O marco " + to.name() + " está cercado: não há onde chegar.", WARN);
+            return;
+        }
+        if (pays) {
+            p.food -= TOLL;
+            if (server.config.thirst) p.water -= TOLL;
+        }
+        w.fx(Fx.PORTAL, p.x, p.y + 1, p.z, 1);
+        w.sound("portal", p.x, p.y, p.z, 1, 1.2f);
+        close(p);
+        p.teleport(w, s[0] + .5, s[1], s[2] + .5);
+        w.fx(Fx.PORTAL, p.x, p.y + 1, p.z, 1);
+        w.sound("portal", p.x, p.y, p.z, 1, 1.4f);
+    }
+
+    /** Chao firme e livre ao lado do marco; na falta, em cima dele. */
+    private static int[] landing(ServerWorld w, int x, int y, int z) {
+        for (int dy : new int[]{0, 1, -1})
+            for (int[] d : new int[][]{{0, 1}, {1, 0}, {0, -1}, {-1, 0}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}})
+                if (stands(w, x + d[0], y + dy, z + d[1])) return new int[]{x + d[0], y + dy, z + d[1]};
+        return stands(w, x, y + 1, z) ? new int[]{x, y + 1, z} : null;
+    }
+
+    private static boolean stands(ServerWorld w, int x, int y, int z) {
+        Block f = w.block(x, y - 1, z);
+        return f.solid && f.contact == 0 && free(w.block(x, y, z)) && free(w.block(x, y + 1, z));
+    }
+
+    private static boolean free(Block b) { return !b.solid && !b.fluid() && b.contact == 0; }
 
     /** Tocha na mao acende de graca; sem ela, gasta um punhado de galho, fibra ou turfa. */
     private void kindle(ServerPlayer p, int x, int y, int z) {
@@ -397,6 +494,7 @@ public final class Actions {
         p.screen = kind;
         p.chest = null;
         p.packOpen = false;
+        p.at = null;
         p.send(new Packets.Open(kind, title, new ItemStack[0]));
     }
 
@@ -653,6 +751,7 @@ public final class Actions {
     void close(ServerPlayer p) {
         p.chest = null;
         p.packOpen = false;
+        p.at = null;
         p.screen = -1;
         p.stowCursor();
         p.stowGrid();

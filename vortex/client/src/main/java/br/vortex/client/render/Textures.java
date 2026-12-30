@@ -243,6 +243,12 @@ public final class Textures {
                 bricks(t, 32, 16, 0x3c4147, 0x6d7377, 0x7b8184, 0x898f90);
                 sigil(t, 16, 17, 8, 0x8fe3b0);
             }
+            case "marco" -> {
+                t.fill((x, y) -> shade(rgb(0x7b8184), .74 + t.fbm(x, y, 8, 3) * .5 - (x < 9 || x > 22 ? .1 : 0)));
+                // rosa dos ventos entalhada, com o norte mais longo
+                t.poly(0x2f6f68, 16, 5, 19, 15, 16, 26, 13, 15).poly(0x8ff0dc, 16, 6, 18, 15, 16, 16, 14, 15).poly(0x4fb8a6, 16, 25, 18, 16, 16, 15, 14, 16).line(10, 15.5, 22, 15.5, 1.4, 0x8ff0dc).disc(16, 15.5, 1.5, 0xffffff);
+            }
+            case "marco_topo" -> altarTop(t, 0x7b8184, 0x8ff0dc);
             case "altar_topo" -> altarTop(t, 0x7b8184, 0x8fe3b0);
             case "altar_buriti" -> altarTop(t, 0x6c7a5c, 0xa6f07a);
             case "altar_breu" -> altarTop(t, 0x35323f, 0xb07af0);

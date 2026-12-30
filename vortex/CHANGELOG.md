@@ -1,5 +1,10 @@
 # Mudanças
 
+## Próxima versão (em preparo)
+**Marco de viagem:** pilar de pedra feito na bancada (4 Pedras Lavradas, 2 Pós de Lume, 1 Barra de Cobre). Tocar guarda o lugar; de um marco você viaja a qualquer outro que já tocou na mesma dimensão. Cada viagem gasta 2 de fome e 2 de sede, e não funciona logo depois de apanhar. Marco quebrado sai da lista sem cobrar nada.
+
+**Rede:** o protocolo mudou (10): servidor e clientes precisam ser da mesma versão. Mundos antigos abrem normalmente.
+
 ## 0.19.0
 **Embornal:** bolsa de couro feita na bancada (6 couros e 2 cordas). Usar abre 18 vagas a mais. O conteúdo é do jogador, não do item: outro embornal abre as mesmas vagas. Na morte, cai junto com o resto. A criação de itens não usa o que está dentro dele.
 

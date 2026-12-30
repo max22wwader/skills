@@ -6,7 +6,7 @@ import br.vortex.item.ItemStack;
 public final class Packets {
     private Packets() {}
 
-    public static final int PROTOCOL = 9, PORT = 27420, DISCOVERY_PORT = 27421;
+    public static final int PROTOCOL = 10, PORT = 27420, DISCOVERY_PORT = 27421;
 
     // ---- cliente -> servidor
     public record Hello(int protocol, String name, byte[] key, int view) implements Packet {}
@@ -37,6 +37,8 @@ public final class Packets {
     public record Arrange(int recipe, int times) implements Packet {}
     public record Upgrade(int slot) implements Packet {}
     public record SkillUp(int skill) implements Packet {}
+    /** Escolha na lista do marco de viagem aberto. */
+    public record Travel(int index) implements Packet {}
     public record Trade(int npc, int index) implements Packet {}
     /** Encomenda de um morador; action: ver FAVOR_*. Desistir nao precisa de morador. */
     public record Favor(int npc, int action) implements Packet {}
@@ -75,6 +77,8 @@ public final class Packets {
     public record Rest(int state, double x, double y, double z) implements Packet {}
     public record Open(int kind, String title, ItemStack[] slots) implements Packet {}
     public record Slots(ItemStack[] slots) implements Packet {}
+    /** Marcos conhecidos; at = {x, y, z} repetidos, here = lugar na lista do marco aberto. */
+    public record Marks(int here, int[] at, String[] names) implements Packet {}
     /** offers = {custo1, custo2, saida} repetidos; errand = indice em Errand.ALL do que o morador pede, ou -1. */
     public record Trades(int npc, String name, String line, ItemStack[] offers, int errand) implements Packet {}
     public record Chat(String text, int color) implements Packet {}
@@ -106,5 +110,5 @@ public final class Packets {
             Swing.class, Select.class, Click.class, Throw.class, SwapHands.class, CloseScreen.class, Craft.class, Upgrade.class, SkillUp.class, Trade.class, CreativeTake.class,
             Say.class, RespawnReq.class, Pong.class, View.class, Welcome.class, Kick.class, ChunkData.class, ChunkDrop.class, BlockSet.class, Spawn.class, Despawn.class, Moves.class,
             State.class, Event.class, Stats.class, Inv.class, Open.class, Slots.class, Trades.class, Chat.class, Toast.class, Env.class, Fx.class, Sound.class, Teleport.class,
-            Push.class, Roster.class, Quests.class, Mode.class, Dead.class, Ping.class, Row.class, Mount.class, Favor.class, Arrange.class, Bench.class, Rest.class, Feats.class, Looks.class, Dress.class};
+            Push.class, Roster.class, Quests.class, Mode.class, Dead.class, Ping.class, Row.class, Mount.class, Favor.class, Arrange.class, Bench.class, Rest.class, Feats.class, Looks.class, Dress.class, Travel.class, Marks.class};
 }

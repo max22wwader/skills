@@ -36,6 +36,7 @@ Tudo pode ser trocado em **Opções > Controles**: selecione a ação e aperte a
 - A roda do mouse troca o item da barra.
 - No inventário: clique pega ou solta a pilha, botão direito pega metade ou solta uma unidade, agachar + clique manda para o outro lado.
 - Agache com um machado na mão para derrubar a árvore inteira.
+- **Usar** em um marco de viagem guarda o lugar e mostra os outros marcos que você já tocou.
 - **Usar** com o embornal na mão abre as 18 vagas dele.
 - Canoa: **Usar** olhando para a água lança; **Usar** na canoa embarca; andar rema e vira; **Agachar** desce; três golpes a recolhem.
 - Segure **Usar** com o escudo, em qualquer uma das mãos, para se proteger.

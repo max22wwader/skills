@@ -786,7 +786,7 @@ function buzz(ms, k) {
 }
 
 // ---------- telas: mochila, criacao, bau, forja, mercado e diario
-const COINS = items.findIndex(t => t.k === 'moeda'), STATIONS = { 1: 'bancada', 2: 'fornalha', 3: 'altar' }, SCR = { BAU: 0, FORJA: 4, MERCADO: 9 };
+const COINS = items.findIndex(t => t.k === 'moeda'), STATIONS = { 1: 'bancada', 2: 'fornalha', 3: 'altar' }, SCR = { BAU: 0, FORJA: 4, MERCADO: 9, MARCO: 10 };
 const simple = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), names = items.map(t => simple(t.n));
 const count = id => B.vagas.reduce((n, s, i) => n + (s && i < 36 && s[0] === id ? s[1] : 0), 0), creative = () => I && I.modo === 1;
 let recipe = -1, forgeSlot = -1, tab = 0, quick = false;
@@ -895,6 +895,7 @@ function refresh() {
     B.bau.forEach((s, i) => paint(g.children[i], s));
   } else if (k === SCR.FORJA) forge(g);
   else if (k === SCR.MERCADO) market(g);
+  else if (k === SCR.MARCO) route(g);
   else if (k === 'bolsa' && creative()) catalog(g);
   else { bench(); recipes(g); detail(); }
 }
@@ -986,6 +987,21 @@ function market(g) {
   }
   m.textContent = d.of.length ? 'Suas moedas: ' + count(COINS) : 'Hoje só conversa.';
   g.append(m);
+}
+/** Marco de viagem: os outros marcos, do mais perto ao mais longe. */
+function route(g) {
+  const d = screen.data, p = el('p'), f = el('p');
+  if (!stale(g, 'marco' + d.a + d.m.length)) return;
+  p.textContent = 'Você está em ' + d.a + '.';
+  g.append(p);
+  for (const m of d.m) {
+    const r = el('div', 'oferta destino'), t = el('span'), n = el('strong'), w = el('small'), k = el('button', 'forte');
+    n.textContent = m.n; w.textContent = m.d; k.textContent = 'Viajar'; k.setAttribute('aria-label', 'Viajar para ' + m.n);
+    k.onclick = () => { V.travel(m.i); send(); close(); };
+    t.append(n, w); r.append(t, k); g.append(r);
+  }
+  f.textContent = d.m.length ? 'Cada viagem gasta um pouco de fome e sede.' : 'Toque em outro marco para poder viajar entre eles.';
+  g.append(f);
 }
 function journal() {
   const g = $('diarioLista');

@@ -447,6 +447,9 @@ public final class Web {
     @JSExport
     public static void skillUp(int skill) { send(new Packets.SkillUp(skill)); }
     @JSExport
+    public static void travel(int index) { send(new Packets.Travel(index)); }
+
+    @JSExport
     public static void trade(int npc, int index) { send(new Packets.Trade(npc, index)); }
     @JSExport
     public static void favor(int npc, int action) { send(new Packets.Favor(npc, action)); }
