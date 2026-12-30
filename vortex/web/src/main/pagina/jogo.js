@@ -603,7 +603,7 @@ async function enter(w) {
   files = files.filter(f => !f[0].startsWith('mapa/'));
   V.enter();
   prefer();
-  P = V.me(); I = null; bagText = stateText = ''; owned = null; look3();
+  P = V.me(); I = null; bagText = stateText = ''; owned = null; known = -1; learned.k = ''; look3();
   exposure = 1; loadedR = 30; acc = 0;
   playing = true; open = false; paused = false; clock = 0; marksText = '';
   worker.postMessage({ t: 'abre', seed: w.seed, mode: w.mode === 'criar' ? 1 : 0, dif: w.dif ?? 2, files, old, r: cfg.r });
@@ -713,6 +713,7 @@ function applyCfg() {
   st.setProperty('--hud', cfg.hud / 100); st.setProperty('--dedo', cfg.dedo / 100);
   $('quadros').classList.toggle('oculto', !cfg.fps);
   V.comfort(cfg.fov, cfg.bri, !!cfg.bob, !!cfg.shake);
+  V.calm(!!cfg.calmo);
   look3();
 }
 const fields = {};
@@ -789,7 +790,7 @@ for (const [i, c] of C.categorias.entries()) { const o = el('option'); o.value =
 
 /** k: tela do servidor (bau, bancada...), 'bolsa' ou 'diario'. */
 function show(k, data) {
-  if (!playing || !open || paused || I && I.morto) return;
+  if (!playing || !open || paused || cine[4] || I && I.morto) return;
   if (screen) close(true);
   screen = { k, data };
   free();
@@ -802,7 +803,7 @@ function show(k, data) {
   $('ladoTitulo').textContent = cat ? 'Tudo' : k === 'bolsa' ? 'Criar itens' : data.t;
   $('filtros').classList.toggle('oculto', !craft && !cat);
   for (const i of ['categoria', 'rotuloPossiveis']) $(i).classList.toggle('oculto', cat);
-  $('receita').classList.toggle('oculto', !craft);
+  $('mesa').classList.toggle('oculto', !craft);
   $('lado').classList.toggle('alto', !craft);
   $('lado').scrollTop = 0; $('lado').dataset.k = '';
   bagText = '';
@@ -821,9 +822,48 @@ const slotOf = (area, i, ghost) => { const b = el('button', 'vaga'); b.dataset.a
   const e = $('equipo'), m = $('mochila'), b = $('mochilaBarra');
   ['Cabeça', 'Peito', 'Pernas', 'Pés', 'Mão esquerda'].forEach((n, i) => e.append(slotOf(0, 36 + i, n)));
   for (let i = 9; i < 36; i++) m.append(slotOf(0, i));
-  for (let i = 0; i < 9; i++) b.append(slotOf(0, i));
+  for (let i = 0; i < 9; i++) { b.append(slotOf(0, i)); $('grade').append(slotOf(2, i)); }
+  $('sai1').append(slotOf(2, 9));
 }
 const near = r => !r.o || screen && r.o === STATIONS[screen.k], able = r => near(r) && I.nivel >= r.nv && r.e.every(s => count(s[0]) >= s[1]);
+const met = i => B.vistos[i >> 5] >> (i & 31) & 1, knows = r => creative() || met(r.s[0]) || r.e.every(s => met(s[0]));
+const byId = id => C.receitas.find(r => r.id === id);
+/** Por que o que esta na grade nao sai: vazio se sai. */
+function gridWhy() {
+  const r = byId(B.forma);
+  if (!B.grade.some(Boolean)) return '';
+  if (!r) return 'Nada combina com esse desenho.';
+  if (!B.vezes) return 'Desenho certo, falta quantidade.';
+  if (!near(r)) return 'Use: ' + items.find(t => t.k === r.o).n;
+  return I.nivel < r.nv && !creative() ? 'Pede nível ' + r.nv : '';
+}
+let lastGrid = '';
+/** Grade 3x3: o que o servidor diz que esta nela, a sombra da receita escolhida e o resultado. */
+function bench() {
+  const m = $('mesa'), here = STATIONS[screen.k], pick = byId(recipe), fire = here === 'fornalha', r = byId(B.forma), empty = !B.grade.some(Boolean);
+  m.classList.toggle('fogo', fire || !!pick && !pick.g.length);
+  const ghost = empty && pick && pick.g.length && knows(pick) ? pick : null;
+  B.grade.forEach((s, i) => {
+    const b = $('grade').children[i], g = ghost && ghost.g[i] >= 0;
+    paint(b, g ? [ghost.e[ghost.g[i]][0], ghost.q[i], 0, 0, 0] : s);
+    b.classList.toggle('sombra', !!g);
+    b.setAttribute('aria-label', `Grade, linha ${Math.floor(i / 3) + 1}, casa ${i % 3 + 1}: ` + (s ? items[s[0]].n + ', ' + s[1] : 'vazia'));
+  });
+  const why = gridWhy(), done = !empty && !why, o = $('sai1').firstChild, k = JSON.stringify(B.grade);
+  paint(o, r ? r.s : null);
+  o.setAttribute('aria-label', r ? 'Resultado: ' + items[r.s[0]].n : 'Resultado: nada');
+  if (done && !m.classList.contains('pronta')) play('combina', .6);
+  m.classList.toggle('pronta', done); m.classList.toggle('quase', !!r && !done);
+  $('mesaTexto').firstElementChild.textContent = why || (done ? items[r.s[0]].n + (r.s[1] > 1 ? ' x' + r.s[1] : '') : '');
+  lastGrid = k;
+}
+/** Tenta tirar o resultado; se nada combina, a mesa nega com a cabeca. */
+function takeResult(fast) {
+  if (B.grade.some(Boolean) && gridWhy()) { const m = $('mesa'); m.classList.remove('erra'); void m.offsetWidth; m.classList.add('erra'); setTimeout(() => m.classList.remove('erra'), 700); play('falha', .5); return; }
+  if (B.forma < 0) return;
+  V.click(2, 9, 0, fast); send();
+  const o = $('sai1').firstChild; o.classList.remove('feito'); void o.offsetWidth; o.classList.add('feito');
+}
 const rank = r => creative() ? 0 : able(r) ? 0 : near(r) ? 1 : 2;
 
 /** Refaz g so se k mudou: trocar um botao entre apertar e soltar faria o clique se perder. */
@@ -851,7 +891,7 @@ function refresh() {
   } else if (k === SCR.FORJA) forge(g);
   else if (k === SCR.MERCADO) market(g);
   else if (k === 'bolsa' && creative()) catalog(g);
-  else { recipes(g); detail(); }
+  else { bench(); recipes(g); detail(); }
 }
 function catalog(g) {
   const q = simple($('busca').value), k = 'c' + q;
@@ -860,16 +900,27 @@ function catalog(g) {
 }
 function recipes(g) {
   const q = simple($('busca').value), c = +$('categoria').value, only = $('possiveis').checked, here = STATIONS[screen.k];
-  const l = C.receitas.filter(r => (c < 0 || r.c === c) && names[r.s[0]].includes(q) && (!here || r.o === here)).map(r => [r, rank(r)]).filter(([, n]) => !only || !n).sort((a, b) => a[1] - b[1]);
-  const k = 'r' + l.map(([r, n]) => r.id + '.' + n).join() + '|' + recipe;
+  const l = C.receitas.filter(r => (c < 0 || r.c === c) && names[r.s[0]].includes(q) && (!q || knows(r)) && (!here || r.o === here)).map(r => [r, rank(r)]).filter(([, n]) => !only || !n).sort((a, b) => a[1] - b[1] || knows(b[0]) - knows(a[0]));
+  const k = 'r' + l.map(([r, n]) => r.id + '.' + n + +!!knows(r)).join() + '|' + recipe;
   if (!stale(g, k)) return;
   if (!l.length) { const p = el('p'); p.textContent = 'Nada por aqui.'; g.append(p); }
-  for (const [r, n] of l) { const b = paint(el('button', 'vaga' + (n ? ' falta' : '') + (r.id === recipe ? ' sel' : '')), r.s); b.dataset.r = r.id; g.append(b); }
+  for (const [r, n] of l) {
+    const known = knows(r), b = el('button', 'vaga' + (n ? ' falta' : '') + (r.id === recipe ? ' sel' : '') + (known ? '' : ' oculta1'));
+    if (known) paint(b, r.s); else { b.textContent = '?'; b.title = 'Receita por descobrir'; b.setAttribute('aria-label', b.title); }
+    b.dataset.r = r.id; g.append(b);
+  }
 }
+const giveBack = () => { const b = el('button'); b.id = 'limpa'; b.textContent = 'Devolver'; b.title = 'Devolve à mochila o que está na grade'; b.onclick = () => { V.arrange(-1, 0); send(); play('item', .5); }; return b; };
 function detail() {
   const d = $('receita'), r = C.receitas.find(r => r.id === recipe);
-  if (!stale(d, r ? JSON.stringify([r.id, screen.k, I.nivel >= r.nv, I.modo, r.e.map(s => count(s[0]))]) : 'nada')) return;
-  if (!r) { const p = el('p'); p.textContent = 'Escolha uma receita. Apagada: falta material, nível ou oficina.'; d.append(p); return; }
+  if (!stale(d, r ? JSON.stringify([r.id, screen.k, I.nivel >= r.nv, I.modo, r.e.map(s => count(s[0])), knows(r), B.grade.some(Boolean)]) : 'nada' + B.grade.some(Boolean))) return;
+  if (!r) { const p = el('p'); p.textContent = B.grade.some(Boolean) ? touch ? 'Toque no resultado para pegar. Mover rápido pega tudo.' : 'Clique no resultado para pegar. Shift pega tudo.' : STATIONS[screen.k] === 'fornalha' ? 'Escolha o que assar ou queimar. Gasta lenha ou turfa.' : 'Arraste os materiais para a grade ou escolha uma receita abaixo. Apagada: falta material, nível ou oficina.'; d.append(p); if (B.grade.some(Boolean)) { const w = el('div', 'linha'); w.append(giveBack()); d.append(w); } return; }
+  if (!knows(r)) {
+    const h = el('strong'), p = el('p');
+    h.textContent = 'Receita por descobrir';
+    p.textContent = 'Leva: ' + r.e.map(s => met(s[0]) ? items[s[0]].n : '???').join(', ') + '. Ache o que falta para aprender, ou acerte o desenho na grade.';
+    d.append(h, p); return;
+  }
   const h = el('strong'), l = el('div', 'custo');
   h.textContent = items[r.s[0]].n + (r.s[1] > 1 ? ' x' + r.s[1] : '');
   for (const s of r.e) { const has = count(s[0]), b = paint(el('span', 'vaga' + (has < s[1] && !creative() ? ' pouco' : '')), [s[0], 1, 0, 0, 0], has + '/' + s[1]); l.append(b); }
@@ -883,7 +934,10 @@ function detail() {
     b.onclick = () => { V.craft(r.id, n); send(); play('fabrica', .6); };
     w.append(b);
   }
+  if (r.g.length) { const b = el('button'); b.id = 'arruma'; b.textContent = 'Pôr na grade'; b.disabled = max < 1; b.onclick = e => { V.arrange(r.id, e.shiftKey ? 64 : 1); send(); }; w.append(b); }
+  if (B.grade.some(Boolean)) w.append(giveBack());
   d.append(w);
+  if (items[r.s[0]].d) d.title = items[r.s[0]].d;
 }
 function forge(g) {
   const s = B.vagas[forgeSlot], c = forgeSlot < 0 ? [] : V.forge(forgeSlot), p = el('p');
@@ -971,7 +1025,24 @@ $('bolsa').addEventListener('pointerdown', e => {
   // numa lista que rola, o dedo pode estar so rolando: ali vale o clique completo
   if (d.a === undefined) return;
   e.preventDefault();
+  pull = { b, had: !!B.cursor, right: e.button === 2, fast: e.shiftKey || quick };
   slotClick(d, e.button === 2 ? 1 : 0, e.shiftKey || quick);
+});
+// arrastar: pega numa casa e solta em outra; com o botao direito, larga um em cada casa da grade por onde passa
+let pull = null;
+const under = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#bolsa .vaga[data-a]');
+addEventListener('pointermove', e => {
+  if (!pull || !pull.had || !pull.right || !screen || !B.cursor) return;
+  const b = under(e);
+  if (b && b !== pull.b && b.dataset.a === '2' && b.dataset.s !== '9') { pull.b = b; slotClick(b.dataset, 1, false); }
+});
+addEventListener('pointercancel', () => { pull = null; });
+addEventListener('pointerup', e => {
+  const g = pull;
+  pull = null;
+  if (!g || g.had || g.fast || !screen || g.b.dataset.s === '9' && g.b.dataset.a === '2') return;
+  const b = under(e);
+  if (b && b !== g.b) slotClick(b.dataset, 0, false);
 });
 $('bolsa').addEventListener('click', e => {
   const b = e.target.closest('button.vaga');
@@ -983,6 +1054,7 @@ $('bolsa').addEventListener('click', e => {
 });
 function slotClick(d, button, fast) {
   if (screen.k === SCR.FORJA && !B.cursor && button === 0 && !fast) { const s = B.vagas[+d.s]; if (s && s[3]) { forgeSlot = +d.s; refresh(); return; } }
+  if (d.a === '2' && d.s === '9') return takeResult(fast);
   V.click(+d.a, +d.s, button, fast); send();
   play('item', .5);
 }
@@ -1135,7 +1207,7 @@ document.addEventListener('pointerlockerror', () => { if (!noLock && document.ha
 document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === canvas; if (locked && !ready()) document.exitPointerLock(); else if (was && !locked && !PAD.on && ready()) pause(true); });
 const turn = (dx, dy, k = 1) => { yaw += dx * cfg.sens * .0125 * k; pitch = clamp(pitch + dy * cfg.sens * .0125 * k * (cfg.inv ? -1 : 1), -89.9, 89.9); };
 document.addEventListener('mousemove', e => { if (locked) turn(e.movementX, e.movementY); });
-const ready = () => open && !paused && !screen && !talking && !(I && I.morto);
+const ready = () => open && !cine[4] && !paused && !screen && !talking && !(I && I.morto);
 const STICK = { id: null, x: 0, y: 0, side: 0, ahead: 0 }, look = { id: null };
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
@@ -1253,7 +1325,7 @@ function pads(dt) {
       if (hit(4)) choose(B.sel - 1); if (hit(5)) choose(B.sel + 1);
       if (hit(13)) { V.toss(false); send(); }
       if (hit(3)) show('bolsa'); else if (hit(14)) show('diario'); else if (hit(8)) show('mapa'); else if (hit(9)) pause(true);
-    } else restPad();
+    } else { restPad(); if (cine[4] && (hit(0) || hit(1))) sceneSkip(); }
   }
   PAD.was = b;
 }
@@ -1353,7 +1425,7 @@ function drawBar() {
 function sync(now) {
   if (fresh) {
     const t = V.bag();
-    if (t !== bagText) { bagText = t; B = JSON.parse(t); drawBar(); gained(); if (I) refresh(); }
+    if (t !== bagText) { bagText = t; B = JSON.parse(t); drawBar(); gained(); if (I) { learned(); refresh(); } }
   }
   if (fresh && screen || now > stateAt) {
     stateAt = now + 120;
@@ -1361,7 +1433,7 @@ function sync(now) {
     if (t !== stateText) {
       stateText = t; I = JSON.parse(t);
       const j = i => i && JSON.stringify([i.nivel, i.pontos, i.xp, i.missao, i.feito, i.conq, i.enc, i.encN, i.defesa, Math.ceil(i.hp), i.modo]);
-      if (!was || was.morto !== I.morto) { if (I.morto && screen) close(true); if (I.morto) { free(); if (talking) hush(false); } $('morte').classList.toggle('oculto', !I.morto); $('causa').textContent = I.causa; }
+      if (!was || was.morto !== I.morto) { if (I.morto && screen) close(true); if (I.morto) { free(); if (talking) hush(false); } $('causa').textContent = I.causa; }
       if (screen && j(was) !== j(I)) { if (screen.k === 'diario') journal(); else refresh(); }
       if (was && I.hp < was.hp - .4 && !I.morto) buzz(I.hp < was.hp - 5 ? 220 : 90, clamp((was.hp - I.hp) / 8, .25, 1));
       vitals();
@@ -1389,6 +1461,17 @@ function gained() {
     d.t = setTimeout(() => { news.delete(i); vanish(d); }, 2600);
   }
   owned = n;
+}
+let known = -1;
+/** Avisa quando um material novo abre receitas. */
+function learned() {
+  if (creative()) return;
+  const k = B.vistos.join();
+  if (learned.k === k) return;
+  learned.k = k;
+  const n = C.receitas.filter(knows).length;
+  if (known >= 0 && n > known) note(n - known > 1 ? `${n - known} receitas novas` : 'Receita nova', 'Veja na mochila, em Criar itens.');
+  known = n;
 }
 const gauge = k => { const u = el('u'), i = el('i'); i.style.width = clamp(k, 0, 1) * 100 + '%'; u.append(i); return u; };
 const vanish = d => { d.classList.add('some'); setTimeout(() => d.remove(), 300); };
@@ -1430,6 +1513,24 @@ function vitals() {
   $('conversa').textContent = '';
   for (const l of I.conversa.filter(l => l.s < 9).slice(0, 6).reverse()) { const d = el('div'); d.textContent = l.t; d.style.color = '#' + (l.c & 0xffffff).toString(16).padStart(6, '0'); $('conversa').append(d); }
 }
+/** Queda e sono: escuro, faixas, dica e a hora de mostrar a tela de morte. */
+let cine = [0, 1, 0, 0, 0];
+function scenes() {
+  cine = V.cine(clamp(acc / .05, 0, 1));
+  const [k, over, dark, bars, holds] = cine;
+  $('escuro').style.opacity = dark.toFixed(3);
+  $('faixas').style.setProperty('--f', bars.toFixed(3));
+  document.body.classList.toggle('cena', !!holds);
+  const show = !!(I && I.morto && over);
+  if ($('morte').classList.contains('oculto') === show) { $('morte').classList.toggle('oculto', !show); if (show && !touch && !PAD.on) $('renasce').focus({ preventScroll: true }); }
+  const tip = k === 1 && !over ? 'Clique para seguir' : k === 2 ? 'Clique para levantar' : '';
+  $('cenaDica').classList.toggle('oculto', !tip);
+  if ($('cenaDica').textContent !== tip) $('cenaDica').textContent = tip;
+}
+/** Clique, toque, tecla ou botao durante a cena. */
+function sceneSkip() { if (cine[0] === 1 && !cine[1]) V.cineSkip(); else if (cine[0] === 2) { V.closeScreen(); send(); } }
+addEventListener('pointerdown', () => { if (playing && cine[4]) sceneSkip(); });
+addEventListener('keydown', e => { if (playing && cine[4] && !e.repeat && !paused && ['Escape', 'Space', 'Enter'].includes(e.code)) { e.stopImmediatePropagation(); e.preventDefault(); sceneSkip(); } }, true);
 const now2 = f => { const t = performance.now(); if (t < (f.at || 0)) return false; f.at = t + 400; return true; };
 function drawHud(c) {
   const w = 760, a = ((yaw % 360) + 360) % 360;
@@ -1686,6 +1787,7 @@ function loop(now) {
   ear = [c[0], c[1], c[2], c[3], c[4], c[5]];
   if (screen && screen.k !== 'mapa' && screen.k !== 'diario' && now > figureAt) { figureAt = now + 90; drawFigure(now); }
   render(c, dt);
+  scenes();
   if (now > snapAt && !screen && !paused && cfg.cam < 2 && clock > 3) { snapAt = now + 9000; snap(); }
   drawHud(c);
   drawMini(now, dt);
@@ -1718,7 +1820,7 @@ await listWorlds();
 // para testes automaticos: leitura do estado e comandos que o jogador tambem pode digitar na conversa
 window.VORTEX = {
   V, info: () => ({ open, pos: playing ? [...V.me()] : null, sections: sections.size, total, drawn, fps, life: I && I.hp, order: I && I.enc >= 0 ? { n: C.encomendas[I.enc].n, item: items[C.encomendas[I.enc].i]?.k } : null, state: I, bag: B, bar: B.vagas.slice(0, 9).map(s => s && { k: items[s[0]].k, n: s[1] }), aim: playing && V.aim().length ? [...V.aim()] : null, beings: playing ? V.beings().map(l => { const p = l.split('|'); return { id: +p[0], k: p[1], x: +p[2], y: +p[3], z: +p[4], hp: +p[5], d: +p[6], dead: +p[7] }; }) : [], quads: batches.map(b => b.q), screen: screen && screen.k, mode: W && W.mode, err: gl.getError(), apart, db: !!db }),
-  frame: () => [...lastCam], turn, save: saveAll, gl, crisp, crispStep, size: () => [T.scene.w, T.scene.h, canvas.width, canvas.height],
+  frame: () => [...lastCam], cine: () => [...cine], turn, save: saveAll, gl, crisp, crispStep, size: () => [T.scene.w, T.scene.h, canvas.width, canvas.height],
   sound: () => ({ state: ac && ac.state, mood: music.mood, busy: music.busy, on: !!music.src, music: music.gain && music.gain.gain.value, beds: Object.fromEntries(Object.entries(loops).map(([k, g]) => [k, +g.gain.value.toFixed(3)])), want: V.beds(playing && open) }), music,
   map: () => ({ mini: [...miniPos], zoom: cfg.mapa, marks: (readMarks(), marks), view }),
   items: C.itens, recipes: C.receitas, look: (a, b) => { if (a !== undefined) { yaw = a; pitch = b; } return [yaw, pitch]; }, bag: () => B, say: t => { V.say(t); send(); }, at: (x, y, z) => blocks[V.blockId(V.get(x, y, z))].key

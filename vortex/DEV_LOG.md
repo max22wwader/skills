@@ -1,5 +1,11 @@
 # Diário de desenvolvimento
 
+## 2026-12-30: grade de criação e cenas (0.17.0)
+- O desenho de cada receita fica em `Recipes`; `match` compara em qualquer canto e espelhado. Receita com pilha maior que nove itens usa mais de um por casa. Os 166 preços antigos não mudaram. O teste confere que nenhum desenho forma outra receita.
+- A grade é do servidor (área de clique 2), então vale para programa, página e rede. É gravada como `grade`; os itens conhecidos, como `vistos`. Mundo antigo abre sem esses campos.
+- As cenas ficam em `Cine`, só no cliente. O servidor continua decidindo morte e sono; o corpo deitado reaproveita o modelo do jogador.
+- Em máquina com poucos quadros por segundo o amanhecer do servidor pode chegar antes do fim da animação de deitar; a cena passa direto ao despertar.
+
 ## 2026-12-30: interface do navegador (0.16.0)
 - Troca de teclas na origem: cada ação tem um código fixo (o da tecla padrão) e `unmap` traduz a tecla apertada. O resto do código não mudou.
 - `Scene.figure` desenha o personagem no mesmo formato dos seres; a página o pinta na cena, copia para a mochila e o quadro seguinte apaga.

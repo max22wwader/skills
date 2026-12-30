@@ -118,6 +118,7 @@ final class Guest {
     Session s;
     Ambience ambience = new Ambience();
     final Batch figure = new Batch();
+    boolean calm;
 
     Guest(Textures t, Sounds sounds) {
         tex = t;
@@ -290,7 +291,7 @@ final class Guest {
                     .put("def", t.armor).put("come", t.food).put("bebe", t.water).put("cura", t.heal).put("cat", !(t.key.equals("ar") || k == Blocks.PORTAL || k != null && k.fluid())).raw("}");
         }
         j.raw("]").key("receitas").raw("[");
-        for (Recipe r : Recipes.all()) j.next().raw("{").put("id", r.id()).put("c", Recipes.CATEGORIES.indexOf(r.category())).put("o", r.station() == null ? "" : r.station().key).put("nv", r.level()).key("s").stack(r.out()).put("e", r.in()).raw("}");
+        for (Recipe r : Recipes.all()) j.next().raw("{").put("id", r.id()).put("c", Recipes.CATEGORIES.indexOf(r.category())).put("o", r.station() == null ? "" : r.station().key).put("nv", r.level()).key("s").stack(r.out()).put("e", r.in()).put("g", r.grid() ? r.plan() : new int[0]).put("q", r.need()).put("mix", r.cells() == null).raw("}");
         j.raw("]").key("categorias").raw("[");
         for (String c : Recipes.CATEGORIES) j.next().text(c);
         j.raw("]").key("missoes").raw("[");
@@ -310,7 +311,7 @@ final class Guest {
 
     /** Mochila, cursor e bau aberto. */
     String bag() {
-        return new Json().raw("{").put("vagas", s.inv.slots).key("cursor").stack(s.cursor).put("sel", s.inv.selected).put("bau", s.chest).raw("}").b.toString();
+        return new Json().raw("{").put("vagas", s.inv.slots).key("cursor").stack(s.cursor).put("sel", s.inv.selected).put("bau", s.chest).put("grade", s.grid.slots).put("forma", s.match == null ? -1 : s.match.recipe().id()).put("vezes", s.match == null ? 0 : s.match.times(s.grid)).put("vistos", s.seen).raw("}").b.toString();
     }
 
     /** Barras, alvo, missao, avisos e telas que o servidor mandou abrir. */

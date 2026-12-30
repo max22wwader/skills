@@ -205,7 +205,7 @@ class VideoTest extends Stage {
             p.hurt(br.vortex.combat.DamageType.QUEDA, 500, null, 0);
             return 0;
         });
-        until(40, () -> g.screen instanceof Play.Death, "tela de morte");
+        until(90, () -> g.screen instanceof Play.Death, "tela de morte");
         assertFalse(g.session.deathCause.isBlank());
         frames(4);
         g.session.conn.send(new Packets.RespawnReq());

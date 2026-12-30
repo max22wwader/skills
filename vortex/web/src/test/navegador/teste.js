@@ -132,7 +132,7 @@ const parts = {
     await p.click('#fechaConfig');
     await create(p, '7', 'explorar');
     await say(p, '/dificuldade 0', '/hora 5000');
-    await until(p, () => VORTEX.info().sections > 40, null, 15000); await wait(1500);
+    await until(p, () => VORTEX.info().sections > 20, null, 15000); await wait(1500);
     await p.screenshot({ path: shots + '/hud.png' });
     const over = await p.evaluate(() => { const l = ['tarefas', 'bussola', 'mini', 'base', 'mira'].map(i => [i, document.getElementById(i).getBoundingClientRect()]).filter(q => q[1].width); const bad = []; for (const [a, p] of l) for (const [b, q] of l) if (a < b && p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom) bad.push(a + '/' + b); return bad; });
     ok('nada do painel se sobrepoe', !over.length, over);
@@ -182,6 +182,99 @@ const parts = {
     await wait(200); await p.click('#sai');
     ok('Jogar oferece continuar', await until(p, () => /Continuar/.test(document.getElementById('jogaOnde').textContent)));
     await p.click('#abreMundos'); ok('mundo com retrato', await p.locator('.mundo img').count() === 1); await p.screenshot({ path: shots + '/mundos.png' });
+    ok('sem erros', !p.bad.length && (await info(p)).err === 0, p.bad);
+  },
+  async grade(b) {
+    const p = await open(b, { q: 0, r: 3 });
+    await create(p, '7', 'explorar');
+    await say(p, '/dificuldade 0', '/dar tronco_ipe 6', '/dar galho 12', '/dar fibra 9'); await has(p, 'fibra', 9);
+    const grid = () => p.evaluate(() => VORTEX.info().bag.grade.map(s => s && [VORTEX.items[s[0]].k, s[1]]));
+    const put = (from, to, o = {}) => p.locator(`#bolsa [data-a="${from[0]}"][data-s="${from[1]}"]`).click(o).then(() => p.locator(`#bolsa [data-a="${to[0]}"][data-s="${to[1]}"]`).click(o));
+    await p.keyboard.press('KeyE'); await until(p, () => VORTEX.info().screen === 'bolsa');
+    ok('grade 3 por 3', await p.locator('#grade .vaga').count() === 9);
+    // arrasta de verdade: aperta numa casa, solta na outra
+    const a = await p.locator(`#bolsa [data-a="0"][data-s="${await cell(p, 'tronco_ipe')}"]`).boundingBox(), c = await p.locator('#grade .vaga').nth(4).boundingBox();
+    await p.mouse.move(a.x + 20, a.y + 20); await p.mouse.down(); await p.mouse.move(c.x + 9, c.y + 9, { steps: 6 }); await wait(150); await p.mouse.move(c.x + 20, c.y + 20); await p.mouse.up();
+    ok('arrastar poe na grade', await until(p, () => VORTEX.info().bag.grade[4]?.[1] === 6), await grid());
+    ok('reconhece a receita', await until(p, () => document.getElementById('mesa').classList.contains('pronta')) && /T.bua/.test(await p.textContent('#mesaTexto strong')), await p.textContent('#mesaTexto'));
+    await p.screenshot({ path: shots + '/grade.png' });
+    await p.locator('#sai1 .vaga').click({ modifiers: ['Shift'] });
+    ok('Shift no resultado faz tudo', await has(p, 'tabua_ipe', 24) && (await grid()).every(s => !s), await grid());
+    // desenho com botao direito
+    const plank = await cell(p, 'tabua_ipe'); await p.locator(`#bolsa [data-a="0"][data-s="${plank}"]`).click();
+    for (const i of [0, 1, 3]) await p.locator('#grade .vaga').nth(i).click({ button: 'right' });
+    ok('desenho incompleto avisa', await until(p, () => /Nada combina/.test(document.querySelector('#mesaTexto strong').textContent)));
+    const n = (await info(p)).bag.vagas.length; await p.locator('#sai1 .vaga').click(); ok('e a mesa recusa', await p.evaluate(() => document.getElementById('mesa').classList.contains('erra')));
+    await p.locator('#grade .vaga').nth(4).click({ button: 'right' });
+    ok('quadrado de tabuas vira bancada', await until(p, () => /Bancada/.test(document.querySelector('#mesaTexto strong').textContent)));
+    await p.locator(`#bolsa [data-a="0"][data-s="30"]`).click(); await until(p, () => !VORTEX.info().bag.cursor);
+    await p.locator('#sai1 .vaga').click(); ok('pega uma', await until(p, () => VORTEX.info().bag.cursor && VORTEX.items[VORTEX.info().bag.cursor[0]].k === 'bancada'));
+    await p.locator(`#bolsa [data-a="0"][data-s="31"]`).click(); await until(p, () => !VORTEX.info().bag.cursor);
+    // livro
+    ok('ha receitas por descobrir', await p.locator('#lado .oculta1').count() > 20);
+    const q = p.locator('#lado .oculta1').first(); await q.click(); ok('mostra a pista', /Leva: .*\?\?\?/.test(await p.textContent('#receita')), await p.textContent('#receita'));
+    const rid = await p.evaluate(() => VORTEX.recipes.find(r => VORTEX.items[r.s[0]].k === 'machado_madeira').id);
+    await p.locator(`#lado [data-r="${rid}"]`).click(); await wait(200);
+    ok('sombra do desenho na grade', await p.locator('#grade .sombra').count() === 7, await p.locator('#grade .sombra').count());
+    await p.screenshot({ path: shots + '/livro.png' });
+    await p.click('#arruma'); ok('poe na grade sozinho', await until(p, () => VORTEX.info().bag.grade.filter(Boolean).length === 7 && VORTEX.info().bag.vezes === 1), await grid());
+    await p.click('#limpa'); ok('devolve tudo', await until(p, () => VORTEX.info().bag.grade.every(s => !s)) && await has(p, 'galho', 12));
+    await p.click('#arruma'); await until(p, () => VORTEX.info().bag.vezes === 1); await p.keyboard.press('Escape');
+    ok('fechar devolve', await until(p, () => VORTEX.info().bag.grade.every(s => !s)) && await has(p, 'galho', 12));
+    await say(p, '/dar barra_ferro 5'); ok('material novo anuncia receitas', await until(p, () => /receitas? novas?/i.test(document.getElementById('aviso').textContent)));
+    ok('sem erros', !p.bad.length, p.bad);
+  },
+  async gradetoque(b) {
+    for (const [w, h] of [[740, 360], [390, 780]]) {
+      const p = await open(b, { q: 0, r: 2 }, { viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+      await create(p, '7', 'explorar');
+      await say(p, '/dificuldade 0', '/dar tronco_ipe 3'); await has(p, 'tronco_ipe', 3);
+      await p.evaluate(() => document.getElementById('bMochila')?.click()); if (!await until(p, () => VORTEX.info().screen === 'bolsa', null, 1500)) await p.keyboard.press('KeyE');
+      await until(p, () => VORTEX.info().screen === 'bolsa');
+      const at = await cell(p, 'tronco_ipe'), src = p.locator(`#bolsa [data-a="0"][data-s="${at}"]`), dst = p.locator('#grade .vaga').nth(4);
+      await src.scrollIntoViewIfNeeded(); await src.tap(); await until(p, () => VORTEX.info().bag.cursor); await dst.scrollIntoViewIfNeeded(); await dst.tap();
+      ok(`${w}x${h}: toque poe na grade`, await until(p, () => VORTEX.info().bag.grade[4]));
+      await p.screenshot({ path: `${shots}/gradetoque${w}.png` });
+      const over = await p.evaluate(() => { const m = document.getElementById('mesa').getBoundingClientRect(); return [...document.querySelectorAll('#mesa .vaga, #mesa button')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < m.left - 1 || r.right > m.right + 1); }).length || m.right > innerWidth + 1; });
+      ok(`${w}x${h}: mesa cabe na largura`, !over, over);
+      await p.locator('#sai1 .vaga').scrollIntoViewIfNeeded(); await p.locator('#sai1 .vaga').tap();
+      ok(`${w}x${h}: toque pega o resultado`, await until(p, () => VORTEX.info().bag.cursor && VORTEX.items[VORTEX.info().bag.cursor[0]].k === 'tabua_ipe'));
+      ok(`${w}x${h}: sem erros`, !p.bad.length, p.bad);
+      await p.context().close();
+    }
+  },
+  async cenas(b) {
+    const p = await open(b, { q: 0, r: 2 });
+    await create(p, '7', 'explorar');
+    await say(p, '/dificuldade 0', '/dar rede', '/hora 5000'); await has(p, 'rede');
+    await until(p, () => VORTEX.info().sections > 20, null, 15000);
+    await grab(p); await wield(p, 'rede');
+    for (let a = 0; a < 360; a += 45) {
+      await p.evaluate(a => VORTEX.look(a, 50), a); await wait(250);
+      await p.mouse.click(480, 270, { button: 'right', delay: 70 });
+      if (await until(p, () => { const a = VORTEX.info().aim; return a && VORTEX.at(a[0], a[1], a[2]) === 'rede'; }, null, 1200)) break;
+    }
+    await say(p, '/hora 14500'); await until(p, () => VORTEX.info().state.hora > 14400); await wait(500);
+    const lay = async () => { await p.mouse.click(480, 270, { button: 'right', delay: 70 }); return until(p, () => VORTEX.cine()[0] === 2, null, 4000); };
+    ok('deita na rede', await lay(), await p.textContent('#conversa'));
+    await wait(500); await p.screenshot({ path: shots + '/sono0.png' }); await wait(700); await p.screenshot({ path: shots + '/sono.png' });
+    const x0 = (await info(p)).pos; await p.keyboard.down('KeyW'); await wait(300); await p.keyboard.up('KeyW');
+    ok('nao anda dormindo', Math.hypot((await info(p)).pos[0] - x0[0], (await info(p)).pos[2] - x0[2]) < .05);
+    ok('escurece e desperta', await until(p, () => VORTEX.cine()[0] === 3, null, 15000));
+    ok('amanheceu', await until(p, () => VORTEX.info().state.hora % 24000 < 3000));
+    await wait(300); await p.screenshot({ path: shots + '/desperta.png' });
+    ok('devolve o controle', await until(p, () => VORTEX.cine()[0] === 0 && !document.body.classList.contains('cena'), null, 9000));
+    await say(p, '/hora 14500'); await until(p, () => VORTEX.info().state.hora % 24000 > 14400); await wait(400);
+    await lay(); await wait(400); await p.keyboard.press('Space');
+    ok('Espaco levanta antes', await until(p, () => VORTEX.cine()[0] !== 2, null, 3000)); await wait(2500); ok('e a noite continua', (await info(p)).state.hora % 24000 > 14000);
+    // queda
+    await say(p, '/hora 6000'); await wait(400);
+    const q = (await info(p)).pos; await go(p, q[0], q[1] + 60, q[2]);
+    ok('cena de queda comeca', await until(p, () => VORTEX.cine()[0] === 1, null, 15000));
+    ok('sem a tela ainda', !await p.isVisible('#morte')); await wait(900); await p.screenshot({ path: shots + '/queda.png' });
+    ok('tela aparece no fim', await until(p, () => !document.getElementById('morte').classList.contains('oculto'), null, 9000)); await wait(800); await p.screenshot({ path: shots + '/morte.png' });
+    await wait(1500); ok('nao recomeca', (await p.evaluate(() => VORTEX.cine()[1])) === 1 && await p.isVisible('#morte'));
+    await p.click('#renasce'); ok('renasce limpo', await until(p, () => VORTEX.info().life === 20 && VORTEX.cine()[0] === 0 && !document.body.classList.contains('cena')));
     ok('sem erros', !p.bad.length && (await info(p)).err === 0, p.bad);
   },
   async queda(b) {
@@ -524,8 +617,9 @@ const parts = {
     await craft(p, 'bancada');
     ok('faz a bancada', await has(p, 'bancada'));
     await p.uncheck('#possiveis');
+    await say(p, '/dar pedra_solta 1', '/dar galho 1', '/dar fibra 1'); await has(p, 'fibra');
     await p.fill('#busca', 'picareta');
-    ok('busca filtra', await p.locator('#lado .vaga').count() < 12 && await p.locator('#lado .vaga').count() > 2);
+    ok('busca filtra', await p.locator('#lado .vaga').count() < 12 && await p.locator('#lado .vaga').count() > 1);
     await p.locator('#lado .vaga').last().click();
     ok('receita de oficina avisa onde fazer', /Use:/.test(await p.textContent('#receita')), await p.textContent('#receita'));
     await p.screenshot({ path: shots + '/criacao.png' });
@@ -550,7 +644,7 @@ const parts = {
       await say(p, '/dar ' + k + ' 1');
       await has(p, k);
       const i = await cell(p, k);
-      if (i > 8) { await p.keyboard.press('KeyE'); await until(p, () => VORTEX.info().screen); await p.locator(`#bolsa [data-a="0"][data-s="${i}"]`).click({ modifiers: ['Shift'] }); await wait(200); await p.keyboard.press('Escape'); await grab(p); }
+      if (i > 8) { await p.keyboard.press('KeyE'); await until(p, () => VORTEX.info().screen); for (const c of [i, 8, i]) { await p.locator(`#bolsa [data-a="0"][data-s="${c}"]`).click(); await wait(150); } await p.keyboard.press('Escape'); await grab(p); }
       await wield(p, k);
       for (let a = 0; a < 360; a += 45) {
         await p.evaluate(a => VORTEX.look(a, 50), a); await wait(250);

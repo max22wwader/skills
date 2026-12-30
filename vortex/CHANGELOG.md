@@ -1,5 +1,16 @@
 # Mudanças
 
+## 0.17.0
+**Criação em grade 3x3:** arraste os materiais para a grade e o jogo reconhece a receita pelo desenho, em qualquer canto e também espelhado. O resultado aparece ao lado: clique pega um, Shift faz tudo. Se nada combina, falta quantidade, nível ou oficina, a mesa diz o motivo e não gasta nada. Fechar devolve o que ficou na grade; ela também é gravada com o mundo.
+
+**Livro de receitas:** receitas aparecem quando você conhece os materiais; as outras ficam com "?" e uma pista. Escolher uma receita mostra a sombra do desenho na grade, e "Pôr na grade" arruma sozinho. Fazer direto, busca e categorias continuam. A fornalha segue como lista.
+
+**Cena de queda:** o corpo tomba, a câmera sai dos olhos e a tela de morte só aparece no fim. Clique ou Espaço adianta.
+
+**Cena de sono:** usar a rede à noite deita o personagem, a câmera sobe, o céu corre e o dia amanhece. Dormir devolve 40% da vida, o fôlego e a temperatura, e gasta um pouco de fome e sede. Dá para levantar antes; apanhar acorda. Com "Interface sem animações" as cenas ficam sem passeio de câmera.
+
+**Rede:** o protocolo mudou (7): servidor e clientes precisam ser todos da 0.17.0. Mundos antigos abrem normalmente.
+
 ## 0.16.0
 **Tela inicial do navegador:** nova, com paisagem feita no próprio jogo, logotipo, Jogar (continua o último mundo), Mundos com retrato e nível, Criar mundo com nome, Conquistas, Como jogar e Configurações. Não há loja: o jogo é offline e não vende nada.
 

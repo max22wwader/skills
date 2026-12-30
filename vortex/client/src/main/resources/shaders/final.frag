@@ -77,7 +77,7 @@ void main() {
     c = tone(c);
     c = pow(c, vec3(1. / 2.2));
     float l = dot(c, vec3(.299, .587, .114));
-    c = mix(vec3(l), c, 1.05 - sepia);
+    c = mix(vec3(l), c, 1.05 - sepia) * (1. - .38 * sepia);
     // sombras levemente frias, luzes quentes e um pouco mais de contraste no meio
     c = mix(c, c * c * (3. - 2. * c), .16);
     c *= mix(vec3(.965, .995, 1.04), vec3(1.03, 1.005, .96), smoothstep(.1, .8, l));

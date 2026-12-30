@@ -2,6 +2,7 @@ package br.vortex.client.render;
 
 import br.vortex.client.Settings;
 import br.vortex.client.engine.Mat4;
+import br.vortex.client.world.Cine;
 import br.vortex.client.world.ClientEntity;
 import br.vortex.client.world.ClientWorld;
 import br.vortex.client.world.Particles;
@@ -48,6 +49,16 @@ public final class Scene {
         return false;
     }
 
+    /** Recua a camera, sem atravessar parede. */
+    private static void orbit(World world, View v, double d) {
+        double ya = Math.toRadians(v.yaw), pa = Math.toRadians(v.pitch), dx = Math.sin(ya) * Math.cos(pa), dy = Math.sin(pa), dz = -Math.cos(ya) * Math.cos(pa);
+        World.Hit hit = world.raycast(v.x, v.y, v.z, dx, dy, dz, d + .3, true);
+        if (hit != null) d = Math.max(.1, hit.dist() - .3);
+        v.x += dx * d;
+        v.y += dy * d;
+        v.z += dz * d;
+    }
+
     public void forget() { serial = -1; }
 
     /** a = fracao do tick; dt em segundos. */
@@ -83,18 +94,28 @@ public final class Scene {
             v.roll += Math.sin(v.time * 61) * s.shake * 2.6;
             v.pitch += Math.sin(v.time * 47) * s.shake * 1.4;
         }
-        if (s.dead) v.roll += 24;
-        if (camera > 0) {
+        Cine cine = s.cine;
+        double away = cine.away(a), low = cine.low(a);
+        v.y -= low * .95;
+        v.pitch -= low * 34;
+        v.roll += low * 9;
+        if (away > 0) {
+            // cena: a camera sai dos olhos, sobe e da a volta devagar no corpo
+            boolean nap = cine.kind == Cine.Kind.SONO;
+            double fx = nap ? cine.bedX : me.px(a), fy = nap ? cine.bedY + .5 : me.py(a) + .35, fz = nap ? cine.bedZ : me.pz(a), seat = camera > 0 ? 1 : away;
+            v.x += (fx - v.x) * seat;
+            v.y += (fy - v.y) * seat;
+            v.z += (fz - v.z) * seat;
+            v.yaw += cine.orbit(a) + (nap ? 30 * away : 0);
+            v.pitch += (34 - v.pitch) * away;
+            v.roll *= 1 - away;
+            orbit(world, v, camera > 0 ? 4.2 : 4 * away);
+        } else if (camera > 0) {
             if (camera == 2) {
                 v.yaw += 180;
                 v.pitch = -v.pitch;
             }
-            double ya = Math.toRadians(v.yaw), pa = Math.toRadians(v.pitch), dx = Math.sin(ya) * Math.cos(pa), dy = Math.sin(pa), dz = -Math.cos(ya) * Math.cos(pa), d = 4.2;
-            World.Hit hit = world.raycast(v.x, v.y, v.z, dx, dy, dz, d + .3, true);
-            if (hit != null) d = Math.max(.3, hit.dist() - .3);
-            v.x += dx * d;
-            v.y += dy * d;
-            v.z += dz * d;
+            orbit(world, v, 4.2);
         }
         v.submerged = camera == 0 ? me.submerged(world, a) : 0;
         double fov = o.fov * (me.running ? 1.09 : 1) * (s.charge > 0 ? 1 - s.charge * .16 : 1) * (s.effect(Effect.VELOCIDADE) > 0 ? 1.05 : 1) * (v.submerged > 0 ? .94 : 1) + s.portal * 14 * Math.sin(v.time * 3);
@@ -108,7 +129,7 @@ public final class Scene {
             biomeAge = .5;
             if (world.loaded(bx, bz)) biome = world.biome(bx, bz);
         }
-        renderer.sky.update(s.time + a, s.rain, biome, s.env.event() == WorldEvent.LUA_BRASA.ordinal(), dt);
+        renderer.sky.update(s.time + a + cine.lapse(a), s.rain, biome, s.env.event() == WorldEvent.LUA_BRASA.ordinal(), dt);
         v.waterTint = switch (biome.name()) {
             case "ALAGADOS", "MANGUE" -> 0x4a6a48;
             case "MAR", "COSTA" -> 0x2a8aa8;
@@ -128,8 +149,8 @@ public final class Scene {
         heat += ((s.stats.temp() > 75 || v.submerged == 2 ? 1 : world.dim == 1 ? .5 : 0) - heat) * k;
         v.heat = heat;
         v.portal = s.portal;
-        v.sepia = s.dead ? .85 : 0;
-        v.minLight = .006 + o.brightness / 100.0 * .03;
+        v.sepia = s.dead ? cine.kind == Cine.Kind.MORTE ? Math.min(.85, cine.t(a) / 34) : .85 : 0;
+        v.minLight = .006 + o.brightness / 100.0 * .03 + (cine.kind == Cine.Kind.SONO ? .05 * away : 0);
 
         v.ripples = s.ripples.pack(v.x, v.z, a);
         ents.physics = o.physics;
@@ -145,12 +166,25 @@ public final class Scene {
         }
         if (s.self != null && s.spawned && !s.ghost()) {
             glowOf(s.self, a);
-            ents.draw(camera > 0 ? v.solid : v.shade, world, s.self, a, v.x, v.y, v.z, v.time);
+            boolean nap = cine.kind == Cine.Kind.SONO;
+            double bed = nap ? cine.lean(a) : 0, lx = 0, ly = 0, lz = 0;
+            if (nap) {
+                // o corpo vai ate a rede e deita ao comprido dela
+                double go = Math.min(1, cine.t(a) / 12);
+                lx = (cine.bedX - s.self.px(a) + .85 * bed) * go;
+                ly = (cine.bedY + .3 * bed - s.self.py(a)) * go;
+                lz = (cine.bedZ - s.self.pz(a)) * go;
+                s.self.bodyYaw = s.self.oBodyYaw = s.self.yaw = s.self.oyaw = -90;
+                s.self.pitch = s.self.opitch = 0;
+                s.self.held = s.self.off = -1;
+            }
+            s.self.recline = cine.lean(a);
+            ents.draw(camera > 0 || away > .25 ? v.solid : v.shade, world, s.self, a, v.x - lx, v.y - ly, v.z - lz, v.time);
         }
         particles(s.particles, world, a);
         cracks(s);
         rain(world, s.rain, renderer.quality().particles);
-        if (camera == 0 && !hideHand && !s.ghost() && !s.dead && s.joined) hand(s, a, dt, walk, bob);
+        if (camera == 0 && !hideHand && !s.ghost() && !s.dead && s.joined && !cine.holds()) hand(s, a, dt, walk, bob);
         renderer.sections.update(v.x, v.y, v.z, 5);
         renderer.render(v, w, h, dt);
     }
@@ -300,7 +334,7 @@ public final class Scene {
     private void cracks(Session s) {
         World.Hit h = s.aim;
         Batch b = view.blend;
-        if (h == null || s.aimEntity != null || hideHand) return;
+        if (h == null || s.aimEntity != null || hideHand || s.cine.holds()) return;
         int st = s.world.get(h.x(), h.y(), h.z());
         Block k = Blocks.of(st);
         Mat4 m = new Mat4().translate(h.x() - view.x, h.y() - view.y, h.z() - view.z);

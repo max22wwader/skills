@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import br.vortex.client.input.Action;
 import br.vortex.client.ui.Menus;
+import br.vortex.client.world.Cine;
 import br.vortex.client.ui.Play;
 import br.vortex.client.ui.Screen;
 import br.vortex.item.ItemStack;
@@ -118,6 +119,88 @@ class ControlTest extends Stage {
         }).then(i -> i.set(257, false));
         frames(6);
         assertTrue(g.session.chat.stream().anyMatch(l -> l.text().equals("<Ana> olá!")), g.session.chat.toString());
+    }
+
+    // ---- cenas
+
+    /** A queda prende o controle, espera antes de mostrar a tela, aceita pular e some ao renascer. */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void t57_cenaDeQueda(boolean skip) throws Exception {
+        on(() -> {
+            p.invuln = 0;
+            p.hurt(br.vortex.combat.DamageType.VAZIO, 1000, null, 0);
+            return 0;
+        });
+        until(20, () -> g.session.cine.kind == Cine.Kind.MORTE, "cena");
+        assertNull(g.screen);
+        BufferedImage a = shot();
+        double x = g.session.me.x, z = g.session.me.z;
+        in.set(Action.FRENTE.key, true);
+        frames(16);
+        in.set(Action.FRENTE.key, false);
+        assertEquals(0, Math.hypot(g.session.me.x - x, g.session.me.z - z), .3);
+        assertTrue(g.session.cine.lean(0) > .5);
+        assertTrue(diff(a, shot()) > .1, "camera parada");
+        if (skip) tap(Action.PULAR.key);
+        until(skip ? 6 : 80, () -> g.screen instanceof Play.Death, "tela de morte");
+        frames(20);
+        assertTrue(g.session.cine.over());
+        g.session.conn.send(new Packets.RespawnReq());
+        until(30, () -> g.screen == null && g.session.cine.kind == Cine.Kind.NADA, "renascer");
+        assertEquals(0, g.session.self.recline);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void t57_cenaDeSono(boolean early) throws Exception {
+        on(() -> {
+            g.server.time = 14000;
+            for (var e : p.world.entities()) if (e instanceof br.vortex.entity.Mob) e.removed = true;
+            p.world.set(9, 100, 8, Blocks.REDE);
+            return 0;
+        });
+        frames(3);
+        g.session.conn.send(new Packets.UseBlock(9, 100, 8, 0, 1, 0, .3f));
+        until(20, () -> g.session.cine.kind == Cine.Kind.SONO, "deitar");
+        frames(18);
+        assertTrue(g.session.self.recline > .5);
+        assertTrue(g.session.cine.bars(0) > .9);
+        if (early) tap(Action.PULAR.key);
+        until(early ? 10 : 90, () -> g.session.cine.kind == Cine.Kind.DESPERTA, "levantar");
+        until(60, () -> g.session.cine.kind == Cine.Kind.NADA, "fim");
+        frames(2);
+        assertEquals(0, g.session.cine.dark(0));
+        assertEquals(early, g.session.time % 24000 > 13000);
+        assertNull(g.screen);
+        frames(2);
+        assertEquals(0, g.session.self.recline);
+        on(() -> g.server.time = 6000);
+    }
+
+    /** A grade na tela mostra o que o servidor diz e o resultado aparece. */
+    @Test
+    void t57_gradeNaTela() throws Exception {
+        g.open(new Play.Bag(-1));
+        frames(3);
+        BufferedImage a = shot();
+        on(() -> {
+            p.inv.slots[5] = ItemStack.of("tronco_ipe", 4);
+            p.invDirty = true;
+            return 0;
+        });
+        frames(3);
+        int id = br.vortex.item.Recipes.find("tabua_ipe").id();
+        g.session.conn.send(new Packets.Arrange(id, 4));
+        until(20, () -> g.session.match != null, "receita");
+        assertEquals("tabua_ipe", g.session.match.recipe().out().item().key);
+        assertEquals(4, g.session.grid.total());
+        frames(2);
+        assertTrue(diff(a, shot()) > .005);
+        g.session.conn.send(new Packets.Click(2, 9, 0, true));
+        until(20, () -> g.session.grid.isEmpty(), "tirar");
+        assertTrue(java.util.Arrays.stream(g.session.inv.slots).anyMatch(q -> q != null && q.item().key.equals("tabua_ipe") && q.count() == 16));
+        tap(Action.PAUSA.key);
     }
 
     // ---- controle

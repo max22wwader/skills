@@ -81,7 +81,8 @@
   <section>
     <h2 id="ladoTitulo"></h2>
     <div id="filtros"><input id="busca" type="text" maxlength="20" placeholder="Procurar" aria-label="Procurar" autocomplete="off"><select id="categoria" aria-label="Categoria"><option value="-1">Todas</option></select><label id="rotuloPossiveis"><input id="possiveis" type="checkbox"> Dá para fazer</label></div>
-    <div id="lado" class="grade"></div><div id="receita"></div>
+    <div id="mesa" class="oculto"><div id="grade" class="grade"></div><span id="seta" aria-hidden="true"></span><div id="sai1"></div><div id="mesaTexto"><strong aria-live="polite"></strong><div id="receita"></div></div></div>
+    <div id="lado" class="grade"></div>
   </section>
 </div></div>
 <div id="naMao" class="vaga oculto"></div>
@@ -96,6 +97,7 @@
   <form id="marco" class="oculto"><input id="marcoNome" type="text" maxlength="24" aria-label="Nome do marco" autocomplete="off"><small id="marcoOnde"></small><div id="marcoCores"></div><label><input id="marcoVer" type="checkbox"> Mostrar na tela</label><div class="linha"><button class="forte">Pronto</button><button type="button" id="marcoApaga" class="perigo">Apagar</button></div></form>
   <div id="mapaBase"><button id="mapaMenos" aria-label="Afastar">−</button><button id="mapaMais" aria-label="Aproximar">+</button><button id="mapaEu">Onde estou</button><button id="mapaMarca">Marcar aqui</button><span id="mapaOnde"></span><button id="mapaFecha" class="forte">Fechar</button></div>
 </div>
+<div id="escuro" aria-hidden="true"></div><div id="faixas" aria-hidden="true"></div><p id="cenaDica" class="oculto"></p>
 <div id="morte" class="painel oculto"><div>
   <h2>Você tombou</h2><p id="causa"></p><p>A mata guarda o que você deixou no chão.</p>
   <div class="linha"><button id="renasce" class="forte">Renascer</button><button id="desiste">Gravar e sair</button></div>

@@ -309,6 +309,20 @@ public final class Web {
     @JSExport
     public static Float64Array frame(double a, double dt, int w, int h) { return Float64Array.copyFromJavaArray(guest.frame(a, dt, w, h)); }
 
+    /** Cena em curso: tipo, se ja pode mostrar a tela, escuro, faixas e se prende os controles. */
+    @JSExport
+    public static Float64Array cine(double a) {
+        var c = guest.s.cine;
+        c.calm = guest.calm;
+        return Float64Array.copyFromJavaArray(new double[]{c.kind.ordinal(), c.over() ? 1 : 0, c.dark(a), c.bars(a), c.holds() ? 1 : 0});
+    }
+
+    @JSExport
+    public static void cineSkip() { guest.s.cine.skip(); }
+
+    @JSExport
+    public static void calm(boolean on) { guest.calm = on; }
+
     /** 0 olhos, 1 costas, 2 frente. */
     @JSExport
     public static void camera(int n) { guest.scene.camera = n; }
@@ -362,7 +376,7 @@ public final class Web {
     @JSExport
     public static Int32Array aim() {
         World.Hit h = guest.s.aim;
-        return Int32Array.copyFromJavaArray(h == null || guest.s.aimEntity != null ? new int[0] : new int[]{h.x(), h.y(), h.z(), h.nx(), h.ny(), h.nz()});
+        return Int32Array.copyFromJavaArray(h == null || guest.s.aimEntity != null || guest.s.cine.holds() ? new int[0] : new int[]{h.x(), h.y(), h.z(), h.nx(), h.ny(), h.nz()});
     }
 
     /** Seres por perto, para testes: numero, tipo, x, y, z, vida, distancia. */
@@ -407,6 +421,8 @@ public final class Web {
     public static void closeScreen() { send(new Packets.CloseScreen()); }
     @JSExport
     public static void craft(int recipe, int times) { send(new Packets.Craft(recipe, times)); }
+    @JSExport
+    public static void arrange(int recipe, int times) { send(new Packets.Arrange(recipe, times)); }
     @JSExport
     public static void upgrade(int slot) { send(new Packets.Upgrade(slot)); }
     @JSExport

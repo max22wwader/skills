@@ -15,6 +15,7 @@ import br.vortex.client.ui.Menus;
 import br.vortex.client.ui.Play;
 import br.vortex.client.ui.Screen;
 import br.vortex.client.ui.Ui;
+import br.vortex.client.world.Cine;
 import br.vortex.client.world.Ambience;
 import br.vortex.client.world.Session;
 import br.vortex.net.Connection;
@@ -31,7 +32,7 @@ import java.util.concurrent.CompletableFuture;
 
 /** Liga janela, entrada, sessao, desenho e telas. Um quadro por chamada de frame(). */
 public final class Game {
-    public static final String VERSION = "0.16.0";
+    public static final String VERSION = "0.17.0";
     private static final double STEP = 1 / 20.0;
 
     public final Path home;
@@ -353,7 +354,15 @@ public final class Game {
         mixer.frame(this, dt);
         noticeTime -= dt;
         ui.begin(w, h, settings.gui, dt, !in.captured());
-        if (s != null && s.spawned && !hideHud) hud.draw(ui, dt);
+        if (s != null && s.spawned && !hideHud && !s.cine.holds()) hud.draw(ui, dt);
+        if (s != null) {
+            double bars = s.cine.bars(0) * ui.h * .1, dark = s.cine.dark(0);
+            if (dark > 0) ui.rect(0, 0, ui.w, ui.h, Ui.alpha(0xff050308, dark));
+            if (bars > 0) {
+                ui.rect(0, 0, ui.w, (float) bars, 0xff050308);
+                ui.rect(0, (float) (ui.h - bars), ui.w, (float) bars, 0xff050308);
+            }
+        }
         if (screen != null) {
             if (screen.dim() > 0) ui.gradient(0, 0, ui.w, ui.h, Ui.alpha(Ui.PRETO, screen.dim() * .8), Ui.alpha(Ui.PRETO, screen.dim() * 1.15));
             screen.draw(ui);
@@ -371,6 +380,14 @@ public final class Game {
         }
         if (in.pressed(Action.FOTO)) photo();
         boolean esc = in.pressed(Action.PAUSA) || screen != null && in.codeHit(Action.Code.pad(1));
+        if (session != null && screen == null && session.cine.holds()) {
+            // cena: clique, pulo ou pausa adianta a queda ou levanta da rede
+            if (esc || in.pressed(Action.ATACAR) || in.pressed(Action.PULAR)) {
+                if (session.cine.kind == Cine.Kind.MORTE) session.cine.skip();
+                else if (session.cine.kind == Cine.Kind.SONO) session.conn.send(new Packets.CloseScreen());
+            }
+            esc = false;
+        }
         if (in.padLost) {
             in.padLost = false;
             notice("Controle desconectado");
@@ -405,7 +422,7 @@ public final class Game {
     /** Telas que o servidor manda abrir. */
     private void route(Session s) {
         if (s.dead && !(screen instanceof Play.Death)) {
-            if (!(screen instanceof Play.Pause) && !(screen instanceof Play.Talk)) open(new Play.Death());
+            if (s.cine.over() && !(screen instanceof Play.Pause) && !(screen instanceof Play.Talk)) open(new Play.Death());
         } else if (!s.dead && screen instanceof Play.Death) open(null);
         if (s.open != null && !s.dead) {
             int k = s.open.kind();

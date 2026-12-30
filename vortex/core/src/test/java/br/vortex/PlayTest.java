@@ -429,11 +429,12 @@ class PlayTest {
             if (i % 20 == 0) b.send(new Packets.SwapHands());
         }
         b.tick(2);
-        assertEquals(total, b.p.inv.total() + chest.total() + (b.p.cursor == null ? 0 : b.p.cursor.count()));
+        assertEquals(total, b.p.inv.total() + b.p.grid.total() + chest.total() + (b.p.cursor == null ? 0 : b.p.cursor.count()));
         for (ItemStack q : b.p.inv.slots) if (q != null) assertTrue(q.count() > 0 && q.count() <= q.item().maxStack);
         b.send(new Packets.CloseScreen());
         b.tick(1);
         assertNull(b.p.cursor);
+        assertTrue(b.p.grid.isEmpty());
         int ground = b.near().filter(e -> e instanceof br.vortex.entity.ItemDrop).mapToInt(e -> ((br.vortex.entity.ItemDrop) e).stack.count()).sum();
         assertEquals(total, b.p.inv.total() + chest.total() + ground);
         for (int i = 0; i < 4; i++) {

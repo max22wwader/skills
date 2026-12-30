@@ -6,7 +6,7 @@ import br.vortex.item.ItemStack;
 public final class Packets {
     private Packets() {}
 
-    public static final int PROTOCOL = 6, PORT = 27420, DISCOVERY_PORT = 27421;
+    public static final int PROTOCOL = 7, PORT = 27420, DISCOVERY_PORT = 27421;
 
     // ---- cliente -> servidor
     public record Hello(int protocol, String name, byte[] key, int view) implements Packet {}
@@ -33,6 +33,8 @@ public final class Packets {
     public record SwapHands() implements Packet {}
     public record CloseScreen() implements Packet {}
     public record Craft(int recipe, int times) implements Packet {}
+    /** Grade: receita >= 0 arruma os ingredientes da mochila para fazer essa quantidade; -1 devolve tudo. */
+    public record Arrange(int recipe, int times) implements Packet {}
     public record Upgrade(int slot) implements Packet {}
     public record SkillUp(int skill) implements Packet {}
     public record Trade(int npc, int index) implements Packet {}
@@ -64,6 +66,10 @@ public final class Packets {
                         int armor, int[] skills, int[] effects) implements Packet {}
     public record Inv(ItemStack[] slots, ItemStack cursor, int selected) implements Packet {}
     /** kind: ver ScreenKind. */
+    /** Grade de criacao e itens que o jogador ja teve na mao, um bit por item. */
+    public record Bench(ItemStack[] slots, int[] seen) implements Packet {}
+    /** Descanso na rede: 1 deitou, 2 amanheceu, 0 levantou antes. */
+    public record Rest(int state, double x, double y, double z) implements Packet {}
     public record Open(int kind, String title, ItemStack[] slots) implements Packet {}
     public record Slots(ItemStack[] slots) implements Packet {}
     /** offers = {custo1, custo2, saida} repetidos; errand = indice em Errand.ALL do que o morador pede, ou -1. */
@@ -93,5 +99,5 @@ public final class Packets {
             Swing.class, Select.class, Click.class, Throw.class, SwapHands.class, CloseScreen.class, Craft.class, Upgrade.class, SkillUp.class, Trade.class, CreativeTake.class,
             Say.class, RespawnReq.class, Pong.class, View.class, Welcome.class, Kick.class, ChunkData.class, ChunkDrop.class, BlockSet.class, Spawn.class, Despawn.class, Moves.class,
             State.class, Event.class, Stats.class, Inv.class, Open.class, Slots.class, Trades.class, Chat.class, Toast.class, Env.class, Fx.class, Sound.class, Teleport.class,
-            Push.class, Roster.class, Quests.class, Mode.class, Dead.class, Ping.class, Row.class, Mount.class, Favor.class};
+            Push.class, Roster.class, Quests.class, Mode.class, Dead.class, Ping.class, Row.class, Mount.class, Favor.class, Arrange.class, Bench.class, Rest.class};
 }

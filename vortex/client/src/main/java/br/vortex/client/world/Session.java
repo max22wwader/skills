@@ -64,6 +64,11 @@ public final class Session {
     public final Inventory inv = new Inventory();
     public ItemStack cursor;
     public ItemStack[] chest = {};
+    /** Grade de criacao, com o que ela forma, e os itens que o jogador ja teve. */
+    public final br.vortex.item.Container grid = new br.vortex.item.Container(9);
+    public br.vortex.item.Recipes.Match match;
+    public int[] seen = {};
+    public final Cine cine = new Cine();
     public Packets.Stats stats = new Packets.Stats(20, 20, 20, 20, 100, 100, 50, 1, 0, 32, 1, 0, 0, new int[Skill.values().length], new int[0]);
     public GameMode mode = GameMode.SOBREVIVENCIA;
     public boolean op, joined, spawned, dead;
@@ -185,6 +190,7 @@ public final class Session {
                 me.place(p.x(), p.y(), p.z(), p.yaw(), p.pitch());
                 mount = 0;
                 dead = false;
+                if (cine.kind == Cine.Kind.MORTE) cine.stop();
                 conn.send(new Packets.TpAck(p.seq()));
             }
             case Packets.Mount p -> {
@@ -248,6 +254,20 @@ public final class Session {
                 open = p;
                 chest = p.slots();
             }
+            case Packets.Bench p -> {
+                System.arraycopy(p.slots(), 0, grid.slots, 0, Math.min(9, p.slots().length));
+                match = br.vortex.item.Recipes.match(grid);
+                seen = p.seen();
+            }
+            case Packets.Rest p -> {
+                if (p.state() == 1) {
+                    cine.sleep(p.x(), p.y(), p.z(), (long) time);
+                    sounds.ui("rede");
+                } else if (cine.kind == Cine.Kind.SONO) {
+                    cine.start(Cine.Kind.DESPERTA);
+                    if (p.state() == 2) sounds.ui("amanhece");
+                }
+            }
             case Packets.Slots p -> chest = p.slots();
             case Packets.Trades p -> trades = p;
             case Packets.Chat p -> say(p.text(), p.color());
@@ -276,11 +296,22 @@ public final class Session {
             case Packets.Dead p -> {
                 dead = true;
                 deathCause = p.cause();
+                cine.start(Cine.Kind.MORTE);
                 breaking = charge = eat = 0;
             }
             case Packets.Ping p -> conn.send(new Packets.Pong(p.stamp()));
             default -> conn.close("Mensagem desconhecida do servidor.");
         }
+    }
+
+    /** O jogador ja teve este item alguma vez? */
+    public boolean met(br.vortex.item.Item i) { return (i.id >> 5) < seen.length && (seen[i.id >> 5] >> (i.id & 31) & 1) != 0; }
+
+    /** Receita descoberta: ja teve todos os ingredientes, ou o proprio resultado. */
+    public boolean knows(br.vortex.item.Recipe r) {
+        if (creative() || met(r.out().item())) return true;
+        for (ItemStack i : r.in()) if (!met(i.item())) return false;
+        return true;
     }
 
     public void say(String text, int color) {
@@ -448,6 +479,8 @@ public final class Session {
     public void tick(Controls c) {
         ticks++;
         time++;
+        cine.tick();
+        if (cine.holds()) c = new Controls();
         double wet = env.weather() == 0 || world.dim == 1 ? 0 : env.weather() == 1 ? .7 : 1;
         rain += MathX.clamp(wet - rain, -.012, .012);
         flash = Math.max(0, flash - .12);

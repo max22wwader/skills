@@ -3,16 +3,32 @@ package br.vortex.item;
 import br.vortex.world.Block;
 import br.vortex.world.Blocks;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class Recipes {
     private Recipes() {}
 
     public static final List<String> CATEGORIES = List.of("Ferramentas", "Armas", "Armaduras", "Construção", "Luz", "Cozinha", "Cura", "Metais", "Rituais");
     private static final List<Recipe> LIST = new ArrayList<>();
+    /** Desenho de cada peca na grade: a, b, c, d sao os ingredientes na ordem da receita; ponto e casa vazia. */
+    private static final Map<String, String> SHAPES = new HashMap<>();
     private static final Block B = Blocks.BANCADA, F = Blocks.FORNALHA, A = Blocks.ALTAR;
 
     static {
+        String[] s = {
+            "tabua_ a", "bancada aa/aa", "galho a/a", "bau aaa/aaa/a.a", "porta aa/a./a.", "canoa b.b/aaa", "corda a/a/a", "laje_ aa", "degrau_ a../aaa", "estante aaa/cbc/aaa",
+            "cerca aaa/aaa", "escada_mao a.a/aaa/a.a", "palha a.a/a.a", "rede b.b/aaa/.a.", "fornalha aaa/aba/aaa", "pedra_lavrada aa/aa", "pedra_musgo .a./aba/.a.", "taipa aa/ab", "caiado .a./aba/.a.",
+            "calcada ab/ba", "tijolo_brasa aa/aa", "forja bab/aaa/a.a", "altar bcb/aaa/aaa",
+            "machado_ aab/ab.", "picareta_ .aa/.ba/b..", "pa_ ..a/.b./b..", "enxada_ .aa/.b./b..", "foice_ aaa/b../b..", "espada_ .a./.a./bac", "lanca_ ..a/cba/bb.",
+            "machado_madeira aab/aa./a.a", "picareta_madeira aaa/aba/.a.", "pa_madeira .aa/.aa/b..", "enxada_madeira aab/.a./.aa", "foice_madeira aaa/b.a/.aa", "espada_madeira ..a/aa./baa", "lanca_madeira ..a/bab/a..",
+            "marreta aaa/.b./.b.", "cabaca .b./a.a/.a.", "berrante a.b/aa.", "arco ab./aab/ab.", "flecha c../.a./.ba", "cajado_lume bcb/.a./bab", "arco_vortice .b./bac/.b.", "escudo aba/aba", "escudo_ferro aba/aba/.a.",
+            "elmo_ a.a/aba", "peitoral_ aba/aaa/a.a", "calca_ aba/a.a/a.a", "bota_ a../aba",
+            "tocha b/a", "fogueira aaa/aaa/bbb", "lamparina .b./aca", "lanterna .a./aca/.b.", "lume_ .b./ac./.b.", "farinha a", "acucar aa", "caldo_cana aa/aa", "atadura aa/aa",
+            "figa_guine .b./bab/.c.", "tocha_ritual bcb/bab", "escudo_sentinela bcb/cac", "lanterna_almas bcb/.a./bcb", "lamparina_vo .b./bab/ccc", "totem_batata aba/cdc/aba", "chama_redemoinho bcb/.a./bcb", "pedra_vortice aba/.c./aba"};
+        for (String l : s) SHAPES.put(l.substring(0, l.indexOf(' ')), l.substring(l.indexOf(' ') + 1));
         String c = "Construção";
         for (String w : new String[]{"ipe", "palma", "mangue", "araucaria", "samauma", "brasil"}) {
             r(c, null, 1, "tabua_" + w, 4, "tronco_" + w, 1);
@@ -135,7 +151,99 @@ public final class Recipes {
     private static void r(String cat, Block station, int level, String out, int n, Object... in) {
         ItemStack[] a = new ItemStack[in.length / 2];
         for (int i = 0; i < a.length; i++) a[i] = ItemStack.of((String) in[i * 2], (Integer) in[i * 2 + 1]);
-        LIST.add(new Recipe(LIST.size(), cat, station, level, ItemStack.of(out, n), a));
+        LIST.add(new Recipe(LIST.size(), cat, station, level, ItemStack.of(out, n), a, station == F ? null : cells(shape(out, a))));
+    }
+
+    /** Desenho da peca: pelo nome inteiro ou pela familia (machado_, lume_). null = mistura. */
+    private static String shape(String out, ItemStack[] in) {
+        if (out.equals("galho") && in[0].count() == 1) return "a";
+        if (out.equals("tocha") && in[1].count() == 3) return ".b./bab";
+        String s = SHAPES.get(out);
+        return s != null || out.indexOf('_') < 0 ? s : SHAPES.get(out.substring(0, out.indexOf('_') + 1));
+    }
+
+    private static int[] cells(String s) {
+        if (s == null) return null;
+        int[] g = new int[9];
+        Arrays.fill(g, -1);
+        String[] rows = s.split("/");
+        for (int y = 0; y < rows.length; y++) for (int x = 0; x < rows[y].length(); x++) if (rows[y].charAt(x) != '.') g[y * 3 + x] = rows[y].charAt(x) - 'a';
+        return g;
+    }
+
+    /** O que a grade forma: receita e o gasto de cada casa. short = desenho certo, mas falta quantidade. */
+    public record Match(Recipe recipe, int[] cost, boolean enough) {
+        /** Quantas vezes seguidas da para fabricar. */
+        public int times(Container g) {
+            int n = 64;
+            for (int i = 0; i < 9; i++) if (cost[i] > 0) n = Math.min(n, g.slots[i].count() / cost[i]);
+            return n;
+        }
+    }
+
+    /** Procura a receita desenhada na grade 3x3, em qualquer canto e tambem espelhada. null = nada combina. */
+    public static Match match(Container g) {
+        int x0 = 3, y0 = 3, x1 = -1, y1 = -1;
+        for (int i = 0; i < 9; i++)
+            if (g.slots[i] != null) {
+                x0 = Math.min(x0, i % 3);
+                x1 = Math.max(x1, i % 3);
+                y0 = Math.min(y0, i / 3);
+                y1 = Math.max(y1, i / 3);
+            }
+        if (x1 < 0) return null;
+        Match poor = null;
+        for (Recipe r : LIST) {
+            if (!r.grid()) continue;
+            Match m = r.cells() == null ? mix(r, g) : draw(r, g, x0, y0, x1, y1, false);
+            if (m == null && r.cells() != null) m = draw(r, g, x0, y0, x1, y1, true);
+            if (m != null && m.enough) return m;
+            if (m != null) poor = m;
+        }
+        return poor;
+    }
+
+    private static Match draw(Recipe r, Container g, int x0, int y0, int x1, int y1, boolean flip) {
+        int[] p = r.cells(), need = r.need(), cost = new int[9];
+        int w = 0, h = 0;
+        for (int i = 0; i < 9; i++)
+            if (p[i] >= 0) {
+                w = Math.max(w, i % 3);
+                h = Math.max(h, i / 3);
+            }
+        if (w != x1 - x0 || h != y1 - y0) return null;
+        boolean ok = true;
+        for (int y = 0; y <= h; y++)
+            for (int x = 0; x <= w; x++) {
+                int k = y * 3 + (flip ? w - x : x), at = (y0 + y) * 3 + x0 + x;
+                ItemStack s = g.slots[at];
+                if ((p[k] < 0) != (s == null) || s != null && s.item() != r.in()[p[k]].item()) return null;
+                if (s == null) continue;
+                cost[at] = need[k];
+                ok &= s.count() >= need[k];
+            }
+        return new Match(r, cost, ok);
+    }
+
+    private static Match mix(Recipe r, Container g) {
+        int[] left = new int[r.in().length], cost = new int[9];
+        for (int k = 0; k < left.length; k++) left[k] = r.in()[k].count();
+        boolean[] seen = new boolean[left.length];
+        for (int i = 0; i < 9; i++) {
+            if (g.slots[i] == null) continue;
+            int k = 0;
+            while (k < left.length && r.in()[k].item() != g.slots[i].item()) k++;
+            if (k == left.length) return null;
+            seen[k] = true;
+            cost[i] = Math.min(left[k], g.slots[i].count());
+            left[k] -= cost[i];
+        }
+        boolean ok = true;
+        for (int k = 0; k < left.length; k++) {
+            if (!seen[k]) return null;
+            ok &= left[k] == 0;
+        }
+        return new Match(r, cost, ok);
     }
 
     public static List<Recipe> all() { return LIST; }

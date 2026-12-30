@@ -10,6 +10,7 @@ import br.vortex.item.Container;
 import br.vortex.item.Inventory;
 import br.vortex.item.Item;
 import br.vortex.item.ItemStack;
+import br.vortex.item.Items;
 import br.vortex.net.Connection;
 import br.vortex.net.Fx;
 import br.vortex.net.Packet;
@@ -57,6 +58,11 @@ public final class ServerPlayer extends Living {
 
     int flags, seqTp, waitTp;
     private double budget = 4, lift = 4;
+    /** Grade de criacao; o que estiver nela volta para a mochila ao fechar a tela. */
+    public final Container grid = new Container(9);
+    private final java.util.BitSet seen = new java.util.BitSet();
+    private ItemStack[] sentGrid;
+    private int sentSeen = -1;
     private int airTicks, portalTicks, lastAttack = -100, lastUse = -100, sleepTicks;
     private double lastGroundX, lastGroundY, lastGroundZ;
     /** Quem chega so volta depois de sair do redemoinho. */
@@ -362,6 +368,9 @@ public final class ServerPlayer extends Living {
         } else if (!portalLock && portalTicks % 10 == 1) world.fx(Fx.PORTAL, x, y, z, 0);
     }
 
+    /** Ticks deitado ate a noite passar. */
+    private static final int NAP = 70;
+
     void lieDown(int bx, int by, int bz) {
         bed = new double[]{world.dim, bx + .5, by + .6, bz + .5};
         if (!world.night()) {
@@ -374,17 +383,36 @@ public final class ServerPlayer extends Living {
         }
         sleepTicks = 1;
         message("Você se ajeita na rede...", 0xe8d9a0);
+        send(new Packets.Rest(1, bx + .5, by, bz + .5));
     }
 
     private void sleep() {
         if (sinceHurt < 20 || !world.night()) {
-            sleepTicks = 0;
+            standUp();
             return;
         }
-        if (++sleepTicks < 60) return;
-        for (ServerPlayer p : world.players()) if (p.sleepTicks < 60 && p.alive() && !p.spectator()) return;
+        if (++sleepTicks < NAP) return;
+        for (ServerPlayer p : world.players()) if (p.sleepTicks < NAP && p.alive() && !p.spectator()) return;
         server.skipNight();
-        for (ServerPlayer p : world.players()) p.sleepTicks = 0;
+        for (ServerPlayer p : world.players()) if (p.sleepTicks > 0) p.wake();
+    }
+
+    /** Uma noite de sono: folego cheio, parte da vida de volta e o corpo pedindo cafe da manha. */
+    private void wake() {
+        sleepTicks = 0;
+        heal(maxHp * .4f);
+        stamina = maxStamina();
+        temp = 50;
+        food = Math.max(4, food - 2);
+        water = Math.max(4, water - 3);
+        send(new Packets.Rest(2, x, y, z));
+    }
+
+    /** Levanta antes da hora. */
+    void standUp() {
+        if (sleepTicks == 0) return;
+        sleepTicks = 0;
+        send(new Packets.Rest(0, x, y, z));
     }
 
     private void explore() {
@@ -465,6 +493,10 @@ public final class ServerPlayer extends Living {
             }
             world.drop(cursor, x, y + .8, z);
             cursor = null;
+            for (int i = 0; i < 9; i++) {
+                world.drop(grid.slots[i], x, y + .8, z);
+                grid.slots[i] = null;
+            }
             xp = xp / 2;
         }
         effects.clear();
@@ -742,10 +774,34 @@ public final class ServerPlayer extends Living {
         invDirty = false;
         stateVersion++;
         send(new Packets.Inv(inv.slots.clone(), cursor, inv.selected));
+        bench();
         if (chest != null) {
             Container c = world.container(chest[0], chest[1], chest[2]);
             if (c != null) send(new Packets.Slots(c.slots.clone()));
         }
+    }
+
+    /** Manda a grade e a lista de descobertas so quando mudam. */
+    private void bench() {
+        for (ItemStack i : inv.slots) if (i != null) seen.set(i.item().id);
+        for (ItemStack i : grid.slots) if (i != null) seen.set(i.item().id);
+        if (cursor != null) seen.set(cursor.item().id);
+        if (sentGrid != null && sentSeen == seen.cardinality() && java.util.Arrays.equals(sentGrid, grid.slots)) return;
+        sentGrid = grid.slots.clone();
+        sentSeen = seen.cardinality();
+        int[] b = new int[(Items.count() + 31) / 32];
+        for (int i = seen.nextSetBit(0); i >= 0; i = seen.nextSetBit(i + 1)) b[i >> 5] |= 1 << (i & 31);
+        send(new Packets.Bench(sentGrid, b));
+    }
+
+    void stowGrid() {
+        for (int i = 0; i < 9; i++) {
+            if (grid.slots[i] == null) continue;
+            ItemStack g = grid.slots[i];
+            grid.slots[i] = null;
+            give(g);
+        }
+        invDirty = true;
     }
 
     void sendStats() {
@@ -769,6 +825,10 @@ public final class ServerPlayer extends Living {
                 .put("xp", xp).put("nivel", level).put("pontos", points).put("hab", skills.clone()).put("missao", questIndex).put("missaoN", questProgress).put("conq", achievements).put("biomas", biomes)
                 .put("colheitas", harvests).put("crias", bredCount).put("trocas", trades).put("encomenda", errand < 0 ? "" : Errand.ALL.get(errand).key()).put("encomendaN", errandDone).put("favores", favors).put("favoresHoje", favorsToday).put("favoresDia", favorDay).put("sel", inv.selected).put("itens", Tag.items(inv)).put("morto", dead);
         if (cursor != null) t.put("cursor", Tag.stack(cursor));
+        t.put("grade", Tag.items(grid));
+        List<Tag> known = new ArrayList<>();
+        for (int i = seen.nextSetBit(0); i >= 0; i = seen.nextSetBit(i + 1)) known.add(new Tag().put("i", Items.of(i).key));
+        t.put("vistos", known);
         if (bed != null) t.put("cama", new int[]{(int) bed[0], MathX.floor(bed[1]), MathX.floor(bed[2]), MathX.floor(bed[3])});
         List<Tag> fx = new ArrayList<>();
         for (var e : effects.entrySet()) fx.add(new Tag().put("k", e.getKey().name()).put("t", e.getValue().ticks).put("n", e.getValue().level));
@@ -806,6 +866,8 @@ public final class ServerPlayer extends Living {
         Tag.items(inv, t.list("itens"));
         ItemStack c = Tag.stack(t.tag("cursor"));
         if (c != null) inv.add(c);
+        Tag.items(grid, t.list("grade"));
+        for (Tag k : t.list("vistos")) if (Items.find(k.s("i", "")) != null) seen.set(Items.find(k.s("i", "")).id);
         int[] b = t.ints("cama");
         if (b.length == 4) bed = new double[]{b[0], b[1] + .5, b[2], b[3] + .5};
         for (Tag e : t.list("efeitos")) {

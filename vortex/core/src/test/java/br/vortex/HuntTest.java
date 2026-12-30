@@ -72,6 +72,7 @@ class HuntTest {
         List<ItemStack> l = new ArrayList<>();
         for (Bot b : bs) {
             l.addAll(Arrays.asList(b.p.inv.slots));
+            l.addAll(Arrays.asList(b.p.grid.slots));
             l.add(b.p.cursor);
         }
         for (Entity e : w.entities()) if (!e.removed && e instanceof ItemDrop i) l.add(i.stack);
@@ -106,7 +107,7 @@ class HuntTest {
         for (int t = 0; t < 2500; t++) {
             for (Bot q : bs) {
                 switch (r.nextInt(12)) {
-                    case 0, 1, 2, 3, 4 -> q.send(new Packets.Click(r.nextInt(2), r.nextInt(45) - 1, r.nextInt(3), r.nextInt(3) == 0));
+                    case 0, 1, 2, 3, 4 -> q.send(new Packets.Click(r.nextInt(3), r.nextInt(45) - 1, r.nextInt(3), r.nextInt(3) == 0));
                     case 5 -> q.send(new Packets.SwapHands());
                     case 6 -> q.send(new Packets.Throw(r.nextBoolean()));
                     case 7, 8 -> {

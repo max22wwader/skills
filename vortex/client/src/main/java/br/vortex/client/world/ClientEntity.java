@@ -22,6 +22,8 @@ public final class ClientEntity {
     /** Fase e intensidade do passo. */
     public float walk, oWalk, pace, oPace, bodyYaw, oBodyYaw;
     public boolean local;
+    /** 0 em pe, 1 deitado de costas: cenas de queda e de sono. */
+    public double recline;
     /** Fase da remada (canoa). */
     public double stroke, oStroke;
 

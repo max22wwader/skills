@@ -125,10 +125,12 @@ final class EntityRenderer {
             double f = soul ? 1 - d * .9 : 1 - Math.max(0, d - .7) * 2.6;
             m.scale(f, soul ? 1 + d * .4 : f, f);
         }
+        if (e.recline > 0) m.translate(0, .16 * e.recline, 0).rotX(-88 * e.recline);
         if (s != 1) m.scale(s, s, s);
         pose(k, e, a, time, turn, pitch);
         if (e.dead > 0 && e.corpse != null) limp(k, MathX.lerp(e.corpse.oSwing, e.corpse.swing, a), MathX.lerp(e.corpse.oSway, e.corpse.sway, a));
-        if (w != null && e.dead == 0) plant(k, w, e, a, body, s);
+        if (e.recline > 0) limp(k, e.recline * 14, e.recline * 10);
+        if (w != null && e.dead == 0 && e.recline == 0) plant(k, w, e, a, body, s);
         if (e.baby()) {
             Model.Part h = k.parts.get("cabeca");
             if (h != null) h.dz -= .02f;

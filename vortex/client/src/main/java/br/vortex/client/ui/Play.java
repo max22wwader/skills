@@ -181,7 +181,7 @@ public final class Play {
                 return;
             }
             boolean all = s.creative() && kind < 0;
-            float left = 9 * (Z + 1) + 22, right = 196, w = left + right + 8, h = 226, x = u.w / 2 - w / 2, y = u.h / 2 - h / 2;
+            float left = 9 * (Z + 1) + 22, right = 196, w = left + right + 8, h = 242, x = u.w / 2 - w / 2, y = u.h / 2 - h / 2;
             u.panel(x, y, left, h);
             u.header("Mochila", x, y + 11, left);
             float sx = x + 11, sy = y + 32;
@@ -274,28 +274,39 @@ public final class Play {
             String q = plain(find.toString());
             List<Recipe> l = new ArrayList<>();
             for (Recipe r : Recipes.all()) {
-                if (cat >= 0 && !r.category().equals(Recipes.CATEGORIES.get(cat)) || !plain(r.out().item().name).contains(q)) continue;
+                if (cat >= 0 && !r.category().equals(Recipes.CATEGORIES.get(cat)) || !plain(r.out().item().name).contains(q) || !q.isEmpty() && !s.knows(r)) continue;
                 if (here != null && r.station() != here) continue;
                 boolean can = r.canCraft(s.inv) && s.stats.level() >= r.level() && (r.station() == null || r.station() == here);
                 if (only && !can) continue;
                 l.add(r);
             }
-            l.sort((a, b) -> Integer.compare(rank(a, s, here), rank(b, s, here)));
+            l.sort((a, b) -> Integer.compare(rank(a, s, here) + (s.knows(a) ? 0 : 100), rank(b, s, here) + (s.knows(b) ? 0 : 100)));
             int cols = (int) ((w - 22) / (Z + 1)), rows = 4, n = (l.size() + cols - 1) / cols;
             wheel(u, x, y, w, h, n, rows);
             if (l.isEmpty()) u.text("Nada por aqui.", x + w / 2, y + 100, 9, Ui.CINZA, 1);
             for (int i = 0; i < cols * rows && i + scroll * cols < l.size(); i++) {
                 Recipe r = l.get(i + scroll * cols);
                 float cx = x + 11 + i % cols * (Z + 1), cy = y + 70 + i / cols * (Z + 1);
-                if (u.slot(r.out(), cx, cy, Z, pick == r.id(), null) == 1) {
+                boolean known = s.knows(r);
+                if (u.slot(known ? r.out() : null, cx, cy, Z, pick == r.id(), null) == 1) {
                     pick = r.id();
                     g.sounds.ui("passa");
                 }
-                if (rank(r, s, here) > 0) u.plate(cx + 1, cy + 1, Z - 2, Z - 2, 2, 0x90101a17);
+                if (!known) u.text("?", cx + Z / 2, cy + 4, 11, Ui.CINZA, 1);
+                if (known && rank(r, s, here) > 0) u.plate(cx + 1, cy + 1, Z - 2, Z - 2, 2, 0x90101a17);
             }
             Recipe r = Recipes.of(pick);
             float dy = y + 162;
             u.rect(x + 12, dy - 2, w - 24, 1, Ui.alpha(Ui.IPE, .4));
+            if (here != Blocks.FORNALHA && (r == null || r.grid())) {
+                table(u, s, r, here, x + 12, dy + 5, w - 24);
+                return;
+            }
+            if (r != null && !s.knows(r)) {
+                u.text("Receita por descobrir", x + 14, dy + 4, 9, Ui.IPE, 0);
+                u.paragraph("Ache o material que falta para aprender.", x + 14, dy + 18, 8, Ui.CINZA, w - 28);
+                return;
+            }
             if (r == null) {
                 u.paragraph("Escolha uma receita. Cinza = falta material, nível ou oficina.", x + 14, dy + 4, 8, Ui.CINZA, w - 28);
                 return;
@@ -318,6 +329,51 @@ public final class Play {
                 if (u.button("Fazer", x + 12, y + h - 23, bw, 16, max > 0, false)) make(s, r, 1);
                 if (u.button(many ? "Tudo" : "Fazer " + Math.max(1, Math.min(max, 10)), x + 20 + bw, y + h - 23, bw, 16, max > 0, false)) make(s, r, many ? max : Math.min(max, 10));
             }
+        }
+
+        /** Grade 3x3: o que esta nela, a sombra da receita escolhida e a peca que sai. */
+        private void table(Ui u, Session s, Recipe r, Block here, float x, float y, float w) {
+            boolean known = r != null && s.knows(r), empty = s.grid.isEmpty();
+            int[] plan = known ? r.plan() : null, need = known ? r.need() : null;
+            for (int i = 0; i < 9; i++) {
+                float cx = x + i % 3 * (Z + 1), cy = y + i / 3 * (Z + 1);
+                cell(u, 2, i, s.grid.slots[i], cx, cy, false, null);
+                if (empty && plan != null && plan[i] >= 0) {
+                    u.item(r.in()[plan[i]].item(), cx + 4, cy + 4, 13);
+                    u.plate(cx + 1, cy + 1, Z - 2, Z - 2, 2, 0xa0101a17);
+                    if (need[i] > 1) u.text("" + need[i], cx + Z - 3, cy + 11, 7, Ui.CINZA, 2);
+                }
+            }
+            Recipes.Match m = s.match;
+            float ox = x + 3 * (Z + 1) + 12, oy = y + Z + 1;
+            u.text("›", ox - 7, oy + 4, 11, m != null && m.enough() ? Ui.IPE : Ui.CINZA, 1);
+            cell(u, 2, 9, m == null ? null : m.recipe().out(), ox, oy, m != null && m.enough(), null);
+            if (m == null || !m.enough()) u.plate(ox + 1, oy + 1, Z - 2, Z - 2, 2, 0x90101a17);
+            String why = m == null ? empty ? null : "Nada combina" : !m.enough() ? "Falta quantidade" : m.recipe().station() != null && m.recipe().station() != here ? "Use: " + m.recipe().station().name
+                : s.stats.level() < m.recipe().level() && !s.creative() ? "Pede nível " + m.recipe().level() : null;
+            float bx = ox + Z + 7, bw = x + w - bx;
+            String name = why != null ? why : m != null ? m.recipe().out().item().name : r == null ? "Monte ou escolha" : known ? r.out().item().name : "Por descobrir";
+            float fit = Math.min(8.5f, 8.5f * bw / Math.max(1, u.width(name, 8.5f)));
+            u.text(name, bx, y, fit, why != null ? 0xffffb8a0 : Ui.IPE, 0);
+            if (r != null && !known) {
+                StringBuilder b = new StringBuilder("Leva: ");
+                for (int i = 0; i < r.in().length; i++) b.append(i > 0 ? ", " : "").append(s.met(r.in()[i].item()) ? r.in()[i].item().name : "???");
+                u.paragraph(b.toString(), bx, y + 13, 7.5f, Ui.CINZA, bw);
+            } else if (r != null) {
+                boolean near = r.station() == null || r.station() == here, level = s.stats.level() >= r.level() || s.creative(), can = s.creative() || r.canCraft(s.inv);
+                int max = s.creative() ? 64 : r.times(s.inv);
+                boolean many = shift();
+                if (u.button("Arrumar", bx, y + 13, bw, 15, can, false)) {
+                    s.conn.send(new Packets.Arrange(r.id(), many ? 64 : 1));
+                    g.sounds.ui("item");
+                }
+                if (!near || !level) u.text(!near ? r.station().name : "Nível " + r.level(), bx, y + 34, 7.5f, 0xffffb8a0, 0);
+                else {
+                    if (u.button("Fazer", bx, y + 30, bw, 15, max > 0, false)) make(s, r, 1);
+                    if (u.button(many ? "Tudo" : "Fazer " + Math.max(1, Math.min(max, 10)), bx, y + 47, bw, 15, max > 0, false)) make(s, r, many ? max : Math.min(max, 10));
+                }
+            }
+            if (!empty && r == null && u.button("Limpar", bx, y + 47, bw, 15)) s.conn.send(new Packets.Arrange(-1, 0));
         }
 
         private void make(Session s, Recipe r, int n) {

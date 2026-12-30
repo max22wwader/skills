@@ -42,3 +42,8 @@ Tudo pode ser trocado em **Opções > Controles**: selecione a ação e aperte a
 - Versão de navegador: mesmos botões, com três diferenças: **Voltar** abre o mapa, **X** voa no modo criativo e, na mochila, **X** pega metade e **RB** move rápido.
 - Versão de navegador: **V** troca a câmera (olhos, atrás, de frente) e as teclas mudam em Configurações, Controles.
 - Fotos vão para a pasta `fotos` do jogo.
+
+## Criação e cenas
+- Grade 3x3: arraste ou clique para pôr a pilha; botão direito põe um. Segurando o direito e passando pelas casas, larga um em cada (navegador).
+- Resultado: clique pega um, Shift faz tudo o que couber. **Pôr na grade** arruma a receita escolhida. No controle, A pega e X põe um.
+- Cena de queda: clique, Espaço ou A adianta. Na rede: clique, Espaço ou Esc levanta antes de amanhecer.

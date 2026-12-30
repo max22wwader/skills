@@ -5,7 +5,7 @@ Sobrevivência, exploração, construção e RPG em um Brasil de blocos. Java 21
 ## Jogar
 
 **Windows:** baixe o artefato `vortex-windows` da última execução do fluxo *Vortex* na aba Actions do GitHub.
-- `Vortex-0.16.0.exe` instala por usuário, com atalhos e desinstalador.
+- `Vortex-0.17.0.exe` instala por usuário, com atalhos e desinstalador.
 - `Vortex-portatil.zip`: extraia e abra `Vortex.exe`.
 
 O Java vai embutido; não é preciso instalar mais nada. O instalador não tem assinatura digital, então o SmartScreen pode avisar.
@@ -20,7 +20,7 @@ Na primeira vez o jogo já traz o **Mundo de Exemplo**: uma aldeia, um terreiro 
 ## O que há no mundo
 - 11 biomas inspirados no Brasil e 4 no Submundo do Braseiro.
 - 15 animais, 11 monstros, 3 chefes e 6 tipos de morador.
-- 166 receitas, durabilidade, reforço de equipamento, comidas e remédios.
+- 166 receitas com grade 3x3 e livro de descobertas, durabilidade, reforço de equipamento, comidas e remédios.
 - Fome, sede, temperatura, fôlego, níveis, 6 habilidades, missões, 21 conquistas, encomendas dos moradores, comércio e eventos noturnos.
 - Seis itens que evitam a morte, entre eles o **Totem do Bebê de Batata**.
 - Lanterna, lamparina e tocha iluminam da sua mão, também na mão esquerda e nas mãos dos outros jogadores.

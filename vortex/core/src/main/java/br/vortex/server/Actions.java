@@ -520,17 +520,22 @@ public final class Actions {
     // ---- inventario
 
     void click(ServerPlayer p, int area, int slot, int button, boolean shift) {
-        if (!p.alive() || area < 0 || area > 1) return;
+        if (!p.alive() || area < 0 || area > 2) return;
+        if (area == 2 && slot == 9) {
+            build(p, shift);
+            return;
+        }
         Container c = p.inv;
         Container open = p.chest == null ? null : p.world.container(p.chest[0], p.chest[1], p.chest[2]);
         if (open != null && !near(p, p.chest[0], p.chest[1], p.chest[2], 8)) open = null;
         if (area == 1) c = open;
+        if (area == 2) c = p.grid;
         if (c == null || slot < 0 || slot >= c.slots.length) return;
         ItemStack in = c.slots[slot], cur = p.cursor;
         if (shift) {
             if (in == null) return;
             ItemStack rest;
-            if (area == 1) rest = p.inv.add(in);
+            if (area > 0) rest = p.inv.add(in);
             else if (open != null) rest = open.add(in);
             else if (slot < Inventory.ARMOR && in.item().slot >= 0 && p.inv.slots[Inventory.ARMOR + in.item().slot] == null) {
                 p.inv.slots[Inventory.ARMOR + in.item().slot] = in;
@@ -590,6 +595,60 @@ public final class Actions {
         p.chest = null;
         p.screen = -1;
         p.stowCursor();
+        p.stowGrid();
+        p.standUp();
+        p.invDirty = true;
+    }
+
+    /** Arruma a grade para uma receita, ou a esvazia. */
+    void arrange(ServerPlayer p, int id, int times) {
+        if (!p.alive() || p.spectator()) return;
+        p.stowGrid();
+        Recipe r = Recipes.of(id);
+        if (r == null || !r.grid() || !p.creative() && !r.canCraft(p.inv)) return;
+        int[] plan = r.plan(), need = r.need();
+        int most = p.creative() ? 1 : r.times(p.inv);
+        for (int i = 0; i < 9; i++) if (need[i] > 0) most = Math.min(most, r.in()[plan[i]].item().maxStack / need[i]);
+        times = MathX.clamp(times, 1, Math.max(1, most));
+        for (int i = 0; i < 9; i++) {
+            if (need[i] == 0) continue;
+            Item it = r.in()[plan[i]].item();
+            int n = need[i] * times;
+            if (p.creative()) p.grid.slots[i] = new ItemStack(it, Math.min(n, it.maxStack));
+            else if (it.durability > 0) {
+                int k = p.inv.worst(it);
+                p.grid.slots[i] = p.inv.slots[k];
+                p.inv.slots[k] = null;
+            } else if (p.inv.take(it, n)) p.grid.slots[i] = new ItemStack(it, n);
+        }
+        p.world.sound("item", p.x, p.y, p.z, .6f, 1);
+    }
+
+    /** Tira o resultado da grade: uma peca para o cursor ou, com all, tudo que der para a mochila. */
+    private void build(ServerPlayer p, boolean all) {
+        Recipes.Match m = Recipes.match(p.grid);
+        if (m == null || !m.enough() || p.spectator()) return;
+        Recipe r = m.recipe();
+        if (!stationNear(p, r.station())) {
+            p.message("Precisa de " + r.station().name + " por perto.", 0xe0b46a);
+            return;
+        }
+        if (p.level < r.level() && !p.creative()) {
+            p.message("Essa receita pede nível " + r.level() + ".", 0xe0b46a);
+            return;
+        }
+        ItemStack out = r.out();
+        if (out.item().durability > 0) for (int i = 0; i < 9; i++) if (m.cost()[i] > 0 && p.grid.slots[i].item().durability > 0) out = new ItemStack(out.item(), out.count(), 0, p.grid.slots[i].plus());
+        int n = all ? m.times(p.grid) : 1;
+        if (!all && p.cursor != null && (!p.cursor.stacks(out) || p.cursor.count() + out.count() > out.item().maxStack)) return;
+        for (int i = 0; i < 9; i++) if (m.cost()[i] > 0) p.grid.slots[i] = p.grid.slots[i].withCount(p.grid.slots[i].count() - m.cost()[i] * n);
+        for (int k = 0; k < n; k++) {
+            if (all) p.give(out);
+            else p.cursor = p.cursor == null ? out : p.cursor.withCount(p.cursor.count() + out.count());
+            p.crafted(r.out());
+        }
+        p.gainXp(Math.min(20, n * (r.level() + 1) / 2));
+        p.world.sound(r.station() == Blocks.ALTAR ? "magia" : "fabrica", p.x, p.y, p.z, .8f, 1);
         p.invDirty = true;
     }
 

@@ -437,6 +437,7 @@ public final class GameServer {
             case Packets.Click v -> actions.click(p, v.area(), v.slot(), v.button(), v.shift());
             case Packets.Throw v -> actions.toss(p, v.all());
             case Packets.SwapHands v -> actions.swapHands(p);
+            case Packets.Arrange v -> actions.arrange(p, v.recipe(), v.times());
             case Packets.CloseScreen v -> actions.close(p);
             case Packets.Craft v -> actions.craft(p, v.recipe(), v.times());
             case Packets.Upgrade v -> actions.upgrade(p, v.slot());
