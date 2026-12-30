@@ -1,5 +1,6 @@
 # Histórico de alterações
 
+- Desktop 1.2.1: coleta corrigida. Arma de outra classe ficava no chão sem ser recolhida e sem aviso; agora vai para a bolsa, marcada CLASSE, sem poder ser equipada por quem não é da classe. Pode ser vendida, guardada no baú ou usada ao jogar com o personagem dela. Chances de drop, dano e saves iguais. Teste: `scripts/registro/coleta_teste.js`.
 - Desktop 1.2.0: junta o PR #50 (jogo do APK Android de 30/12): chefes com poderes próprios, história completa, visual novo e arma na mão corrigida. Saves mantidos.
 - Desktop 1.1.4: artes novas do APK Android de 29/12: corpo do Tecedor e do Portador refeitos, recortes do Cavaleiro e do Caminhante corrigidos, luz atrás do Tecedor no menu. Mantém as correções da 1.1.2. Dano, energia e itens iguais.
 - Desktop: pacote para a Microsoft Store em preparação, com o nome "Aetherion: As Cinzas da Trama" (`desktop/loja/`). Jogo sem alterações.

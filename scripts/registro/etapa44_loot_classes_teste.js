@@ -51,11 +51,11 @@ const abre = async (b, save) => {
     r.chefeProprias = proprias > 0 && chefeOk; G.world = 'hub'; D = null; G.realm = 0; limpa();
     // 5. arma possuida (bolsa ou bau) nunca sai de novo; 6. sem elegiveis nao sai nada
     zera(3); const cat = WORDER.filter(k => WD_[k].cls === 3 && WD_[k].bio); cat.slice(0, 20).forEach(k => SAVE.weapons[k] = 0); cat.slice(20, 30).forEach(k => SAVE.wstash[k] = 0);
-    let rep = 0, outra = 0; for (let i = 0; i < 4000; i++) { const id = rollWeapon({ bio: BIO12[i % 12] }); if (!id) continue; if (hasW(id)) rep++; if (WD_[id].cls !== 3) outra++; } // o saque traz armas de todas as classes; quem nao e da classe nao pega
+    let rep = 0, outra = 0; for (let i = 0; i < 4000; i++) { const id = rollWeapon({ bio: BIO12[i % 12] }); if (!id) continue; if (hasW(id)) rep++; if (WD_[id].cls !== 3) outra++; } // o saque traz armas de todas as classes; quem nao e da classe pega, mas nao equipa
     r.repetidas = rep; r.deOutraClasse = outra;
     WORDER.filter(k => WD_[k].bio).forEach(k => { if (!hasW(k)) SAVE.weapons[k] = 0; }); let vazio = 0; for (let i = 0; i < 300; i++) vazio += mata('goblin').length; for (const s of [true, false]) { limpa(); ents.ch.push({ x: P.x, y: P.y, rare: s, open: false }); updChests(.016); vazio += wp().length; } r.semElegiveis = vazio;
     // coleta ate esgotar: nenhuma duplicata convertida em moedas
-    zera(1); limpa(); let col = 0, dup = 0; for (const bio of BIO12) for (let i = 0; i < 40; i++) { const id = rollWeapon({ bio, sempre: true }); if (!id) break; const antes = Object.keys(SAVE.weapons).length, moe = SAVE.coins; gotWeapon(id); const mais = Object.keys(SAVE.weapons).length - antes; if (WD_[id].cls === 1) { if (mais === 1) col++; else dup++; } else if (mais || SAVE.coins !== moe) dup++; } r.coletadas = col; r.duplicadas = dup;
+    zera(1); limpa(); let col = 0, dup = 0; for (const bio of BIO12) for (let i = 0; i < 40; i++) { const id = rollWeapon({ bio, sempre: true }); if (!id) break; const antes = Object.keys(SAVE.weapons).length, moe = SAVE.coins; gotWeapon(id); const mais = Object.keys(SAVE.weapons).length - antes; if (mais !== 1 || SAVE.coins !== moe) dup++; else if (WD_[id].cls === 1) col++; } r.coletadas = col; r.duplicadas = dup;
     // 11 e 12. distribuicao com os 25 pares disponiveis
     zera(0); const L = armasElegiveis({}).filter(k => !WD_[k].chefe), M = 40000, ra = [0, 0, 0, 0, 0], nv = [0, 0, 0, 0, 0]; for (let i = 0; i < M; i++) { const q = WD_[sorteiaArma(L)]; ra[q.rar]++; nv[q.nv - 1]++; }
     r.raridade = ra.map(v => +(v / M * 100).toFixed(1)); r.nivel = nv.map(v => +(v / M * 100).toFixed(1));
@@ -82,7 +82,7 @@ const abre = async (b, save) => {
       SAVE.weapons = {}; SAVE.wstash = {}; SAVE.herd = {}; SAVE.hcls = {}; SAVE.skin = s; P = newPlayer(P.x, P.y); ents.en.length = 0;
       const outra = WORDER.find(k => WD_[k].cls === (s + 1) % 6), minha = curW();
       SAVE.weapons[outra] = 0; if (equipaArma(outra) !== false || curW() !== minha || bolsa().includes(outra)) r.equiparIncompativel = false;
-      const nova = WORDER.find(k => WD_[k].cls === (s + 2) % 6); if (gotWeapon(nova) !== false || hasW(nova) || SHOPW().some(k => WD_[k].cls !== s) || !SHOPW().length) r.receberIncompativel = false;
+      const nova = WORDER.find(k => WD_[k].cls === (s + 2) % 6); if (gotWeapon(nova) !== true || !bolsa().includes(nova) || owned().includes(nova) || equipaArma(nova) !== false || curW() !== minha || SHOPW().some(k => WD_[k].cls !== s) || !SHOPW().length) r.receberIncompativel = false;
       ents.en.push(Object.assign(mkEnemy('golem', P.x + 40, P.y), { hp: 1e6, mhp: 1e6 }));
       SPELLS.forEach((m, i) => {
         for (const k of ['pr', 'sv', 'al', 'fx']) ents[k].length = 0; P.scd = {}; P.cd1 = P.cd2 = 0; P.buff = []; P.en = P.men = 200; P.hp = P.mhp - 1; P.sp = i; SAVE.mag = {}; const vida = ents.en[0].hp;
