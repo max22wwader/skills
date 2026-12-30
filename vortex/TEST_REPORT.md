@@ -6,13 +6,14 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | Bateria | O que faz |
 |---|---|
 | `WorldTest`, `PlayTest`, `LifeTest` | regras do jogo com servidor real e jogadores automáticos ligados por conexão em memória |
+| `HuntTest` | ações ao acaso com verificação do que nunca pode mudar: soma dos itens, economia, cópias do mundo |
 | `SoakTest` | quatro jogadores agindo ao acaso por cinco minutos de jogo, três vezes |
 | `NetTest` | vários jogadores por TCP real, com quedas, dados inválidos e disputas |
 | `DedicatedTest` | servidor dedicado em processo separado, inclusive encerrado à força |
 | `InputTest` | teclado, mouse, controle simulado, opções e medição de cada som |
 | `RandomTest`, `ParityTest` | mundo do JavaScript comparado ao do Java, chunk por chunk |
 | `HostTest`, `PacketsTest` | servidor e página da versão HTML jogando juntos, sem navegador |
-| `teste.js` (à parte, não entra na contagem) | a página pronta jogada no Chromium: criar, criaturas, fábrica, mapa, explorar, mundo antigo, toque, controle simulado e página restrita |
+| `teste.js` (à parte, não entra na contagem) | a página pronta jogada no Chromium: criar, criaturas, fábrica, mapa, explorar, mundo antigo, toque, controle simulado, nitidez automática, música e som de ambiente e página restrita |
 | `ControlTest`, `VideoTest` | jogo em janela real, com imagem lida de volta |
 
 **Ambiente:** Ubuntu 24.04 em nuvem, 4 núcleos, sem placa de vídeo (Mesa llvmpipe, OpenGL 4.5), saída de som nula, Java 21. O que esse ambiente não permite verificar está em [Limitações](docs/LIMITACOES.md).
@@ -44,7 +45,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 21 | Fome | 14 | 14 | 0 | 0 |
 | 22 | Experiência | 11 | 11 | 0 | 0 |
 | 23 | Surgimento de animais | 26 | 26 | 0 | 0 |
-| 24 | IA dos animais | 55 | 55 | 0 | 0 |
+| 24 | IA dos animais | 56 | 56 | 0 | 0 |
 | 25 | IA dos monstros | 29 | 29 | 0 | 0 |
 | 26 | Entrada na dimensão | 11 | 11 | 0 | 0 |
 | 27 | Retorno da dimensão | 10 | 10 | 0 | 0 |
@@ -73,8 +74,9 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 50 | Texturas que emendam entre blocos | 22 | 22 | 0 | 0 |
 | 51 | Física visual | 27 | 27 | 0 | 0 |
 | 53 | Versão de navegador: servidor, criaturas, criação e gravação | 103 | 103 | 0 | 0 |
-| 54 | Encomendas dos moradores | 26 | 26 | 0 | 0 |
+| 54 | Encomendas dos moradores | 27 | 27 | 0 | 0 |
 | 55 | Farol, acampamento, palafita e mina | 20 | 20 | 0 | 0 |
+| 56 | Invariantes: itens, economia e cópias do mundo | 11 | 11 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -82,6 +84,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | ControlTest | 26 | 26 | 0 | 0 |
 | DedicatedTest | 10 | 10 | 0 | 0 |
 | HostTest | 46 | 46 | 0 | 0 |
+| HuntTest | 13 | 13 | 0 | 0 |
 | InfiniteWorldTest | 106 | 106 | 0 | 0 |
 | InputTest | 251 | 251 | 0 | 0 |
 | JoinsTest | 22 | 22 | 0 | 0 |
@@ -100,7 +103,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | SoakTest | 3 | 3 | 0 | 0 |
 | VideoTest | 39 | 39 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
-| **Total** | **1435** | **1435** | **0** | **0** |
+| **Total** | **1448** | **1448** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

@@ -26,5 +26,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Texturas conectadas próprias: vidro, estante e arenito sem emendas
 - [x] Física visual: destroços ao quebrar blocos, itens que tombam, criaturas que caem ao morrer, ondas
 - [x] Navegador: criaturas, criação de itens, comércio, missões e submundo (0.13.0)
+- [x] Volume dos sons nivelado, música e vida do cenário no navegador, nitidez automática, economia sem lucro infinito (0.15.0)
 - [x] Encomendas, quatro construções novas, combate mais justo e mapa no navegador (0.14.0)
 - [x] Shaders mais leves sem perder o visual: `luz.glsl`, `agua.frag`, `ceu.frag`, `final.frag`, `bloco.frag`, com medição e comparação de imagem

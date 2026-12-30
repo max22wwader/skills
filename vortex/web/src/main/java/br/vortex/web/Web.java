@@ -1,5 +1,7 @@
 package br.vortex.web;
 
+import br.vortex.client.audio.Composer;
+import br.vortex.client.audio.Mix;
 import br.vortex.client.audio.SoundForge;
 import br.vortex.client.audio.Sounds;
 import br.vortex.client.render.Mesher;
@@ -461,6 +463,19 @@ public final class Web {
 
     @JSExport
     public static Float32Array sound(String key, int variant) { return Float32Array.copyFromJavaArray(SoundForge.make(key, variant)); }
+
+    /** Nomes das camas de ambiente, na ordem dos pesos de beds(). */
+    @JSExport
+    public static String[] bedNames() { return Mix.BEDS.toArray(new String[0]); }
+
+    @JSExport
+    public static Float64Array beds(boolean in) { return Float64Array.copyFromJavaArray(Mix.beds(in ? guest.s : null, guest.ambience)); }
+
+    @JSExport
+    public static String mood(boolean in) { return Mix.mood(in ? guest.s : null, guest.ambience).name(); }
+
+    @JSExport
+    public static Float32Array compose(String mood, int piece) { return Float32Array.copyFromJavaArray(Composer.compose(Composer.Mood.valueOf(mood), 11 + piece)); }
 
     // ---- paridade: gera chunks avulsos para comparar com o Java
 

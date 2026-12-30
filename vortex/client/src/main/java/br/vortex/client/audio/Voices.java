@@ -23,7 +23,6 @@ final class Voices {
         SplittableRandom r = new SplittableRandom(seed);
         double p = (hurt ? 1.28 : die ? .92 : 1) * (.95 + r.nextDouble() * .1);
         Synth s = new Synth(3.4 * Math.max(.6, d), seed);
-        double peak = .75;
         switch (t) {
             case PORCO -> {
                 int n = hurt ? 1 : 2 + variant % 2;
@@ -32,11 +31,9 @@ final class Voices {
             case VACA -> s.voice(0, 1.5 * d, line(98 * p, 138 * p, 142 * p, 128 * p, 92 * p * fall), line(0, .8, 1, .9, 0), .08, 0, 0, 260, 3, 1, 640, 4, .8, 1700, 5, .2);
             case CAPIVARA -> {
                 for (int i = 0; i < (hurt ? 2 : 4); i++) s.voice(i * .13 * d, .09 * d, line(620 * p, 940 * p, 780 * p * fall), swell(1), .12, 0, 0, 1000, 5, 1, 2200, 5, .5);
-                peak = .5;
             }
             case ANTA -> {
                 s.sine(0, .6 * d, line(1150 * p, 2100 * p, 1700 * p, 1350 * p * fall), t0 -> .7 * Math.sin(Math.PI * t0)).noise(0, .5 * d, line(2600), 4, t0 -> .15 * Math.sin(Math.PI * t0));
-                peak = .5;
             }
             case TAMANDUA -> s.noise(0, .5 * d, line(700 * p, 1300 * p, 500 * p * fall), 1.5, swell(1.2)).voice(0, .4 * d, line(80 * p, 60 * p), swell(1), .5, 30, .6, 350, 3, .8);
             case MACACO -> {
@@ -62,14 +59,12 @@ final class Voices {
             case JACARE -> s.voice(0, 1.4 * d, line(42 * p, 52 * p, 40 * p * fall), swell(.7), .2, 19, .8, 130, 2, 1, 320, 3, .6).noise(0, 1.2 * d, line(2600, 1800), .8, t0 -> .22 * Math.sin(Math.PI * t0));
             case PEIXE -> {
                 for (int i = 0; i < 4; i++) s.sine(i * .06, .07, line((420 + r.nextDouble() * 300) * p, 900 * p), swell(1));
-                peak = .3;
             }
             case SAPO -> {
                 for (int i = 0; i < (hurt ? 1 : 3); i++) s.voice(i * .26, .17 * d, line(190 * p, 240 * p, 180 * p * fall), swell(.6), .1, 55, .85, 620, 4, 1, 1400, 5, .5);
             }
             case TARTARUGA -> {
                 s.noise(0, .5 * d, line(1500 * p, 2600 * p, 1200 * p * fall), 1.2, swell(1.2));
-                peak = .35;
             }
             case TOCO_VIVO -> s.voice(0, .9 * d, line(64 * p, 88 * p, 50 * p * fall), swell(.7), .3, 13, .9, 210, 4, 1, 540, 6, .9, 980, 7, .5).noise(.1, .5, line(700, 300), 3, t0 -> .5 * Math.sin(Math.PI * t0));
             case VULTO -> s.voice(0, 1.7 * d, line(150 * p, 210 * p, 180 * p, 120 * p * fall), swell(1), .72, 0, 0, 620, 7, 1, 1230, 9, .9, 2900, 9, .4).reverb(.8, .8);
@@ -83,7 +78,6 @@ final class Voices {
             }
             case MARIPOSA_LUME -> {
                 s.saw(0, .8 * d, t0 -> (92 + 12 * Math.sin(t0 * 21)) * p, t0 -> .25 * Math.sin(Math.PI * t0)).sine(0, .8 * d, t0 -> (1560 + 200 * Math.sin(t0 * 33)) * p, t0 -> .3 * Math.sin(Math.PI * t0));
-                peak = .45;
             }
             case PEIXE_BREU -> s.voice(0, .9 * d, line(76 * p, 130 * p, 60 * p * fall), swell(.8), .3, 22, .7, 300, 3, 1).lowpass(700).reverb(.6, .7);
             case CASCA_OCA -> {
@@ -105,7 +99,7 @@ final class Voices {
             case SENHOR_BRASEIRO -> big(s, p, d, fall, 38, .42, 23, 160, 390, 1200);
             default -> person(s, t, p, d, r, hurt || die, fall);
         }
-        float[] a = s.normalize(peak).a;
+        float[] a = s.loud(SoundForge.level("voz_" + k)).a;
         int end = a.length;
         while (end > 2000 && Math.abs(a[end - 1]) < .002f) end--;
         return java.util.Arrays.copyOf(a, end);
@@ -113,7 +107,9 @@ final class Voices {
 
     private static void big(Synth s, double p, double d, double fall, double f, double breath, double rasp, double f1, double f2, double f3) {
         Curve c = line(f * p, f * 1.7 * p, f * 1.5 * p, f * .9 * p * fall);
-        s.voice(0, 2 * d, c, line(0, 1, .9, .7, 0), breath, rasp, .6, f1, 2, 1, f2, 3, .8, f3, 4, .35).sine(0, 1.8 * d, line(f, f * .7), swell(.6)).drive(1.5).reverb(.6, .75);
+        s.voice(0, 2 * d, c, line(0, 1, .9, .7, 0), breath, rasp, .6, f1, 2, 1, f2, 3, .8, f3, 4, .35).sine(0, 1.8 * d, line(f, f * .7), swell(.6))
+                // caixa pequena nao toca 40 Hz: o rosnado medio carrega a voz
+                .voice(0, 1.9 * d, t -> 2.5 * c.at(t), line(0, .8, 1, .6, 0), breath + .2, rasp * 1.5, .7, f2 * 1.5, 3, 1, f3 * 1.4, 4, .8, 2300, 5, .4).drive(1.5).reverb(.6, .75);
     }
 
     /** Morador: resmungo com silabas e melodia de pergunta. */

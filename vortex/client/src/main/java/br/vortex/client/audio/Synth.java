@@ -174,6 +174,44 @@ public final class Synth {
         return this;
     }
 
+    /** Volume percebido em dB: o decimo de segundo mais forte, pesado como o ouvido pesa graves e agudos (curva A). */
+    public static double loudness(float[] a) {
+        double h1 = 1 / (1 + 2 * Math.PI * 20.6 / RATE), h2 = 1 / (1 + 2 * Math.PI * 107.7 / RATE), h3 = 1 / (1 + 2 * Math.PI * 737.9 / RATE), l = 1 - Math.exp(-2 * Math.PI * 12194 / RATE);
+        double[] x = new double[5], y = new double[5];
+        int w = Math.min(a.length, RATE / 10);
+        double[] e = new double[w];
+        double sum = 0, top = 0;
+        for (int i = 0; i < a.length; i++) {
+            double v = a[i];
+            for (int s = 0; s < 4; s++) {
+                double h = s < 2 ? h1 : s == 2 ? h2 : h3, o = h * (y[s] + v - x[s]);
+                x[s] = v;
+                v = y[s] = o;
+            }
+            x[4] += (v - x[4]) * l;
+            y[4] += (x[4] - y[4]) * l;
+            double q = y[4] * y[4] * 1.585;
+            sum += q - e[i % w];
+            e[i % w] = q;
+            top = Math.max(top, sum);
+        }
+        return 10 * Math.log10(top / (RATE / 10.) + 1e-12);
+    }
+
+    /** Leva ao volume percebido pedido. Picos que passariam do teto sao arredondados, com limite para nao distorcer. */
+    public Synth loud(double db) {
+        normalize(.9);
+        for (int n = 0; n < 5; n++) {
+            double k = Math.pow(10, (db - loudness(a)) / 20), m = 0;
+            for (float v : a) m = Math.max(m, Math.abs(v));
+            k = Math.min(k, 2 / Math.max(m, 1e-6));
+            boolean soft = m * k > .95;
+            for (int i = 0; i < a.length; i++) a[i] = (float) (soft ? .95 * Math.tanh(a[i] * k / .95) : a[i] * k);
+            if (!soft) break;
+        }
+        return this;
+    }
+
     public Synth normalize(double peak) {
         float m = 1e-6f;
         for (float v : a) m = Math.max(m, Math.abs(v));

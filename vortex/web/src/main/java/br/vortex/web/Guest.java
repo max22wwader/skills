@@ -9,6 +9,7 @@ import br.vortex.client.render.Renderer;
 import br.vortex.client.render.Scene;
 import br.vortex.client.render.Textures;
 import br.vortex.client.render.View;
+import br.vortex.client.world.Ambience;
 import br.vortex.client.world.ClientEntity;
 import br.vortex.client.world.Session;
 import br.vortex.combat.Effect;
@@ -114,6 +115,7 @@ final class Guest {
     private final Sounds sounds;
     private Line line;
     Session s;
+    Ambience ambience = new Ambience();
 
     Guest(Textures t, Sounds sounds) {
         tex = t;
@@ -124,6 +126,7 @@ final class Guest {
     void enter() {
         line = new Line();
         s = new Session(line, sounds);
+        ambience = new Ambience();
         map = new MapFrame(sheets, tex);
         scene.forget();
     }
@@ -143,6 +146,7 @@ final class Guest {
 
     void tick(boolean act) {
         s.tick(act ? keys : new Session.Controls());
+        if (s.spawned) ambience.tick(s);
         keys.attackHit = keys.useHit = keys.pick = false;
         // so o renderizador do programa consome estas listas
         s.world.dirty.clear();

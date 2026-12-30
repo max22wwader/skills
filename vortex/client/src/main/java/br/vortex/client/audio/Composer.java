@@ -88,7 +88,7 @@ public final class Composer {
         if (m == Mood.CAVERNA || m == Mood.BRASEIRO) s.reverb(.75, .84);
         else if (m == Mood.CHEFE) s.reverb(.2, .5);
         else s.reverb(.42, .68);
-        return s.normalize(.62).loop(3);
+        return s.loud(-18).loop(3);
     }
 
     private static double i(double x) { return Math.exp(-x * 6); }

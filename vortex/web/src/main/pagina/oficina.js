@@ -119,6 +119,9 @@
         let a = null;
         try { a = V.sound(m.k, m.v); } catch { }
         post({ t: 'som', k: m.k, v: m.v, a }, a ? [a.buffer] : []);
+      } else if (m.t === 'musica') {
+        const a = V.compose(m.m, m.n);
+        post({ t: 'musica', k: m.m + m.n, a }, [a.buffer]);
       } else if (!open) return;
       else if (m.t === 'p') V.serverReceive(m.b);
       else if (m.t === 'vista') { r = m.r; spiral(r); }

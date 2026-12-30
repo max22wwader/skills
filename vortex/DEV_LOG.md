@@ -1,5 +1,22 @@
 # Diário de desenvolvimento
 
+## 2026-12-30: volume dos sons (0.15.0)
+
+Sem poder ouvir, o ajuste foi por medida: volume com curva A no décimo de segundo mais forte de cada som (`Synth.loudness`). Havia 27 dB entre o mais alto e o mais baixo sem relação com o papel de cada um. `SoundForge.level` passou a dizer o volume de cada som e `Synth.loud` leva a receita até lá. O teste `somSaudavel` aceita até 3 dB de desvio. Falta alguém confirmar de ouvido.
+
+## 2026-12-30: caça a defeitos por invariantes (0.15.0)
+
+Em vez de testar função por função, um jogo automático repete ações ao acaso e confere o que nunca pode deixar de ser verdade. Virou `HuntTest`.
+
+| Verificação | Resultado |
+|---|---|
+| Soma de cada item com dois jogadores mexendo nos mesmos baús, morrendo e largando coisas | nada some nem se multiplica |
+| Voltas de receitas e trocas | duas davam lucro sem fim: corrigidas |
+| Mundo do cliente e do disco contra o do servidor, bloco e luz | iguais |
+| Luz atualizada aos poucos contra a calculada do zero, 3000 mudanças em 4 sementes | iguais |
+| Cliente real andando 36 mil passos em 4 mundos | nenhuma correção de posição indevida |
+| Dois dias e meio numa aldeia, 3 sementes | moradores vivos, memória estável em 26 MB, cerca de 0,15 ms por passo |
+
 ## 2026-12-30: combate, encomendas, construções e mapa no navegador (0.14.0)
 
 **Combate, medido:** jogador automático parado num só lugar por uma noite inteira (500 s), soma de três sementes, fome e sede cheias, sem perder itens ao morrer.

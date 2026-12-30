@@ -216,6 +216,8 @@ class InputTest {
             assertTrue(max > .05 && max <= 1, k + " pico " + max);
             assertTrue(Math.abs(sum / a.length) < .05, k + " desvio");
             assertTrue(Math.sqrt(e / a.length) > .002, k + " mudo");
+            // chefe domina, passo quase some: cada som fica perto do volume percebido que o papel pede
+            assertEquals(SoundForge.level(k), br.vortex.client.audio.Synth.loudness(a), 3, k + " volume percebido");
         }
     }
 

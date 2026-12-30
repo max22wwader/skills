@@ -9,7 +9,7 @@ async function open(b, cfg, opt = {}, query = '') {
   p.bad = [];
   p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning' && !/ReadPixels|GPU stall/.test(m.text())) p.bad.push(m.text().slice(0, 300)); });
   p.on('pageerror', e => p.bad.push(e.message + (e.stack || '').slice(0, 200)));
-  if (cfg) await p.addInitScript(`if(!localStorage.getItem('vortex.cfg'))localStorage.setItem('vortex.cfg','${JSON.stringify({ sens: 11, vol: 70, ...cfg })}')`);
+  if (cfg) await p.addInitScript(`if(!localStorage.getItem('vortex.cfg'))localStorage.setItem('vortex.cfg','${JSON.stringify({ sens: 11, vol: 70, nit: 0, ...cfg })}')`);
   await p.goto('file://' + page + query);
   await p.waitForFunction(() => window.VORTEX, null, { timeout: 30000 });
   return p;
@@ -76,6 +76,69 @@ async function chat(p) {
 }
 
 const parts = {
+  async nitidez(b) {
+    const p = await open(b, { q: 0, r: 4, nit: 1 });
+    // decisoes, com quadros por segundo inventados
+    const run = (l, st = {}) => p.evaluate(([l, st]) => { const c = VORTEX.crisp; Object.assign(c, { k: 1, was: 0, rest: 0, hold: 12 }, st); const o = []; for (const f of l) { VORTEX.crispStep(f, 1.5); o.push(+c.k.toFixed(3)); } return o; }, [l, st]);
+    const same = (a, k) => a.every(x => x === k);
+    ok('60 quadros nao mexe', same(await run([60, 60, 60]), 1));
+    ok('144 quadros nao mexe', same(await run([144, 144]), 1));
+    ok('50 quadros nao mexe', same(await run([50, 50, 50]), 1));
+    let o = await run([30, 40, 50, 50]);
+    ok('lento baixa aos poucos', o[0] < 1 && o[1] < o[0] && o[3] === o[2], o);
+    ok('nunca abaixo da metade', (await run([5, 8, 12, 16, 20, 25, 30, 34])).every(x => x >= .5));
+    o = await run([30, 30.5, 30, 30]);
+    ok('se nao adianta, devolve a nitidez e espera', o[0] < 1 && same(o.slice(1), 1), o);
+    o = await run([60, 60, 60], { k: .7 });
+    ok('com folga sobe', o[0] > .7, o);
+    o = await run([60, 40, 60, 60], { k: .7 });
+    ok('se subir pesa, volta e espera mais', o[0] === .8 && same(o.slice(1), .7) && await p.evaluate(() => VORTEX.crisp.hold) === 24, o);
+    await create(p, '7', 'criar');
+    await p.evaluate(() => Object.assign(VORTEX.crisp, { k: 1, was: 0, rest: 0 }));
+    const s0 = await p.evaluate(() => VORTEX.size());
+    ok('na pagina lenta a cena encolhe', await until(p, a => VORTEX.size()[0] < a[0] * .95, s0, 20000), s0);
+    const s1 = await p.evaluate(() => VORTEX.size());
+    ok('e a tela mantem o tamanho', s1[2] === s0[2] && s1[3] === s0[3], s1);
+    await p.screenshot({ path: shots + '/nitidez.png' });
+    await p.evaluate(() => { const e = document.getElementById('nitidez'); e.checked = false; e.dispatchEvent(new Event('change')); });
+    ok('desligar volta ao cheio', await until(p, a => VORTEX.size()[0] === a[0], s0));
+    ok('sem erros no console', !p.bad.length, p.bad);
+  },
+  async musica(b) {
+    const p = await open(b, { q: 1, r: 4 }), snd = () => p.evaluate(() => VORTEX.sound());
+    ok('calado antes do primeiro toque', !(await snd()).state);
+    await p.mouse.click(5, 5);
+    const t0 = Date.now();
+    ok('musica de abertura', await until(p, () => VORTEX.sound().mood === 'MENU', null, 40000), await snd());
+    console.log('      abertura pronta em ' + (Date.now() - t0) + ' ms');
+    ok('fundo do menu', await until(p, () => VORTEX.sound().beds.amb_dia > .05, null, 15000), await snd());
+    await create(p, '7', 'explorar');
+    ok('ao entrar a abertura se cala', await until(p, () => VORTEX.sound().mood !== 'MENU'));
+    await say(p, '/dificuldade 0', '/modo 1', '/hora dia', '/clima 0');
+    ok('musica do dia', await until(p, () => VORTEX.sound().mood === 'DIA', null, 40000), await snd());
+    const q = (await info(p)).pos;
+    await p.evaluate(() => VORTEX.V.fly(true));
+    await go(p, q[0], 150, q[2]);
+    ok('vento no alto', await until(p, () => VORTEX.sound().beds.amb_vento > .2, null, 15000), await snd());
+    await p.evaluate(() => { const e = document.getElementById('musica'); e.value = 0; e.dispatchEvent(new Event('input')); });
+    ok('sem musica quando o volume dela e zero', await until(p, () => !VORTEX.sound().on));
+    await p.evaluate(() => { const e = document.getElementById('musica'); e.value = 55; e.dispatchEvent(new Event('input')); VORTEX.music.rest = 0; });
+    await say(p, '/hora noite');
+    ok('cama da noite', await until(p, () => VORTEX.sound().want[1] > .2, null, 15000), await snd());
+    ok('musica da noite', await until(p, () => VORTEX.sound().mood === 'NOITE', null, 40000), await snd());
+    await go(p, q[0], q[1] + .1, q[2]);
+    await say(p, '/dar fogueira 1');
+    await has(p, 'fogueira');
+    await p.evaluate(() => { VORTEX.V.fly(false); VORTEX.look(0, 35); });
+    await wield(p, 'fogueira'); await grab(p);
+    await p.mouse.click(480, 270, { button: 'right', delay: 80 });
+    ok('fogueira estala', await until(p, () => VORTEX.sound().want[4] > .1, null, 15000), await snd());
+    await wait(1500);
+    await p.screenshot({ path: shots + '/fogueira.png' });
+    await say(p, '/invocar mae_breu');
+    ok('musica de chefe', await until(p, () => VORTEX.sound().mood === 'CHEFE', null, 40000), await snd());
+    ok('sem erros no console', !p.bad.length, p.bad);
+  },
   async controle(b) {
     const p = await open(b, { q: 0, r: 4 });
     // controle simulado: o navegador so ve o que esta em window.__c

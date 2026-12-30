@@ -5,7 +5,6 @@ import static org.lwjgl.openal.ALC10.*;
 
 import br.vortex.client.Game;
 import br.vortex.client.world.Ambience;
-import br.vortex.client.world.ClientEntity;
 import br.vortex.client.world.PlayerController;
 import br.vortex.client.world.Session;
 import br.vortex.entity.EntityType;
@@ -213,24 +212,13 @@ public final class AudioEngine implements Sounds, Game.Mixer, AutoCloseable {
             alListenerfv(AL_ORIENTATION, new float[]{(float) d[0], (float) d[1], (float) d[2], (float) (-Math.sin(a) * sp), (float) cp, (float) (Math.cos(a) * sp)});
         }
         Ambience b = g.ambience;
-        long t = in ? (long) s.time % 24000 : 3000;
-        boolean night = t > 12600 && t < 23400, hell = in && s.world.dim == 1;
-        double open = in ? hell ? 0 : 1 - b.cave : .6, dry = in ? 1 - s.rain * .8 : 1, life = in ? .3 + b.forest * .7 : .5;
-        bed("amb_dia", night ? 0 : open * dry * life * .55, dt);
-        bed("amb_noite", night ? open * dry * (.4 + life * .4) : 0, dt);
-        bed("amb_chuva", in ? s.rain * (1 - b.cave * .85) * .8 : 0, dt);
-        bed("amb_rio", in ? b.water * .75 : .1, dt);
-        bed("amb_fogo", in ? b.fire * .7 : 0, dt);
-        bed("amb_caverna", in && !hell ? b.cave * .8 : 0, dt);
-        bed("amb_vento", in && !hell ? Math.max(b.wind * .7, s.rain * .25 * (1 - b.cave)) : 0, dt);
-        bed("amb_braseiro", hell ? .8 : 0, dt);
-        score(g, in, night, hell, b.cave > .6, m * g.settings.music / 100, dt);
+        double[] w = Mix.beds(in ? s : null, b);
+        for (int i = 0; i < w.length; i++) bed(Mix.BEDS.get(i), w[i], dt);
+        score(Mix.mood(in ? s : null, b), m * g.settings.music / 100, dt);
     }
 
     /** Escolhe a musica pelo momento e troca com fade. Entre uma e outra ha silencio. */
-    private void score(Game g, boolean in, boolean night, boolean hell, boolean cave, double vol, double dt) {
-        Composer.Mood want = !in ? Composer.Mood.MENU : hell ? Composer.Mood.BRASEIRO : cave ? Composer.Mood.CAVERNA : night ? Composer.Mood.NOITE : Composer.Mood.DIA;
-        if (in) for (ClientEntity e : g.session.entities.values()) if (e.type.cat == EntityType.Cat.CHEFE && e.dead == 0 && g.session.me.dist2(e.x, e.y, e.z) < 45 * 45) want = Composer.Mood.CHEFE;
+    private void score(Composer.Mood want, double vol, double dt) {
         String key = "musica_" + want + "_" + (want == Composer.Mood.DIA || want == Composer.Mood.NOITE ? piece % 3 : 0);
         boolean on = alGetSourcei(music, AL_SOURCE_STATE) == AL_PLAYING;
         if (on && playing.startsWith("musica_" + want)) {

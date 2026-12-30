@@ -136,7 +136,7 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 
 // ---------- configuracoes
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('vortex.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('vortex.' + k, JSON.stringify(v)); } catch { } } };
-const cfg = Object.assign({ q: touch ? 0 : 1, r: touch ? 5 : 8, sens: 11, vol: 70, mapa: 1 }, store.get('cfg', {}));
+const cfg = Object.assign({ q: touch ? 0 : 1, r: touch ? 5 : 8, sens: 11, vol: 70, mapa: 1, nit: 1, mus: 55 }, store.get('cfg', {}));
 
 let S = {}, T = {}, sizeKey = '', matsOn = false;
 const QUALITY = [{ scale: .75, shadow: 0, water: 1, clouds: 1, bloom: 0, pbr: 0, lights: 4, bits: 1 }, { scale: 1, shadow: 1024, water: 1, clouds: 2, bloom: 1, pbr: 0, lights: 10, bits: 2 }, { scale: 1, shadow: 2048, water: 2, clouds: 2, bloom: 1, pbr: 1, lights: 16, bits: 2 }];
@@ -161,13 +161,37 @@ function applyQuality() {
   T.shadow = Q.shadow ? target(Q.shadow, Q.shadow, false, true, true) : null;
   sizeKey = '';
 }
+/** Nitidez automatica: mede janelas de 1,5 s e muda so a resolucao da cena, nunca a dos textos. */
+const crisp = { k: 1, t: 0, n: 0, was: 0, old: 1, rest: 6, hold: 12 };
+function crispStep(f, secs) {
+  const c = crisp;
+  c.rest -= secs;
+  if (c.was) {
+    // a ultima mudanca valeu a pena?
+    const down = c.k < c.old, was = c.was;
+    c.was = 0;
+    if (down && f < was * 1.08) { c.k = c.old; c.rest = 45; return; }
+    if (!down && f < 50) { c.k = c.old; c.hold = Math.min(240, c.hold * 2); c.rest = c.hold; return; }
+  }
+  if (c.rest > 0) return;
+  if (f < 45 && c.k > .5) { c.old = c.k; c.was = f; c.k = Math.max(.5, c.k * clamp(Math.sqrt(f / 58), .7, .9)); }
+  else if (f > 56 && c.k < 1) { c.old = c.k; c.was = f; c.k = Math.min(1, c.k + .1); c.rest = c.hold; }
+}
+function crispTick(real) {
+  if (!cfg.nit) { crisp.k = 1; return; }
+  if (!open || paused || document.hidden || real > 1.2) { crisp.t = crisp.n = 0; return; }
+  crisp.t += real; crisp.n++;
+  if (crisp.t < 1.5) return;
+  crispStep(crisp.n / crisp.t, crisp.t);
+  crisp.t = crisp.n = 0;
+}
 function resize() {
-  const d = Math.min(devicePixelRatio || 1, cfg.q === 2 ? 2 : cfg.q === 1 ? 1.5 : 1), w = Math.max(2, Math.round(innerWidth * d)), h = Math.max(2, Math.round(innerHeight * d)), k = w + 'x' + h + cfg.q;
+  const d = Math.min(devicePixelRatio || 1, cfg.q === 2 ? 2 : cfg.q === 1 ? 1.5 : 1), w = Math.max(2, Math.round(innerWidth * d)), h = Math.max(2, Math.round(innerHeight * d)), n = Math.round(crisp.k * 20) / 20, k = w + 'x' + h + cfg.q + n;
   if (k === sizeKey) return;
   sizeKey = k;
-  canvas.width = w; canvas.height = h;
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   for (const t of [T.scene, T.copy, ...(T.mips || [])]) if (t) t.free();
-  const sw = Math.round(w * Q.scale), sh = Math.round(h * Q.scale);
+  const sw = Math.max(2, Math.round(w * Q.scale * n)), sh = Math.max(2, Math.round(h * Q.scale * n));
   T.scene = target(sw, sh, true, true);
   T.copy = Q.water > 1 ? target(sw, sh, true, true) : null;
   T.mips = [];
@@ -255,7 +279,7 @@ function fill(i) {
 }
 
 // ---------- oficina
-let worker, onWork, apart = true;
+let worker, onWork, apart = true, bootURL;
 {
   const boot = 'const X={};(' + NUCLEO + ')(X);\n(' + OFICINA + ')(X,(m,t)=>postMessage(m,t||[]),f=>{onmessage=e=>f(e.data)});';
   const local = () => {
@@ -266,7 +290,7 @@ let worker, onWork, apart = true;
     worker = { postMessage: m => setTimeout(() => h(m)) };
   };
   try {
-    const w = new Worker(URL.createObjectURL(new Blob([boot], { type: 'text/javascript' })));
+    const w = new Worker(bootURL = URL.createObjectURL(new Blob([boot], { type: 'text/javascript' })));
     await new Promise((ok, no) => { w.onerror = no; w.onmessage = e => { if (e.data.t === 'som') ok(); }; w.postMessage({ t: 'som', k: 'passa', v: 0 }); setTimeout(no, 20000); });
     w.onmessage = e => onWork(e.data);
     w.onerror = e => { console.error('oficina', e.message, e.lineno); note('Falha ao gerar o mundo', e.message); };
@@ -379,9 +403,10 @@ const IDBKeyRangeOf = id => db ? IDBKeyRange.bound(id + '/', id + '0', false, tr
 let ac = null, master, loops = {};
 const sounds = new Map(), waiting = new Map(), VARIANTS = k => V.variants(k);
 function wakeAudio() {
-  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); volume(); } catch { ac = null; } }
-  if (ac && ac.state === 'suspended') ac.resume();
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); const lim = ac.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .15; master.connect(lim).connect(ac.destination); volume(); } catch { ac = null; } }
+  if (ac && ac.state === 'suspended' && !document.hidden) ac.resume();
 }
+for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, wakeAudio, { capture: true, passive: true });
 const volume = () => { if (master) master.gain.value = (cfg.vol / 100) ** 1.6; };
 function fetchSound(k, v, then) {
   const n = k + v, b = sounds.get(n);
@@ -416,18 +441,55 @@ function playAt(k, x, y, z, vol, pitch) {
   play(k, g, pitch, d < 1.2 ? 0 : clamp((dx * ear[3] + dz * ear[5]) / d * .8, -1, 1));
 }
 let ear = [0, 0, 0, 1, 0, 0];
-function ambience(want) {
-  if (!ac) return;
-  for (const k of ['amb_dia', 'amb_noite', 'amb_caverna', 'amb_chuva', 'amb_braseiro']) {
-    const t = want[k] || 0;
+const BEDS = V.bedNames(), BED = .8;
+function ambience(l) {
+  BEDS.forEach((k, i) => {
+    const t = l[i] * BED;
     if (loops[k]) loops[k].gain.setTargetAtTime(t, ac.currentTime, 1.5);
-    else if (t) fetchSound(k, 0, b => {
+    else if (t > .004) fetchSound(k, 0, b => {
       if (loops[k]) return;
       const s = ac.createBufferSource(), g = ac.createGain();
       s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(master); s.start();
       loops[k] = g;
     });
+  });
+}
+// ---------- musica
+// cada peca e composta fora da pagina, numa linha de execucao que fecha ao terminar; sem ela, nao ha musica
+const music = { mood: '', src: null, gain: null, rest: 1, piece: 0, busy: '', next: null };
+function compose(mood, n) {
+  const k = mood + n;
+  if (music.busy || !apart) return;
+  music.busy = k;
+  const w = new Worker(bootURL), end = a => { w.terminate(); music.busy = ''; if (a) music.next = { k, mood, a }; else music.rest = 60; };
+  w.onmessage = e => { if (e.data.t === 'musica') end(e.data.a); else if (e.data.t === 'erro') end(); };
+  w.onerror = () => end();
+  w.postMessage({ t: 'musica', m: mood, n });
+}
+function fade(s) {
+  if (!music.src) return;
+  music.src.onended = null;
+  music.gain.gain.setTargetAtTime(0, ac.currentTime, s);
+  music.src.stop(ac.currentTime + s * 5);
+  music.src = null; music.mood = '';
+}
+const musicLevel = () => (cfg.mus / 100) * .8;
+/** Escolhe a peca pelo momento. Entre uma e outra ha silencio. */
+function score(mood, dt) {
+  if (!cfg.mus) { fade(.3); return; }
+  if (music.src) {
+    if (music.mood !== mood) { fade(mood === 'CHEFE' ? .2 : .6); music.rest = mood === 'CHEFE' ? 0 : 3; }
+    return;
   }
+  if ((music.rest -= dt) > 0) return;
+  const n = /DIA|NOITE/.test(mood) ? music.piece % 3 : 0;
+  if (!music.next || music.next.k !== mood + n) { compose(mood, n); return; }
+  const s = ac.createBufferSource(), g = ac.createGain(), b = ac.createBuffer(1, music.next.a.length, 44100), loop = /CHEFE|MENU/.test(mood);
+  b.copyToChannel(music.next.a, 0);
+  s.buffer = b; s.loop = loop; g.gain.value = 0; g.gain.setTargetAtTime(musicLevel(), ac.currentTime, mood === 'CHEFE' ? .1 : .7);
+  s.connect(g).connect(master); s.start();
+  s.onended = () => { music.src = null; music.mood = ''; music.piece++; music.rest = 40; };
+  Object.assign(music, { src: s, gain: g, mood, next: null });
 }
 
 // ---------- estado
@@ -524,7 +586,7 @@ async function keepMap(w) {
   for (let n = V.mapNext(); n; n = V.mapNext()) l.push(['mapa/' + n, V.mapFile(n)]);
   if (l.length) try { await disk.files(w.id, l); } catch { }
 }
-addEventListener('visibilitychange', () => { if (document.hidden && open) { saveAll(); if (!screen) pause(true); } });
+addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); if (document.hidden && open) { saveAll(); if (!screen) pause(true); } });
 addEventListener('pagehide', saveAll);
 setInterval(() => { if (open && !paused) saveAll(); }, 12000);
 /** Opcoes que o nucleo consulta. */
@@ -537,7 +599,6 @@ async function leave() {
   if (P) { V.mapFlush(); await keepMap(w); }
   try { await disk.put(plain(w)); } catch { }
   playing = open = paused = false; W = null;
-  ambience({});
   if (screen) close(true);
   for (const i of ['pausado', 'morte', 'hud']) $(i).classList.add('oculto');
   $('menu').classList.remove('oculto');
@@ -560,10 +621,14 @@ $('sai').onclick = $('desiste').onclick = leave;
 $('renasce').onclick = () => { V.respawn(); send(); lock(); };
 const saveCfg = () => store.set('cfg', cfg);
 $('qualidade').value = cfg.q; $('alcance').value = cfg.r; $('sens').value = cfg.sens; $('volume').value = cfg.vol; $('alcanceV').textContent = cfg.r;
-$('qualidade').onchange = e => { cfg.q = +e.target.value; saveCfg(); applyQuality(); };
+$('qualidade').onchange = e => { cfg.q = +e.target.value; saveCfg(); Object.assign(crisp, { k: 1, was: 0, rest: 3, hold: 12 }); applyQuality(); };
+$('nitidez').checked = !!cfg.nit;
+$('nitidez').onchange = e => { cfg.nit = +e.target.checked; Object.assign(crisp, { k: 1, was: 0, rest: 3, hold: 12 }); saveCfg(); };
 $('alcance').oninput = e => { cfg.r = +e.target.value; $('alcanceV').textContent = cfg.r; saveCfg(); };
 $('alcance').onchange = () => { prefer(); send(); worker.postMessage({ t: 'vista', r: cfg.r }); };
 $('sens').oninput = e => { cfg.sens = +e.target.value; saveCfg(); };
+$('musica').value = cfg.mus;
+$('musica').oninput = e => { cfg.mus = +e.target.value; saveCfg(); if (music.src && cfg.mus) music.gain.gain.setTargetAtTime(musicLevel(), ac.currentTime, .1); };
 $('volume').oninput = e => { cfg.vol = +e.target.value; saveCfg(); volume(); };
 $('hora').oninput = hourText;
 $('hora').onchange = e => { V.say('/hora ' + e.target.value); send(); };
@@ -1216,7 +1281,7 @@ function drawHud(c) {
   const e = V.effort();
   $('quebra').classList.toggle('oculto', e >= 1 || creative());
   $('quebra').firstChild.style.width = clamp(e, 0, 1) * 100 + '%';
-  if (debug) $('depura').textContent = `${Math.round(fps)} quadros/s\nseções ${drawn}/${total}  colunas ${sections.size}\nseres ${P[10]}  faces de seres ${batches[0].q}\nluz do céu ${V.lightHere() >> 12 & 15}\nsemente ${W.seed}\n${apart ? 'servidor em paralelo' : 'servidor na própria página'}`;
+  if (debug) $('depura').textContent = `${Math.round(fps)} quadros/s  nitidez ${Math.round(crisp.k * 100)}%\nseções ${drawn}/${total}  colunas ${sections.size}\nseres ${P[10]}  faces de seres ${batches[0].q}\nluz do céu ${V.lightHere() >> 12 & 15}\nsemente ${W.seed}\n${apart ? 'servidor em paralelo' : 'servidor na própria página'}`;
 }
 let drawn = 0, total = 0;
 const boxVao = gl.createVertexArray();
@@ -1387,6 +1452,7 @@ function loop(now) {
   const real = (now - last) / 1000, dt = Math.min(.1, Math.max(.0001, real));
   last = now;
   pads(dt);
+  if (now > ambAt && ac && ac.state === 'running') { const on = playing && open; ambAt = now + 250; if (on || !playing) { ambience(V.beds(on)); score(V.mood(on), .25); } }
   if (!playing) return;
   fps += (1 / dt - fps) * .05;
   if (!paused) {
@@ -1408,18 +1474,11 @@ function loop(now) {
     $('espera').classList.add('oculto');
     if (!touch && !locked) note('Pronto', 'Clique para olhar em volta');
   }
+  crispTick(real);
   resize();
   V.look(yaw, pitch);
   const c = V.frame(clamp(acc / .05, 0, 1), dt, T.scene.w, T.scene.h);
   ear = [c[0], c[1], c[2], c[3], c[4], c[5]];
-  if (now > ambAt) {
-    ambAt = now + 250;
-    const t = I.hora % 24000, night = t > 13000 && t < 23000, out = c[17], w = {};
-    if (c[27] === 1) w.amb_braseiro = .3;
-    else if (c[18] > .5) w.amb_caverna = .3;
-    else { w[night ? 'amb_noite' : 'amb_dia'] = .3 * out * (1 - c[14] * .7); w.amb_chuva = .5 * c[14] * Math.max(.2, out); }
-    ambience(w);
-  }
   render(c, dt);
   drawHud(c);
   drawMini(now, dt);
@@ -1436,6 +1495,8 @@ await listWorlds();
 // para testes automaticos: leitura do estado e comandos que o jogador tambem pode digitar na conversa
 window.VORTEX = {
   V, info: () => ({ open, pos: playing ? [...V.me()] : null, sections: sections.size, total, drawn, fps, life: I && I.hp, order: I && I.enc >= 0 ? { n: C.encomendas[I.enc].n, item: items[C.encomendas[I.enc].i]?.k } : null, state: I, bag: B, bar: B.vagas.slice(0, 9).map(s => s && { k: items[s[0]].k, n: s[1] }), aim: playing && V.aim().length ? [...V.aim()] : null, beings: playing ? V.beings().map(l => { const p = l.split('|'); return { id: +p[0], k: p[1], x: +p[2], y: +p[3], z: +p[4], hp: +p[5], d: +p[6], dead: +p[7] }; }) : [], quads: batches.map(b => b.q), screen: screen && screen.k, mode: W && W.mode, err: gl.getError(), apart, db: !!db }),
+  crisp, crispStep, size: () => [T.scene.w, T.scene.h, canvas.width, canvas.height],
+  sound: () => ({ state: ac && ac.state, mood: music.mood, busy: music.busy, on: !!music.src, music: music.gain && music.gain.gain.value, beds: Object.fromEntries(Object.entries(loops).map(([k, g]) => [k, +g.gain.value.toFixed(3)])), want: V.beds(playing && open) }), music,
   map: () => ({ mini: [...miniPos], zoom: cfg.mapa, marks: (readMarks(), marks), view }),
   items: C.itens, recipes: C.receitas, look: (a, b) => { if (a !== undefined) { yaw = a; pitch = b; } return [yaw, pitch]; }, bag: () => B, say: t => { V.say(t); send(); }, at: (x, y, z) => blocks[V.blockId(V.get(x, y, z))].key
 };

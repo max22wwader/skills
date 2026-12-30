@@ -1,5 +1,20 @@
 # Mudanças
 
+## 0.15.0
+**Navegador:** músicas e todos os sons de ambiente do programa (rio, vento, fogo, caverna), com volume próprio para a música; vida no cenário: folhas caindo, vaga-lumes, pólen, chamas na fogueira e nas tochas, brasas no Submundo, redemoinho no portal. O som para quando a aba fica escondida.
+
+**Som:** todos os 186 efeitos e as músicas foram medidos e nivelados pelo volume que o ouvido percebe. Antes o grito da anta soava mais alto que os chefes, e os três chefes quase sumiam em caixa pequena; agora eles têm um rosnado médio. O estalo da fogueira por perto, quase mudo, passou a ser ouvido.
+
+**Nitidez automática no navegador:** quando o jogo fica lento, a cena baixa a nitidez sozinha e volta quando há folga; textos e botões continuam nítidos. Desliga na tela de pausa.
+
+**Economia:** comprar milho ou mandioca do lavrador e revender dava lucro sem fim; os preços de venda mudaram. Os moradores aceitam até cinco encomendas por dia.
+
+**Corrigido**
+- Receita e troca gastam primeiro o item sem melhoria e mais usado; antes podiam consumir o melhorado. O Arco do Vórtice e o Escudo Sentinela herdam a melhoria do item de origem.
+- Areia caindo na hora de gravar sumia do mundo.
+- Água interrompida ao fechar o mundo, ou ao chegar a uma área ainda não carregada, não voltava a correr.
+- Monstros que moram em minas e ruínas próximas ocupavam o limite da noite e deixavam a superfície vazia.
+
 ## 0.14.0
 **Encomendas:** cada morador pede favores repetíveis: levar materiais ou vencer criaturas. São 24, uma por vez, com recompensa na hora. O pedido muda a cada dia e a cada entrega, e aparece na tela e no Diário. Nova conquista: Mão Amiga.
 

@@ -34,7 +34,7 @@ public final class Ambience {
             if (b.mat == Mat.FOLHA) lAcc += Math.max(0, near);
             block(s, b, x, y, z);
         }
-        // chamas proximas sao varridas por inteiro, em fatias, para nao piscarem
+        // chamas proximas sao varridas por inteiro em quatro fatias, uma por passo, para nao piscarem
         int R = 9, slice = (int) (s.ticks % 4);
         if (q.amount > 0) for (int y = py - 4; y <= py + 5; y++)
             for (int z = pz - R; z <= pz + R; z++)
@@ -47,7 +47,7 @@ public final class Ambience {
         if (++scans >= 10) {
             double t = scans * n;
             water += (Math.min(1, wAcc / t * 24) - water) * .3;
-            fire += (Math.min(1, fAcc / scans * .8) - fire) * .3;
+            fire += (Math.min(1, fAcc / scans * 3) - fire) * .3;
             forest += (Math.min(1, lAcc / t * 30) - forest) * .3;
             boolean under = w.skyLight(px, py, pz) < 2 && py < w.top(px, pz) - 6;
             cave += ((under ? 1 : 0) - cave) * .2;
