@@ -223,9 +223,26 @@ class ScreenTest extends Stage {
         assertTrue(g.session.places.isEmpty());
         assertNotNull(m.editing());
         // com mais alguem no mundo aparece o botao do meio
-        g.session.roster = new br.vortex.net.Packets.Roster(new String[]{"Ana", "Beto"}, new int[]{1, 1});
-        frames(2);
-        click(Action.Code.mouse(0), (g.ui.w - 142) / 2, 66);
+        // o servidor reenvia a lista verdadeira a cada 5 s: fica parado enquanto vale a de mentira
+        var held = new java.util.concurrent.CountDownLatch(1);
+        var go = new java.util.concurrent.CountDownLatch(1);
+        g.server.run(() -> {
+            held.countDown();
+            try {
+                go.await(20, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        try {
+            assertTrue(held.await(20, java.util.concurrent.TimeUnit.SECONDS), "servidor parado");
+            frames(3);
+            g.session.roster = new br.vortex.net.Packets.Roster(new String[]{"Ana", "Beto"}, new int[]{1, 1});
+            frames(2);
+            click(Action.Code.mouse(0), (g.ui.w - 142) / 2, 66);
+        } finally {
+            go.countDown();
+        }
         assertNull(m.editing());
         assertEquals(1, g.mini.map.marks.size(), "mostrar nao apaga");
         tap(Action.MAPA.key);
