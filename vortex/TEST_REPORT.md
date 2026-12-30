@@ -51,10 +51,10 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 27 | Retorno da dimensão | 10 | 10 | 0 | 0 |
 | 28 | Multiplayer em rede local | 34 | 34 | 0 | 0 |
 | 29 | Sincronização de blocos | 12 | 12 | 0 | 0 |
-| 30 | Sincronização de inventário | 37 | 37 | 0 | 0 |
+| 30 | Sincronização de inventário | 38 | 38 | 0 | 0 |
 | 31 | Reconexão | 16 | 16 | 0 | 0 |
 | 32 | Conflitos entre jogadores | 39 | 39 | 0 | 0 |
-| 33 | Teclado e mouse | 63 | 63 | 0 | 0 |
+| 33 | Teclado e mouse | 64 | 64 | 0 | 0 |
 | 34 | Controle | 50 | 50 | 0 | 0 |
 | 35 | Qualidade gráfica | 34 | 34 | 0 | 0 |
 | 36 | Computadores fracos | 21 | 21 | 0 | 0 |
@@ -101,6 +101,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 78 | Ganhos do aprimoramento na forja | 17 | 17 | 0 | 0 |
 | 79 | Desfazer aprimoramento na forja | 15 | 15 | 0 | 0 |
 | 80 | Bênçãos no Altar de Rezas | 13 | 13 | 0 | 0 |
+| 81 | Cópias de mundos entre navegador e computador | 23 | 23 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -110,7 +111,9 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | CampTest | 27 | 27 | 0 | 0 |
 | CanoeTest | 21 | 21 | 0 | 0 |
 | CineTest | 12 | 12 | 0 | 0 |
-| ControlTest | 35 | 35 | 0 | 0 |
+| ControlTest | 36 | 36 | 0 | 0 |
+| CopiesTest | 22 | 22 | 0 | 0 |
+| CopyScreenTest | 1 | 1 | 0 | 0 |
 | DedicatedTest | 10 | 10 | 0 | 0 |
 | DetailTest | 12 | 12 | 0 | 0 |
 | DiaryTest | 22 | 22 | 0 | 0 |
@@ -155,7 +158,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **2876** | **2876** | **0** | **0** |
+| **Total** | **2900** | **2900** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

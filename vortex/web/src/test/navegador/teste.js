@@ -1192,6 +1192,53 @@ const parts = {
     ok('soltar o ponteiro por fora ainda pausa', (await state()).pausa);
     ok('sem erros', !p.bad.length && (await info(p)).err === 0, p.bad);
   },
+  /** Guardar e abrir copias: o mundo volta igual, em outro navegador, e arquivo ruim nao estraga nada. */
+  async copias(b) {
+    const fs = require('fs'), path = require('path');
+    const p = await open(b, { q: 0, r: 3 }, { acceptDownloads: true });
+    await p.click('#abreNovo'); await p.fill('#nomeMundo', 'Açaí: a=b #1 \\ fim'); await create({ click: (...a) => a[0] === '#abreNovo' ? 0 : p.click(...a), fill: (...a) => p.fill(...a), selectOption: (...a) => p.selectOption(...a), waitForFunction: (...a) => p.waitForFunction(...a) }, 'Boitatá', 'criar');
+    await say(p, '/dificuldade 0', '/dar tijolo 40', '/dar moeda 12', '/xp 900', '/modo 0'); await has(p, 'moeda', 12);
+    await grab(p); await p.evaluate(() => { const i = VORTEX.info().bag.vagas.findIndex(s => s && VORTEX.items[s[0]].k === 'tijolo'); if (i < 9) VORTEX.V.select(i); });
+    for (let a = 0; a < 360; a += 90) { await p.evaluate(a => VORTEX.look(a, 40), a); await wait(150); await p.mouse.click(480, 270, { button: 'right', delay: 60 }); await wait(250); }
+    const state = (p, at) => p.evaluate(at => { const i = VORTEX.info(), q = at || i.pos.slice(0, 3).map(Math.floor), o = []; for (let x = -10; x <= 10; x++) for (let y = -10; y <= 10; y++) for (let z = -10; z <= 10; z++) o.push(VORTEX.at(q[0] + x, q[1] + y, q[2] + z)); return { at: q, pos: i.pos.slice(0, 3).map(v => v.toFixed(1)).join(), bolsa: i.bag.vagas.map(s => s && VORTEX.items[s[0]].k + s[1]).join(), nivel: i.state.nivel, modo: i.state.modo, blocos: o.join() }; }, at);
+    await wait(700); const was = await state(p); ok('ha construcao para conferir', was.blocos.split(',').filter(k => k === 'tijolo').length >= 3);
+    const out = async p => { await p.evaluate(() => document.getElementById('pausa').click()); await p.click('#sai'); await until(p, () => document.querySelector('.mundo .abre') && !document.getElementById('menu').classList.contains('oculto')); await p.click('#abreMundos'); };
+    const save = async p => { const d = p.waitForEvent('download'); await p.click('.mundo .lado button'); const f = path.join(shots, 'copia-' + Math.random().toString(36).slice(2) + '.zip'), e = await d; await e.saveAs(f); return [f, e.suggestedFilename()]; };
+    const back = async p => { await p.click('.mundo .abre'); await p.waitForFunction(() => VORTEX.info().open, null, { timeout: 40000 }); await wait(2500); };
+    const names = p => p.evaluate(() => [...document.querySelectorAll('.mundo .abre div')].map(e => e.firstChild.textContent));
+    const give = async (p, f) => { await p.evaluate(() => { document.getElementById('copiaDiz').textContent = ''; }); await p.setInputFiles('#arquivoCopia', f); await until(p, () => /novo\.$|cópia|coube|Entre/.test(document.getElementById('copiaDiz').textContent) && !document.getElementById('abreCopia').disabled, null, 30000); return p.textContent('#copiaDiz'); };
+    await out(p); const [file, name] = await save(p);
+    ok('nome do arquivo sem caracteres recusados', /^vortex-acai-a-b-1-fim-\d{4}-\d\d-\d\d\.zip$/.test(name), name);
+    ok('diz onde procurar', /Downloads/.test(await p.textContent('#copiaDiz')));
+    const good = fs.readFileSync(file);
+    // outro navegador, sem nada guardado
+    const o = await open(b, { q: 0, r: 3 }); await o.click('#abreMundos');
+    ok('traz a copia', /foi trazido como mundo novo/.test(await give(o, file)), await o.textContent('#copiaDiz'));
+    ok('com o mesmo nome', (await names(o))[0] === 'Açaí: a=b #1 \\ fim', await names(o));
+    await back(o); const now = await state(o, was.at);
+    for (const k of ['pos', 'bolsa', 'nivel', 'modo', 'blocos']) ok('igual em ' + k, was[k] === now[k], k === 'blocos' ? 'diferem' : [was[k], now[k]]);
+    await out(o); await give(o, file); ok('abrir de novo cria outro mundo, sem trocar o primeiro', (await names(o)).length === 2, await names(o));
+    // o arquivo feito pelo programa de computador
+    const pc = path.join(path.dirname(__filename), '../../../../client/src/test/resources/copia-computador.zip');
+    ok('abre a copia do programa de computador', /foi trazido/.test(await give(o, pc)), await o.textContent('#copiaDiz'));
+    await back(o); ok('com o personagem que veio nela', await has(o, 'moeda', 7), (await info(o)).bar); await out(o);
+    // arquivos ruins: recusa com aviso e a lista fica como estava
+    const n = (await names(o)).length, broken = path.join(shots, 'ruim.zip'), cut = (f, m) => { const c = Buffer.from(good); m(c); fs.writeFileSync(broken, c); return f; };
+    const bad = { vazio: Buffer.alloc(0), texto: Buffer.from('nao sou uma copia'), cortado: good.subarray(0, good.length >> 1), semfim: good.subarray(0, good.length - 30), ruido: Buffer.from(good.map((x, i) => i % 997 === 500 ? x ^ 255 : x)), outrozip: Buffer.from('504b0506' + '00'.repeat(18), 'hex') };
+    for (const k in bad) { fs.writeFileSync(broken, bad[k]); const t = await give(o, broken); ok('recusa arquivo ' + k, /não é uma cópia|danificad/.test(t) && (await names(o)).length === n, t); }
+    ok('recusa nao deixa sobra no banco', await o.evaluate(async () => { const r = indexedDB.open('vortex', 1), d = await new Promise(k => r.onsuccess = () => k(r.result)), g = s => new Promise(k => { const q = d.transaction(s).objectStore(s).getAllKeys(); q.onsuccess = () => k(q.result); }), w = new Set(await g('mundos')), c = await g('chunks'); d.close(); return c.every(k => w.has(k.split('/')[0])); }));
+    // cabe em telas de celular, com texto normal e maior; a miniatura nem sempre fica pronta, entao entra a forca
+    await o.evaluate(async () => { const c = document.createElement('canvas'); c.width = 172; c.height = 98; const f = c.toDataURL('image/jpeg'), r = indexedDB.open('vortex', 1), d = await new Promise(k => r.onsuccess = () => k(r.result)), t = d.transaction('mundos', 'readwrite'), s = t.objectStore('mundos'), q = s.getAll(); q.onsuccess = () => q.result.forEach(w => s.put({ ...w, foto: f })); await new Promise(k => t.oncomplete = k); d.close(); });
+    await o.reload(); await until(o, () => window.VORTEX && document.querySelectorAll('.mundo img').length > 2); await o.click('#abreMundos');
+    await o.evaluate(() => { document.getElementById('copiaDiz').textContent = 'Este arquivo não é uma cópia de mundo de Vortex ou está danificado.'; });
+    for (const big of [0, 1]) for (const [width, height] of [[360, 640], [568, 320], [412, 840], [960, 540]]) {
+      await o.setViewportSize({ width, height }); await o.evaluate(v => document.documentElement.classList.toggle('textoGrande', !!v), big); await wait(250);
+      const r = await o.evaluate(() => { const s = document.getElementById('mundos'); return [...s.querySelectorAll('button')].filter(e => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > s.getBoundingClientRect().right + 1 || r.width < 40 || r.height < 24 || e.scrollWidth > e.clientWidth + 1; }).map(e => e.textContent); });
+      ok(`botoes inteiros em ${width}x${height}${big ? ' com texto maior' : ''}`, !r.length, r);
+      if (shots) await o.screenshot({ path: `${shots}/copias-${width}x${height}-${big}.png` });
+    }
+    ok('sem erros no console', !p.bad.length && !o.bad.length, [p.bad, o.bad]);
+  },
   /** Conversa, comandos e tela de queda so com o dedo, em varios tamanhos, com texto normal e maior. */
   async conversatoque(b) {
     const p = await open(b, null, { ...devices['Pixel 7 landscape'] });

@@ -138,7 +138,7 @@ input[type=text],select{font:inherit;color:var(--papel);background:#0a1512;borde
 input[type=range]{width:46%;accent-color:var(--ipe)}
 .linha{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.linha button{flex:1 1 130px}
 .mundo{display:flex;gap:8px;margin:7px 0}.mundo .abre{flex:1;text-align:left;line-height:1.35}.mundo small{display:block}
-#lista{max-height:34vh;overflow:auto}
+#lista{max-height:calc(34vh/var(--z));overflow:auto}@media (min-height:600px){#lista{max-height:calc(42vh/var(--z))}}@media (max-height:360px){.textoGrande #lista{max-height:86px}}
 #bolsa .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:4px;overflow:auto;padding:2px}
 #bolsa .grade .vaga{width:auto;aspect-ratio:auto;height:44px;background:#0b1814;border:1px solid #27443a}#bolsa .grade .vaga.sel{border:2px solid var(--ipe)}#bolsa .grade .vaga canvas{width:36px;height:36px}#bolsa .oferta .vaga{width:36px}
 #espera{position:absolute;left:50%;top:58%;transform:translateX(-50%);width:min(320px,70vw);text-align:center}
@@ -191,3 +191,4 @@ body:not(.toque) .dedo{display:none}body.toque #abaixa.preso{background:#ffc93a5
 /* conversa pelo toque: no alto, acima do teclado do aparelho, com Enviar e fechar */
 #fala button{display:none}body.toque #fala{z-index:3;top:8px;bottom:auto;left:66px;right:66px;width:auto;display:flex;gap:6px;padding:4px;border-radius:10px;background:#0b1814f0}body.toque #fala.oculto{display:none}body.toque #fala input{flex:1;min-width:0;min-height:48px;font-size:16px}body.toque #fala button{display:block;min-height:48px;padding:4px 12px}
 @media (max-width:600px){body.toque #fala{left:6px;right:6px}}
+.mundo .lado{display:flex;gap:7px;flex:none}.mundo .abre{min-width:0;overflow-wrap:anywhere}@media (max-width:559px){.mundo{flex-direction:column;gap:5px;margin:7px 0 13px}.mundo .lado button{flex:1;min-height:36px}}.mundo .lado button{padding:5px 8px;font-size:13px}#copiaDiz{margin:8px 0 0;color:var(--cinza);font-size:13px;line-height:1.35}#copiaDiz:empty{display:none}#copiaDiz.ruim{color:#ffb3a0}

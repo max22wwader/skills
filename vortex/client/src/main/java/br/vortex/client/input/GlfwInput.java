@@ -17,6 +17,7 @@ public final class GlfwInput implements InputBackend {
     private final StringBuilder typed = new StringBuilder();
     private double mx, my, lx, ly, scroll;
     private boolean fresh = true;
+    private final java.util.List<java.nio.file.Path> files = new java.util.ArrayList<>();
     private int padCheck, pad = -1;
     private final GLFWGamepadState state = GLFWGamepadState.create();
 
@@ -34,6 +35,9 @@ public final class GlfwInput implements InputBackend {
             mx = x;
             my = y;
         });
+        glfwSetDropCallback(w.handle, (h, n, names) -> {
+            for (int i = 0; i < n; i++) files.add(java.nio.file.Path.of(org.lwjgl.glfw.GLFWDropCallback.getName(names, i)));
+        });
         glfwSetWindowFocusCallback(w.handle, (h, on) -> {
             // sem foco nenhuma tecla pode ficar presa
             if (!on) for (int i = 1; i < Action.Code.PAD; i++) events.add(new Ev(i, false));
@@ -48,6 +52,8 @@ public final class GlfwInput implements InputBackend {
         events.clear();
         in.keys.addAll(keys);
         keys.clear();
+        in.files.addAll(files);
+        files.clear();
         in.typed.append(typed);
         typed.setLength(0);
         in.scroll = scroll;

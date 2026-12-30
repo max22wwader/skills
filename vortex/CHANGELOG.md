@@ -1,5 +1,12 @@
 # Mudanças
 
+## 0.25.0
+**Cópias de mundos:**
+- "Guardar cópia" e "Abrir cópia" na tela Seus mundos, no navegador e no programa de computador. O mundo inteiro vai em um arquivo só: construções, mapa, bolsa, nível e missões.
+- O mesmo arquivo serve nos dois: dá para levar um mundo do navegador ao computador e de volta.
+- Abrir uma cópia sempre cria um mundo novo. Arquivo danificado, de outro tipo ou de versão mais nova é recusado com aviso.
+- No computador também dá para arrastar o arquivo para a janela.
+
 ## 0.24.6
 **Celular (navegador):**
 - Metade: pega meia pilha ou larga um item por vez, como o botão direito do mouse.

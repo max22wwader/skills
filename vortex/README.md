@@ -5,7 +5,7 @@ Sobrevivência, exploração, construção e RPG em um Brasil de blocos. Java 21
 ## Jogar
 
 **Windows:** baixe o artefato `vortex-windows` da última execução do fluxo *Vortex* na aba Actions do GitHub.
-- `Vortex-0.24.6.exe` instala por usuário, com atalhos e desinstalador.
+- `Vortex-0.25.0.exe` instala por usuário, com atalhos e desinstalador.
 - `Vortex-portatil.zip`: extraia e abra `Vortex.exe`.
 
 O Java vai embutido; não é preciso instalar mais nada. O instalador não tem assinatura digital, então o SmartScreen pode avisar.
@@ -15,7 +15,7 @@ O Java vai embutido; não é preciso instalar mais nada. O instalador não tem a
 Na primeira vez o jogo já traz o **Mundo de Exemplo**: uma aldeia, um terreiro com todas as estações, as luzes, um baú de equipamento e a moldura de um Redemoinho (use a Chama do baú no centro para abrir o portal).
 
 ## Testar no navegador
-`gradlew :web:html` cria `build/html/vortex.html`: um arquivo só, que abre com dois cliques, sem internet, no computador ou no celular (WebGL 2). É o jogo para uma pessoa, com criaturas, criação de itens, comércio, missões e o Submundo; ficam de fora o mapa, o controle e a rede. A mesma semente dá o mesmo mundo do programa. Os mundos ficam gravados no navegador e não passam de uma versão para a outra.
+`gradlew :web:html` cria `build/html/vortex.html`: um arquivo só, que abre com dois cliques, sem internet, no computador ou no celular (WebGL 2). É o jogo para uma pessoa, com criaturas, criação de itens, comércio, missões e o Submundo; fica de fora a rede. A mesma semente dá o mesmo mundo do programa. Os mundos ficam gravados no navegador: em Seus mundos, "Guardar cópia" entrega um arquivo que "Abrir cópia" traz de volta, ali, em outro aparelho ou no programa de computador.
 
 ## O que há no mundo
 - 11 biomas inspirados no Brasil e 4 no Submundo do Braseiro.
@@ -32,7 +32,8 @@ Windows: `%APPDATA%\Vortex` · Linux: `~/.local/share/vortex` · macOS: `~/Libra
 
 | Item | Uso |
 |---|---|
-| `mundos/` | um mundo por pasta; copie a pasta para fazer cópia de segurança |
+| `mundos/` | um mundo por pasta |
+| `copias/` | cópias feitas em Seus mundos, "Guardar cópia"; para abrir, "Abrir cópia" ou arraste o arquivo para a janela |
 | `lixeira/` | mundos apagados pelo jogo |
 | `fotos/` | capturas (F2) |
 | `opcoes.properties` | vídeo, áudio e controles |

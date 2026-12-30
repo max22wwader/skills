@@ -27,9 +27,10 @@
 - Instalador sem assinatura digital.
 
 ## Versão de navegador
-- A galeria de personagens fica no navegador usado; limpar os dados dele apaga a galeria e os mundos.
+- A galeria de personagens fica no navegador usado; limpar os dados dele apaga a galeria e os mundos. "Guardar cópia" salva os mundos, não a galeria.
 - Uma pessoa só: sem rede. As teclas podem ser trocadas; os botões do controle, não. O nome do mundo é escrito no teclado.
-- Mundos não são trocados com o programa.
+- Mundos passam para o programa e voltam por cópia, não sozinhos. A cópia do navegador leva um só personagem; sede, temperatura e as outras regras do mundo voltam ao padrão, e a miniatura não vai junto.
+- Salvar o arquivo da cópia em um celular real não foi testado.
 - Três níveis de imagem, sem os recursos mais pesados do programa: luz rebatida, relevo profundo, feixes de luz e desfoque de movimento.
 - A sombra das criaturas pode atrasar um quadro.
 - Fora da aba ativa o jogo pausa.

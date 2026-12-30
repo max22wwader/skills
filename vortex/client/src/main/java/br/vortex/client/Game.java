@@ -37,7 +37,7 @@ import java.util.concurrent.CompletableFuture;
 
 /** Liga janela, entrada, sessao, desenho e telas. Um quadro por chamada de frame(). */
 public final class Game {
-    public static final String VERSION = "0.24.6";
+    public static final String VERSION = "0.25.0";
     private static final double STEP = 1 / 20.0;
 
     public final Path home;
@@ -45,6 +45,7 @@ public final class Game {
     public final Input in;
     public final Settings settings;
     public final Worlds worlds;
+    public final Copies copies;
     public final Textures textures;
     public final Renderer renderer;
     public final Scene scene;
@@ -95,6 +96,7 @@ public final class Game {
         this.mixer = mixer;
         this.audio = audio;
         worlds = new Worlds(home);
+        copies = new Copies(home, worlds);
         textures = new Textures();
         renderer = new Renderer(textures, s.quality);
         scene = new Scene(renderer);

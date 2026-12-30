@@ -55,6 +55,30 @@ public final class Web {
     // ---- oficina: servidor do jogo, luz e malhas
 
     /** Prepara uma oficina vazia; depois vem os arquivos do mundo e openWorld. */
+    /** Numero que a semente digitada vale; o programa de computador guarda assim. */
+    @JSExport
+    public static String seedNumber(String seed) { return String.valueOf(Hash.seedFromText(seed)); }
+
+    /** Confere o mundo.dat de uma copia: a semente, "" se nao da para ler ou "novo" se veio de versao mais nova. */
+    @JSExport
+    public static String copySeed(Int8Array b) {
+        Host.Files f = new Host.Files();
+        f.all.put("mundo.dat", b.copyToJavaArray());
+        var t = f.read("mundo.dat");
+        return t == null ? "" : t.i("versao", 1) > br.vortex.save.Migration.VERSION ? "novo" : String.valueOf(t.l("semente", 1));
+    }
+
+    /** O personagem de uma copia, sem a chave do computador de onde veio; null se nao da para ler. */
+    @JSExport
+    public static Int8Array copyOwn(Int8Array b) {
+        Host.Files f = new Host.Files();
+        f.all.put("eu", b.copyToJavaArray());
+        var t = f.read("eu");
+        if (t == null) return null;
+        f.writeLater("eu", t.drop("chave"));
+        return Int8Array.copyFromJavaArray(f.all.get("eu"));
+    }
+
     @JSExport
     public static void openWorkshop() {
         host = new Host();

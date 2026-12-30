@@ -573,6 +573,7 @@ const DIFF = ['Pacífico', 'Fácil', 'Normal', 'Difícil'];
 const worldName = w => w.nome || 'Semente ' + w.seed;
 function page(n) {
   $('menu').dataset.p = n;
+  if (n !== 'mundos') copySay('');
   if (n === 'feitos') achievements();
   if (!touch && !PAD.on) $(n).querySelector('input,.abre,button')?.focus?.({ preventScroll: true });
 }
@@ -601,10 +602,109 @@ async function listWorlds() {
     d.textContent = 'Apagar';
     let sure = false;
     d.onclick = async () => { if (!sure) { sure = true; d.textContent = 'Apagar mesmo?'; return; } await disk.remove(w.id); listWorlds(); };
-    r.append(a, d);
+    const c = el('button'), side = el('div', 'lado');
+    c.textContent = 'Guardar cópia';
+    c.onclick = async () => { c.disabled = true; copySay('Guardando a cópia de ' + worldName(w) + '…'); try { await keepCopy(w); copySay('Cópia de ' + worldName(w) + ' entregue ao navegador. Procure em Downloads.'); } catch (e) { copySay(e.message, true); } c.disabled = false; };
+    side.append(c, d); r.append(a, side);
     l.append(r);
   }
 }
+
+// ---------- copias: um zip igual a pasta de mundo do programa de computador
+const GZIP = 0x56545832, DEFLATE = 0x56545831, COPY = /^(regras\.properties|mundo\.dat|dim[01]\/(estado\.dat|c\.-?\d{1,8}\.-?\d{1,8}\.vxc)|jogadores\/[\p{L}\p{N}_-]{1,32}\.dat|mapa-[\p{L}\p{N}_-]{1,32}\/d[01]\.-?\d{1,8}\.-?\d{1,8}\.map)$/u;
+const copySay = (t, bad) => { const p = $('copiaDiz'); p.textContent = t; p.classList.toggle('ruim', !!bad); };
+const crcTable = Uint32Array.from({ length: 256 }, (_, i) => { for (let k = 0; k < 8; k++) i = i & 1 ? i >>> 1 ^ 0xedb88320 : i >>> 1; return i; });
+const crc32 = b => { let c = -1; for (let i = 0; i < b.length; i++) c = crcTable[(c ^ b[i]) & 255] ^ c >>> 8; return ~c >>> 0; };
+const raw = b => new Uint8Array(b.buffer || b, b.byteOffset || 0, b.byteLength);
+/** Passa os bytes por um compressor ou descompressor do navegador, sem deixar crescer alem do limite. */
+async function pump(b, how, max = 1 << 26) {
+  const r = new Blob([b]).stream().pipeThrough(how).getReader(), l = []; let n = 0;
+  for (; ;) { const { done, value } = await r.read(); if (done) break; if ((n += value.length) > max) { r.cancel(); throw Error('grande'); } l.push(value); }
+  const o = new Uint8Array(n); n = 0; for (const p of l) { o.set(p, n); n += p.length; } return o;
+}
+function zip(files, at) {
+  const d = new Date(at), time = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1, day = d.getFullYear() - 1980 << 9 | d.getMonth() + 1 << 5 | d.getDate(), out = [], end = []; let pos = 0;
+  if (files.length > 65535) throw Error('Este mundo é grande demais para uma cópia no navegador.');
+  for (const [name, b] of files) {
+    const n = new TextEncoder().encode(name), h = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46)), crc = crc32(b);
+    h.setUint32(0, 0x04034b50, true); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true);
+    for (const [v, o] of [[h, 4], [c, 6]]) { v.setUint16(o, 20, true); v.setUint16(o + 2, 0x800, true); v.setUint16(o + 6, time, true); v.setUint16(o + 8, day, true); v.setUint32(o + 10, crc, true); v.setUint32(o + 14, b.length, true); v.setUint32(o + 18, b.length, true); v.setUint16(o + 22, n.length, true); }
+    c.setUint32(42, pos, true);
+    out.push(h, n, b); end.push(c, n); pos += 30 + n.length + b.length;
+  }
+  const e = new DataView(new ArrayBuffer(22)), size = end.reduce((s, x) => s + x.byteLength, 0);
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, pos, true);
+  return new Blob([...out, ...end, e], { type: 'application/zip' });
+}
+async function unzip(b) {
+  const v = new DataView(b.buffer, b.byteOffset, b.length), out = new Map(); let e = b.length - 22, all = 0;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw Error('zip');
+  let p = v.getUint32(e + 16, true);
+  for (let i = v.getUint16(e + 10, true); i-- > 0;) {
+    if (v.getUint32(p, true) !== 0x02014b50) throw Error('zip');
+    const how = v.getUint16(p + 10, true), crc = v.getUint32(p + 16, true), size = v.getUint32(p + 20, true), n = v.getUint16(p + 28, true), at = v.getUint32(p + 42, true), day = v.getUint16(p + 14, true) * 65536 + v.getUint16(p + 12, true);
+    const name = new TextDecoder().decode(b.subarray(p + 46, p + 46 + n)); p += 46 + n + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+    if (!COPY.test(name)) continue;
+    const s = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true); if (s + size > b.length) throw Error('zip');
+    let f = b.slice(s, s + size);
+    if (how === 8) f = await pump(f, new DecompressionStream('deflate-raw')); else if (how) throw Error('zip');
+    if (crc32(f) !== crc) throw Error('crc');
+    if ((all += f.length) > 1 << 29) throw Error('grande');
+    out.set(name, [f, day]);
+  }
+  return out;
+}
+async function keepCopy(w) {
+  const files = await disk.chunks(w.id);
+  if (!files.some(f => f[0] === 'mundo.dat')) throw Error('Entre uma vez neste mundo e saia; depois guarde a cópia.');
+  const esc = s => s.replace(/[\\=:#!]/g, '\\$&').replace(/[\r\n]/g, ' ').replace(/^ /, '\\ ');
+  const l = [['regras.properties', new TextEncoder().encode(`nome=${esc(w.nome || 'Semente ' + w.seed)}\nsemente=${V.seedNumber(w.seed)}\nmodo=${w.mode === 'criar' ? 1 : 0}\ndificuldade=${w.dif ?? 2}\n`)]];
+  for (const [n, x] of files) {
+    const b = raw(x);
+    if (n.startsWith('mapa/')) { l.push(['mapa-viajante/' + n.slice(5), b]); continue; }
+    if (!COPY.test(n)) continue;
+    const f = new Uint8Array(b.length + 12), v = new DataView(f.buffer);
+    v.setUint32(0, GZIP); v.setUint32(4, crc32(b)); v.setUint32(8, b.length); f.set(b, 12); l.push([n, f]);
+  }
+  const a = el('a'), day = new Date(), name = worldName(w).normalize('NFD').replace(/\p{M}/gu, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 40) || 'mundo';
+  a.href = URL.createObjectURL(zip(l, w.at)); a.download = `vortex-${name}-${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}.zip`;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+/** Traz a copia como mundo novo; nenhum mundo existente e tocado. */
+async function openCopy(file) {
+  let l; try { l = await unzip(new Uint8Array(await file.arrayBuffer())); } catch { throw Error('Este arquivo não é uma cópia de mundo de Vortex ou está danificado.'); }
+  if (!l.has('mundo.dat')) throw Error('Este arquivo não é uma cópia de mundo de Vortex.');
+  const rules = {}, day = n => l.get(n)[1];
+  for (const s of new TextDecoder().decode((l.get('regras.properties') || [new Uint8Array(0)])[0]).split(/\r?\n/)) { const m = /^\s*([\w.]+)\s*[=:]\s*(.*)$/.exec(s); if (m) rules[m[1]] = m[2].replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\(.)/g, '$1'); }
+  // este navegador tem um so personagem: vem o dele ou, na falta, o que jogou por ultimo
+  const mine = 'jogadores/viajante.dat', who = l.has(mine) ? mine : [...l.keys()].filter(n => n.startsWith('jogadores/')).sort((a, b) => day(b) - day(a))[0], map = who && 'mapa-' + who.slice(10, -4) + '/';
+  const out = [];
+  for (const [n, [f]] of l) {
+    if (n === 'regras.properties' || n.startsWith('jogadores/') && n !== who) continue;
+    if (n.startsWith('mapa-')) { if (map && n.startsWith(map)) out.push(['mapa/' + n.slice(map.length), new Int8Array(f.buffer)]); continue; }
+    const v = new DataView(f.buffer), kind = f.length < 12 ? 0 : v.getUint32(0); let b = f.slice(12);
+    if (kind !== GZIP && kind !== DEFLATE || v.getUint32(8) !== b.length || v.getUint32(4) !== crc32(b)) throw Error('A cópia está danificada em ' + n + '.');
+    if (kind === DEFLATE) b = await pump(await pump(b, new DecompressionStream('deflate')), new CompressionStream('gzip'));
+    let o = new Int8Array(b.buffer); if (n === who && !(o = V.copyOwn(o))) throw Error('A cópia está danificada em ' + n + '.');
+    out.push([n === who ? mine : n, o]);
+  }
+  const seed = V.copySeed(out.find(f => f[0] === 'mundo.dat')[1]);
+  if (!seed) throw Error('A cópia está danificada.');
+  if (seed === 'novo') throw Error('A cópia veio de uma versão mais nova do Vortex.');
+  const at = Date.now(), w = { id: 'm' + at.toString(36), v: 2, nome: (rules.nome || 'Mundo').trim().slice(0, 30) || 'Mundo', seed: /^-?[1-9]\d{0,18}$/.test(rules.semente || '') ? rules.semente : seed, mode: rules.modo === '1' ? 'criar' : 'explorar', dif: /^[0-3]$/.test(rules.dificuldade || '') ? +rules.dificuldade : 2, at };
+  // o mundo so aparece na lista depois que tudo coube
+  try { for (let i = 0; i < out.length; i += 200) await disk.files(w.id, out.slice(i, i + 200)); await disk.put(w); }
+  catch { await disk.remove(w.id).catch(() => { }); throw Error('Não coube: falta espaço neste navegador.'); }
+  return w;
+}
+$('abreCopia').onclick = () => $('arquivoCopia').click();
+$('arquivoCopia').onchange = async () => {
+  const f = $('arquivoCopia').files[0]; if (!f) return;
+  $('arquivoCopia').value = ''; $('abreCopia').disabled = true; copySay('Abrindo a cópia…');
+  try { const w = await openCopy(f); await listWorlds(); copySay(worldName(w) + ' foi trazido como mundo novo.'); } catch (e) { copySay(e.message, true); }
+  $('abreCopia').disabled = false;
+};
 $('modo').onchange = () => $('rotuloDif').classList.toggle('oculto', $('modo').value === 'criar');
 $('novo').onclick = () => enter({ id: 'm' + Date.now().toString(36), v: 2, nome: $('nomeMundo').value.trim() || undefined, seed: $('semente').value.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]), mode: $('modo').value, dif: +$('dificuldade').value, at: Date.now() });
 async function enter(w) {

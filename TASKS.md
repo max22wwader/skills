@@ -62,5 +62,7 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Metade, Soltar e agachar preso no toque (0.24.6)
 - [x] Entradas ao acaso também pelo toque: `macaco.js … toque`, 14 mundos sem erro
 - [x] Desempenho da 0.24.6 conferido contra a 0.17.0 e a 0.23.0, sem piora
+- [x] Mundos de dez versões antigas (0.17.0 a 0.24.5) abertos na 0.24.6: blocos, bolsa e posição iguais
+- [x] Cópias de mundos entre navegador e computador (0.25.0)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

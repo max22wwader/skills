@@ -21,6 +21,11 @@ public final class Tag {
         return this;
     }
 
+    public Tag drop(String k) {
+        m.remove(k);
+        return this;
+    }
+
     public int i(String k, int d) { return m.get(k) instanceof Number n ? n.intValue() : d; }
     public long l(String k, long d) { return m.get(k) instanceof Number n ? n.longValue() : d; }
     /** Numero invalido no arquivo vale o padrao: solto no mundo, ele se espalharia por quem chega perto. */

@@ -10,11 +10,13 @@ import br.vortex.client.world.LanFinder;
 import br.vortex.server.GameMode;
 import br.vortex.server.ServerConfig;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 /** Telas fora da partida. */
 public final class Menus {
@@ -108,7 +110,9 @@ public final class Menus {
             u.panel(x, y, w, h);
             u.header("Seus mundos", x, y + 12, w);
             float ly = y + 34, row = 36;
-            int show = (int) ((h - 80) / row);
+            int show = (int) ((h - 104) / row);
+            work();
+            for (Path f : g.in.files) receive(f);
             if (g.in.scroll != 0) scroll -= (int) Math.signum(g.in.scroll);
             if (g.in.usingPad) scroll = Math.max(sel - show + 1, Math.min(scroll, sel));
             scroll = Math.max(0, Math.min(scroll, list.size() - show));
@@ -131,6 +135,17 @@ public final class Menus {
             }
             boolean has = sel < list.size() && list.get(sel).config() != null;
             float by = y + h - 32, bw = (w - 40) / 4;
+            if (u.button(job == null ? "Guardar cópia" : "Aguarde…", x + 14, by - 24, (w - 32) / 2, 20, has && job == null, false)) {
+                Path d = list.get(sel).dir();
+                job = CompletableFuture.supplyAsync(() -> {
+                    try {
+                        return "Cópia guardada em " + g.copies.export(d);
+                    } catch (IOException e) {
+                        throw new java.io.UncheckedIOException(e);
+                    }
+                });
+            }
+            if (u.button("Abrir cópia", x + 18 + (w - 32) / 2, by - 24, (w - 32) / 2, 20, job == null, false)) g.open(new Receive());
             if (u.button("Jogar", x + 14, by, bw, 20, has, false)) g.play(list.get(sel).dir());
             if (u.button("Novo mundo", x + 18 + bw, by, bw, 20)) g.open(new Create());
             if (u.button(sure ? "Confirmar?" : "Excluir", x + 22 + bw * 2, by, bw, 20, sel < list.size(), sure)) {
@@ -148,6 +163,77 @@ public final class Menus {
         }
 
         private double lastClick;
+        /** Copia sendo guardada ou aberta; termina com o que dizer. */
+        private CompletableFuture<String> job;
+
+        public boolean idle() { return job == null; }
+
+        void receive(Path f) {
+            if (job != null) return;
+            String player = g.playerName();
+            job = CompletableFuture.supplyAsync(() -> {
+                try {
+                    g.copies.bring(f, player);
+                    return "Mundo trazido da cópia";
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            });
+        }
+
+        private void work() {
+            if (job == null || !job.isDone()) return;
+            CompletableFuture<String> j = job;
+            job = null;
+            list = g.worlds.list();
+            try {
+                g.notice(j.join());
+            } catch (java.util.concurrent.CompletionException e) {
+                Throwable t = e.getCause() instanceof java.io.UncheckedIOException io ? io.getCause() : e.getCause();
+                g.open(new Problem("A cópia não foi concluída", t.getMessage(), null));
+            }
+        }
+    }
+
+    /** Copias achadas neste computador, para trazer como mundo novo. */
+    public static final class Receive extends Screen {
+        private List<Path> list;
+        private int scroll;
+
+        @Override
+        public void back() { g.open(new Saves()); }
+
+        private void take(Path f) {
+            Saves s = new Saves();
+            g.open(s);
+            s.receive(f);
+        }
+
+        @Override
+        public void draw(Ui u) {
+            if (list == null) list = g.copies.found();
+            float w = Math.min(430, u.w - 30), h = Math.min(290, u.h - 24), x = u.w / 2 - w / 2, y = u.h / 2 - h / 2;
+            u.panel(x, y, w, h);
+            u.header("Abrir cópia", x, y + 12, w);
+            if (!g.in.files.isEmpty()) {
+                take(g.in.files.get(0));
+                return;
+            }
+            float ly = y + 34;
+            int show = (int) ((h - 96) / 24);
+            if (g.in.scroll != 0) scroll -= (int) Math.signum(g.in.scroll);
+            scroll = Math.max(0, Math.min(scroll, list.size() - show));
+            for (int i = scroll; i < Math.min(list.size(), scroll + show); i++, ly += 24) {
+                String n = list.get(i).getFileName().toString();
+                if (u.button(n.length() > 60 ? n.substring(0, 59) + "…" : n, x + 14, ly, w - 28, 20)) {
+                    take(list.get(i));
+                    return;
+                }
+            }
+            if (list.isEmpty()) u.text("Nenhuma cópia encontrada.", u.w / 2, y + h / 2 - 20, 10, Ui.PAPEL, 1);
+            u.text("Arraste o arquivo da cópia para esta janela ou deixe-o na pasta Downloads.", u.w / 2, y + h - 52, 8, Ui.CINZA, 1);
+            if (u.button("Voltar", x + 14, y + h - 32, w - 28, 20)) back();
+        }
     }
 
     static final String[] DIFF = {"Pacífico", "Fácil", "Normal", "Difícil"};

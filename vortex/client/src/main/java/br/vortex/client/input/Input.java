@@ -22,6 +22,8 @@ public final class Input {
     public boolean padLost;
     public String padName = "";
     public final StringBuilder typed = new StringBuilder();
+    /** Arquivos soltos sobre a janela neste quadro. */
+    public final java.util.List<java.nio.file.Path> files = new java.util.ArrayList<>();
     /** Teclas apertadas neste quadro, com repeticao automatica, para campos de texto. */
     public final List<Integer> keys = new ArrayList<>();
 
@@ -56,6 +58,7 @@ public final class Input {
         rawDx = rawDy = scroll = 0;
         typed.setLength(0);
         keys.clear();
+        files.clear();
         backend.poll(this);
         if (Math.abs(rawDx) + Math.abs(rawDy) > 0) usingPad = false;
         for (float a : axes) if (Math.abs(a) > .5) usingPad = true;

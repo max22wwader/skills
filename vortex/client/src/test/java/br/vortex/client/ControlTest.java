@@ -260,7 +260,7 @@ class ControlTest extends Stage {
     // ---- telas
 
     @ParameterizedTest
-    @ValueSource(strings = {"bag", "bancada", "bau", "forja", "diario", "pausa", "morte", "mercado", "marco", "marcoSo", "conversa", "opcoes", "erro", "mundos", "criar", "rede", "creditos"})
+    @ValueSource(strings = {"bag", "bancada", "bau", "forja", "diario", "pausa", "morte", "mercado", "marco", "marcoSo", "conversa", "opcoes", "erro", "mundos", "copias", "criar", "rede", "creditos"})
     void t30_t33_todaTelaDesenha(String k) throws Exception {
         BufferedImage before = shot();
         Screen s = switch (k) {
@@ -278,6 +278,7 @@ class ControlTest extends Stage {
             case "opcoes" -> new Menus.Options(new Play.Pause());
             case "erro" -> new Menus.Problem("Título", "Motivo", () -> { });
             case "mundos" -> new Menus.Saves();
+            case "copias" -> new Menus.Receive();
             case "criar" -> new Menus.Create();
             case "rede" -> new Menus.Network();
             default -> new Menus.Credits();
