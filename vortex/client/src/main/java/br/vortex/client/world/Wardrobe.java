@@ -17,6 +17,35 @@ public final class Wardrobe {
     public static final List<Outfit> READY = List.of(new Outfit("Tropeiro", Look.of("")), ready("Vaqueiro", "21001210103120210001"), ready("Lavradora", "3515047b362200530000"), ready("Pescador", "43315387241014450010"),
             ready("Mascate", "14523131410200370021"), ready("Cantadora", "56540413171400100030"));
 
+    /** Abas do editor e as partes de cada uma. */
+    public record Tab(String nome, Look.Slot... slots) {}
+
+    public static final List<Tab> TABS = List.of(new Tab("Rosto", Look.Slot.PELE, Look.Slot.ROSTO, Look.Slot.OLHOS), new Tab("Cabelo", Look.Slot.CABELO, Look.Slot.COR_CABELO), new Tab("Chapéu", Look.Slot.CHAPEU, Look.Slot.COR_CHAPEU),
+            new Tab("Roupa", Look.Slot.ROUPA, Look.Slot.COR_ROUPA, Look.Slot.COR_DETALHE), new Tab("Calça", Look.Slot.CALCA, Look.Slot.COR_CALCA), new Tab("Calçado", Look.Slot.CALCADO, Look.Slot.COR_CALCADO), new Tab("Luvas", Look.Slot.LUVA, Look.Slot.COR_LUVA),
+            new Tab("Capa", Look.Slot.CAPA, Look.Slot.COR_CAPA), new Tab("Acessório", Look.Slot.ACESSORIO), new Tab("Título", Look.Slot.TITULO));
+
+    /** Como obter uma opcao trancada; a conquista secreta nao se revela. */
+    public static String how(Look.Option o) {
+        Achievement a = o.from();
+        return a == null ? "" : a.secret ? "Conquista secreta: descubra jogando." : "Conquista “" + a.nome + "”: " + a.desc;
+    }
+
+    /** O que a conquista libera, em palavras; vazio se nada. */
+    public static String gift(Achievement a) {
+        StringBuilder b = new StringBuilder();
+        for (Look.Slot s : Look.Slot.values()) for (Look.Option o : s.options) if (o.from() == a) b.append(b.isEmpty() ? "" : ", ").append(s.nome).append(": ").append(o.nome());
+        return b.toString();
+    }
+
+    /** Som do aviso: conquista toca conforme a raridade, o resto como sempre. */
+    public static String chime(Session.Toast t) {
+        if (t.kind() == 5) for (Achievement a : Achievement.values()) if (a.nome.equals(t.title())) return "feito_" + a.rarity.ordinal();
+        return "aviso";
+    }
+
+    /** Quem nunca mexeu continua com a roupa que sai do proprio nome. */
+    public void greet(String name) { if (version == 0 && saved.size() == 1 && look().equals(Look.of(""))) set(0, saved.get(0).name, Look.of(name)); }
+
     private static Outfit ready(String n, String code) { return new Outfit(n, Look.parse(code)); }
 
     public final List<Outfit> saved = new ArrayList<>();

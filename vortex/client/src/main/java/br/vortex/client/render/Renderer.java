@@ -19,7 +19,7 @@ public final class Renderer {
     public final int texArray;
     private final int matArray;
     private Quality q;
-    private Shader solid, cut, shSolid, shCut, shSer, ser, serBlend, hand, ceu, agua, reduz, amplia, fin, fxaa, indirect, blendAll, volume, dust;
+    private Shader solid, cut, shSolid, shCut, shSer, ser, serBlend, hand, ceu, agua, reduz, amplia, fin, fxaa, doll, indirect, blendAll, volume, dust;
     private Target scene, copy, ldr, shadow, half, beams;
     private Mat4 lastVp;
     private double lastX, lastY, lastZ;
@@ -52,6 +52,7 @@ public final class Renderer {
         shSer = new Shader("sombraser", "sombra", "CUT");
         ser = new Shader("ser", "ser", sh, pbr);
         serBlend = new Shader("ser", "ser", sh, "PBR 0", "BLEND");
+        doll = new Shader("ser", "ser", "SHADOW 0", pbr, "DOLL");
         hand = new Shader("ser", "ser", "SHADOW 0", pbr, "HAND");
         ceu = new Shader("tela", "ceu", "CLOUDS " + q.clouds);
         agua = new Shader("bloco", "agua", sh, "PBR 0", "WATER " + q.water);
@@ -147,6 +148,24 @@ public final class Renderer {
     private void open(View v, double dt) {
         double r = Math.max(28, sections.open(v.x, v.z, q.view));
         loaded += (r - loaded) * Math.min(1, dt * (r < loaded ? 6 : 1.5));
+    }
+
+    /** Boneco da vitrine no alvo atual, ja na cor final. aspect = largura sobre altura. */
+    void portrait(Batch b, double aspect) {
+        double n = Math.sqrt(.16 + .49 + .64);
+        double[] l = {-.4 / n, .7 / n, -.8 / n};
+        Mat4 look = new Mat4();
+        look.m[0] = look.m[10] = -1;
+        Mat4 vp = Mat4.mul(Mat4.perspective(Figure.FOV, aspect, .06, 20), look);
+        Gpu.array(0, texArray);
+        Gpu.array(4, matArray);
+        Gpu.depth(true, true);
+        Gpu.blend(Gpu.Blend.NENHUM);
+        Gpu.cull(false);
+        doll.use().set("viewProj", vp).set("invViewProj", vp.inverse()).set("time", 0.).set("wind", 0.).set("camMod", 0, 0, 0).set("sunDir", l[0], l[1], l[2]).set("lightDir", l[0], l[1], l[2]);
+        doll.set("sunCol", 1.5, 1.35, 1.1).set("ambCol", .62, .7, .78).set("skyTop", .3, .5, .8).set("skyHor", .6, .7, .8).set("glowCol", 0, 0, 0).set("braseiro", 0.).set("fogCol", 0, 0, 0).set("fog", 500, 0, 1, 0);
+        doll.set("tex", 0).set("mat", 4).set("wet", 0.).set("minLight", .02).set("flash", 0.).set("nl", 0);
+        draw(b);
     }
 
     public void render(View v, int w, int h, double dt) {

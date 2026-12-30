@@ -9,7 +9,6 @@ import br.vortex.item.Items;
 import br.vortex.item.Recipe;
 import br.vortex.item.Recipes;
 import br.vortex.net.Packets;
-import br.vortex.rpg.Achievement;
 import br.vortex.rpg.Errand;
 import br.vortex.rpg.Quest;
 import br.vortex.rpg.Skill;
@@ -192,6 +191,10 @@ public final class Play {
             u.text("Nível " + st.level(), tx, sy - 3, 9.5f, 0xffa8f070, 0);
             u.text("Defesa " + st.armor(), tx, sy + 8, 8, Ui.PAPEL, 0);
             u.text("Vida " + (int) Math.ceil(st.hp()) + "/" + (int) st.maxHp(), tx, sy + 17, 8, Ui.PAPEL, 0);
+            if (kind < 0 && u.button("Aparência", x + left - 85, y + h - 47, 74, 16)) {
+                g.open(new Dresser(this));
+                return;
+            }
             u.text("Cabeça, peito, pernas, pés e mão esquerda", sx, sy + 26, 7.5f, Ui.CINZA, 0);
             bag(u, sx, sy + 44);
             u.text(g.in.usingPad ? "A pega   X metade   Y move rápido   B fecha" : "Clique pega   Direito metade   Shift move rápido", sx, y + h - 24, 7.5f, Ui.CINZA, 0);
@@ -311,6 +314,7 @@ public final class Play {
                 u.paragraph("Escolha uma receita. Cinza = falta material, nível ou oficina.", x + 14, dy + 4, 8, Ui.CINZA, w - 28);
                 return;
             }
+            glow(u, x + w - 24, dy + 10);
             u.text(r.out().item().name + (r.out().count() > 1 ? " x" + r.out().count() : ""), x + 13, dy + 1, 9.5f, Ui.IPE, 0);
             float ix = x + 12;
             for (ItemStack in : r.in()) {
@@ -347,8 +351,9 @@ public final class Play {
             Recipes.Match m = s.match;
             float ox = x + 3 * (Z + 1) + 12, oy = y + Z + 1;
             u.text("›", ox - 7, oy + 4, 11, m != null && m.enough() ? Ui.IPE : Ui.CINZA, 1);
-            cell(u, 2, 9, m == null ? null : m.recipe().out(), ox, oy, m != null && m.enough(), null);
+            if (cell(u, 2, 9, m == null ? null : m.recipe().out(), ox, oy, m != null && m.enough(), null) > 0 && m != null && m.enough()) spark = u.time;
             if (m == null || !m.enough()) u.plate(ox + 1, oy + 1, Z - 2, Z - 2, 2, 0x90101a17);
+            glow(u, ox + Z / 2, oy + Z / 2);
             String why = m == null ? empty ? null : "Nada combina" : !m.enough() ? "Falta quantidade" : m.recipe().station() != null && m.recipe().station() != here ? "Use: " + m.recipe().station().name
                 : s.stats.level() < m.recipe().level() && !s.creative() ? "Pede nível " + m.recipe().level() : null;
             float bx = ox + Z + 7, bw = x + w - bx;
@@ -376,7 +381,29 @@ public final class Play {
             if (!empty && r == null && u.button("Limpar", bx, y + 47, bw, 15)) s.conn.send(new Packets.Arrange(-1, 0));
         }
 
+        /** Quando saiu a ultima peca, no relogio da interface. */
+        private double spark = -9;
+        private boolean made;
+
+        /** Peca pronta: anel de luz que abre e fagulhas que sobem e caem. */
+        private void glow(Ui u, float x, float y) {
+            if (made) spark = u.time;
+            made = false;
+            double t = (u.time - spark) / .55;
+            if (t < 0 || t >= 1) return;
+            double a = 1 - t, r = 8 + 13 * Math.sqrt(t);
+            for (int i = 0; i < 12; i++) {
+                double p = i * Math.PI / 6, q = p + Math.PI / 6;
+                float c = (float) Math.cos(p), n = (float) Math.sin(p), d = (float) Math.cos(q), e = (float) Math.sin(q), k = (float) r, j = (float) (r + 2.6 * a);
+                u.quad(new float[]{x + c * k, y + n * k, x + c * j, y + n * j, x + d * j, y + e * j, x + d * k, y + e * k}, -1, 0, 0, 0, 0, Ui.alpha(Ui.IPE, a * .8));
+                double far = (12 + i * 7 % 11) * (.4 + t), fall = 26 * t * t - 9 * t;
+                float z = (float) (3.6 * a + 1);
+                u.image("fx_estrela", x + c * (float) far - z / 2, y + n * (float) far + (float) fall - z / 2, z, Ui.alpha(i % 3 == 0 ? 0xffffffff : 0xffffe08a, a));
+            }
+        }
+
         private void make(Session s, Recipe r, int n) {
+            made = true;
             s.conn.send(new Packets.Craft(r.id(), n));
             g.sounds.ui("fabrica");
         }
@@ -469,6 +496,11 @@ public final class Play {
     /** Habilidades, missoes e conquistas. */
     public static final class Journal extends Screen {
         private int tab;
+        private final Feats.Board board = new Feats.Board();
+
+        public Journal() {}
+
+        public Journal(int tab) { this.tab = tab; }
 
         @Override
         public boolean container() { return true; }
@@ -476,7 +508,7 @@ public final class Play {
         @Override
         public void draw(Ui u) {
             Session s = g.session;
-            float w = Math.min(430, u.w - 20), h = 270, x = u.w / 2 - w / 2, y = u.h / 2 - h / 2;
+            float w = Math.min(tab == 2 ? 460 : 430, u.w - 20), h = tab == 2 ? Math.min(334, u.h - 16) : 270, x = u.w / 2 - w / 2, y = u.h / 2 - h / 2;
             u.panel(x, y, w, h);
             u.header("Diário", x, y + 11, w);
             String[] tabs = {"Habilidades", "Missões", "Conquistas"};
@@ -525,16 +557,7 @@ public final class Play {
                     if (u.button("Desistir", x + w - 76, ry + 2, 54, 15, true, false)) s.conn.send(new Packets.Favor(0, Packets.FAVOR_DESISTIR));
                 } else if (at >= Quest.MAIN.size()) u.text("Todas as missões principais foram cumpridas.", x + w / 2, y + h - 24, 9, Ui.IPE, 1);
             } else {
-                Achievement[] a = Achievement.values();
-                float cw = (w - 32) / 2, step = Math.min(20.5f, 206f / ((a.length + 1) / 2));
-                for (int i = 0; i < a.length; i++) {
-                    boolean on = s.when(a[i]) != 0;
-                    float ax = x + 14 + i % 2 * (cw + 4), ay = t - 2 + i / 2 * step;
-                    u.plate(ax, ay, cw, step - 1.6f, 3, on ? 0xff2a4630 : 0xff14281f);
-                    u.image("fx_estrela", ax + 3, ay + 3, 12, on ? Ui.IPE : 0x40ffffff);
-                    u.text(a[i].nome, ax + 19, ay + 1, 8.2f, on ? Ui.IPE : Ui.CINZA, 0);
-                    u.text(a[i].desc, ax + 19, ay + 10, 6.6f, on ? Ui.PAPEL : 0xff708078, 0);
-                }
+                board.draw(g, u, x + 14, t - 4, w - 28, h - 62);
             }
         }
     }

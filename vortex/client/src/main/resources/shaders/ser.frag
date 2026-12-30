@@ -1,6 +1,9 @@
 #include quadro.glsl
 #include luz.glsl
 #include material.glsl
+#ifdef DOLL
+#include tom.glsl
+#endif
 uniform sampler2DArray tex;
 in vec3 vRel;
 in vec3 vUv;
@@ -32,7 +35,9 @@ void main() {
     // brasa: so os pixels claros da textura acendem
     if (vGlow > .6 && vGlow < .9) c += alb * smoothstep(.35, .8, max(t.r, t.g)) * 1.7;
     gbuf = vec4(n * .5 + .5, seen);
-#ifdef HAND
+#ifdef DOLL
+    color = vec4(develop(c, 0.), 1.);
+#elif defined(HAND)
     color = vec4(c, 1.);
 #else
 #ifdef BLEND

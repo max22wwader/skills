@@ -18,7 +18,7 @@ public final class SoundForge {
     /** Todas as chaves de efeito, para pre-carga e testes. */
     public static List<String> keys() {
         List<String> l = new ArrayList<>(List.of("clique", "passa", "item", "fabrica", "nivel", "lugar", "aviso", "arco", "bau", "berrante", "chefe", "coleta", "comer", "mastiga", "beber", "flecha_bate", "golpe", "magia", "moeda", "morte", "porta",
-            "portal", "quebra_item", "vestir", "agua", "lava", "fogo", "jogador_dano", "ataque", "trovao", "totem_batata", "renasce", "critico", "forja", "chia", "falha", "onda", "escudo", "mergulho", "vento", "crepita", "rede", "amanhece", "combina"));
+            "portal", "quebra_item", "vestir", "agua", "lava", "fogo", "jogador_dano", "ataque", "trovao", "totem_batata", "renasce", "critico", "forja", "chia", "falha", "onda", "escudo", "mergulho", "vento", "crepita", "rede", "amanhece", "combina", "feito_0", "feito_1", "feito_2", "feito_3", "feito_4"));
         for (String m : MATS) l.addAll(List.of("quebra_" + m, "coloca_" + m, "bate_" + m, "passo_" + m));
         for (EntityType t : EntityType.values()) if (t.living() && t != EntityType.JOGADOR) l.addAll(List.of("voz_" + t.key, "voz_" + t.key + "_dor", "voz_" + t.key + "_morre"));
         return l;
@@ -57,6 +57,9 @@ public final class SoundForge {
             case "vento", "chia", "vestir", "bau", "porta", "fabrica", "lava", "falha", "rede", "amb_caverna" -> -22;
             case "flecha_bate", "crepita", "amb_vento" -> -21;
             case "nivel", "lugar", "aviso", "combina", "quebra_item", "magia", "jogador_dano", "morte", "berrante" -> -17;
+            case "feito_0", "feito_1", "feito_2" -> -17;
+            case "feito_3" -> -16;
+            case "feito_4" -> -15;
             case "critico", "renasce", "escudo" -> -16;
             case "totem_batata", "chefe", "onda" -> -12;
             case "trovao" -> -11;
@@ -84,6 +87,12 @@ public final class SoundForge {
             case "amanhece" -> chime(seed, 2.6, .34, 293.7, 370, 440, 587.3, 740);
             case "combina" -> chime(seed, .5, .28, 659, 988);
             case "rede" -> new Synth(1.6, seed).voice(0, .7, line(150, 230, 170), swell(.9), .3, 40, .7, 520, 5, 1, 1200, 6, .4).voice(.8, .7, line(140, 200, 150), swell(.9), .3, 38, .7, 480, 5, 1, 1100, 6, .4).noise(0, 1.4, line(500, 900, 400), 1, swell(1)).loud(level(k)).a;
+            // conquista: quanto mais rara, mais notas e mais longa
+            case "feito_0" -> chime(seed, 1.1, .34, 440, 659.3, 880);
+            case "feito_1" -> chime(seed, 1.4, .4, 440, 554.4, 659.3, 880);
+            case "feito_2" -> chime(seed, 1.8, .46, 392, 493.9, 587.3, 784, 987.8);
+            case "feito_3" -> chime(seed, 2.3, .5, 349.2, 440, 523.3, 698.5, 880, 1046.5);
+            case "feito_4" -> chime(seed, 3, .56, 293.7, 440, 587.3, 740, 880, 1174.7, 1480);
             case "aviso" -> chime(seed, 1, .4, 587, 880);
             case "arco" -> new Synth(.35, seed).string(0, 150, .3, .9, .5).noise(0, .2, line(1800, 500), 1.2, pluck(.02, 7)).loud(level(k)).a;
             case "bau" -> new Synth(.6, seed).voice(0, .35, line(90, 160, 120), swell(.7), .25, 34, .8, 420, 5, 1, 900, 6, .6).noise(.32, .1, line(300), 1.5, pluck(.02, 6)).loud(level(k)).a;

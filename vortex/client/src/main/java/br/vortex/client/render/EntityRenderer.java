@@ -95,6 +95,14 @@ final class EntityRenderer {
         }
     }
 
+    /** Um ser parado na vitrine, sem mundo em volta. */
+    void show(Batch b, ClientEntity e, Mat4 m, double time) {
+        b.color = -1;
+        b.glow = 0;
+        b.light = 0xff000000;
+        living(b, null, m, e, 1, time, 0xff000000);
+    }
+
     private void living(Batch b, World w, Mat4 m, ClientEntity e, double a, double time, int light) {
         EntityType t = e.type;
         Model k = t == EntityType.JOGADOR ? player(e) : models.get(t);

@@ -25,6 +25,8 @@ import br.vortex.world.World;
 public final class Scene {
     public final Renderer renderer;
     final EntityRenderer ents;
+    /** Boneco das telas de aparencia. */
+    public final Figure figure;
     public final View view = new View();
     /** 0 primeira pessoa, 1 atras, 2 de frente. */
     public int camera;
@@ -39,6 +41,7 @@ public final class Scene {
     public Scene(Renderer r) {
         renderer = r;
         ents = new EntityRenderer(r.tex);
+        figure = new Figure(ents);
         String[] k = {"fx_ponto", "fx_ponto", "fx_brilho", "fx_fumaca", "fx_chama", "fx_coracao", "fx_estrela", "fx_gota"};
         for (int i = 0; i < 8; i++) fx[i] = r.tex.get(k[i]);
     }
