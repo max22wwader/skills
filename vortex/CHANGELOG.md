@@ -1,5 +1,11 @@
 # Mudanças
 
+## 0.24.4
+**Celular (navegador):**
+- Com o celular deitado, o aviso de conquista não cobre mais os botões Usar e Voar. Tocar em Usar podia abrir o Diário.
+- Forja, mercado e marco rolam com a própria tela no celular deitado, e o botão Aprimorar não fica mais escondido.
+- Com texto maior, a bancada não deixa mais um vazio antes das receitas.
+
 ## 0.24.3
 **Texto maior (navegador):**
 - Menu, Criar mundo, Aparência, Diário e Configurações cabem na tela. Antes, botões como Configurações e Criar mundo podiam ficar fora dela, sem como alcançar.

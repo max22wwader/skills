@@ -2061,7 +2061,7 @@ setTimeout(fillLayers, 200, 8);
   if (w) enter(w);
 }
 // para testes automaticos: leitura do estado e comandos que o jogador tambem pode digitar na conversa
-window.VORTEX = {
+window.VORTEX = { cheer,
   /** O mesmo quadro com e sem o descarte do que a rocha esconde; diz quantos pixels mudam. */
   same: () => {
     const was = [Q.shadow, loadedR, exposure], shot = on => {

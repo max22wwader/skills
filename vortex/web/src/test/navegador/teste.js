@@ -1052,6 +1052,21 @@ const parts = {
       });
       await p.screenshot({ path: `${shots}/toque-${mode}-${width}.png` });
       ok(`controles sem se cobrir em ${width}x${height}, modo ${mode}`, !hit.length, hit);
+      // o aviso de conquista abre o Diario ao toque: nao pode ficar sobre um botao
+      const over = await p.evaluate(async () => {
+        const out = [];
+        for (const big of [false, true]) {
+          document.documentElement.classList.toggle('textoGrande', big); document.querySelectorAll('.recado').forEach(e => e.remove()); VORTEX.cheer({ a: 0 });
+          await new Promise(r => setTimeout(r, 900));
+          const r = document.querySelector('.recado.feito').getBoundingClientRect();
+          if (r.left < 0 || r.right > innerWidth || r.width < 150) out.push('aviso fora ' + big);
+          for (const q of ['#pausa', '#abre', '#livro', '#carta', '#pula', '#poe', '#abaixa', '#voa', '#barra', '#mini']) { const s = document.querySelector(q).getBoundingClientRect(); if (s.width && Math.min(r.right, s.right) - Math.max(r.left, s.left) > 1 && Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top) > 1) out.push(q + (big ? ' texto maior' : '')); }
+        }
+        return out;
+      });
+      await p.screenshot({ path: `${shots}/toque-aviso-${mode}-${width}.png` });
+      await p.evaluate(() => { document.documentElement.classList.remove('textoGrande'); document.querySelectorAll('.recado').forEach(e => e.remove()); });
+      ok(`aviso de conquista sem cobrir botao em ${width}x${height}, modo ${mode}`, !over.length, over);
       await p.locator('#carta').tap();
       ok('e o mapa fecha pelo toque', await p.evaluate(() => { const r = document.getElementById('mapaFecha').getBoundingClientRect(); return r.right <= innerWidth && r.bottom <= innerHeight && r.width > 40; }) && await p.locator('#mapaFecha').tap().then(() => until(p, () => VORTEX.info().screen === null)));
     }
