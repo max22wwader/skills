@@ -841,7 +841,7 @@ function show(k, data) {
   if (k === 'mapa') { $('mapa').classList.remove('oculto'); return openMap(); }
   recipe = forgeSlot = -1; quick = false;
   $('busca').value = ''; $('categoria').value = -1; $('possiveis').checked = false; $('rapido').classList.remove('ligado');
-  $('bolsa').classList.remove('oculto');
+  $('bolsa').classList.remove('oculto'); $('bolsa').classList.toggle('oficina', k !== 'bolsa'); $('bolsa').scrollTop = 0;
   const cat = k === 'bolsa' && creative(), craft = k === 'bolsa' && !cat || !!STATIONS[k];
   $('ladoTitulo').textContent = cat ? 'Tudo' : k === 'bolsa' ? 'Criar itens' : data.t;
   $('filtros').classList.toggle('oculto', !craft && !cat);

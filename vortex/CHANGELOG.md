@@ -1,5 +1,11 @@
 # Mudanças
 
+## 0.24.2
+**Celular (navegador):**
+- A tela de Aparência volta a mostrar as opções em celulares pequenos deitados. Antes, a lista ficava com altura zero.
+- Baú, forja, bancada, mercado e marco aparecem antes da mochila.
+- O botão Fechar da mochila fica sempre à vista.
+
 ## 0.24.1
 **Celular (navegador):**
 - O mapa volta a fechar pelo toque com o celular em pé: o botão Fechar ficava fora da tela.

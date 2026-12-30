@@ -55,5 +55,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Abertura do mundo mais rápida no navegador (0.22.2)
 - [x] Controles e painéis do celular sem se cobrir, em seis tamanhos de tela (0.24.1)
 - [x] Pausa que abria sozinha ao renascer ou fechar a mochila depressa no navegador (0.24.1)
+- [x] Aparência, baú, forja, bancada, mercado e marco no celular (0.24.2)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

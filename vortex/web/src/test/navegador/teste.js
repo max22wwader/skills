@@ -1055,6 +1055,20 @@ const parts = {
       await p.locator('#carta').tap();
       ok('e o mapa fecha pelo toque', await p.evaluate(() => { const r = document.getElementById('mapaFecha').getBoundingClientRect(); return r.right <= innerWidth && r.bottom <= innerHeight && r.width > 40; }) && await p.locator('#mapaFecha').tap().then(() => until(p, () => VORTEX.info().screen === null)));
     }
+    // aparencia e mochila: as opcoes aparecem, funcionam pelo toque e da para sair
+    for (const [width, height] of [[568, 320], [667, 375], [863, 360], [360, 640], [412, 840]]) {
+      await p.setViewportSize({ width, height }); await wait(300);
+      await p.locator('#abre').tap(); await wait(300);
+      const seen = q => p.evaluate(q => { const e = document.querySelector(q), r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.width > 20 && r.height > 20 && r.top >= 0 && r.bottom <= innerHeight && (t === e || e.contains(t)); }, q);
+      ok(`fechar a mochila a mao em ${width}x${height}`, await seen('#fecha') || width > 760);
+      await p.locator('#abreRoupa').tap(); await wait(300);
+      await p.locator('#roupaAbas button').nth(1).tap(); await wait(300);
+      const room = await p.evaluate(() => document.getElementById('roupaPartes').clientHeight);
+      const choose = p.locator('#roupaPartes button').nth(2), was = await p.evaluate(() => document.querySelectorAll('#roupaPartes button')[2].className);
+      ok(`aparencia mostra as opcoes em ${width}x${height}`, room >= 80 && await choose.tap({ timeout: 3000 }).then(() => true, () => false) && await seen('#roupaPronto'), [room, was]);
+      await p.screenshot({ path: `${shots}/toque-roupa-${width}.png` });
+      await p.locator('#roupaPronto').tap(); await wait(200); await p.locator('#fecha').tap(); await until(p, () => VORTEX.info().screen === null);
+    }
     await p.setViewportSize(was); await wait(400);
     const cdp = await p.context().newCDPSession(p), send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
     const a = (await info(p)).pos;
