@@ -3,6 +3,15 @@
 Registrar versões, mudanças relevantes, correções e testes.
 Não registrar credenciais ou informações secretas.
 
+## 2026-12-30
+
+- Chefes: os poderes antigos (correntes, ondas, chamas, rajada, espiral, salto e a salva extra por reino) foram removidos. Cada um dos cinco chefes tem agora cinco poderes proprios, com aviso no chao, desenho e colisao (`CPOD`, lista medida em `docs/registro/CHEFE.md`). PV, contato e limites de fase nao mudaram.
+- Historia: prologo, texto de entrada e de vitoria por reino, falas dos chefes por fase, falas da vila que mudam a cada fio, desfecho com escolha e tres missoes novas (`h1` a `h3`). O save so ganha `SAVE.hist`.
+- Uma arma por vez ao lancar poder nas seis classes: a arma da mao se recolhe enquanto a conjurada aparece.
+- Sombra oval no lugar da faixa retangular. Tela de vitoria mostra o nome do chefe vencido.
+- Ysolde: abrir o grimorio apontava para uma posicao invalida; corrigido.
+- Testes novos: `chefes_poderes_teste.js` (60 combinacoes de poder e fase: aviso minimo, rota de fuga andando, fim limpo) e `historia_teste.js`. Testes 35, 41, 44 e 45 atualizados para os valores que o jogo ja usava (saque 1%/25%, botao JOGAR, folhas novas).
+
 ## 2026-12-28
 - web2d/personagens_corpo.js: corpo do Tecedor refeito (parado, andar, magia, dash e ataque) a partir das folhas do autor; tira passa de 10 para 11 quadros (`n:11`). Corrige capuz e tronco transparentes. Capuz e tronco das poses de ataque 1, 2 e 4 e do dash foram passados do verde para o tom escuro da mesma folha.
 - web2d/aetherion_soulknight.html: `persFr` aceita `n` por personagem (padrão 10); golpe do Tecedor usa os quadros 7 a 10 e magia os quadros 3 a 5. Só visual: dano, energia e recarga iguais.

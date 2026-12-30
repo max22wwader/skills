@@ -10,7 +10,7 @@ const HTML = process.argv[2] || path.resolve(__dirname, '..', '..', 'web2d', 'ae
   const out = await pg.evaluate(async () => {
     const r = {}, vazio = c => !c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 60);
     const imgs = fn => { const L = [], o = CP.drawImage; CP.drawImage = function (im, ...a) { if (this === ctx) L.push(im); return o.call(this, im, ...a); }; try { fn(); } finally { CP.drawImage = o; } return L; };
-    r.folhas57 = Object.keys(PERS).length === 57 && Object.keys(PERS).every(k => { const f = persFr(k); return f.length === 10 && f.every(c => !vazio(c)); });
+    r.folhas57 = Object.keys(PERS).length === 57 && Object.keys(PERS).every(k => { const f = persFr(k); return f.length === (PERS[k].n || 10) && f.every(c => !vazio(c)); });
     // Vila: todo NPC com nome proprio usa a folha da Vila; moradores das 3 vilas e professores, a folha da profissao
     const vila = WD.npcs.filter(n => !n.nod && !n.vil && !n.school);
     r.vila = vila.length === 16 && vila.every(n => npcArte(n) === 'v_' + n.id && imgs(() => drawNpcOne(n)).some(i => i._u));
@@ -32,18 +32,19 @@ const HTML = process.argv[2] || path.resolve(__dirname, '..', '..', 'web2d', 'ae
     const bau = sz.find(n => n.id === 'bau'), t0 = G.t; const vistos = new Set(); for (let i = 0; i < 20; i++) { G.t = t0 + i; vistos.add(npcPose(bau)); } r.bau = [...vistos].every(f => [1, 4, 5].includes(f));
     WD = hub; const bv = vila.find(n => n.id === 'bau'); for (let i = 0; i < 20; i++) { G.t = t0 + i; if (![1, 5].includes(npcPose(bv))) r.bau = false; } WD = safe;
     const poses = new Set(); for (let i = 0; i < 200; i++) { G.t = i * .25; poses.add(npcPose(sz[0])); } r.dezPoses = poses.size === 10 && Math.max(...poses) === 9; G.t = t0; WD = hub;
-    // jogaveis: as 6 classes, corpo de 70 px, poses por acao, arma equipada visivel e exclusiva com a ferramenta
+    // jogaveis: as 6 classes, corpo de 70 px, poses por acao; a arma esta no corpo (corpoComArma) ou na mao, nunca nas duas, e some com a ferramenta
     r.classes = true; r.tamanho = true; r.poses = true; r.arma = true;
     G.world = 'hub'; const skin0 = SAVE.skin; SAVE.axe = { dur: 30 };
     for (let s = 0; s < 6; s++) {
       SAVE.unl[s] = 1; equipChar(s); const A = PERS_AN[s], q = i => persImg('d' + s, i); P.dashT = P.jumpT = P.inv = 0; P.swim = false; P.swing = 0; P._at = -9; P.moving = false;
       if (kaelImg(P, 0) !== q(0)) r.classes = false;
-      const h = PERS['j' + s].h0 * PERS_H / PERS_REF.j * VS; if (h < 68 || h > 78 || Math.abs(PERS_H * VS - 70) > 1e-9 || q(0).width / VS !== q(0)._u[2]) r.tamanho = false;
+      const h = PERS['j' + s].h0 * PERS_H / PERS_REF.j * VS; if (h < 66 || h > 78 || Math.abs(PERS_H * VS - 70) > 1e-9 || q(0).width / VS !== q(0)._u[2]) r.tamanho = false;
       P.moving = true; P.anim = 1; const an = kaelImg(P, 0); P.moving = false;
       P._sw = 0; P.magT = -9; P.swing = .2; const at = kaelImg(P, 0); P._sw = 0; P.magT = G.t; const mg = kaelImg(P, 0); P.swing = 0; P._at = -9; P.dashT = .1; const im = kaelImg(P, 0); P.dashT = 0;
-      if (an !== q(A.anda[1]) || at !== q(A.atq[0]) || mg !== q(A.mag[0]) || im !== q(A.imp)) r.poses = false;
+      const gv = !!GVIS[curW()], G0 = gv ? [7, 5, corpoComArma() ? 1 : A.anda[0], A.anda[0], A.anda[0], A.anda[0]][s] : A.atq[0], M0 = s < 2 || !gv ? A.mag[0] : G0;
+      if (an !== q(A.anda[1]) || at !== q(G0) || mg !== q(M0) || im !== q(A.imp)) r.poses = false;
       SAVE.toolSel = null; const w = SP['w_' + curW()], com = imgs(() => drawPlayer()).includes(w); SAVE.toolSel = 'machado'; const sem = imgs(() => drawPlayer()).includes(w); SAVE.toolSel = null;
-      if (!com || sem || !usavel(curW(), s)) r.arma = false;
+      P._at = P.magT = -9; if (com === corpoComArma() || sem || !usavel(curW(), s)) r.arma = false;
     }
     equipChar(skin0);
     // interface: HUD, inventario, personagens e dialogo usam a mesma arte
