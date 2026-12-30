@@ -102,7 +102,7 @@ const abre = async (b, save) => {
     G.world = 'hub'; D = null; SAVE.skin = 0; SAVE.weapons = {}; P = newPlayer(P.x, P.y); G.paused = false;
     window.__err = null; for (const k of WORDER) { G.loot = [{ id: k, t: 5 }]; drawLoot(); } G.loot = [];
     for (const m of ['inv', 'grim', 'bau', 'chars', 'shop']) { G.modal = m; G.sel = 0; G.csel = 0; drawInv(); } G.modal = null;
-    const id = rollWeapon({ bio: 'planicie', sempre: true }); gotWeapon(id); r.cartao = G.loot.length === 1 && G.loot[0].id === id; r.armaNaMao = curW() === 'cajado_elemental';
+    let id; do id = rollWeapon({ bio: 'planicie', sempre: true }); while (WD_[id].cls !== SAVE.skin); gotWeapon(id); r.cartao = G.loot.length === 1 && G.loot[0].id === id; r.armaNaMao = curW() === 'cajado_elemental';
     r.furtivo = (() => { addBuff('oculto', 'OCULTO', 5, '#fff'); const o = oculto(); P.en = 100; P.cd = 0; fire(); return o && !oculto(); })();
     return r;
   }));

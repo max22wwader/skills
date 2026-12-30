@@ -9,6 +9,9 @@ Não registrar credenciais ou informações secretas.
 - Historia: prologo, texto de entrada e de vitoria por reino, falas dos chefes por fase, falas da vila que mudam a cada fio, desfecho com escolha e tres missoes novas (`h1` a `h3`). O save so ganha `SAVE.hist`.
 - Uma arma por vez ao lancar poder nas seis classes: a arma da mao se recolhe enquanto a conjurada aparece.
 - Sombra oval no lugar da faixa retangular. Tela de vitoria mostra o nome do chefe vencido.
+- Visual: brilho somado em tochas, tiros, portais e golpes, e vinheta nas bordas; desligados na qualidade ECONOMICO. Paineis do HUD ficam translucidos quando o jogador, o chefe ou os golpes dele passam por baixo. Luz atras do personagem na mochila e na tela de personagens.
+- Limpeza: removidas cinco funcoes sem uso (`bossLine`, `drawGrimorioIdle`, `glowBlob`, `menuHit`, `sfxOld`). `fatiar_personagens.py` preserva a correcao manual de `d4` e `d5` (use `--refazer` para recortar de novo).
+- `jornada_teste.js`: percorre os 5 reinos, 18 andares, pelas portas, ate a vitoria.
 - Ysolde: abrir o grimorio apontava para uma posicao invalida; corrigido.
 - Testes novos: `chefes_poderes_teste.js` (60 combinacoes de poder e fase: aviso minimo, rota de fuga andando, fim limpo) e `historia_teste.js`. Testes 35, 41, 44 e 45 atualizados para os valores que o jogo ja usava (saque 1%/25%, botao JOGAR, folhas novas).
 
