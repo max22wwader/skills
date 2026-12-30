@@ -72,6 +72,9 @@ public final class ServerPlayer extends Living {
     int breakX, breakY = -1, breakZ, breakAt;
     /** Bau aberto {x,y,z}, ou null. */
     int[] chest;
+    /** Embornal: vagas a mais, do jogador e nao do item. Quem perde o item abre com outro. */
+    public final Container pack = new Container(18);
+    boolean packOpen;
     int screen = -1;
     /** Canoa em que rema, ou null. */
     public br.vortex.entity.Canoe canoe;
@@ -171,6 +174,7 @@ public final class ServerPlayer extends Living {
             sent.clear();
             known.clear();
             chest = null;
+            packOpen = false;
         }
         pos(nx, ny, nz);
         resetFall();
@@ -572,6 +576,10 @@ public final class ServerPlayer extends Living {
             }
             spill(cursor);
             cursor = null;
+            for (int i = 0; i < pack.slots.length; i++) {
+                spill(pack.slots[i]);
+                pack.slots[i] = null;
+            }
             for (int i = 0; i < 9; i++) {
                 spill(grid.slots[i]);
                 grid.slots[i] = null;
@@ -580,6 +588,7 @@ public final class ServerPlayer extends Living {
         }
         effects.clear();
         chest = null;
+        packOpen = false;
         invDirty = true;
         sendInv();
         sendStats();
@@ -881,7 +890,8 @@ public final class ServerPlayer extends Living {
         stateVersion++;
         send(new Packets.Inv(inv.slots.clone(), cursor, inv.selected));
         bench();
-        if (chest != null) {
+        if (packOpen) send(new Packets.Slots(pack.slots.clone()));
+        else if (chest != null) {
             Container c = world.container(chest[0], chest[1], chest[2]);
             if (c != null) send(new Packets.Slots(c.slots.clone()));
         }
@@ -943,6 +953,7 @@ public final class ServerPlayer extends Living {
                 .put("encomenda", errand < 0 ? "" : Errand.ALL.get(errand).key()).put("encomendaN", errandDone).put("favores", favors).put("favoresHoje", favorsToday).put("favoresDia", favorDay).put("sel", inv.selected).put("itens", Tag.items(inv)).put("morto", dead);
         if (warmDay >= 0) t.put("fogoDia", warmDay).put("fogoFome", warmFood);
         if (cursor != null) t.put("cursor", Tag.stack(cursor));
+        if (!pack.isEmpty()) t.put("embornal", Tag.items(pack));
         t.put("grade", Tag.items(grid));
         List<Tag> known = new ArrayList<>();
         for (int i = seen.nextSetBit(0); i >= 0; i = seen.nextSetBit(i + 1)) known.add(new Tag().put("i", Items.of(i).key));
@@ -981,6 +992,7 @@ public final class ServerPlayer extends Living {
         favorDay = t.l("favoresDia", 0);
         inv.selected = MathX.clamp(t.i("sel", 0), 0, 8);
         Tag.items(inv, t.list("itens"));
+        Tag.items(pack, t.list("embornal"));
         ItemStack c = Tag.stack(t.tag("cursor"));
         if (c != null) inv.add(c);
         Tag.items(grid, t.list("grade"));

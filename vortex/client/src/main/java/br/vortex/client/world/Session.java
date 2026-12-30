@@ -76,6 +76,8 @@ public final class Session {
     public boolean op, joined, spawned, dead;
     public String deathCause = "", kick;
     public Packets.Open open;
+    /** Nome do que esta aberto, para o alto da janela. */
+    public String title = "";
     public Packets.Trades trades;
 
     /** Quanto da encomenda ja esta em maos ou vencido. */
@@ -265,6 +267,7 @@ public final class Session {
             }
             case Packets.Open p -> {
                 open = p;
+                title = p.title();
                 chest = p.slots();
             }
             case Packets.Bench p -> {

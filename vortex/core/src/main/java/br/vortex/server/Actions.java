@@ -348,6 +348,7 @@ public final class Actions {
         switch (b.key) {
             case "bau" -> {
                 p.chest = new int[]{x, y, z};
+                p.packOpen = false;
                 p.screen = Packets.SCR_BAU;
                 w.sound("bau", x, y, z, 1, 1);
                 p.send(new Packets.Open(Packets.SCR_BAU, "Baú", w.container(x, y, z).slots.clone()));
@@ -395,6 +396,7 @@ public final class Actions {
     private static void open(ServerPlayer p, int kind, String title) {
         p.screen = kind;
         p.chest = null;
+        p.packOpen = false;
         p.send(new Packets.Open(kind, title, new ItemStack[0]));
     }
 
@@ -443,6 +445,12 @@ public final class Actions {
             }
             case ESPECIAL -> {
                 if (it.key.equals("canoa")) launch(p);
+                if (it.key.equals("embornal")) {
+                    open(p, Packets.SCR_BAU, it.name);
+                    p.packOpen = true;
+                    p.send(new Packets.Slots(p.pack.slots.clone()));
+                    w.sound("vestir", p.x, p.y, p.z, .6f, 1.2f);
+                }
                 if (it.key.equals("berrante")) {
                     if (!p.useReady(60)) return;
                     w.sound("berrante", p.x, p.y, p.z, 2, 1);
@@ -574,6 +582,9 @@ public final class Actions {
         Container c = p.inv;
         Container open = p.chest == null ? null : p.world.container(p.chest[0], p.chest[1], p.chest[2]);
         if (open != null && !near(p, p.chest[0], p.chest[1], p.chest[2], 8)) open = null;
+        if (p.packOpen) open = bag(p.cursor) || p.inv.count(Items.get("embornal")) > 0 ? p.pack : null;
+        // um embornal dentro do outro trancaria os dois
+        if (open == p.pack && (area == 1 && bag(p.cursor) || area == 0 && shift && slot >= 0 && slot < p.inv.slots.length && bag(p.inv.slots[slot]))) return;
         if (area == 1) c = open;
         if (area == 2) c = p.grid;
         if (c == null || slot < 0 || slot >= c.slots.length) return;
@@ -608,11 +619,13 @@ public final class Actions {
             p.cursor = in;
         }
         p.invDirty = true;
-        if (open != null) {
+        if (open != null && open != p.pack) {
             p.world.touch(p.chest[0], p.chest[2]);
             for (ServerPlayer q : p.world.players()) if (q != p && q.chest != null && java.util.Arrays.equals(q.chest, p.chest)) q.invDirty = true;
         }
     }
+
+    private static boolean bag(ItemStack s) { return s != null && s.item().key.equals("embornal"); }
 
     void swapHands(ServerPlayer p) {
         if (!p.alive()) return;
@@ -639,6 +652,7 @@ public final class Actions {
 
     void close(ServerPlayer p) {
         p.chest = null;
+        p.packOpen = false;
         p.screen = -1;
         p.stowCursor();
         p.stowGrid();

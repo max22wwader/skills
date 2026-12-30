@@ -154,6 +154,8 @@ public final class Items {
         item("lamparina_vo", "Lamparina da Vó").kind(Kind.RENASCIMENTO).stack(1).light(15, 11, 6).revive(.6, 140).desc("Enquanto ela estiver acesa, alguém te espera em casa.");
         item("totem_batata", "Totem do Bebê de Batata").kind(Kind.RENASCIMENTO).stack(1).light(8, 6, 3).revive(1, 200).desc("Ele dorme. Se você cair, ele acorda.");
         item("figa_guine", "Figa de Guiné").kind(Kind.RENASCIMENTO).stack(1).revive(.25, 60).desc("Um azar a menos.");
+
+        item("embornal", "Embornal").kind(Kind.ESPECIAL).stack(1).desc("Use para abrir 18 vagas a mais. O que está dentro é seu: qualquer embornal abre as mesmas vagas.");
     }
 
     private static final Item[] ARR = LIST.toArray(new Item[0]);

@@ -699,6 +699,17 @@ const parts = {
     ok('guarda no bau', await until(p, () => VORTEX.info().bag.bau.some(v => v && VORTEX.items[v[0]].k === 'tabua_ipe')), (await info(p)).bag.bau);
     await p.screenshot({ path: shots + '/bau.png' });
     await p.keyboard.press('Escape'); await grab(p);
+    await say(p, '/dar embornal 1', '/dar tocha 9'); await has(p, 'tocha'); await wield(p, 'embornal');
+    await p.evaluate(() => VORTEX.look(0, -80)); await wait(200);
+    await p.mouse.click(480, 270, { button: 'right', delay: 70 });
+    ok('abre o embornal com 18 vagas', await until(p, () => VORTEX.info().screen === 0 && VORTEX.info().bag.bau.length === 18) && await p.textContent('#ladoTitulo') === 'Embornal', await p.textContent('#ladoTitulo'));
+    await p.locator(`#bolsa [data-a="0"][data-s="${await cell(p, 'tocha')}"]`).click({ modifiers: ['Shift'] });
+    ok('guarda no embornal', await until(p, () => VORTEX.info().bag.bau.some(v => v && VORTEX.items[v[0]].k === 'tocha')), (await info(p)).bag.bau);
+    await p.screenshot({ path: shots + '/embornal.png' });
+    await p.keyboard.press('Escape'); await grab(p);
+    await p.mouse.click(480, 270, { button: 'right', delay: 70 });
+    ok('reabre com o que foi guardado', await until(p, () => VORTEX.info().screen === 0 && VORTEX.info().bag.bau.some(v => v && VORTEX.items[v[0]].k === 'tocha')));
+    await p.keyboard.press('Escape'); await grab(p);
     ok('abre a forja', await use('forja', 4));
     await say(p, '/dar espada_ferro 1');
     await has(p, 'espada_ferro');

@@ -1,5 +1,11 @@
 # Diário de desenvolvimento
 
+## 2026-12-30: árvore que tomba, boiar, embornal (0.19.0)
+- `Timber` escolhe troncos e folhas de uma árvore; o servidor quebra em silêncio e manda um efeito, e o cliente anima com `Treefall`. Cada folha segue o tronco mais perto, senão a copa ficava presa na vizinha.
+- `Sight` faz no programa de computador o descarte que `visao.js` faz na página; `VideoTest` compara os quadros com e sem.
+- O embornal guarda no jogador, não no item: item com conteúdo próprio exigiria mudar pilhas, rede e gravação, e abriria caminho para duplicação. Um teste faz 1.200 cliques ao acaso e confere que nada some.
+- O protocolo subiu para 9 só porque há item novo na tabela.
+
 ## 2026-12-30: frutas, aparência, conquistas, acampamento e desempenho (0.18.0)
 - Feita em três frentes separadas por arquivo (jogo, visual e telas, desempenho) e juntada depois.
 - Fruta é bloco com fase no estado; colhida, vira item com física. As regras ficam em `world/Fruit`, os modelos em `render/Solids`. Longe e na sombra usa malha simples, ainda em volume.

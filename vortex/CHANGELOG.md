@@ -1,6 +1,8 @@
 # Mudanças
 
-## Próxima versão (em preparo)
+## 0.19.0
+**Embornal:** bolsa de couro feita na bancada (6 couros e 2 cordas). Usar abre 18 vagas a mais. O conteúdo é do jogador, não do item: outro embornal abre as mesmas vagas. Na morte, cai junto com o resto. A criação de itens não usa o que está dentro dele.
+
 **Árvores:** cortada com o jogador agachado e machado na mão, a árvore tomba inteira para longe de quem cortou, range, bate no chão e se desfaz; a copa vai junto. Em mata fechada, cada folha acompanha o tronco mais perto. Sem a física visual, só os estilhaços aparecem.
 
 **Ferramenta nas costas:** a última ferramenta ou arma usada aparece atravessada nas costas quando a mão segura outra coisa. Vale também para os outros jogadores.
@@ -12,6 +14,8 @@
 **Desempenho no programa de computador, com a mesma imagem:** deixa de desenhar o que a rocha esconde, como já fazia o navegador.
 
 **Corrigido:** letreiros de duas regiões apareciam um sobre o outro ao cruzá-las depressa.
+
+**Rede:** o protocolo mudou (9): servidor e clientes precisam ser todos da 0.19.0. Mundos antigos abrem normalmente.
 
 ## 0.18.0
 **Frutas em 3D:** maçã, laranja, pera, manga, caju, cacau, açaí, coco e banana pendem dos galhos como modelos de verdade, com cor e tamanho por maturação (flor, verde, de vez, madura) e balanço no vento. Colher faz a fruta cair com física; ela rola, assenta no chão e é apanhada dali. O pé volta a dar em cerca de dois dias. Plantar a muda dá uma árvore inteira.

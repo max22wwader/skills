@@ -19,7 +19,7 @@ public final class Recipes {
 
     static {
         String[] s = {
-            "tabua_ a", "bancada aa/aa", "galho a/a", "bau aaa/aaa/a.a", "porta aa/a./a.", "canoa b.b/aaa", "corda a/a/a", "laje_ aa", "degrau_ a../aaa", "estante aaa/cbc/aaa",
+            "tabua_ a", "bancada aa/aa", "galho a/a", "bau aaa/aaa/a.a", "porta aa/a./a.", "canoa b.b/aaa", "embornal bab/a.a/aaa", "corda a/a/a", "laje_ aa", "degrau_ a../aaa", "estante aaa/cbc/aaa",
             "cerca aaa/aaa", "escada_mao a.a/aaa/a.a", "palha a.a/a.a", "rede b.b/aaa/.a.", "saco_dormir aaa/aaa/b.b", "fornalha aaa/aba/aaa", "pedra_lavrada aa/aa", "pedra_musgo .a./aba/.a.", "taipa aa/ab", "caiado .a./aba/.a.",
             "calcada ab/ba", "tijolo_brasa aa/aa", "forja bab/aaa/a.a", "altar bcb/aaa/aaa",
             "machado_ aab/ab.", "picareta_ .aa/.ba/b..", "pa_ ..a/.b./b..", "enxada_ .aa/.b./b..", "foice_ aaa/b../b..", "espada_ .a./.a./bac", "lanca_ ..a/cba/bb.",
@@ -92,6 +92,7 @@ public final class Recipes {
         }
         r("Ferramentas", B, 6, "marreta", 1, "barra_ferro", 9, "tronco_brasil", 2);
         r("Ferramentas", B, 1, "cabaca", 1, "bola_argila", 3, "corda", 1);
+        r("Ferramentas", B, 1, "embornal", 1, "couro", 6, "corda", 2);
         r("Ferramentas", B, 2, "berrante", 1, "osso", 3, "corda", 1);
         r("Armas", B, 1, "arco", 1, "galho", 4, "corda", 3);
         r("Armas", B, 1, "flecha", 8, "galho", 2, "pena", 1, "silex", 1);

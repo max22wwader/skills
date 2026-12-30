@@ -209,7 +209,7 @@ public final class Play {
             int rows = Math.max(1, (s.chest.length + 8) / 9);
             float w = 9 * (Z + 1) + 22, h = 64 + (rows + 4) * (Z + 1), x = u.w / 2 - w / 2, y = u.h / 2 - h / 2;
             u.panel(x, y, w, h);
-            u.header("Baú", x, y + 11, w);
+            u.header(s.title, x, y + 11, w);
             for (int i = 0; i < s.chest.length; i++) cell(u, 1, i, s.chest[i], x + 11 + i % 9 * (Z + 1), y + 30 + i / 9 * (Z + 1), false, null);
             float by = y + 36 + rows * (Z + 1);
             u.text("Mochila", x + 12, by, 8.5f, Ui.IPE, 0);

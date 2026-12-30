@@ -29,7 +29,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 5 | Quebra de blocos | 18 | 18 | 0 | 0 |
 | 6 | Colocação de blocos | 17 | 17 | 0 | 0 |
 | 7 | Coleta de itens | 13 | 13 | 0 | 0 |
-| 8 | Criação de ferramentas | 194 | 194 | 0 | 0 |
+| 8 | Criação de ferramentas | 195 | 195 | 0 | 0 |
 | 9 | Uso do machado | 10 | 10 | 0 | 0 |
 | 10 | Uso do escudo | 10 | 10 | 0 | 0 |
 | 11 | Tocha | 12 | 12 | 0 | 0 |
@@ -77,7 +77,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 54 | Encomendas dos moradores | 27 | 27 | 0 | 0 |
 | 55 | Farol, acampamento, palafita e mina | 20 | 20 | 0 | 0 |
 | 56 | Invariantes: itens, economia e cópias do mundo | 11 | 11 | 0 | 0 |
-| 57 | Grade de criação, descobertas e cenas | 332 | 332 | 0 | 0 |
+| 57 | Grade de criação, descobertas e cenas | 334 | 334 | 0 | 0 |
 | 58 | Conquistas e aparência: regras | 39 | 39 | 0 | 0 |
 | 59 | Frutas, regeneração e mudas | 34 | 34 | 0 | 0 |
 | 60 | Galinha, ovelha e itens no chão | 24 | 24 | 0 | 0 |
@@ -90,6 +90,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 67 | Água e folhas: o que boia, o que afunda e o que amortece | 26 | 26 | 0 | 0 |
 | 68 | Árvore cortada tomba inteira | 23 | 23 | 0 | 0 |
 | 69 | Ferramenta guardada nas costas | 15 | 15 | 0 | 0 |
+| 70 | Embornal: vagas a mais | 16 | 16 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -103,7 +104,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | DetailTest | 12 | 12 | 0 | 0 |
 | FeatsTest | 27 | 27 | 0 | 0 |
 | FigureTest | 34 | 34 | 0 | 0 |
-| GridTest | 339 | 339 | 0 | 0 |
+| GridTest | 341 | 341 | 0 | 0 |
 | HollowTest | 12 | 12 | 0 | 0 |
 | HostTest | 46 | 46 | 0 | 0 |
 | HuntTest | 13 | 13 | 0 | 0 |
@@ -118,10 +119,11 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | MaterialsTest | 9 | 9 | 0 | 0 |
 | NetTest | 88 | 88 | 0 | 0 |
 | OrchardTest | 34 | 34 | 0 | 0 |
+| PackTest | 16 | 16 | 0 | 0 |
 | PacketsTest | 63 | 63 | 0 | 0 |
 | ParityTest | 11 | 11 | 0 | 0 |
 | PhysicsTest | 25 | 25 | 0 | 0 |
-| PlayTest | 302 | 302 | 0 | 0 |
+| PlayTest | 303 | 303 | 0 | 0 |
 | ProtocolTest | 1 | 1 | 0 | 0 |
 | RandomTest | 10 | 10 | 0 | 0 |
 | ScreenTest | 35 | 35 | 0 | 0 |
@@ -135,7 +137,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **2584** | **2584** | **0** | **0** |
+| **Total** | **2603** | **2603** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela
