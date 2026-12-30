@@ -88,7 +88,9 @@ public final class Hud {
             return;
         }
         u.enter(p, q);
-        r.run();
+        // conversa, avisos e efeitos vao e vem: no editor valem pelo exemplo, senao a parte pula enquanto e arrastada
+        boolean brief = p == Part.CONVERSA || p == Part.AVISOS || p == Part.EFEITOS;
+        if (!edit || !brief) r.run();
         if (edit && u.blank()) switch (p) {
             case MISSAO -> sample(u, 6, 8, 168, 45, p.nome);
             case EFEITOS -> sample(u, u.w - 98, right(), 90, 13, p.nome);
