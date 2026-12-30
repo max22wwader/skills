@@ -3,6 +3,8 @@
 ## Próxima versão (em preparo)
 **Árvores:** cortada com o jogador agachado e machado na mão, a árvore tomba inteira para longe de quem cortou, range, bate no chão e se desfaz; a copa vai junto. Em mata fechada, cada folha acompanha o tronco mais perto. Sem a física visual, só os estilhaços aparecem.
 
+**Ferramenta nas costas:** a última ferramenta ou arma usada aparece atravessada nas costas quando a mão segura outra coisa. Vale também para os outros jogadores.
+
 **Água:** madeira, folhas, comida, lã e ferramentas de madeira boiam; pedra, terra, metal e joias vão ao fundo.
 
 **Queda:** cair sobre folhagem ou palha machuca bem menos (40% do dano).

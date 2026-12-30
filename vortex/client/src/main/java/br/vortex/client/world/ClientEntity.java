@@ -2,6 +2,7 @@ package br.vortex.client.world;
 
 import br.vortex.client.engine.Mat4;
 import br.vortex.entity.EntityType;
+import br.vortex.item.Items;
 import br.vortex.util.MathX;
 
 /** Entidade remota: posicao interpolada e relogios de animacao. */
@@ -29,6 +30,9 @@ public final class ClientEntity {
     public double recline;
     /** Quanto a cabeca ja baixou para ciscar ou pastar. */
     public float graze, oGraze;
+    /** Ferramenta guardada nas costas: a ultima que esteve na mao e nao esta mais; -1 = nenhuma. */
+    public int back = -1;
+    private int tool = -1, was = -1;
     /** Fase da remada (canoa). */
     public double stroke, oStroke;
 
@@ -153,7 +157,30 @@ public final class ClientEntity {
         oGraze = graze;
         graze += ((flag(br.vortex.entity.Entity.F_PASTANDO) ? 1 : 0) - graze) * .22f;
         stride(Math.hypot(x - ox, z - oz));
+        if (type == EntityType.JOGADOR) stow();
         if (type == EntityType.ITEM) tumble();
+    }
+
+    /** Quem troca a ferramenta por outra coisa passa a anterior para as costas. */
+    private void stow() {
+        if (held != was) {
+            if (carries(was)) tool = was;
+            was = held;
+        }
+        back = held == tool ? -1 : tool;
+    }
+
+    /** O jogador local sabe se ainda tem a ferramenta; dos outros so se ve a mao. */
+    void owns(java.util.function.IntPredicate has) {
+        if (tool >= 0 && !has.test(tool)) tool = back = -1;
+    }
+
+    private static boolean carries(int id) {
+        if (id < 0 || id >= Items.count()) return false;
+        return switch (Items.of(id).kind) {
+            case FERRAMENTA, ARMA, ARCO, MAGIA -> true;
+            default -> false;
+        };
     }
 
     public void stride(double d) {

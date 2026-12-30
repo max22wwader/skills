@@ -89,9 +89,11 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 66 | O que não se vê não pesa: rocha fechada e frutas distantes | 36 | 36 | 0 | 0 |
 | 67 | Água e folhas: o que boia, o que afunda e o que amortece | 26 | 26 | 0 | 0 |
 | 68 | Árvore cortada tomba inteira | 23 | 23 | 0 | 0 |
+| 69 | Ferramenta guardada nas costas | 15 | 15 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
+| BackTest | 15 | 15 | 0 | 0 |
 | BuoyTest | 26 | 26 | 0 | 0 |
 | CampTest | 27 | 27 | 0 | 0 |
 | CanoeTest | 21 | 21 | 0 | 0 |
@@ -133,7 +135,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **2569** | **2569** | **0** | **0** |
+| **Total** | **2584** | **2584** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

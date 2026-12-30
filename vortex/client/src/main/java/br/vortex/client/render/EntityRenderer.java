@@ -489,6 +489,13 @@ final class EntityRenderer {
             else m.translate(0, -.02, .14).rotY(-90).scale(.42, .42, .42);
             items.draw(b, m, i);
         }
+        Mat4 m = e.back < 0 || e.recline > 0 ? null : at(k, "corpo");
+        if (m != null) {
+            Item i = Items.of(e.back);
+            b.glow = ItemModels.hot(i) ? Batch.HOT : 0;
+            // atravessada nas costas, por cima da capa e da armadura
+            items.draw(b, m.translate(0, .36, k.parts.containsKey("capa") ? -.33 : e.armor[1] >= 0 ? -.23 : -.19).rotX(k.parts.containsKey("capa") ? 6 : 0).scale(.86, .86, .86), i);
+        }
         b.glow = 0;
     }
 

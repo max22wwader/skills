@@ -573,6 +573,7 @@ public final class Session {
         self.flags = (me.sneaking ? Entity.F_AGACHADO : 0) | (me.blocking ? Entity.F_BLOQUEIO : 0) | (me.running ? Entity.F_CORRENDO : 0) | (effect(Effect.FOGO) > 0 ? Entity.F_FOGO : 0) | (mount != 0 ? Entity.F_SENTADO : 0);
         self.swing = swing;
         self.tick();
+        self.owns(i -> inv.count(Items.of(i)) > 0);
     }
 
     private void move(Controls c) {

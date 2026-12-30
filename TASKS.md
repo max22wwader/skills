@@ -31,12 +31,12 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Shaders mais leves sem perder o visual: `luz.glsl`, `agua.frag`, `ceu.frag`, `final.frag`, `bloco.frag`, com medição e comparação de imagem
 - [x] Navegador: tela inicial, painel de jogo, configurações completas, câmera e personagem 3D, recuperação da placa de vídeo (0.16.0)
 - [x] Criação em grade 3x3, livro de receitas e cenas de queda e de sono (0.17.0)
-- [ ] Ideias dos pacotes enviados, em versão própria: ferramenta nas costas, marcos de viagem, mochila extra
+- [ ] Ideias dos pacotes enviados, em versão própria: marcos de viagem, mochila extra
 - [x] Frutas, itens e bichos em 3D, regeneração, mudas, galinha e ovelha; editor de personagem; 53 conquistas (0.18.0)
 - [x] Desempenho sem perda gráfica (0.18.0): resultados em `vortex/docs/DESEMPENHO.md`
 - [x] Saco de dormir, cochilo, fogueira que recupera e minérios com brilho (0.18.0)
 - [x] Descarte do que a rocha esconde também no programa (`Sight`, `Sections`)
 - [x] Névoa por profundidade: a atual já é (atenuação por distância na cor do céu); sem mudança
-- [x] Árvore cortada tomba inteira
+- [x] Árvore cortada tomba inteira; ferramenta nas costas
 - [x] Itens leves boiam e pesados afundam; folhagem e palha amortecem queda
 - [x] Pás de moinho com pano: não há moinho no jogo; não se aplica
