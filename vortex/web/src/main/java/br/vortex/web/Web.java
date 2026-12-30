@@ -309,6 +309,22 @@ public final class Web {
     @JSExport
     public static Float64Array frame(double a, double dt, int w, int h) { return Float64Array.copyFromJavaArray(guest.frame(a, dt, w, h)); }
 
+    /** 0 olhos, 1 costas, 2 frente. */
+    @JSExport
+    public static void camera(int n) { guest.scene.camera = n; }
+
+    /** Campo de visao em graus, claridade de 0 a 100, balanco do passo e tremor. */
+    @JSExport
+    public static void comfort(int fov, int brightness, boolean bob, boolean shake) {
+        guest.settings.fov = fov;
+        guest.settings.brightness = brightness;
+        guest.settings.bob = bob;
+        guest.settings.shake = shake;
+    }
+
+    @JSExport
+    public static Int32Array figure(double turn) { return Int32Array.copyFromJavaArray(guest.scene.figure(guest.s, (float) turn, guest.figure).data().copy()); }
+
     /** Vertices do quadro: 0 opacos, 1 transparentes, 2 mao, 3 so sombra. */
     @JSExport
     public static Int32Array batch(int i) {

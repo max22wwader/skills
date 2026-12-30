@@ -29,3 +29,7 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Volume dos sons nivelado, música e vida do cenário no navegador, nitidez automática, economia sem lucro infinito (0.15.0)
 - [x] Encomendas, quatro construções novas, combate mais justo e mapa no navegador (0.14.0)
 - [x] Shaders mais leves sem perder o visual: `luz.glsl`, `agua.frag`, `ceu.frag`, `final.frag`, `bloco.frag`, com medição e comparação de imagem
+- [x] Navegador: tela inicial, painel de jogo, configurações completas, câmera e personagem 3D, recuperação da placa de vídeo (0.16.0)
+- [ ] Bancada em grade 3×3 com receitas por posição, livro de receitas com descobertas
+- [ ] Cena de morte e cena de sono na rede
+- [ ] Ideias dos pacotes enviados, em versão própria: ferramenta nas costas, queda visível de árvore, marcos de viagem, mochila extra, item pesado afunda, chuva apaga fogueira, folhas amortecem queda

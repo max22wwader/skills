@@ -110,6 +110,7 @@ tasks.register("html") {
             .replace("/*NUCLEO*/", safe(js.get().asFile.readText()))
             .replace("/*OFICINA*/", safe(file("$page/oficina.js").readText()))
             .replace("/*JOGO*/", safe(file("$page/jogo.js").readText()))
+            .replace("@CAPA@", "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(file("$page/capa.jpg").readBytes()))
             .replace("@VERSAO@", project.version.toString())
         out.get().asFile.apply { parentFile.mkdirs(); writeText(html) }
         println("${out.get().asFile} ${html.length / 1024} KB")

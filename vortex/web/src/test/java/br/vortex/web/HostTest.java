@@ -146,6 +146,8 @@ class HostTest {
         g.say("/tp " + x + " " + (y + 1) + " " + z);
         g.say("/hora 18000");
         for (int i = 0; i < 20; i++) g.step();
+        // o vulto nao chega perto de quem segura a tocha com que se comeca
+        g.guest.s.select(8);
         g.guest.s.me.yaw = yaw;
         g.step();
         g.step();

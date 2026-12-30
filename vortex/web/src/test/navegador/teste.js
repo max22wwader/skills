@@ -7,7 +7,7 @@ const info = p => p.evaluate(() => VORTEX.info()), wait = ms => new Promise(r =>
 async function open(b, cfg, opt = {}, query = '') {
   const c = await b.newContext({ viewport: { width: 960, height: 540 }, ...opt }), p = await c.newPage();
   p.bad = [];
-  p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning' && !/ReadPixels|GPU stall/.test(m.text())) p.bad.push(m.text().slice(0, 300)); });
+  p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning' && !/ReadPixels|GPU stall|willReadFrequently/.test(m.text())) p.bad.push(m.text().slice(0, 300)); });
   p.on('pageerror', e => p.bad.push(e.message + (e.stack || '').slice(0, 200)));
   if (cfg) await p.addInitScript(`if(!localStorage.getItem('vortex.cfg'))localStorage.setItem('vortex.cfg','${JSON.stringify({ sens: 11, vol: 70, nit: 0, ...cfg })}')`);
   await p.goto('file://' + page + query);
@@ -15,6 +15,7 @@ async function open(b, cfg, opt = {}, query = '') {
   return p;
 }
 async function create(p, seed, mode) {
+  await p.click('#abreNovo');
   await p.fill('#semente', seed);
   await p.selectOption('#modo', mode);
   await p.click('#novo');
@@ -103,6 +104,109 @@ const parts = {
     await p.evaluate(() => { const e = document.getElementById('nitidez'); e.checked = false; e.dispatchEvent(new Event('change')); });
     ok('desligar volta ao cheio', await until(p, a => VORTEX.size()[0] === a[0], s0));
     ok('sem erros no console', !p.bad.length, p.bad);
+  },
+  async interface(b) {
+    const p = await open(b, { q: 1, r: 4 });
+    await wait(700);
+    await p.screenshot({ path: shots + '/inicio.png' });
+    const seen = i => p.isVisible(i);
+    ok('tela inicial com os botoes', await seen('#joga') && await seen('#abreMundos') && await seen('#abreConfigMenu') && !await seen('#lista'));
+    ok('sem mundo, Jogar leva a criar', (await p.textContent('#jogaOnde')).includes('Criar'));
+    await p.click('#joga'); ok('abre a folha de criar', await seen('#semente'));
+    await p.keyboard.press('Escape'); ok('Esc volta ao inicio', await seen('#joga'));
+    await p.click('[data-vai=feitos]'); ok('conquistas listadas', await p.locator('#feitosLista .item').count() > 9);
+    await p.locator('#feitos button').click();
+    await p.click('[data-vai=ajuda]'); ok('ajuda mostra as teclas', (await p.textContent('#ajudaTexto')).includes('W'));
+    await p.locator('#ajuda button').click();
+    // configuracoes
+    const tab = n => p.locator('#configAbas button', { hasText: n }).click();
+    const set = (i, v) => p.evaluate(([i, v]) => { const e = document.getElementById(i); if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); }, [i, v]);
+    await p.click('#abreConfigMenu');
+    await p.click('[data-tecla=KeyE]'); await p.keyboard.press('KeyR');
+    ok('tecla trocada', await p.textContent('[data-tecla=KeyE]') === 'R');
+    await p.click('[data-tecla=KeyW]'); await p.keyboard.press('KeyS');
+    ok('tecla em uso troca de lugar', await p.textContent('[data-tecla=KeyW]') === 'S' && await p.textContent('[data-tecla=KeyS]') === 'W');
+    await p.click('[data-tecla=KeyK]'); await p.keyboard.press('Escape');
+    ok('Esc desiste da troca', await p.textContent('[data-tecla=KeyK]') === 'K' && await seen('#config'));
+    await p.screenshot({ path: shots + '/config.png' });
+    await p.click('#fechaConfig');
+    await create(p, '7', 'explorar');
+    await say(p, '/dificuldade 0', '/hora 5000');
+    await until(p, () => VORTEX.info().sections > 40, null, 15000); await wait(1500);
+    await p.screenshot({ path: shots + '/hud.png' });
+    const over = await p.evaluate(() => { const l = ['tarefas', 'bussola', 'mini', 'base', 'mira'].map(i => [i, document.getElementById(i).getBoundingClientRect()]).filter(q => q[1].width); const bad = []; for (const [a, p] of l) for (const [b, q] of l) if (a < b && p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom) bad.push(a + '/' + b); return bad; });
+    ok('nada do painel se sobrepoe', !over.length, over);
+    ok('vida em numero', /^\d+/.test(await p.textContent('#vida')), await p.textContent('#vida'));
+    await grab(p);
+    await p.keyboard.press('KeyE'); await wait(200); ok('tecla antiga solta', (await info(p)).screen === null);
+    await p.keyboard.press('KeyR'); ok('tecla nova abre a mochila', await until(p, () => VORTEX.info().screen === 'bolsa'));
+    // personagem 3D
+    await say(p, '/dar chapeu_couro', '/dar machado_ferro');
+    const ink = () => p.evaluate(() => { const c = document.getElementById('figura'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, h = 0; for (let i = 0; i < d.length; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]); if (m > 90) n++; h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) | 0; } return [n, h]; });
+    await wait(900); const f1 = await ink(); await wait(700); const f2 = await ink();
+    ok('personagem aparece na mochila', f1[0] > 2500, f1);
+    ok('e gira', f1[1] !== f2[1]);
+    await p.screenshot({ path: shots + '/mochila.png' });
+    await p.keyboard.press('Escape'); await grab(p);
+    // camera
+    await p.evaluate(() => VORTEX.look(0, 10));
+    await wait(500); const eye = await p.evaluate(() => VORTEX.frame());
+    await p.keyboard.press('KeyV'); await wait(700);
+    const back = await p.evaluate(() => VORTEX.frame());
+    ok('V poe a camera atras', Math.hypot(back[0] - eye[0], back[2] - eye[2]) > .8, [eye, back]);
+    ok('a mira some fora dos olhos', !await seen('#mira'));
+    await p.screenshot({ path: shots + '/terceira.png' });
+    await p.keyboard.press('KeyV'); await wait(300); await p.keyboard.press('KeyV'); await wait(300);
+    ok('V volta aos olhos', await seen('#mira'));
+    // cada opcao age
+    const pitch = async () => { const a = await p.evaluate(() => VORTEX.look()[1]); await p.evaluate(() => VORTEX.turn(0, 50)); await wait(120); return await p.evaluate(() => VORTEX.look()[1]) - a; };
+    await p.evaluate(() => VORTEX.look(0, 0)); const d1 = await pitch(); await set('c_inv', true); await p.evaluate(() => VORTEX.look(0, 0)); const d2 = await pitch();
+    ok('inverter olhar', d1 > 0 && d2 < 0, [d1, d2]); await set('c_inv', false);
+    const f0 = await p.evaluate(() => VORTEX.frame()[12]); await set('c_fov', 100); await wait(900); const f3 = await p.evaluate(() => VORTEX.frame()[12]);
+    ok('campo de visao muda a cena', f3 !== f0, [f0, f3]); await set('c_fov', 75);
+    for (const [i, e] of [['c_bus', '#bussola canvas'], ['c_mis', '#missao'], ['c_med', '#vida'], ['c_mira', '#mira']]) { const a = await seen(e); await set(i, false); const c = await seen(e); await set(i, true); ok('esconde ' + e, a && !c && await seen(e), [a, c]); }
+    await set('c_mapa', -1); await wait(500); ok('esconde o minimapa', !await seen('#mini')); await set('c_mapa', 1);
+    await set('c_fps', true); await wait(900); ok('mostra os quadros', /\d+ quadros/.test(await p.textContent('#quadros')));
+    const w0 = await p.evaluate(() => document.getElementById('barra').getBoundingClientRect().width); await set('c_hud', 130); const w1 = await p.evaluate(() => document.getElementById('barra').getBoundingClientRect().width);
+    ok('tamanho do painel', w1 > w0 * 1.2, [w0, w1]); await set('c_hud', 100);
+    const px0 = await p.evaluate(() => VORTEX.size()[2]); await set('c_px', 2); await wait(300); ok('limite de resolucao nao passa da tela', await p.evaluate(() => VORTEX.size()[2]) === px0); await set('c_px', 0);
+    await set('c_forte', true); await set('c_texto', true); await wait(200); await p.screenshot({ path: shots + '/contraste.png' }); await set('c_forte', false); await set('c_texto', false);
+    // coleta avisa
+    await say(p, '/dar pedra 7'); ok('item apanhado aparece', await until(p, () => /\+7 /.test(document.getElementById('colhe').textContent)));
+    ok('e some depois', await until(p, () => !document.getElementById('colhe').childElementCount, null, 9000));
+    await p.evaluate(() => document.exitPointerLock()); await until(p, () => !document.getElementById('pausado').classList.contains('oculto'), null, 3000);
+    await p.screenshot({ path: shots + '/pausa.png' });
+    await p.click('#abreConfig'); await tab('Acessibilidade'); await p.click('#c_padrao'); await tab('Controles');
+    ok('padrao desfaz as teclas', await p.textContent('[data-tecla=KeyE]') === 'E');
+    await p.keyboard.press('Escape'); ok('Esc fecha so as configuracoes', !await seen('#config') && await seen('#pausado'));
+    await wait(200); await p.click('#sai');
+    ok('Jogar oferece continuar', await until(p, () => /Continuar/.test(document.getElementById('jogaOnde').textContent)));
+    await p.click('#abreMundos'); ok('mundo com retrato', await p.locator('.mundo img').count() === 1); await p.screenshot({ path: shots + '/mundos.png' });
+    ok('sem erros', !p.bad.length && (await info(p)).err === 0, p.bad);
+  },
+  async queda(b) {
+    // a placa some no meio do jogo e a aba morre no meio de uma gravacao: nada do que foi gravado se perde
+    const p = await open(b, { q: 0, r: 3 });
+    await create(p, '7', 'criar');
+    await platform(p);
+    await say(p, '/dar pedra 5'); await has(p, 'pedra', 5); await wait(1200);
+    const at = (await info(p)).pos;
+    await Promise.all([p.waitForNavigation({ timeout: 20000 }), p.evaluate(() => { VORTEX.gl.getExtension('WEBGL_lose_context').loseContext(); })]);
+    ok('placa perdida: volta sozinho ao mundo', await until(p, () => window.VORTEX && VORTEX.info().open, null, 40000));
+    await wait(800); const b2 = (await info(p)).pos;
+    ok('no mesmo lugar', Math.hypot(at[0] - b2[0], at[2] - b2[2]) < 3, [at, b2]);
+    ok('com os mesmos itens', await has(p, 'pedra', 5));
+    await p.evaluate(() => VORTEX.gl.getExtension('WEBGL_lose_context').loseContext());
+    ok('segunda queda seguida avisa em vez de girar', await until(p, () => /duas vezes/.test(document.body.innerText), null, 15000));
+    const c = p.context(); await p.close();
+    let bad = 0;
+    for (const ms of [0, 15, 40, 90, 200, 400]) {
+      const q = await c.newPage(); await q.goto('file://' + page); await q.waitForFunction(() => window.VORTEX && document.querySelector('.mundo .abre'), null, { timeout: 30000 });
+      await q.click('#abreMundos'); await q.click('.mundo .abre');
+      if (!await until(q, () => VORTEX.info().open, null, 40000) || !await until(q, () => VORTEX.info().bag.vagas.some(v => v && VORTEX.items[v[0]].k === 'pedra'))) bad++;
+      await q.evaluate(() => VORTEX.save()); await wait(ms); await q.close({ runBeforeUnload: false });
+    }
+    ok('seis abas fechadas durante a gravacao: o mundo sempre abre', !bad, bad);
   },
   async musica(b) {
     const p = await open(b, { q: 1, r: 4 }), snd = () => p.evaluate(() => VORTEX.sound());
@@ -238,7 +342,7 @@ const parts = {
     if (!await p.isVisible('#sai')) await p.keyboard.press('Escape');
     await p.click('#sai');
     await until(p, () => !document.getElementById('menu').classList.contains('oculto'), null, 8000);
-    await p.locator('.mundo .abre').first().click();
+    await p.click('#abreMundos'); await p.locator('.mundo .abre').first().click();
     await until(p, () => VORTEX.info().open, null, 40000);
     ok('marco volta do banco', await until(p, () => VORTEX.map().marks.length === 1 && VORTEX.map().marks[0].n === 'Casa  da Vó'));
     await grab(p);
@@ -305,7 +409,7 @@ const parts = {
     ok('volta ao menu com o mundo na lista', await until(p, () => document.querySelectorAll('.mundo').length === 1));
     await p.reload();
     await p.waitForFunction(() => window.VORTEX && document.querySelector('.mundo .abre'));
-    await p.click('.mundo .abre');
+    await p.click('#abreMundos'); await p.click('.mundo .abre');
     await until(p, () => VORTEX.info().open, null, 20000);
     const after = (await info(p)).pos;
     ok('reabre no mesmo lugar', Math.hypot(after[0] - before[0], after[2] - before[2]) < 3, [before, after]);
@@ -544,7 +648,7 @@ const parts = {
     });
     await p.reload();
     await p.waitForFunction(() => window.VORTEX && document.querySelector('.mundo .abre'));
-    await p.click('.mundo .abre');
+    await p.click('#abreMundos'); await p.click('.mundo .abre');
     ok('abre mundo da versao anterior', await until(p, () => VORTEX.info().open, null, 25000), p.bad);
     ok('com o que se carregava', await has(p, 'tijolo', 150) && await has(p, 'vidro', 9), (await info(p)).bar);
     await until(p, () => VORTEX.info().pos[5] === 1);
@@ -555,7 +659,7 @@ const parts = {
     await until(p, () => document.querySelector('.mundo .abre') && !document.getElementById('menu').classList.contains('oculto'));
     const keys = await p.evaluate(async () => { const r = indexedDB.open('vortex', 1), d = await new Promise(k => r.onsuccess = () => k(r.result)), q = d.transaction('chunks').objectStore('chunks').getAllKeys(); return new Promise(k => q.onsuccess = () => k(q.result)); });
     ok('e passa para o formato novo', keys.includes('velho/mundo.dat') && !keys.includes('velho/0,0'), keys.slice(0, 5));
-    await p.click('.mundo .abre');
+    await p.click('#abreMundos'); await p.click('.mundo .abre');
     await until(p, () => VORTEX.info().open, null, 25000);
     ok('reabre depois de convertido', await has(p, 'moeda', 3) && await has(p, 'tijolo', 150));
     ok('sem erros no console', !p.bad.length, p.bad);
@@ -606,7 +710,7 @@ const parts = {
     let f;
     for (let i = 0; i < 100 && !f; i++) { await wait(200); for (const x of p.frames()) if (x !== p.mainFrame() && await x.evaluate(() => !!window.VORTEX).catch(() => false)) f = x; }
     ok('abre em moldura isolada', !!f, bad);
-    await f.selectOption('#modo', 'criar');
+    await f.click('#abreNovo'); await f.selectOption('#modo', 'criar');
     await f.click('#novo');
     ok('gera o mundo sem worker', await f.waitForFunction(() => VORTEX.info().open, null, { timeout: 30000 }).then(() => true, () => false), await f.evaluate(() => VORTEX.info()));
     ok('modo reserva em uso', await f.evaluate(() => !VORTEX.info().apart && !VORTEX.info().db));

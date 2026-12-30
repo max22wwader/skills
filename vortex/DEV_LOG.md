@@ -1,5 +1,11 @@
 # Diário de desenvolvimento
 
+## 2026-12-30: interface do navegador (0.16.0)
+- Troca de teclas na origem: cada ação tem um código fixo (o da tecla padrão) e `unmap` traduz a tecla apertada. O resto do código não mudou.
+- `Scene.figure` desenha o personagem no mesmo formato dos seres; a página o pinta na cena, copia para a mochila e o quadro seguinte apaga.
+- A paisagem da abertura (`web/src/main/pagina/capa.jpg`) foi fotografada no motor: semente 23, vila à beira d'água, com um trapiche montado para a foto.
+- `HostTest` do vulto dependia da sorte: o viajante começa com uma tocha na mão e o vulto foge dela. O teste agora guarda a tocha.
+
 ## 2026-12-30: volume dos sons (0.15.0)
 
 Sem poder ouvir, o ajuste foi por medida: volume com curva A no décimo de segundo mais forte de cada som (`Synth.loudness`). Havia 27 dB entre o mais alto e o mais baixo sem relação com o papel de cada um. `SoundForge.level` passou a dizer o volume de cada som e `Synth.loud` leva a receita até lá. O teste `somSaudavel` aceita até 3 dB de desvio. Falta alguém confirmar de ouvido.

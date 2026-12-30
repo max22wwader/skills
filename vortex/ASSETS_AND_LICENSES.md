@@ -5,6 +5,7 @@ Nenhum arquivo foi extraído de outro jogo. Nenhum banco de sons, imagens ou mod
 ## Criados neste projeto
 | Recurso | Origem |
 |---|---|
+| Paisagem da abertura no navegador (`capa.jpg`) | foto tirada no próprio motor do jogo |
 | Texturas de blocos, criaturas, itens e partículas | desenhadas por código em `Textures`, `Skins`, `Icons`, `Px` |
 | Modelos e animações | `Models`, `Model`, `ItemModels`, `Plants` |
 | Efeitos sonoros e vozes dos animais | síntese em `SoundForge`, `Voices`, `Synth` |

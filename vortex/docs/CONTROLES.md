@@ -40,4 +40,5 @@ Tudo pode ser trocado em **Opções > Controles**: selecione a ação e aperte a
 - Segure **Usar** com o escudo, em qualquer uma das mãos, para se proteger.
 - No mapa: a roda aproxima, arrastar move, o botão direito cria ou edita um marco.
 - Versão de navegador: mesmos botões, com três diferenças: **Voltar** abre o mapa, **X** voa no modo criativo e, na mochila, **X** pega metade e **RB** move rápido.
+- Versão de navegador: **V** troca a câmera (olhos, atrás, de frente) e as teclas mudam em Configurações, Controles.
 - Fotos vão para a pasta `fotos` do jogo.

@@ -1,5 +1,16 @@
 # Mudanças
 
+## 0.16.0
+**Tela inicial do navegador:** nova, com paisagem feita no próprio jogo, logotipo, Jogar (continua o último mundo), Mundos com retrato e nível, Criar mundo com nome, Conquistas, Como jogar e Configurações. Não há loja: o jogo é offline e não vende nada.
+
+**Painel de jogo:** vida em destaque com número, fome, sede e fôlego com ícone, experiência com o nível, progresso da missão em barra, aviso dos itens apanhados e notificações que entram e saem com animação.
+
+**Configurações do navegador:** controles, tela, vídeo, som e acessibilidade. Teclas à escolha (se a tecla já está em uso, as duas trocam), três conjuntos prontos, olhar invertido, vibração, tamanho do painel, opacidade do toque, cada elemento ligado ou desligado, campo de visão, claridade, resolução, quadros por segundo, contraste alto, texto maior e interface sem animações.
+
+**Câmera:** V alterna entre os olhos, atrás e de frente. A mochila mostra o personagem em 3D com o que ele veste e segura.
+
+**Recuperação:** se o navegador tomar a placa de vídeo, o jogo grava e volta sozinho ao mesmo mundo. Fechar a aba durante a gravação não estraga o mundo.
+
 ## 0.15.0
 **Navegador:** músicas e todos os sons de ambiente do programa (rio, vento, fogo, caverna), com volume próprio para a música; vida no cenário: folhas caindo, vaga-lumes, pólen, chamas na fogueira e nas tochas, brasas no Submundo, redemoinho no portal. O som para quando a aba fica escondida.
 

@@ -5,6 +5,7 @@ import br.vortex.client.audio.Sounds;
 import br.vortex.client.map.MapFrame;
 import br.vortex.client.map.Shelf;
 import br.vortex.client.map.WorldMap;
+import br.vortex.client.render.Batch;
 import br.vortex.client.render.Renderer;
 import br.vortex.client.render.Scene;
 import br.vortex.client.render.Textures;
@@ -116,6 +117,7 @@ final class Guest {
     private Line line;
     Session s;
     Ambience ambience = new Ambience();
+    final Batch figure = new Batch();
 
     Guest(Textures t, Sounds sounds) {
         tex = t;

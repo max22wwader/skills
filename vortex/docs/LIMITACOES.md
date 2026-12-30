@@ -25,7 +25,7 @@
 - Instalador sem assinatura digital.
 
 ## Versão de navegador
-- Uma pessoa só: sem rede. O controle funciona, mas os botões não podem ser trocados e o nome do mundo é escrito no teclado.
+- Uma pessoa só: sem rede. As teclas podem ser trocadas; os botões do controle, não. O nome do mundo é escrito no teclado.
 - Mundos não são trocados com o programa.
 - Três níveis de imagem, sem os recursos mais pesados do programa: luz rebatida, relevo profundo, feixes de luz e desfoque de movimento.
 - A sombra das criaturas pode atrasar um quadro.

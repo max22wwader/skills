@@ -155,6 +155,26 @@ public final class Scene {
         renderer.render(v, w, h, dt);
     }
 
+    /** O proprio personagem de corpo inteiro, tres blocos a frente da camera, com o que veste e segura. */
+    public Batch figure(Session s, float turn, Batch b) {
+        b.clear();
+        ClientEntity e = s.self;
+        if (e == null) return b;
+        float yaw = e.yaw, oyaw = e.oyaw, body = e.bodyYaw, obody = e.oBodyYaw, pitch = e.pitch, opitch = e.opitch;
+        e.yaw = e.oyaw = e.bodyYaw = e.oBodyYaw = 180 + turn;
+        e.pitch = e.opitch = 0;
+        ents.draw(b, s.world, e, 1, e.x, e.y + .98, e.z - 3, view.time);
+        e.yaw = yaw;
+        e.oyaw = oyaw;
+        e.bodyYaw = body;
+        e.oBodyYaw = obody;
+        e.pitch = pitch;
+        e.opitch = opitch;
+        // luz de vitrine: a mochila aberta no escuro continua mostrando a roupa
+        for (int i = 8; i < b.data().n; i += 9) b.data().a[i] = 0xff000000;
+        return b;
+    }
+
     /** Paisagem do menu, sem jogador. */
     public void panorama(br.vortex.client.Panorama p, double dt, int w, int h) {
         View v = view;

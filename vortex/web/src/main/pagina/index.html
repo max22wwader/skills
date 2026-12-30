@@ -4,8 +4,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>Vortex: versão de teste no navegador</title>
-<style>/*FONTES*//*ESTILO*/</style>
+<title>Vortex</title>
+<style>/*FONTES*//*ESTILO*/#capa{background-image:url(@CAPA@)}</style>
 </head>
 <body>
 <canvas id="tela" aria-label="Mundo de Vortex"></canvas>
@@ -19,6 +19,7 @@
   <div id="tarefas"><div id="missao" class="oculto"></div><div id="encomenda" class="oculto"></div></div>
   <canvas id="mini" width="240" height="240" aria-label="Mapa"></canvas>
   <div id="efeitos"></div>
+  <div id="colhe"></div><div id="quadros" class="oculto"></div>
   <div id="recados" role="status"></div>
   <div id="conversa" role="log"></div>
   <pre id="depura" class="oculto"></pre>
@@ -31,38 +32,49 @@
   </div>
   <div id="base"><div id="nome"></div><div id="estado"></div>
     <div id="medidores">
-      <div id="vida" class="medida" title="Vida"><i></i><b></b></div><div id="fome" class="medida" title="Fome"><i></i></div>
-      <div id="folego" class="medida" title="Fôlego"><i></i></div><div id="sede" class="medida" title="Sede"><i></i></div>
+      <div id="vida" class="medida" title="Vida"><i></i><b></b></div>
+      <div id="fome" class="medida" title="Fome"><i></i></div><div id="sede" class="medida" title="Sede"><i></i></div><div id="folego" class="medida" title="Fôlego"><i></i></div>
       <div id="xp" class="medida" title="Experiência"><i></i><b></b></div>
     </div><div id="barra"></div></div>
   <form id="fala" class="oculto"><input id="falaTexto" type="text" maxlength="200" autocomplete="off" aria-label="Conversa ou comando" placeholder="Escreva e aperte Enter"></form>
 </div>
-<div id="menu" class="painel fundo"><div>
-  <h1>Vortex</h1>
-  <p>Versão de teste no navegador (@VERSAO@): o jogo em Java para uma pessoa, com criaturas, criação de itens, aldeias, missões e o Braseiro. O jogo em rede fica no programa completo.</p>
-  <div id="lista"></div>
-  <label>Semente <input id="semente" type="text" maxlength="40" placeholder="vazio = sorteada" autocomplete="off"></label>
-  <label>Modo <select id="modo"><option value="explorar">Sobreviver: criaturas, coleta e criação</option><option value="criar">Criar: voa, itens sem fim</option></select></label>
-  <label id="rotuloDif">Dificuldade <select id="dificuldade"><option value="0">Pacífico</option><option value="1">Fácil</option><option value="2" selected>Normal</option><option value="3">Difícil</option></select></label>
-  <div class="linha"><button id="novo" class="forte">Criar mundo</button></div>
+<div id="menu" class="fundo" data-p="inicio"><div id="capa"></div><canvas id="ar" aria-hidden="true"></canvas>
+  <header><h1 aria-label="Vortex">V<svg viewBox="-50 -50 100 100" aria-hidden="true"><g><path d="M0-6C22-24 44-6 38 18 34 36 14 46-4 42 18 38 28 22 24 8 21-4 10-9 0-6Z"/><path d="M0-6C22-24 44-6 38 18 34 36 14 46-4 42 18 38 28 22 24 8 21-4 10-9 0-6Z" transform="rotate(120)"/><path d="M0-6C22-24 44-6 38 18 34 36 14 46-4 42 18 38 28 22 24 8 21-4 10-9 0-6Z" transform="rotate(240)"/></g></svg>rtex</h1><p id="lema">Um Brasil de blocos para explorar</p></header>
+  <nav id="inicio" aria-label="Menu principal">
+    <button id="joga" class="forte">Jogar<small id="jogaOnde"></small></button>
+    <button data-vai="mundos" id="abreMundos">Mundos</button>
+    <button data-vai="criarMundo" id="abreNovo">Criar mundo</button>
+    <button data-vai="feitos">Conquistas</button>
+    <button data-vai="ajuda">Como jogar</button>
+    <button id="abreConfigMenu">Configurações</button>
+  </nav>
+  <aside id="novidades"><strong>Novidades da @VERSAO@</strong><ul><li>Tela inicial, painel de jogo e configurações refeitos</li><li>Câmera atrás ou de frente e personagem 3D na mochila</li><li>Teclas que você escolhe</li></ul></aside>
+  <section id="mundos" class="folha"><h2>Seus mundos</h2><div id="lista"></div><div class="linha"><button data-vai="inicio">Voltar</button><button data-vai="criarMundo" class="forte">Criar mundo</button></div></section>
+  <section id="criarMundo" class="folha"><h2>Criar mundo</h2>
+    <label>Nome <input id="nomeMundo" type="text" maxlength="30" placeholder="Terra Nova" autocomplete="off"></label>
+    <label>Semente <input id="semente" type="text" maxlength="40" placeholder="vazio = sorteada" autocomplete="off"></label>
+    <label>Modo <select id="modo"><option value="explorar">Sobreviver: criaturas, coleta e criação</option><option value="criar">Criar: voa, itens sem fim</option></select></label>
+    <label id="rotuloDif">Dificuldade <select id="dificuldade"><option value="0">Pacífico</option><option value="1">Fácil</option><option value="2" selected>Normal</option><option value="3">Difícil</option></select></label>
+    <div class="linha"><button data-vai="inicio">Voltar</button><button id="novo" class="forte">Criar mundo</button></div></section>
+  <section id="feitos" class="folha"><h2>Conquistas</h2><p id="feitosTopo"></p><div id="feitosLista"></div><div class="linha"><button data-vai="inicio">Voltar</button></div></section>
+  <section id="ajuda" class="folha"><h2>Como jogar</h2><div id="ajudaTexto"></div><div class="linha"><button data-vai="inicio">Voltar</button></div></section>
   <p id="falha" class="oculto"></p>
-</div></div>
+  <small id="versao">Vortex @VERSAO@ no navegador. O jogo em rede fica no programa completo.</small>
+</div>
 <div id="pausado" class="painel oculto"><div>
-  <h2>Pausa</h2>
-  <label>Qualidade <select id="qualidade"><option value="0">Leve</option><option value="1">Média</option><option value="2">Alta</option></select></label>
-  <label class="marca"><input id="nitidez" type="checkbox"> Baixar a nitidez quando o jogo ficar lento</label>
-  <label><span>Alcance: <b id="alcanceV"></b></span> <input id="alcance" type="range" min="3" max="14"></label>
-  <label><span>Sensibilidade</span> <input id="sens" type="range" min="2" max="30"></label>
-  <label><span>Volume</span> <input id="volume" type="range" min="0" max="100"></label>
-  <label><span>Música</span> <input id="musica" type="range" min="0" max="100"></label>
+  <h2>Pausa</h2><p id="pausaOnde"></p>
+  <div class="coluna"><button id="volta" class="forte">Voltar ao jogo</button><button id="pausaBolsa">Mochila</button><button id="pausaDiario">Diário</button><button id="pausaMapa">Mapa</button><button id="abreConfig">Configurações</button><button id="sai">Gravar e sair</button></div>
   <label><span>Hora: <b id="horaV"></b></span> <input id="hora" type="range" min="0" max="23900" step="100"></label>
-  <small id="teclas"><kbd>W A S D</kbd> andar · <kbd>Espaço</kbd> pular ou subir · <kbd>Shift</kbd> correr · <kbd>C</kbd> agachar ou descer · <kbd>E</kbd> mochila e criação · <kbd>K</kbd> diário · <kbd>M</kbd> mapa · <kbd>N</kbd> alcance do mapa pequeno · <kbd>Q</kbd> soltar item · <kbd>F</kbd> trocar de mão (voar, no modo Criar) · <kbd>T</kbd> conversa e comandos · <kbd>1</kbd> a <kbd>9</kbd> ou roda: escolher · botão esquerdo bate e quebra, direito usa, põe, come e conversa, do meio copia · <kbd>F3</kbd> detalhes · <kbd>H</kbd> esconder a tela · controle: analógicos andam e olham, RT bate, LT usa, A pula, X troca de mão ou voa, Y mochila, LB e RB escolhem, direcional para a esquerda abre o diário, Voltar abre o mapa</small>
-  <div class="linha"><button id="volta" class="forte">Voltar ao jogo</button><button id="sai">Gravar e sair</button></div>
+</div></div>
+<div id="config" class="painel oculto" role="dialog" aria-label="Configurações"><div>
+  <header><h2>Configurações</h2><button id="fechaConfig" class="forte">Pronto</button></header>
+  <nav id="configAbas"></nav><div id="configFolhas"></div>
 </div></div>
 <div id="bolsa" class="painel oculto"><div>
   <section>
-    <h2>Mochila</h2><p id="ficha"></p>
-    <div id="equipo" class="grade"></div><div id="mochila" class="grade"></div><div id="mochilaBarra" class="grade"></div>
+    <h2>Mochila</h2>
+    <div id="pessoa"><canvas id="figura" width="220" height="300" aria-label="Seu personagem"></canvas><div><h3>Equipamento</h3><div id="equipo" class="grade"></div><p id="ficha"></p></div></div>
+    <h3>Itens</h3><div id="mochila" class="grade"></div><div id="mochilaBarra" class="grade"></div>
     <small id="bolsaDica"></small>
     <div class="linha"><button id="fecha" class="forte">Fechar</button><button id="rapido">Mover rápido</button></div>
   </section>

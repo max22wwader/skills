@@ -9,7 +9,18 @@ const fatal = m => { $('falha').textContent = m; $('falha').classList.remove('oc
 // ---------- WebGL
 const canvas = $('tela'), gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
 if (!gl) return fatal('Este navegador não oferece WebGL 2, que o jogo usa para desenhar. Atualize o navegador ou ligue a aceleração por hardware nas configurações dele.');
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fatal('O navegador liberou a placa de vídeo. Recarregue a página: o mundo está gravado.'); });
+// a placa de video pode ser tomada (celular, driver reiniciado): grava, recarrega e volta sozinho ao mesmo mundo
+let lost = false;
+canvas.addEventListener('webglcontextlost', async e => {
+  e.preventDefault();
+  if (lost) return;
+  lost = true;
+  const w = W, last = +sessionStorageGet('vortex.queda');
+  if (w && open) { note('Placa de vídeo reiniciada', 'Gravando e voltando ao mundo…'); await flush(w); }
+  if (Date.now() - last < 60000) return fatal('A placa de vídeo parou duas vezes seguidas. O mundo está gravado: recarregue a página e escolha a qualidade Leve.');
+  try { sessionStorage.setItem('vortex.queda', Date.now()); if (w) sessionStorage.setItem('vortex.volta', w.id); location.reload(); } catch { fatal('O navegador liberou a placa de vídeo. Recarregue a página: o mundo está gravado.'); }
+});
+const sessionStorageGet = k => { try { return sessionStorage.getItem(k); } catch { return null; } };
 const hdr = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
 gl.getExtension('OES_texture_float_linear');
 
@@ -136,7 +147,9 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 
 // ---------- configuracoes
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('vortex.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('vortex.' + k, JSON.stringify(v)); } catch { } } };
-const cfg = Object.assign({ q: touch ? 0 : 1, r: touch ? 5 : 8, sens: 11, vol: 70, mapa: 1, nit: 1, mus: 55 }, store.get('cfg', {}));
+const BASE = { q: touch ? 0 : 1, r: touch ? 5 : 8, sens: 11, vol: 70, mapa: 1, nit: 1, mus: 55, fov: 75, bri: 50, px: 0, bob: 1, shake: 1, inv: 0, vib: 1, cam: 0, hud: 100, dedo: 85, bus: 1, mis: 1, med: 1, mira: 1, avi: 1, dano: 1, fps: 0, forte: 0, texto: 0, calmo: matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 0, pulo: touch ? 1 : 0, keys: {} };
+const cfg = Object.assign({}, BASE, store.get('cfg', {}));
+cfg.keys = { ...cfg.keys };
 
 let S = {}, T = {}, sizeKey = '', matsOn = false;
 const QUALITY = [{ scale: .75, shadow: 0, water: 1, clouds: 1, bloom: 0, pbr: 0, lights: 4, bits: 1 }, { scale: 1, shadow: 1024, water: 1, clouds: 2, bloom: 1, pbr: 0, lights: 10, bits: 2 }, { scale: 1, shadow: 2048, water: 2, clouds: 2, bloom: 1, pbr: 1, lights: 16, bits: 2 }];
@@ -186,7 +199,7 @@ function crispTick(real) {
   crisp.t = crisp.n = 0;
 }
 function resize() {
-  const d = Math.min(devicePixelRatio || 1, cfg.q === 2 ? 2 : cfg.q === 1 ? 1.5 : 1), w = Math.max(2, Math.round(innerWidth * d)), h = Math.max(2, Math.round(innerHeight * d)), n = Math.round(crisp.k * 20) / 20, k = w + 'x' + h + cfg.q + n;
+  const d = Math.min(devicePixelRatio || 1, cfg.px || (cfg.q === 2 ? 2 : cfg.q === 1 ? 1.5 : 1)), w = Math.max(2, Math.round(innerWidth * d)), h = Math.max(2, Math.round(innerHeight * d)), n = Math.round(crisp.k * 20) / 20, k = w + 'x' + h + cfg.q + n;
   if (k === sizeKey) return;
   sizeKey = k;
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
@@ -268,7 +281,7 @@ function stream() {
   gl.bindVertexArray(null);
   return { vao, b, q: 0 };
 }
-const batches = [0, 1, 2, 3].map(stream);
+const batches = [0, 1, 2, 3, 4].map(stream);
 function fill(i) {
   const g = batches[i], a = V.batch(i);
   g.q = a.length / 36;
@@ -530,16 +543,35 @@ onWork = m => {
 
 // ---------- mundos
 const DIFF = ['Pacífico', 'Fácil', 'Normal', 'Difícil'];
+const worldName = w => w.nome || 'Semente ' + w.seed;
+function page(n) {
+  $('menu').dataset.p = n;
+  if (n === 'feitos') achievements();
+  if (!touch && !PAD.on) $(n).querySelector('input,.abre,button')?.focus?.({ preventScroll: true });
+}
+for (const b of $('menu').querySelectorAll('[data-vai]')) b.onclick = () => { page(b.dataset.vai); };
+let worlds = [];
+/** Conquistas somadas de todos os mundos deste navegador. */
+function achievements() {
+  let bits = 0;
+  for (const w of worlds) bits |= w.conq || 0;
+  const n = C.conquistas.filter((_, i) => bits >> i & 1).length;
+  $('feitosTopo').textContent = n ? `${n} de ${C.conquistas.length}, somando seus mundos.` : `Nenhuma ainda, de ${C.conquistas.length}. Elas aparecem aqui quando você jogar.`;
+  $('feitosLista').replaceChildren(...C.conquistas.map((a, i) => { const d = el('div', 'item' + (bits >> i & 1 ? ' vale' : '')), s = el('div'), b = el('strong'), p = el('small'); b.textContent = a.n; p.textContent = a.d; s.append(b, p); d.append(s); return d; }));
+}
 async function listWorlds() {
   const l = $('lista');
+  try { worlds = await disk.worlds(); } catch { worlds = []; }
+  worlds.sort((a, b) => b.at - a.at);
   l.innerHTML = '';
-  let ws = [];
-  try { ws = await disk.worlds(); } catch { }
-  for (const w of ws.sort((a, b) => b.at - a.at)) {
-    const r = el('div', 'mundo'), a = el('button', 'abre'), d = el('button', 'perigo'), s = el('small');
-    a.textContent = 'Semente ' + w.seed;
-    s.textContent = (w.mode === 'criar' ? 'Criar' : 'Sobreviver, ' + DIFF[w.dif ?? 2].toLowerCase()) + ', ' + new Date(w.at).toLocaleString('pt-BR');
-    a.append(s);
+  if (!worlds.length) { const p = el('p'); p.textContent = 'Nenhum mundo ainda.'; l.append(p); }
+  $('jogaOnde').textContent = worlds.length ? 'Continuar em ' + worldName(worlds[0]) : 'Criar o primeiro mundo';
+  $('joga').onclick = () => worlds.length ? enter(worlds[0]) : page('criarMundo');
+  for (const w of worlds) {
+    const r = el('div', 'mundo'), a = el('button', 'abre'), d = el('button', 'perigo'), t = el('div'), s = el('small');
+    if (/^data:image\/jpeg;base64,/.test(w.foto || '')) { const i = el('img'); i.src = w.foto; i.alt = ''; a.append(i); }
+    s.textContent = (w.mode === 'criar' ? 'Criar' : 'Sobreviver, ' + DIFF[w.dif ?? 2].toLowerCase()) + (w.nivel ? ', nível ' + w.nivel : '') + ', ' + new Date(w.at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    t.append(worldName(w), s); a.append(t);
     a.onclick = () => enter(w);
     d.textContent = 'Apagar';
     let sure = false;
@@ -549,10 +581,10 @@ async function listWorlds() {
   }
 }
 $('modo').onchange = () => $('rotuloDif').classList.toggle('oculto', $('modo').value === 'criar');
-$('novo').onclick = () => enter({ id: 'm' + Date.now().toString(36), v: 2, seed: $('semente').value.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]), mode: $('modo').value, dif: +$('dificuldade').value, at: Date.now() });
+$('novo').onclick = () => enter({ id: 'm' + Date.now().toString(36), v: 2, nome: $('nomeMundo').value.trim() || undefined, seed: $('semente').value.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]), mode: $('modo').value, dif: +$('dificuldade').value, at: Date.now() });
 async function enter(w) {
   wakeAudio();
-  $('menu').classList.add('oculto');
+  $('menu').classList.add('oculto'); page('inicio');
   $('hud').classList.remove('oculto');
   $('espera').classList.remove('oculto');
   W = w;
@@ -571,15 +603,24 @@ async function enter(w) {
   files = files.filter(f => !f[0].startsWith('mapa/'));
   V.enter();
   prefer();
-  P = V.me(); I = null; bagText = stateText = '';
+  P = V.me(); I = null; bagText = stateText = ''; owned = null; look3();
   exposure = 1; loadedR = 30; acc = 0;
   playing = true; open = false; paused = false; clock = 0; marksText = '';
   worker.postMessage({ t: 'abre', seed: w.seed, mode: w.mode === 'criar' ? 1 : 0, dif: w.dif ?? 2, files, old, r: cfg.r });
   document.body.classList.toggle('toque', touch);
   $('toque').classList.toggle('oculto', !touch);
 }
-const plain = w => { const o = { ...w, at: Date.now() }; delete o.done; delete o.old; return o; };
-const saveAll = () => { if (W && open) { worker.postMessage({ t: 'grava' }); keepMap(W); } };
+const plain = w => { if (I && w === W) { w.conq = (w.conq || 0) | I.conq; w.nivel = I.nivel; } const o = { ...w, at: Date.now() }; delete o.done; delete o.old; return o; };
+let snapAt = 0;
+const saveAll = () => { if (W && open && !lost) { worker.postMessage({ t: 'grava' }); keepMap(W); disk.put(plain(W)).catch(() => { }); } };
+/** Pede a gravacao e espera o banco confirmar. */
+const flush = w => new Promise(ok => { w.done = ok; worker.postMessage({ t: 'grava' }); setTimeout(ok, 4000); });
+/** Miniatura do mundo para a lista. */
+function snap() {
+  const c = snap.c ??= Object.assign(el('canvas'), { width: 172, height: 98 }), k = Math.max(172 / canvas.width, 98 / canvas.height), w = canvas.width * k, h = canvas.height * k;
+  c.getContext('2d').drawImage(canvas, (172 - w) / 2, (98 - h) / 2, w, h);
+  if (W) W.foto = c.toDataURL('image/jpeg', .7);
+}
 /** Leva ao banco as folhas do mapa que mudaram. O mapa e so desenho: se falhar, volta a ser feito andando. */
 async function keepMap(w) {
   const l = [];
@@ -590,7 +631,7 @@ addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspen
 addEventListener('pagehide', saveAll);
 setInterval(() => { if (open && !paused) saveAll(); }, 12000);
 /** Opcoes que o nucleo consulta. */
-function prefer() { if (W) { V.prefer(touch, Q.bits); V.setView(cfg.r); } }
+function prefer() { if (W) { V.prefer(!!cfg.pulo, Q.bits); V.setView(cfg.r); } }
 
 async function leave() {
   const w = W;
@@ -612,27 +653,132 @@ function pause(on) {
   if (!playing || screen && on) return;
   paused = on;
   worker.postMessage({ t: 'pausa', on });
-  $('pausado').classList.toggle('oculto', !on);
-  if (on) { free(); $('hora').value = I ? I.hora % 24000 : 0; hourText(); saveAll(); }
+  $('pausado').classList.toggle('oculto', !on); settings(false);
+  if (on) { free(); $('pausaOnde').textContent = (W.nome || 'Semente ' + W.seed) + (I ? ' · Nível ' + I.nivel + ' · Dia ' + (Math.floor(I.hora / 24000) + 1) : ''); $('hora').value = I ? I.hora % 24000 : 0; hourText(); saveAll(); }
 }
 const hourText = () => { const t = ($('hora').value / 1000 + 6) % 24; $('horaV').textContent = String(Math.floor(t)).padStart(2, '0') + ':' + String(Math.floor(t % 1 * 60)).padStart(2, '0'); };
 $('volta').onclick = () => { pause(false); lock(); };
 $('sai').onclick = $('desiste').onclick = leave;
 $('renasce').onclick = () => { V.respawn(); send(); lock(); };
+for (const [b, k] of [['pausaBolsa', 'bolsa'], ['pausaDiario', 'diario'], ['pausaMapa', 'mapa']]) $(b).onclick = () => { pause(false); show(k); };
 const saveCfg = () => store.set('cfg', cfg);
-$('qualidade').value = cfg.q; $('alcance').value = cfg.r; $('sens').value = cfg.sens; $('volume').value = cfg.vol; $('alcanceV').textContent = cfg.r;
-$('qualidade').onchange = e => { cfg.q = +e.target.value; saveCfg(); Object.assign(crisp, { k: 1, was: 0, rest: 3, hold: 12 }); applyQuality(); };
-$('nitidez').checked = !!cfg.nit;
-$('nitidez').onchange = e => { cfg.nit = +e.target.checked; Object.assign(crisp, { k: 1, was: 0, rest: 3, hold: 12 }); saveCfg(); };
-$('alcance').oninput = e => { cfg.r = +e.target.value; $('alcanceV').textContent = cfg.r; saveCfg(); };
-$('alcance').onchange = () => { prefer(); send(); worker.postMessage({ t: 'vista', r: cfg.r }); };
-$('sens').oninput = e => { cfg.sens = +e.target.value; saveCfg(); };
-$('musica').value = cfg.mus;
-$('musica').oninput = e => { cfg.mus = +e.target.value; saveCfg(); if (music.src && cfg.mus) music.gain.gain.setTargetAtTime(musicLevel(), ac.currentTime, .1); };
-$('volume').oninput = e => { cfg.vol = +e.target.value; saveCfg(); volume(); };
 $('hora').oninput = hourText;
 $('hora').onchange = e => { V.say('/hora ' + e.target.value); send(); };
-if (touch) $('teclas').textContent = 'Esquerda da tela: andar. Direita: arraste para olhar, toque para bater, segure para quebrar. Usar põe blocos, come, abre baús e oficinas e conversa.';
+
+// ---------- teclas
+// cada acao tem um codigo proprio, o da tecla padrao; o jogador troca so a tecla que o produz
+const ACTIONS = [['KeyW', 'Andar para a frente'], ['KeyS', 'Andar para trás'], ['KeyA', 'Andar para a esquerda'], ['KeyD', 'Andar para a direita'], ['Space', 'Pular ou subir'], ['ShiftLeft', 'Correr'], ['KeyC', 'Agachar ou descer'], ['KeyE', 'Mochila e criação'], ['KeyK', 'Diário'], ['KeyM', 'Mapa'], ['KeyN', 'Alcance do minimapa'], ['KeyQ', 'Soltar item'], ['KeyF', 'Trocar de mão ou voar'], ['KeyV', 'Trocar a câmera'], ['KeyT', 'Conversa e comandos'], ['KeyH', 'Esconder a tela']];
+const PRESETS = { Padrão: {}, Setas: { KeyW: 'ArrowUp', KeyS: 'ArrowDown', KeyA: 'ArrowLeft', KeyD: 'ArrowRight', ShiftLeft: 'ShiftRight', KeyC: 'ControlRight', KeyE: 'Enter' }, Canhoto: { KeyW: 'KeyI', KeyS: 'KeyK', KeyA: 'KeyJ', KeyD: 'KeyL', KeyE: 'KeyU', KeyK: 'KeyO', KeyQ: 'KeyP', KeyF: 'KeyY', ShiftLeft: 'ShiftRight', KeyC: 'KeyN', KeyN: 'KeyB' } };
+const keyOf = c => cfg.keys[c] || c;
+let keyMap = {};
+const mapKeys = () => { keyMap = {}; for (const [c] of ACTIONS) keyMap[c] ??= ''; for (const [c] of ACTIONS) keyMap[keyOf(c)] = c; };
+const unmap = c => keyMap[c] ?? c;
+const KEYNAME = { Space: 'Espaço', ShiftLeft: 'Shift', ShiftRight: 'Shift direito', ControlLeft: 'Ctrl', ControlRight: 'Ctrl direito', AltLeft: 'Alt', AltRight: 'Alt direito', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Backspace: 'Apagar', Comma: ',', Period: '.', Semicolon: 'Ç', Backquote: "'" };
+const keyName = c => KEYNAME[c] || c.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ');
+/** Poe a tecla na acao; se outra acao a usava, as duas trocam. */
+function setKey(action, code) {
+  const old = keyOf(action), other = ACTIONS.find(([c]) => keyOf(c) === code);
+  if (other && other[0] !== action) cfg.keys[other[0]] = old;
+  cfg.keys[action] = code;
+  for (const k in cfg.keys) if (cfg.keys[k] === k) delete cfg.keys[k];
+  mapKeys(); saveCfg(); drawKeys(); helpText();
+}
+let capture = null;
+function drawKeys() { for (const b of document.querySelectorAll('[data-tecla]')) { b.textContent = capture === b.dataset.tecla ? 'Aperte…' : keyName(keyOf(b.dataset.tecla)); b.classList.toggle('espera', capture === b.dataset.tecla); } }
+addEventListener('keydown', e => {
+  if (!capture) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const a = capture;
+  capture = null;
+  if (e.code === 'Escape' || !e.code || /^(Tab|CapsLock|Meta|F\d|Digit[1-9]$|Slash)/.test(e.code)) { drawKeys(); return; }
+  setKey(a, e.code);
+}, true);
+
+// ---------- configuracoes
+// [chave, id, texto, tipo, extras]; tudo aqui age na hora
+const PAGES = {
+  Controles: [['sens', 'sens', 'Sensibilidade', 2, 30], ['inv', 'c_inv', 'Inverter olhar para cima e para baixo'], ['pulo', 'c_pulo', 'Subir degraus sozinho'], ['vib', 'c_vib', 'Vibrar ao levar dano (celular e controle)'], ['dedo', 'c_dedo', 'Opacidade dos botões de toque', 25, 100, '%'], 'teclas'],
+  Tela: [['hud', 'c_hud', 'Tamanho do painel de jogo', 70, 140, '%'], ['bus', 'c_bus', 'Bússola'], ['mapa', 'c_mapa', 'Minimapa', { '-1': 'Escondido', 0: 'Perto', 1: 'Médio', 2: 'Longe' }], ['mis', 'c_mis', 'Missão e encomenda'], ['med', 'c_med', 'Vida, fome, sede e fôlego'], ['mira', 'c_mira', 'Mira'], ['avi', 'c_avi', 'Avisos e itens apanhados'], ['dano', 'c_dano', 'Vermelho ao levar dano'], ['fps', 'c_fps', 'Quadros por segundo']],
+  Vídeo: [['q', 'qualidade', 'Qualidade', { 0: 'Leve', 1: 'Média', 2: 'Alta' }], ['r', 'alcance', 'Alcance', 3, 14], ['fov', 'c_fov', 'Campo de visão', 60, 105, '°'], ['cam', 'c_cam', 'Câmera', { 0: 'Pelos olhos', 1: 'Atrás do personagem', 2: 'De frente' }], ['bri', 'c_bri', 'Claridade no escuro', 0, 100, '%'], ['px', 'c_px', 'Resolução', { 0: 'Conforme a qualidade', 1: '1×', 1.5: '1,5×', 2: '2×' }], ['nit', 'nitidez', 'Baixar a nitidez quando o jogo ficar lento'], ['bob', 'c_bob', 'Balanço ao andar'], ['shake', 'c_shake', 'Tremor em golpes e explosões']],
+  Som: [['vol', 'volume', 'Volume geral', 0, 100, '%'], ['mus', 'musica', 'Música', 0, 100, '%']],
+  Acessibilidade: [['forte', 'c_forte', 'Contraste alto'], ['texto', 'c_texto', 'Texto maior'], ['calmo', 'c_calmo', 'Interface sem animações']]
+};
+const NEXT = { sens() { }, vol() { volume(); }, mus() { if (music.src && cfg.mus) music.gain.gain.setTargetAtTime(musicLevel(), ac.currentTime, .1); }, q() { Object.assign(crisp, { k: 1, was: 0, rest: 3, hold: 12 }); applyQuality(); }, nit() { Object.assign(crisp, { k: 1, was: 0, rest: 3, hold: 12 }); }, r() { if (W) { prefer(); send(); worker.postMessage({ t: 'vista', r: cfg.r }); } }, mapa() { miniAt = 0; }, pulo() { prefer(); } };
+function look3() { V.camera(cfg.cam); document.body.classList.toggle('vista', cfg.cam > 0); }
+/** Leva as escolhas a pagina e ao nucleo. */
+function applyCfg() {
+  const c = document.body.classList;
+  for (const [n, on] of [['semBussola', !cfg.bus], ['semMissoes', !cfg.mis], ['semMedidores', !cfg.med], ['semMira', !cfg.mira], ['semAvisos', !cfg.avi], ['semDano', !cfg.dano], ['forteContraste', cfg.forte], ['textoGrande', cfg.texto], ['calmo', cfg.calmo]]) c.toggle(n, !!on);
+  const st = document.documentElement.style;
+  st.setProperty('--hud', cfg.hud / 100); st.setProperty('--dedo', cfg.dedo / 100);
+  $('quadros').classList.toggle('oculto', !cfg.fps);
+  V.comfort(cfg.fov, cfg.bri, !!cfg.bob, !!cfg.shake);
+  look3();
+}
+const fields = {};
+{
+  const tabs = $('configAbas'), root = $('configFolhas');
+  const open = n => { for (const b of tabs.children) b.classList.toggle('ativo', b.textContent === n); for (const d of root.children) d.classList.toggle('oculto', d.dataset.n !== n); capture = null; drawKeys(); };
+  for (const [n, l] of Object.entries(PAGES)) {
+    const t = el('button'), d = el('div');
+    t.textContent = n; t.onclick = () => open(n); tabs.append(t);
+    d.dataset.n = n; root.append(d);
+    for (const o of l) {
+      if (o === 'teclas') { drawActions(d); continue; }
+      const [k, id, text, a, b, unit = ''] = o, row = el('label'), s = el('span'), kind = a === undefined ? 'liga' : typeof a === 'object' ? 'lista' : 'barra', i = el(kind === 'lista' ? 'select' : 'input'), v = el('b');
+      i.id = id; s.textContent = text; row.append(s, i);
+      if (kind === 'liga') i.type = 'checkbox';
+      else if (kind === 'lista') for (const [x, y] of Object.entries(a).sort((p, q) => p[0] - q[0])) { const p = el('option'); p.value = x; p.textContent = y; i.append(p); }
+      else { i.type = 'range'; i.min = a; i.max = b; s.textContent += ': '; v.id = id + 'V'; s.append(v); }
+      fields[k] = () => { if (kind === 'liga') i.checked = !!cfg[k]; else i.value = cfg[k]; if (kind === 'barra') v.textContent = cfg[k] + unit; };
+      fields[k]();
+      // refazer malhas e sombras a cada passo da barra travaria: alcance so ao soltar
+      i.addEventListener(k === 'r' || kind !== 'barra' ? 'change' : 'input', () => { cfg[k] = kind === 'liga' ? +i.checked : +i.value; fields[k](); saveCfg(); NEXT[k]?.(); applyCfg(); });
+      if (k === 'r') i.addEventListener('input', () => { v.textContent = i.value; });
+      d.append(row);
+    }
+  }
+  function drawActions(d) {
+    const h = el('h3'), p = el('p'), row = el('label'), s = el('span'), sel = el('select');
+    h.textContent = 'Teclas'; p.textContent = 'Clique na tecla e aperte a nova. Se já estiver em uso, as duas trocam de lugar. Setas também andam, e 1 a 9 escolhem na barra.';
+    s.textContent = 'Conjunto'; sel.id = 'c_conjunto';
+    for (const n of ['', ...Object.keys(PRESETS)]) { const o = el('option'); o.value = n; o.textContent = n || 'Escolher…'; sel.append(o); }
+    sel.onchange = () => { if (!sel.value) return; cfg.keys = { ...PRESETS[sel.value] }; mapKeys(); saveCfg(); drawKeys(); helpText(); sel.value = ''; };
+    row.append(s, sel); d.append(h, p, row);
+    for (const [c, n] of ACTIONS) { const r = el('label'), t = el('span'), b = el('button'); t.textContent = n; b.dataset.tecla = c; b.onclick = e => { e.preventDefault(); capture = capture === c ? null : c; drawKeys(); }; r.append(t, b); d.append(r); }
+    const q = el('p'); q.id = 'c_controle'; d.append(q);
+  }
+  const reset = el('button'), foot = el('div');
+  reset.textContent = 'Voltar tudo ao padrão'; reset.id = 'c_padrao'; foot.dataset.n = 'Acessibilidade'; foot.append(reset); root.append(foot);
+  reset.onclick = () => { Object.assign(cfg, BASE, { keys: {} }); mapKeys(); saveCfg(); for (const k in fields) { fields[k](); } for (const k of ['q', 'r', 'vol', 'mus', 'mapa', 'pulo']) NEXT[k](); applyCfg(); drawKeys(); helpText(); };
+  mapKeys(); open('Controles');
+}
+function helpText() {
+  const k = c => '<kbd>' + keyName(keyOf(c)).replace(/[<&]/g, '') + '</kbd>';
+  $('ajudaTexto').innerHTML = (touch ? '<p><strong>Toque.</strong> Na esquerda da tela, arraste para andar. Na direita, arraste para olhar, toque para bater e segure para quebrar. <strong>Usar</strong> põe blocos, come, abre baús e oficinas e conversa.</p>' : '')
+    + `<p><strong>Andar.</strong> ${k('KeyW')} ${k('KeyA')} ${k('KeyS')} ${k('KeyD')}, ${k('Space')} pula, ${k('ShiftLeft')} corre, ${k('KeyC')} agacha, ${k('KeyV')} troca a câmera.</p>`
+    + '<p><strong>Mãos.</strong> O botão esquerdo bate e quebra. O direito põe blocos, come, abre e conversa. O do meio copia o bloco mirado.</p>'
+    + `<p><strong>Telas.</strong> ${k('KeyE')} mochila e criação, ${k('KeyK')} diário, ${k('KeyM')} mapa, ${k('KeyT')} conversa e comandos, ${k('KeyH')} esconde tudo.</p>`
+    + `<p><strong>Itens.</strong> <kbd>1</kbd> a <kbd>9</kbd> ou a roda escolhem, ${k('KeyQ')} solta, ${k('KeyF')} troca de mão. No modo Criar, ${k('KeyF')} voa.</p>`
+    + '<p><strong>Controle.</strong> Os analógicos andam e olham, RT bate, LT usa, A pula, X troca de mão ou voa, Y abre a mochila, LB e RB escolhem, direcional para a esquerda abre o diário, Voltar abre o mapa.</p>'
+    + '<p><strong>Primeiro dia.</strong> Quebre troncos, faça tábuas e uma bancada, e tenha luz e paredes antes de escurecer. A missão no canto da tela mostra o próximo passo.</p>';
+}
+helpText();
+function settings(on) {
+  $('config').classList.toggle('oculto', !on);
+  capture = null; drawKeys();
+  for (const k in fields) fields[k]();
+  const g = [...navigator.getGamepads?.() || []].find(g => g && g.connected);
+  $('c_controle').textContent = g ? 'Controle ligado: ' + String(g.id || 'reconhecido').slice(0, 60) : 'Nenhum controle ligado. Aperte um botão dele para o navegador reconhecer.';
+}
+$('abreConfig').onclick = $('abreConfigMenu').onclick = () => settings(true);
+$('fechaConfig').onclick = () => settings(false);
+/** Tremor no celular ou no controle. */
+function buzz(ms, k) {
+  if (!cfg.vib) return;
+  if (PAD.on) { const g = [...navigator.getGamepads?.() || []].find(g => g && g.connected); g?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: k, weakMagnitude: k * .6 })?.catch?.(() => { }); }
+  else if (touch) navigator.vibrate?.(ms);
+}
 
 // ---------- telas: mochila, criacao, bau, forja, mercado e diario
 const COINS = items.findIndex(t => t.k === 'moeda'), STATIONS = { 1: 'bancada', 2: 'fornalha', 3: 'altar' }, SCR = { BAU: 0, FORJA: 4, MERCADO: 9 };
@@ -987,7 +1133,7 @@ function lock() {
 }
 document.addEventListener('pointerlockerror', () => { if (!noLock && document.hasFocus()) { noLock = true; note('Arraste para olhar', 'Este navegador não prende o ponteiro aqui: arraste com o botão, clique para quebrar.'); } });
 document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === canvas; if (locked && !ready()) document.exitPointerLock(); else if (was && !locked && !PAD.on && ready()) pause(true); });
-const turn = (dx, dy, k = 1) => { yaw += dx * cfg.sens * .0125 * k; pitch = clamp(pitch + dy * cfg.sens * .0125 * k, -89.9, 89.9); };
+const turn = (dx, dy, k = 1) => { yaw += dx * cfg.sens * .0125 * k; pitch = clamp(pitch + dy * cfg.sens * .0125 * k * (cfg.inv ? -1 : 1), -89.9, 89.9); };
 document.addEventListener('mousemove', e => { if (locked) turn(e.movementX, e.movementY); });
 const ready = () => open && !paused && !screen && !talking && !(I && I.morto);
 const STICK = { id: null, x: 0, y: 0, side: 0, ahead: 0 }, look = { id: null };
@@ -1052,30 +1198,34 @@ $('pausa').onclick = () => pause(true); $('abre').onclick = () => show('bolsa');
 const toggleFly = () => { if (open && creative()) { const f = !V.me()[6]; V.fly(f); note(f ? 'Voando' : 'Andando'); } };
 addEventListener('keydown', e => {
   const typing = e.target.matches && e.target.matches('input,select');
-  if (!playing) return;
+  if (e.code === 'Escape' && !$('config').classList.contains('oculto')) { settings(false); return; }
+  if (!playing) { if (e.code === 'Escape') page('inicio'); return; }
   if (e.code === 'Escape') { if (talking) hush(true); else if (screen) close(); else if (paused) { pause(false); lock(); } else if (!(I && I.morto)) pause(true); return; }
   if (typing) return;
+  if (!$('config').classList.contains('oculto')) return;
+  const code = unmap(e.code);
   if (['Space', 'F3', 'Tab', 'ArrowUp', 'ArrowDown', 'Slash'].includes(e.code) && !screen && !paused || /^Digit|^Key/.test(e.code) && !e.ctrlKey && !e.metaKey) e.preventDefault();
   if (e.repeat) return;
-  if (e.code === 'KeyE' || e.code === 'KeyK' || e.code === 'KeyM') { const k = { KeyE: 'bolsa', KeyK: 'diario', KeyM: 'mapa' }[e.code]; if (screen) close(); else show(k); return; }
+  if (code === 'KeyE' || code === 'KeyK' || code === 'KeyM') { const k = { KeyE: 'bolsa', KeyK: 'diario', KeyM: 'mapa' }[code]; if (screen) close(); else show(k); return; }
   if (!ready()) return;
-  keys.add(e.code);
-  if (e.code === 'KeyF') { if (creative()) toggleFly(); else { V.swapHands(); send(); } }
-  else if (e.code === 'KeyQ') { V.toss(e.ctrlKey); send(); }
-  else if (e.code === 'KeyT') talk('');
+  keys.add(code);
+  if (code === 'KeyF') { if (creative()) toggleFly(); else { V.swapHands(); send(); } }
+  else if (code === 'KeyQ') { V.toss(e.ctrlKey); send(); }
+  else if (code === 'KeyT') talk('');
   else if (e.code === 'Slash') talk('/');
   else if (e.code === 'F3') { debug = !debug; $('depura').classList.toggle('oculto', !debug); }
-  else if (e.code === 'KeyN') { cfg.mapa = (cfg.mapa + 2) % 4 - 1; saveCfg(); miniAt = 0; }
-  else if (e.code === 'KeyH') { shown = !shown; $('hud').style.opacity = shown ? 1 : 0; V.hideHand(!shown); }
+  else if (code === 'KeyV') { cfg.cam = (cfg.cam + 1) % 3; saveCfg(); look3(); }
+  else if (code === 'KeyN') { cfg.mapa = (cfg.mapa + 2) % 4 - 1; saveCfg(); miniAt = 0; }
+  else if (code === 'KeyH') { shown = !shown; $('hud').style.opacity = shown ? 1 : 0; V.hideHand(!shown); }
   else if (/^Digit[1-9]$/.test(e.code)) choose(+e.code[5] - 1);
 });
-addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('keyup', e => keys.delete(unmap(e.code)));
 addEventListener('blur', () => { keys.clear(); hold.hit = hold.put = false; });
 
 // ---------- controle
 // mesmas funcoes do programa; nas telas, uma moldura anda entre os botoes
 const PAD = { on: false, side: 0, ahead: 0, run: false, low: 0, was: [], at: 0, here: null, spot: null };
-const PANELS = ['morte', 'mapa', 'bolsa', 'diario', 'pausado', 'menu'];
+const PANELS = ['config', 'morte', 'mapa', 'bolsa', 'diario', 'pausado', 'menu'];
 const axis = (x, y) => { const d = Math.hypot(x, y), k = d < .18 ? 0 : Math.min(1, (d - .18) / .82) / d; return [x * k, y * k]; };
 function pads(dt) {
   const g = [...navigator.getGamepads?.() || []].find(g => g && g.connected && g.buttons.length >= 16);
@@ -1094,7 +1244,7 @@ function pads(dt) {
       PAD.low = b[11] ? 1 : 0;
       // curva suave: devagar perto do centro, depressa na ponta
       const s = 190 * dt * cfg.sens / 11;
-      yaw += rx * Math.abs(rx) * s; pitch = clamp(pitch + ry * Math.abs(ry) * s * .75, -89.9, 89.9);
+      yaw += rx * Math.abs(rx) * s; pitch = clamp(pitch + ry * Math.abs(ry) * s * .75 * (cfg.inv ? -1 : 1), -89.9, 89.9);
       if (hit(0)) keys.add('Space'); if (out(0)) keys.delete('Space');
       if (hit(7)) press(0); if (out(7)) hold.hit = false;
       if (hit(6)) press(2); if (out(6)) hold.put = false;
@@ -1131,7 +1281,7 @@ function nextPad(l, dx, dy) {
 function menuPad(id, hit, b, lx, ly, rx, ry, dt) {
   if (hit(1)) {
     aimPad(null);
-    if (screen) close(); else if (id === 'pausado') pause(false);
+    if (id === 'config') settings(false); else if (id === 'menu') page('inicio'); else if (screen) close(); else if (id === 'pausado') pause(false);
     return;
   }
   if (screen && (id === 'bolsa' && hit(3) || id === 'diario' && hit(14) || id === 'mapa' && hit(8)) || id === 'pausado' && hit(9)) { aimPad(null); if (screen) close(); else pause(false); return; }
@@ -1203,7 +1353,7 @@ function drawBar() {
 function sync(now) {
   if (fresh) {
     const t = V.bag();
-    if (t !== bagText) { bagText = t; B = JSON.parse(t); drawBar(); if (I) refresh(); }
+    if (t !== bagText) { bagText = t; B = JSON.parse(t); drawBar(); gained(); if (I) refresh(); }
   }
   if (fresh && screen || now > stateAt) {
     stateAt = now + 120;
@@ -1213,6 +1363,7 @@ function sync(now) {
       const j = i => i && JSON.stringify([i.nivel, i.pontos, i.xp, i.missao, i.feito, i.conq, i.enc, i.encN, i.defesa, Math.ceil(i.hp), i.modo]);
       if (!was || was.morto !== I.morto) { if (I.morto && screen) close(true); if (I.morto) { free(); if (talking) hush(false); } $('morte').classList.toggle('oculto', !I.morto); $('causa').textContent = I.causa; }
       if (screen && j(was) !== j(I)) { if (screen.k === 'diario') journal(); else refresh(); }
+      if (was && I.hp < was.hp - .4 && !I.morto) buzz(I.hp < was.hp - 5 ? 220 : 90, clamp((was.hp - I.hp) / 8, .25, 1));
       vitals();
     }
     for (const a of JSON.parse(V.toasts())) toast(a);
@@ -1222,6 +1373,25 @@ function sync(now) {
   fresh = false;
   if (I && I.fim && open) { const f = I.fim; leave().then(() => { $('falha').textContent = f; $('falha').classList.remove('oculto'); }); }
 }
+/** Mostra o que entrou na mochila enquanto se joga. */
+let owned = null;
+const news = new Map();
+function gained() {
+  const n = new Map();
+  for (const s of [...B.vagas, B.cursor]) if (s) n.set(s[0], (n.get(s[0]) || 0) + s[1]);
+  if (owned && !screen && !creative() && clock > 1) for (const [i, k] of n) {
+    const more = k - (owned.get(i) || 0);
+    if (more <= 0) continue;
+    let d = news.get(i);
+    if (!d) { d = el('div'); d.n = 0; d.append(paint(el('span', 'vaga'), [i, 1, 0, 0, 0]), el('span')); news.set(i, d); $('colhe').append(d); while ($('colhe').childElementCount > 5) $('colhe').firstChild.remove(); }
+    d.n += more; d.lastChild.textContent = '+' + d.n + ' ' + items[i].n;
+    clearTimeout(d.t);
+    d.t = setTimeout(() => { news.delete(i); vanish(d); }, 2600);
+  }
+  owned = n;
+}
+const gauge = k => { const u = el('u'), i = el('i'); i.style.width = clamp(k, 0, 1) * 100 + '%'; u.append(i); return u; };
+const vanish = d => { d.classList.add('some'); setTimeout(() => d.remove(), 300); };
 function toast(a) {
   if (a.k === 1) return note(a.t, a.x);
   const d = el('div', 'recado'), t = el('div'), b = el('strong');
@@ -1229,7 +1399,7 @@ function toast(a) {
   b.textContent = a.t; t.append(b, a.x); d.append(t);
   $('recados').append(d);
   while ($('recados').childElementCount > 4) $('recados').firstChild.remove();
-  setTimeout(() => d.remove(), 6000);
+  setTimeout(() => vanish(d), 6000);
 }
 const meter = (id, v, low) => { const m = $(id); m.firstElementChild.style.width = clamp(v, 0, 1) * 100 + '%'; m.classList.toggle('baixo', !!low); };
 function vitals() {
@@ -1244,15 +1414,15 @@ function vitals() {
   }
   const a = I.alvo, t = $('alvo');
   t.classList.toggle('oculto', !a);
-  if (a) { t.firstElementChild.textContent = a.n + (a.usa ? ' · ' + (touch ? 'Usar' : 'botão direito') + ' para ' + a.usa : ''); t.lastElementChild.style.width = a.hp >= 0 ? clamp(a.hp, 0, 1) * 90 + 'px' : 0; }
+  if (a) { const n = t.firstElementChild; n.textContent = a.n; if (a.usa) { const k = el('kbd'); k.textContent = touch ? 'Usar' : PAD.on ? 'LT' : 'Botão direito'; n.append(' ', k, ' ' + a.usa); } t.lastElementChild.style.width = a.hp >= 0 ? clamp(a.hp, 0, 1) * 90 + 'px' : 0; }
   $('chefes').textContent = '';
   for (const c of I.chefes) { const d = el('div', c.bravo ? 'bravo' : ''), i = el('i'); d.append(c.n, i); i.style.width = clamp(c.hp, 0, 1) * 100 + '%'; $('chefes').append(d); }
   const q = alive && C.missoes[I.missao];
   $('missao').classList.toggle('oculto', !q);
-  if (q) { $('missao').textContent = ''; const b = el('strong'); b.textContent = q.t + (q.n > 1 ? '  ' + Math.min(I.feito, q.n) + '/' + q.n : ''); $('missao').append(b, q.x); }
+  if (q) { $('missao').textContent = ''; const b = el('strong'); b.textContent = q.t + (q.n > 1 ? '  ' + Math.min(I.feito, q.n) + '/' + q.n : ''); $('missao').append(b, q.x); if (q.n > 1) $('missao').append(gauge(I.feito / q.n)); }
   const e = alive && C.encomendas[I.enc];
   $('encomenda').classList.toggle('oculto', !e);
-  if (e) { const b = el('strong'); b.textContent = `${e.t}  ${I.encN}/${e.n}`; $('encomenda').replaceChildren(b, I.encN < e.n ? 'Encomenda: ' + e.de : 'Pronta: volte a falar com ' + e.de); }
+  if (e) { const b = el('strong'); b.textContent = `${e.t}  ${I.encN}/${e.n}`; $('encomenda').replaceChildren(b, I.encN < e.n ? 'Encomenda: ' + e.de : 'Pronta: volte a falar com ' + e.de, gauge(I.encN / e.n)); }
   const f = [];
   for (let i = 0; i + 2 < I.efeitos.length; i += 3) { const e = C.efeitos[I.efeitos[i]], s = Math.floor(I.efeitos[i + 1] / 20); f.push(e.n + (I.efeitos[i + 2] > 1 ? ' ' + I.efeitos[i + 2] : '') + ' ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')); }
   if (I.evento) f.push(C.eventos[I.evento]);
@@ -1260,6 +1430,7 @@ function vitals() {
   $('conversa').textContent = '';
   for (const l of I.conversa.filter(l => l.s < 9).slice(0, 6).reverse()) { const d = el('div'); d.textContent = l.t; d.style.color = '#' + (l.c & 0xffffff).toString(16).padStart(6, '0'); $('conversa').append(d); }
 }
+const now2 = f => { const t = performance.now(); if (t < (f.at || 0)) return false; f.at = t + 400; return true; };
 function drawHud(c) {
   const w = 760, a = ((yaw % 360) + 360) % 360;
   compass.clearRect(0, 0, w, 48);
@@ -1281,6 +1452,7 @@ function drawHud(c) {
   const e = V.effort();
   $('quebra').classList.toggle('oculto', e >= 1 || creative());
   $('quebra').firstChild.style.width = clamp(e, 0, 1) * 100 + '%';
+  if (cfg.fps && now2(drawHud)) $('quadros').textContent = Math.round(fps) + ' quadros/s';
   if (debug) $('depura').textContent = `${Math.round(fps)} quadros/s  nitidez ${Math.round(crisp.k * 100)}%\nseções ${drawn}/${total}  colunas ${sections.size}\nseres ${P[10]}  faces de seres ${batches[0].q}\nluz do céu ${V.lightHere() >> 12 & 15}\nsemente ${W.seed}\n${apart ? 'servidor em paralelo' : 'servidor na própria página'}`;
 }
 let drawn = 0, total = 0;
@@ -1296,6 +1468,36 @@ const boxVao = gl.createVertexArray();
 // ultimo mapa de sombras: serve a dois quadros, deslocado pelo quanto a camera andou
 let cast = null;
 const mod = v => v - Math.floor(v / 1024) * 1024;
+
+/** Personagem 3D da mochila: desenhado na cena, copiado para a tela dela e apagado pelo quadro seguinte. */
+function drawFigure(now) {
+  if (!$('figura').offsetParent) return;
+  const g = batches[4], a = V.figure(Math.sin(now / 2600) * 38);
+  g.q = a.length / 36;
+  if (!g.q) return;
+  growQuads(g.q);
+  gl.bindBuffer(gl.ARRAY_BUFFER, g.b);
+  gl.bufferData(gl.ARRAY_BUFFER, a, gl.STREAM_DRAW);
+  const asp = T.scene.w / T.scene.h, vp = M.mul(M.persp(.72, asp, .06, 20), new Float32Array([-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1])), l = norm([-.4, .7, -.8]);
+  T.scene.bind();
+  gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.CULL_FACE);
+  gl.clearColor(.03, .075, .055, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.clearColor(0, 0, 0, 1);
+  S.ser.use().set('viewProj', vp).set('invViewProj', M.inv(vp)).set('time', 0).set('wind', 0).set('camMod', 0, 0, 0).set('sunDir', l).set('lightDir', l).set('sunCol', 1.5, 1.35, 1.1).set('ambCol', .62, .7, .78).set('skyTop', .3, .5, .8).set('skyHor', .6, .7, .8).set('glowCol', 0, 0, 0)
+    .set('braseiro', 0).set('fogCol', 0, 0, 0).set('fog', 500, 0, 1, 0).set('tex', 0).set('mat', 4).set('wet', 0).set('minLight', .02).set('flash', 0).set('nl', 0).set('shadowInfo', 0, 0);
+  if (Q.shadow) { bindTex(1, T.shadow.depth); S.ser.set('shadowMap', 1).set('shadowMat', new Float32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 9, 9, 1])); }
+  drawGeo(g, 0, g.q);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  bindTex(2, T.scene.color);
+  if (T.mips.length) bindTex(3, T.mips[0].color);
+  S.fin.use().set('scene', 2).set('bloom', 3).set('exposure', 1).set('bloomK', 0).set('time', 0).set('hurt', 0).set('under', 0).set('portal', 0).set('heat', 0).set('sepia', 0).set('aspect', asp);
+  gl.disable(gl.DEPTH_TEST);
+  full();
+  const f = $('figura'), h = canvas.height, w = h * f.width / f.height;
+  f.getContext('2d').drawImage(canvas, (canvas.width - w) / 2, 0, w, h, 0, 0, f.width, f.height);
+}
 
 function render(c, dt) {
   const ex = c[0], ey = c[1], ez = c[2], r = [c[3], c[4], c[5]], u = [c[6], c[7], c[8]], f = [c[9], c[10], c[11]], fov = c[12] * Math.PI / 180, sub = c[13], wet = c[14], skyExp = c[17], buried = c[18], blockExp = c[19], time = c[26] % 3600, bras = c[27] === 1;
@@ -1447,8 +1649,10 @@ function render(c, dt) {
 
 const lava = V.layerOf('lava');
 let last = performance.now(), ambAt = 0;
+let figureAt = 0, lastCam = [];
 function loop(now) {
   requestAnimationFrame(loop);
+  if (lost) return;
   const real = (now - last) / 1000, dt = Math.min(.1, Math.max(.0001, real));
   last = now;
   pads(dt);
@@ -1478,8 +1682,11 @@ function loop(now) {
   resize();
   V.look(yaw, pitch);
   const c = V.frame(clamp(acc / .05, 0, 1), dt, T.scene.w, T.scene.h);
+  lastCam = c;
   ear = [c[0], c[1], c[2], c[3], c[4], c[5]];
+  if (screen && screen.k !== 'mapa' && screen.k !== 'diario' && now > figureAt) { figureAt = now + 90; drawFigure(now); }
   render(c, dt);
+  if (now > snapAt && !screen && !paused && cfg.cam < 2 && clock > 3) { snapAt = now + 9000; snap(); }
   drawHud(c);
   drawMini(now, dt);
 }
@@ -1491,11 +1698,27 @@ try {
 } catch (e) { console.error(e); return fatal('Não foi possível preparar os gráficos: ' + e.message); }
 gl.clearColor(0, 0, 0, 1);
 if (!db) note('Sem gravação neste navegador', 'O mundo some ao fechar a página.');
+applyCfg();
 await listWorlds();
+{
+  // vaga-lumes sobre a capa
+  const a = $('ar'), g = a.getContext('2d'), l = [...Array(34)].map(() => [Math.random(), Math.random(), Math.random() * 6.3, .4 + Math.random()]);
+  const draw = t => {
+    if (cfg.calmo) { g.clearRect(0, 0, a.width, a.height); return; }
+    const w = a.width = a.clientWidth, h = a.height = a.clientHeight;
+    for (const [x, y, p, s] of l) { const q = t / 1000 * s, u = (x + Math.sin(q * .21 + p) * .05) * w, v = (y * .6 + .38 + Math.sin(q * .33 + p * 2) * .04) * h, k = Math.max(0, Math.sin(q * 1.3 + p)); g.globalAlpha = k * .8; g.fillStyle = '#ffe98a'; g.fillRect(u, v, 3, 3); g.globalAlpha = k * .22; g.fillRect(u - 3, v - 3, 9, 9); }
+  };
+  setInterval(() => { if (!playing && !document.hidden) draw(performance.now()); }, 50);
+}
+{
+  const id = sessionStorageGet('vortex.volta'), w = id && worlds.find(w => w.id === id);
+  try { sessionStorage.removeItem('vortex.volta'); } catch { }
+  if (w) enter(w);
+}
 // para testes automaticos: leitura do estado e comandos que o jogador tambem pode digitar na conversa
 window.VORTEX = {
   V, info: () => ({ open, pos: playing ? [...V.me()] : null, sections: sections.size, total, drawn, fps, life: I && I.hp, order: I && I.enc >= 0 ? { n: C.encomendas[I.enc].n, item: items[C.encomendas[I.enc].i]?.k } : null, state: I, bag: B, bar: B.vagas.slice(0, 9).map(s => s && { k: items[s[0]].k, n: s[1] }), aim: playing && V.aim().length ? [...V.aim()] : null, beings: playing ? V.beings().map(l => { const p = l.split('|'); return { id: +p[0], k: p[1], x: +p[2], y: +p[3], z: +p[4], hp: +p[5], d: +p[6], dead: +p[7] }; }) : [], quads: batches.map(b => b.q), screen: screen && screen.k, mode: W && W.mode, err: gl.getError(), apart, db: !!db }),
-  crisp, crispStep, size: () => [T.scene.w, T.scene.h, canvas.width, canvas.height],
+  frame: () => [...lastCam], turn, save: saveAll, gl, crisp, crispStep, size: () => [T.scene.w, T.scene.h, canvas.width, canvas.height],
   sound: () => ({ state: ac && ac.state, mood: music.mood, busy: music.busy, on: !!music.src, music: music.gain && music.gain.gain.value, beds: Object.fromEntries(Object.entries(loops).map(([k, g]) => [k, +g.gain.value.toFixed(3)])), want: V.beds(playing && open) }), music,
   map: () => ({ mini: [...miniPos], zoom: cfg.mapa, marks: (readMarks(), marks), view }),
   items: C.itens, recipes: C.receitas, look: (a, b) => { if (a !== undefined) { yaw = a; pitch = b; } return [yaw, pitch]; }, bag: () => B, say: t => { V.say(t); send(); }, at: (x, y, z) => blocks[V.blockId(V.get(x, y, z))].key
