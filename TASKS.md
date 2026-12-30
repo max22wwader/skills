@@ -46,5 +46,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Ferramenta nas costas vista por outro jogador em rede
 - [x] "Ver amigos no mapa" ao criar o mundo; Braseiro com quatro jogadores; volta pelo mesmo portal
 - [x] Troca, encomenda, fornalha, forja e grade com 4 jogadores: cada ação confere com a regra (item 77)
-- [ ] Fila: mais mundos ao acaso; árvore que nasce colada na praça da aldeia
+- [x] Árvores cortadas por aldeia, acampamento, farol e palafita (só em mundos novos)
+- [ ] Fila: mais mundos ao acaso; olhar templo, ruína, mina e Braseiro em vários mundos
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

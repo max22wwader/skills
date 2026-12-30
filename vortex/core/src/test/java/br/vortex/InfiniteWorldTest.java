@@ -326,4 +326,61 @@ class InfiniteWorldTest {
             s.stop();
         }
     }
+
+    /** O mundo guarda as regras com que nasceu; quem veio antes delas continua com as antigas. */
+    @ParameterizedTest
+    @CsvSource({"novo,2", "de antes,1", "sem mundo.dat,1"})
+    void t45_cadaMundoGuardaSuasRegras(String what, int want, @org.junit.jupiter.api.io.TempDir java.nio.file.Path d) throws Exception {
+        var s = Bot.server(d);
+        assertEquals(2, s.rules);
+        s.stop();
+        var f = new br.vortex.save.SaveStore(d);
+        var t = f.read("mundo.dat");
+        assertEquals(2, t.i("geracao", 0));
+        if (what.equals("de antes")) f.write("mundo.dat", new br.vortex.save.Tag().put("versao", t.i("versao", 0)).put("semente", t.l("semente", 0)).put("hora", 1L));
+        f.close();
+        if (what.startsWith("sem")) try (var l = java.nio.file.Files.list(d)) {
+            for (var q : l.filter(q -> q.getFileName().toString().startsWith("mundo.dat")).toList()) java.nio.file.Files.delete(q);
+        }
+        for (int i = 0; i < 2; i++) {
+            s = Bot.server(d);
+            assertEquals(want, s.rules);
+            s.stop();
+        }
+    }
+
+    /** Casa, praca e acampamento nao cortam arvore ao meio: todo tronco se apoia em algo. */
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"1,aldeia", "2,aldeia", "3,aldeia", "29,aldeia", "30,aldeia", "28,acampamento", "30,acampamento", "17,palafita", "29,palafita", "25,farol"})
+    void t45_nenhumTroncoNoAr(long seed, String kind) {
+        OverworldGen g = new OverworldGen(seed);
+        var s = g.sites().nearest(kind, 0, 0, 4);
+        World w = new World(0);
+        for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) w.addChunk(g.generate((s.x() >> 4) + i, (s.z() >> 4) + j).chunk());
+        Set<Long> seen = new HashSet<>();
+        int trunks = 0;
+        for (int x = s.x() - 30; x <= s.x() + 30; x++) for (int z = s.z() - 30; z <= s.z() + 30; z++) for (int y = 50; y < 200; y++) {
+            if (!log(w, x, y, z) || !seen.add(at(s, x, y, z))) continue;
+            var q = new java.util.ArrayDeque<int[]>(List.of(new int[]{x, y, z}));
+            boolean held = false;
+            trunks++;
+            while (!q.isEmpty()) {
+                int[] p = q.poll();
+                for (int i = 0; i < 27; i++) {
+                    int a = p[0] + i % 3 - 1, b = p[1] + i / 9 - 1, c = p[2] + i / 3 % 3 - 1;
+                    held |= !w.loaded(a, c);
+                    Block k = Blocks.of(w.get(a, b, c));
+                    if (log(w, a, b, c)) {
+                        if (seen.add(at(s, a, b, c))) q.add(new int[]{a, b, c});
+                    } else held |= k.solid && k.mat != br.vortex.world.Mat.FOLHA;
+                }
+            }
+            assertTrue(held, "tronco no ar em " + x + " " + y + " " + z);
+        }
+        assertTrue(trunks > 0);
+    }
+
+    private static boolean log(World w, int x, int y, int z) { return Blocks.of(w.get(x, y, z)).key.startsWith("tronco"); }
+
+    private static long at(br.vortex.gen.Sites.Site s, int x, int y, int z) { return ((long) (x - s.x() + 512) << 32) | (long) (z - s.z() + 512) << 16 | y; }
 }

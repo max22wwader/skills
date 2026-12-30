@@ -5,6 +5,7 @@ import static br.vortex.world.Blocks.*;
 import br.vortex.world.Block;
 import br.vortex.world.Blocks;
 import br.vortex.world.World;
+import java.util.List;
 import java.util.SplittableRandom;
 
 /** Construcoes originais de Vortex. */
@@ -26,6 +27,32 @@ final class Structures {
             case "mina" -> mine(p, r, s.x(), s.y(), s.z());
             default -> throw new IllegalArgumentException(s.kind());
         }
+    }
+
+    /** Onde ficam casas, rocas e malocas em volta da praca. */
+    private static final int[][] SPOTS = {{0, -17}, {17, 0}, {0, 17}, {-17, 0}, {15, -15}, {-15, 15}, {15, 15}, {-15, -15}};
+    /** Mais longe que clears olha a partir do centro. */
+    static final int REACH = 26;
+
+    /** Tronco aqui seria cortado pela construcao, deixando a copa no ar? */
+    static boolean clears(List<Sites.Site> l, int x, int z) {
+        for (int n = 0; n < l.size(); n++) {
+            int dx = l.get(n).x() - x, dz = l.get(n).z() - z;
+            switch (l.get(n).kind()) {
+                case "aldeia" -> {
+                    if (dx * dx + dz * dz < 100) return true;
+                    for (int[] o : SPOTS) if (Math.abs(dx + o[0]) <= 8 && Math.abs(dz + o[1]) <= 8) return true;
+                }
+                case "acampamento" -> {
+                    if (dx * dx + dz * dz < 132) return true;
+                }
+                case "farol", "palafita" -> {
+                    if (Math.abs(dx) <= 8 && Math.abs(dz) <= 8) return true;
+                }
+                default -> { }
+            }
+        }
+        return false;
     }
 
     /** Sistema local de coordenadas: v=0 e a fachada; dir 0..3 = N, L, S, O. */
@@ -158,15 +185,14 @@ final class Structures {
         p.spawn("npc_contador", x - 3.5, y, z + 1.5);
         p.spawn("npc_guarda", x + 1.5, y, z - 5.5);
         String[] npcs = {"npc_mascate", "npc_ferreira", "npc_curandeira", "npc_lavrador"};
-        int[][] spots = {{0, -17}, {17, 0}, {0, 17}, {-17, 0}, {15, -15}, {-15, 15}, {15, 15}, {-15, -15}};
         int start = r.nextInt(4);
-        for (int i = 0; i < spots.length; i++) {
-            int hx = x + spots[i][0], hz = z + spots[i][1];
+        for (int i = 0; i < SPOTS.length; i++) {
+            int hx = x + SPOTS[i][0], hz = z + SPOTS[i][1];
             // fachada voltada para a praca
-            int dir = i == 0 ? 2 : i == 1 ? 3 : i == 2 ? 0 : i == 3 ? 1 : spots[i][1] < 0 ? 2 : 0;
+            int dir = i == 0 ? 2 : i == 1 ? 3 : i == 2 ? 0 : i == 3 ? 1 : SPOTS[i][1] < 0 ? 2 : 0;
             if (i < 4) {
                 house(p, r, hx, y, hz, dir, r.nextInt(3), npcs[(i + start) % 4]);
-                int sx = Integer.signum(spots[i][0]), sz = Integer.signum(spots[i][1]);
+                int sx = Integer.signum(SPOTS[i][0]), sz = Integer.signum(SPOTS[i][1]);
                 for (int k = 7; k < 14; k++) for (int o = -1; o <= 1; o++) {
                     int px = x + sx * k + (sx == 0 ? o : 0), pz = z + sz * k + (sz == 0 ? o : 0);
                     p.set(px, y - 1, pz, TRILHA);

@@ -61,7 +61,7 @@ public final class ServerWorld extends World {
     ServerWorld(GameServer s, int dim) {
         super(dim);
         server = s;
-        gen = Generator.of(dim, s.config.seed);
+        gen = Generator.of(dim, s.config.seed, s.rules);
         rng = Hash.rng(s.config.seed, dim, (int) s.time, 77);
     }
 

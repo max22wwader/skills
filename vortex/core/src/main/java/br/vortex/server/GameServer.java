@@ -4,6 +4,7 @@ import br.vortex.entity.Entity;
 import br.vortex.entity.EntityType;
 import br.vortex.entity.Living;
 import br.vortex.entity.Mob;
+import br.vortex.gen.Generator;
 import br.vortex.gen.BraseiroGen;
 import br.vortex.gen.OverworldGen;
 import br.vortex.gen.Portals;
@@ -76,6 +77,9 @@ public final class GameServer {
     private long ticks;
     private volatile double mspt;
 
+    /** Regras de geracao deste mundo; ver Generator.RULES. */
+    public final int rules;
+
     public GameServer(ServerConfig config, Path dir) throws IOException {
         this(config, folder(dir), pool());
     }
@@ -116,6 +120,8 @@ public final class GameServer {
         if (t != null) time = t.l("hora", 1000);
         if (config.seed == 0) config.seed = t != null ? t.l("semente", 1) : Hash.seedFromText("");
         store.rules(config);
+        // mundo que perdeu o mundo.dat ainda e mundo antigo
+        rules = t != null ? t.i("geracao", 1) : store.has("dim0/estado.dat") ? 1 : Generator.RULES;
         for (int d = 0; d < 2; d++) {
             worlds[d] = new ServerWorld(this, d);
             worlds[d].loadState(store.read("dim" + d + "/estado.dat"));
@@ -258,7 +264,7 @@ public final class GameServer {
     }
 
     public void saveAll() {
-        store.writeLater("mundo.dat", new Tag().put("versao", Migration.VERSION).put("semente", config.seed).put("hora", time).put("clima", weather).put("climaResta", weatherLeft)
+        store.writeLater("mundo.dat", new Tag().put("versao", Migration.VERSION).put("semente", config.seed).put("geracao", rules).put("hora", time).put("clima", weather).put("climaResta", weatherLeft)
                 .put("evento", event.ordinal()).put("sx", spawn[1]).put("sy", spawn[2]).put("sz", spawn[3]).put("salvoEm", System.currentTimeMillis()));
         for (ServerWorld w : worlds) w.save();
         for (ServerPlayer p : players.values()) savePlayer(p);

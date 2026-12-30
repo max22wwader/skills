@@ -169,7 +169,7 @@ public final class Medidor {
 
     /** Impressao digital de n chunks de uma dimensao: blocos, biomas e baus, ou so a luz. */
     static long world(int dim, long seed, int n, boolean light) {
-        br.vortex.gen.Generator g = br.vortex.gen.Generator.of(dim, seed);
+        br.vortex.gen.Generator g = br.vortex.gen.Generator.of(dim, seed, 1);
         World w = new World(dim);
         for (int i = 0; i < n; i++) w.addChunk(g.generate(i % 9 - 4 + (int) (seed % 97) * 5, i / 9 - 4 - (int) (seed % 89) * 7).chunk());
         long h = 0;

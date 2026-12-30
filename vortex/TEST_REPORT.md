@@ -66,7 +66,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 42 | Materiais, luz indireta e volumétrica | 20 | 20 | 0 | 0 |
 | 43 | Coordenadas globais, chunks e bússola | 31 | 31 | 0 | 0 |
 | 44 | Mundo infinito: determinismo, streaming e gravação | 31 | 31 | 0 | 0 |
-| 45 | Cavernas e camadas verticais | 44 | 44 | 0 | 0 |
+| 45 | Cavernas e camadas verticais | 57 | 57 | 0 | 0 |
 | 46 | Conversão de mundos antigos | 11 | 11 | 0 | 0 |
 | 47 | Versão de navegador: mesmo mundo do Java | 21 | 21 | 0 | 0 |
 | 48 | Mapa, minimapa e marcos | 38 | 38 | 0 | 0 |
@@ -118,7 +118,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | HollowTest | 12 | 12 | 0 | 0 |
 | HostTest | 46 | 46 | 0 | 0 |
 | HuntTest | 13 | 13 | 0 | 0 |
-| InfiniteWorldTest | 117 | 117 | 0 | 0 |
+| InfiniteWorldTest | 130 | 130 | 0 | 0 |
 | InputTest | 268 | 268 | 0 | 0 |
 | JoinsTest | 22 | 22 | 0 | 0 |
 | LedgerTest | 24 | 24 | 0 | 0 |
@@ -151,7 +151,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **2801** | **2801** | **0** | **0** |
+| **Total** | **2814** | **2814** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

@@ -29,3 +29,4 @@ Dependências (só de desenvolvimento): electron, electron-builder, playwright-c
 | Aparência por peças prontas em código curto | cabe no pacote de rede, valida no servidor | imagem enviada pelo jogador |
 | Prêmio de conquista deduzido, não gravado | impossível receber em dobro | lista de prêmios entregues |
 | OpenGL isolado em `engine` | permite outro sistema de vídeo no futuro | chamadas espalhadas |
+- Vortex: cada mundo grava em `mundo.dat` as regras de geração com que nasceu (`geracao`, `Generator.RULES`). Mudança no terreno exige regra nova; mundos existentes continuam com a sua, para encaixar no que já foi explorado.

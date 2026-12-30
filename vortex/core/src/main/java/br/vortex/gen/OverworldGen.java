@@ -24,12 +24,16 @@ public final class OverworldGen implements Generator {
     private final long seed;
     private final Noise cont, temp, moist, mnt, hill, ridge, val, riv, trail, det;
     /** Lugares que a mata ja tomou: as arvores crescem por cima. */
+    private final int rules;
     private static final java.util.Set<String> OLD = java.util.Set.of("templo", "ruina", "poco_breu");
 
     private final CaveGenerator caves;
     private final Sites sites;
 
-    public OverworldGen(long seed) {
+    public OverworldGen(long seed) { this(seed, RULES); }
+
+    public OverworldGen(long seed, int rules) {
+        this.rules = rules;
         this.seed = seed;
         Noise[] n = new Noise[13];
         for (int i = 0; i < n.length; i++) n[i] = new Noise(Hash.of(seed, i, 0, 1000));
@@ -385,6 +389,7 @@ public final class OverworldGen implements Generator {
         SplittableRandom r = Hash.rng(seed, cx, cz, 2);
         Object[] o = TREES[raw(cx * 16 + 8, cz * 16 + 8).biome.ordinal()];
         int n = o == null ? 2 : (Integer) o[0];
+        List<Sites.Site> built = sites.near(cx, cz, Structures.REACH + 8);
         for (int i = 0; i < n; i++) {
             int x = cx * 16 + r.nextInt(16), z = cz * 16 + r.nextInt(16);
             SplittableRandom t = r.split();
@@ -400,6 +405,7 @@ public final class OverworldGen implements Generator {
             // decidido sem olhar o chunk, para valer igual nos vizinhos
             if (caves.cell(x, k.h, z, soil) != CaveGenerator.ROCHA) continue;
             if (p.in(x, k.h, z) && p.get(x, k.h, z) == 0) continue;
+            if (rules > 1 && Structures.clears(built, x, z)) continue;
             Trees.grow(p, t, kind, x, k.h + 1, z);
         }
     }

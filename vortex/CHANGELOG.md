@@ -3,6 +3,8 @@
 ## Próxima versão (em preparo)
 **Portal mais suave:** o outro lado começa a carregar quando você pisa no portal, e não na hora da travessia, que podia dar um tranco em todos.
 
+**Aldeias e acampamentos:** em mundos novos, árvore não nasce mais colada na praça nem é cortada por uma casa, o que deixava pedaços de tronco no ar. Mundos já criados continuam com o mesmo terreno.
+
 **Tocha na mão:** a chama mostra a borda colorida e o miolo claro, em vez de uma mancha só.
 
 **Corrigido:** o painel dizia "Subsolo" no fundo do mar e na praia baixa. Espectador não faz mais trocas com moradores. `/localizar` avisa quando a construção só existe no outro mundo.
