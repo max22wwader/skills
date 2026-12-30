@@ -137,6 +137,7 @@ public final class Mesher {
                         case CROSS -> cross(b, s, x, y, z, i, (cx << 4) + x, (cz << 4) + z);
                         case BOXES -> {
                             if (Fruit.is(b)) fruit(b, s, x, y, z, i, (cx << 4) + x, by + y, (cz << 4) + z);
+                            else if (Solids.camp(b)) camp(b, x, y, z, i, hash((cx << 4) + x, by + y, (cz << 4) + z));
                             else boxes(b, s, x, y, z, i);
                         }
                         default -> { }
@@ -416,7 +417,21 @@ public final class Mesher {
         solid(far, d, pose, WAVE_LEAF, light);
     }
 
-    private void solid(IntList solid, Clay.Solid q, Mat4 m, int wave, int light) {
+    /** Saco de dormir e fogueira: pecas modeladas; as brasas brilham sozinhas. */
+    private void camp(Block b, int x, int y, int z, int i, int h) {
+        int light = wide(li[i] & 0xffff);
+        pose.identity().translate(x + .5f, y, z + .5f);
+        if (b != Blocks.SACO_DORMIR) pose.rotY((h & 7) * 45);
+        solid(near, Solids.camp(b.key, 1), pose, 0, light);
+        solid(far, Solids.camp(b.key, 0), pose, 0, light);
+        if (b != Blocks.FOGUEIRA) return;
+        solid(near, Solids.camp("brasa", 1), pose, 0, light, true);
+        solid(far, Solids.camp("brasa", 0), pose, 0, light, true);
+    }
+
+    private void solid(IntList solid, Clay.Solid q, Mat4 m, int wave, int light) { solid(solid, q, m, wave, light, false); }
+
+    private void solid(IntList solid, Clay.Solid q, Mat4 m, int wave, int light, boolean glow) {
         edges = 0;
         int n = q.color.length;
         solid.need(n * 6);
@@ -428,7 +443,7 @@ public final class Mesher {
                 v = (1 - Math.abs(u)) * (v < 0 ? -1 : 1);
                 u = w;
             }
-            put(solid, m.tx(px, py, pz), m.ty(px, py, pz), m.tz(px, py, pz), mat(pulp, 7, 3, wave, Math.round(u * 31) + 31, Math.round(v * 31) + 31, false), light, q.color[i]);
+            put(solid, m.tx(px, py, pz), m.ty(px, py, pz), m.tz(px, py, pz), mat(pulp, 7, 3, wave, Math.round(u * 31) + 31, Math.round(v * 31) + 31, glow), light, q.color[i]);
         }
     }
 

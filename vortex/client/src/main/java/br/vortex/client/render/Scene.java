@@ -178,7 +178,7 @@ public final class Scene {
                 // o corpo vai ate a rede e deita ao comprido dela
                 double go = Math.min(1, cine.t(a) / 12);
                 lx = (cine.bedX - s.self.px(a) + .85 * bed) * go;
-                ly = (cine.bedY + .3 * bed - s.self.py(a)) * go;
+                ly = (cine.bedY + (world.block(MathX.floor(cine.bedX), MathX.floor(cine.bedY), MathX.floor(cine.bedZ)) == Blocks.SACO_DORMIR ? .06 : .3) * bed - s.self.py(a)) * go;
                 lz = (cine.bedZ - s.self.pz(a)) * go;
                 s.self.bodyYaw = s.self.oBodyYaw = s.self.yaw = s.self.oyaw = -90;
                 s.self.pitch = s.self.opitch = 0;

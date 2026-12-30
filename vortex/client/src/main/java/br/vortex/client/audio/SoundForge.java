@@ -18,7 +18,7 @@ public final class SoundForge {
     /** Todas as chaves de efeito, para pre-carga e testes. */
     public static List<String> keys() {
         List<String> l = new ArrayList<>(List.of("clique", "passa", "item", "fabrica", "nivel", "lugar", "aviso", "arco", "bau", "berrante", "chefe", "coleta", "comer", "mastiga", "beber", "flecha_bate", "golpe", "magia", "moeda", "morte", "porta",
-            "portal", "quebra_item", "vestir", "agua", "lava", "fogo", "jogador_dano", "ataque", "trovao", "totem_batata", "renasce", "critico", "forja", "chia", "falha", "onda", "escudo", "mergulho", "vento", "crepita", "rede", "amanhece", "combina", "feito_0", "feito_1", "feito_2", "feito_3", "feito_4"));
+            "portal", "quebra_item", "vestir", "agua", "lava", "fogo", "jogador_dano", "ataque", "trovao", "totem_batata", "renasce", "critico", "forja", "chia", "falha", "onda", "escudo", "mergulho", "vento", "crepita", "rede", "amanhece", "entardece", "combina", "feito_0", "feito_1", "feito_2", "feito_3", "feito_4"));
         for (String m : MATS) l.addAll(List.of("quebra_" + m, "coloca_" + m, "bate_" + m, "passo_" + m));
         for (EntityType t : EntityType.values()) if (t.living() && t != EntityType.JOGADOR) l.addAll(List.of("voz_" + t.key, "voz_" + t.key + "_dor", "voz_" + t.key + "_morre"));
         return l;
@@ -85,6 +85,7 @@ public final class SoundForge {
             case "nivel" -> chime(seed, 1.5, .5, 392, 494, 587, 784, 988);
             case "lugar" -> chime(seed, 2.4, .32, 293.7, 440, 587.3);
             case "amanhece" -> chime(seed, 2.6, .34, 293.7, 370, 440, 587.3, 740);
+            case "entardece" -> chime(seed, 2.8, .4, 587.3, 440, 349.2, 293.7);
             case "combina" -> chime(seed, .5, .28, 659, 988);
             case "rede" -> new Synth(1.6, seed).voice(0, .7, line(150, 230, 170), swell(.9), .3, 40, .7, 520, 5, 1, 1200, 6, .4).voice(.8, .7, line(140, 200, 150), swell(.9), .3, 38, .7, 480, 5, 1, 1100, 6, .4).noise(0, 1.4, line(500, 900, 400), 1, swell(1)).loud(level(k)).a;
             // conquista: quanto mais rara, mais notas e mais longa

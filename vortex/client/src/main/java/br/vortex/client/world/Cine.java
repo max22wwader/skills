@@ -2,18 +2,22 @@ package br.vortex.client.world;
 
 import br.vortex.util.MathX;
 
-/** Cenas curtas do proprio jogador: tombar, dormir na rede e acordar. So imagem; quem decide tudo e o servidor. */
+/** Cenas curtas do proprio jogador: tombar, dormir, cochilar e acordar. So imagem; quem decide tudo e o servidor. */
 public final class Cine {
     public enum Kind { NADA, MORTE, SONO, DESPERTA }
 
     /** Ticks ate a tela de morte aparecer, e do despertar. */
     public static final int FALL = 52, WAKE = 44, NAP = 70;
+    /** Hora em que o servidor acorda quem cochilou. */
+    private static final int DUSK = 12900;
 
     public Kind kind = Kind.NADA;
     /** Sem passeio de camera, para quem prefere a interface parada. */
     public boolean calm;
     public double bedX, bedY, bedZ;
     private int age;
+    /** Cochilo de dia, que acaba no entardecer. */
+    public boolean nap;
     private long from;
 
     void start(Kind k) {
@@ -27,6 +31,7 @@ public final class Cine {
         bedY = y;
         bedZ = z;
         from = time;
+        nap = Math.floorMod(time, 24000L) < DUSK;
         start(Kind.SONO);
     }
 
@@ -85,10 +90,10 @@ public final class Cine {
         };
     }
 
-    /** Horas que o ceu ja correu durante o sono, ate o amanhecer que o servidor vai confirmar. */
+    /** Horas que o ceu ja correu durante o sono, ate a hora em que o servidor vai acordar. */
     public double lapse(double a) {
         if (kind != Kind.SONO) return 0;
-        long left = 24000 - Math.floorMod(from, 24000L) + 200;
+        long now = Math.floorMod(from, 24000L), left = nap ? DUSK - now : 24200 - now;
         return left * ease((t(a) - 18) / (NAP - 20));
     }
 

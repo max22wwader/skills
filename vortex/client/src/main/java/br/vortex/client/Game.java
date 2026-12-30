@@ -176,14 +176,14 @@ public final class Game {
 
     private int wanted() { return settings.quality.view + 1; }
 
-    /** O som do aviso segue a raridade da conquista. */
+    /** O aviso soa conforme a raridade da conquista, e quem cochila acorda com o som da tarde. */
     private Sounds fanfare() {
         return new Sounds() {
             @Override
             public void play(String key, double x, double y, double z, double volume, double pitch) { sounds.play(key, x, y, z, volume, pitch); }
 
             @Override
-            public void ui(String key) { sounds.ui(key.equals("aviso") && session != null && !session.toasts.isEmpty() ? Wardrobe.chime(session.toasts.getLast()) : key); }
+            public void ui(String key) { sounds.ui(Wardrobe.chime(session, key)); }
         };
     }
 

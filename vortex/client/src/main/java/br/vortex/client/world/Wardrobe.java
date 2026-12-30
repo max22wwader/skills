@@ -38,6 +38,12 @@ public final class Wardrobe {
     }
 
     /** Som do aviso: conquista toca conforme a raridade, o resto como sempre. */
+    public static String chime(Session s, String key) {
+        if (s == null) return key;
+        if (key.equals("amanhece") && s.cine.nap) return "entardece";
+        return key.equals("aviso") && !s.toasts.isEmpty() ? chime(s.toasts.getLast()) : key;
+    }
+
     public static String chime(Session.Toast t) {
         if (t.kind() == 5) for (Achievement a : Achievement.values()) if (a.nome.equals(t.title())) return "feito_" + a.rarity.ordinal();
         return "aviso";
