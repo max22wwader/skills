@@ -133,18 +133,26 @@ public final class Medidor {
     private static boolean skip(String name) { return !only.isEmpty() && only.stream().noneMatch(f -> name.contains(f) || f.contains(name)); }
 
     /** each = quantas unidades cada amostra faz. */
-    private static void measure(String name, int warm, int samples, int each, Work w) throws Exception {
+    private static void measure(String name, int warm, int samples, int each, Work w) throws Exception { measure(name, warm, samples, each, () -> 0, w); }
+
+    /** before prepara cada amostra e fica fora da conta de tempo. */
+    private static void measure(String name, int warm, int samples, int each, Work before, Work w) throws Exception {
         if (skip(name)) return;
         long mark = 0;
-        for (int i = 0; i < warm; i++) mark = mark * 31 + w.run();
+        for (int i = 0; i < warm; i++) {
+            before.run();
+            mark = mark * 31 + w.run();
+        }
         double[] t = new double[samples];
-        long id = Thread.currentThread().threadId(), b0 = MEM.getThreadAllocatedBytes(id);
+        long id = Thread.currentThread().threadId(), sum = 0;
         for (int i = 0; i < samples; i++) {
-            long a = System.nanoTime();
+            before.run();
+            long b0 = MEM.getThreadAllocatedBytes(id), a = System.nanoTime();
             mark = mark * 31 + w.run();
             t[i] = (System.nanoTime() - a) / 1e3 / each;
+            sum += MEM.getThreadAllocatedBytes(id) - b0;
         }
-        double kb = (MEM.getThreadAllocatedBytes(id) - b0) / 1024.0 / samples / each;
+        double kb = sum / 1024.0 / samples / each;
         Arrays.sort(t);
         System.out.println(String.format(Locale.ROOT, "%-34s mediana %9.1f us   95%% %9.1f us   aloca %9.1f KB   marca %016x", name, t[samples / 2], t[(int) (samples * .95)], kb, mark));
     }
@@ -376,11 +384,14 @@ public final class Medidor {
             return 0;
         });
         // reabrir le os mesmos chunks do disco e grava sem ninguem ter mexido
+        Table[] o = new Table[1];
         measure("gravacao: mundo reaberto", 5, 20, 1, () -> {
-            Table o = new Table(42, 8, v);
-            o.s.world(0).requireAround(x, z, 9);
+            o[0] = new Table(42, 8, v);
+            o[0].s.world(0).requireAround(x, z, 9);
             v.writes = 0;
-            o.s.saveAll();
+            return 0;
+        }, () -> {
+            o[0].s.saveAll();
             return v.writes;
         });
         System.out.println("    gravacoes ao reabrir sem mexer: " + v.writes);

@@ -223,13 +223,13 @@ public final class Mob extends Living {
 
     private void thinkNpc() {
         if (type == EntityType.NPC_GUARDA && target == null)
-            for (Entity e : world.entities()) if (e instanceof Mob m && m.type.cat == Cat.MONSTRO && m.alive() && dist2(m) < 14 * 14) {
+            for (int i = 0, n = world.crowd.around(x, z, 14); i < n; i++) if (world.crowd.found[i] instanceof Mob m && m.type.cat == Cat.MONSTRO && m.alive() && dist2(m) < 14 * 14) {
                 target = m;
                 return;
             }
         if (target != null) return;
-        if (type != EntityType.NPC_GUARDA) for (Entity e : world.entities())
-            if (e instanceof Mob m && m.type.monster() && m.alive() && dist2(m) < 7 * 7) {
+        if (type != EntityType.NPC_GUARDA) for (int i = 0, n = world.crowd.around(x, z, 7); i < n; i++)
+            if (world.crowd.found[i] instanceof Mob m && m.type.monster() && m.alive() && dist2(m) < 7 * 7) {
                 fear = m;
                 fleeTicks = 40;
             }
@@ -304,7 +304,7 @@ public final class Mob extends Living {
 
     private Entity predatorNear() {
         if (type.temper == Temper.PREDADOR) return null;
-        for (Entity e : world.entities()) if (e instanceof Mob m && m.alive() && m.owner == null && type.preyOf(m.type) && dist2(m) < 81 && m.target != null) return m;
+        for (int i = 0, n = world.crowd.around(x, z, 9); i < n; i++) if (world.crowd.found[i] instanceof Mob m && m.alive() && m.owner == null && type.preyOf(m.type) && dist2(m) < 81 && m.target != null) return m;
         return null;
     }
 
@@ -320,7 +320,7 @@ public final class Mob extends Living {
     private boolean mate() {
         Mob b = null;
         double bd = 100;
-        for (Entity e : world.entities()) if (e != this && e instanceof Mob m && m.type == type && m.loveTicks > 0 && dist2(m) < bd) {
+        for (int i = 0, n = world.crowd.around(x, z, 10); i < n; i++) if (world.crowd.found[i] instanceof Mob m && m != this && m.type == type && m.loveTicks > 0 && dist2(m) < bd) {
             bd = dist2(m);
             b = m;
         }
@@ -351,7 +351,7 @@ public final class Mob extends Living {
     }
 
     private boolean follow() {
-        for (Entity e : world.entities()) if (e instanceof Mob m && m.type == type && !m.baby() && dist2(m) < 144) {
+        for (int i = 0, n = world.crowd.around(x, z, 12); i < n; i++) if (world.crowd.found[i] instanceof Mob m && m.type == type && !m.baby() && dist2(m) < 144) {
             if (dist2(m) > 9) go(m.x, m.y, m.z, 1.2);
             else return false;
             return true;
@@ -786,8 +786,8 @@ public final class Mob extends Living {
 
     private void separate() {
         if ((age + id) % 3 != 0) return;
-        for (Entity e : world.entities())
-            if (e != this && e instanceof Living l && l.alive() && Math.abs(l.x - x) < 2 && overlaps(l, -.05)) {
+        for (int i = 0, n = world.crowd.around(x, z, 2); i < n; i++)
+            if (world.crowd.found[i] instanceof Living l && l != this && l.alive() && Math.abs(l.x - x) < 2 && Math.abs(l.z - z) < 2 && overlaps(l, -.05)) {
                 double dx = x - l.x, dz = z - l.z, d = Math.hypot(dx, dz);
                 if (d < 1e-3) dx = d = .01;
                 vx += dx / d * .035;

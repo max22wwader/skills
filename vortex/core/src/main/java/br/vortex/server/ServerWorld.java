@@ -1,5 +1,6 @@
 package br.vortex.server;
 
+import br.vortex.entity.Crowd;
 import br.vortex.entity.Entity;
 import br.vortex.entity.EntityType;
 import br.vortex.entity.FallingBlock;
@@ -69,10 +70,21 @@ public final class ServerWorld extends World {
     public List<Entity> entities() { return entities; }
 
     public List<ServerPlayer> players() {
-        List<ServerPlayer> l = new ArrayList<>();
-        for (ServerPlayer p : server.players()) if (p.world == this) l.add(p);
-        return l;
+        if (here == null) {
+            List<ServerPlayer> l = new ArrayList<>();
+            for (ServerPlayer p : server.players()) if (p.world == this) l.add(p);
+            here = List.copyOf(l);
+        }
+        return here;
     }
+
+    /** Lista pronta de quem esta aqui; null = refazer. */
+    private List<ServerPlayer> here;
+
+    /** Alguem entrou, saiu ou trocou de mundo. */
+    void recount() { here = null; }
+
+    public final Crowd crowd = new Crowd();
 
     public void spawn(Entity e) {
         incoming.add(e);
@@ -235,19 +247,22 @@ public final class ServerWorld extends World {
         c.modified = false;
     }
 
+    private boolean used(Chunk c) {
+        for (ServerPlayer p : players()) {
+            int r = p.view + 2;
+            if (Math.abs(c.cx - (MathX.floor(p.x) >> 4)) <= r && Math.abs(c.cz - (MathX.floor(p.z) >> 4)) <= r) return true;
+        }
+        return false;
+    }
+
     /** Descarrega chunks que ninguem usa ha alguns segundos. */
     private void unload() {
-        Set<Long> used = new HashSet<>();
-        for (ServerPlayer p : players()) {
-            int r = p.view + 2, cx = MathX.floor(p.x) >> 4, cz = MathX.floor(p.z) >> 4;
-            for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) used.add(MathX.key(cx + dx, cz + dz));
-        }
-        for (Chunk c : new ArrayList<>(chunks())) {
-            long k = MathX.key(c.cx, c.cz);
-            if (used.contains(k)) {
-                idleChunks.remove(k);
+        for (Chunk c : chunks()) {
+            if (used(c)) {
+                if (!idleChunks.isEmpty()) idleChunks.remove(MathX.key(c.cx, c.cz));
                 continue;
             }
+            long k = MathX.key(c.cx, c.cz);
             if (idleChunks.merge(k, 1, Integer::sum) < 8) continue;
             idleChunks.remove(k);
             if (c.modified) saveChunk(c);
@@ -276,10 +291,15 @@ public final class ServerWorld extends World {
         randomTicks();
         entities.addAll(incoming);
         incoming.clear();
+        crowd.begin(entities);
         for (Entity e : entities) {
             if (e.removed) continue;
-            if (e instanceof ServerPlayer || loaded(MathX.floor(e.x), MathX.floor(e.z))) e.tick();
+            if (e instanceof ServerPlayer || loaded(MathX.floor(e.x), MathX.floor(e.z))) {
+                e.tick();
+                crowd.moved(e);
+            }
         }
+        crowd.end();
         entities.removeIf(e -> e.removed && !(e instanceof ServerPlayer));
         if (ticks % 10 == 3) tidy();
         if (ticks % 20 == 7) spawner.run();
@@ -293,8 +313,11 @@ public final class ServerWorld extends World {
 
     /** Passou do teto: junta os iguais do mesmo chunk e so entao descarta, do mais comum e velho ao mais novo. */
     private void tidy() {
-        Map<Long, List<ItemDrop>> at = new HashMap<>();
         int all = 0;
+        for (int i = 0; i < entities.size(); i++) if (entities.get(i) instanceof ItemDrop d && !d.removed) all++;
+        if (all <= MAX_NEAR) return;
+        Map<Long, List<ItemDrop>> at = new HashMap<>();
+        all = 0;
         for (Entity e : entities) if (e instanceof ItemDrop d && !d.removed) {
             at.computeIfAbsent(MathX.key(MathX.floor(d.x) >> 4, MathX.floor(d.z) >> 4), k -> new ArrayList<>()).add(d);
             all++;
@@ -322,6 +345,7 @@ public final class ServerWorld extends World {
 
     void addPlayer(ServerPlayer p) {
         p.world = this;
+        server.recount();
         p.removed = false;
         if (!entities.contains(p) && !incoming.contains(p)) incoming.add(p);
     }
@@ -588,14 +612,16 @@ public final class ServerWorld extends World {
     }
 
     private void randomTicks() {
-        for (Chunk c : chunks())
-            for (int i = c.height() * 12 / 128; i > 0; i--) {
-                int n = rng.nextInt(c.height() << 8), s = c.at(n);
-                if (s == 0) continue;
-                Block b = Blocks.of(s);
-                if (!GROWS[b.id]) continue;
-                grow((c.cx << 4) + (n & 15), n >> 8, (c.cz << 4) + (n >> 4 & 15), b);
+        for (Chunk c : chunks()) {
+            short[] bs = c.blocks;
+            for (int i = (bs.length >> 8) * 12 / 128; i > 0; i--) {
+                int n = rng.nextInt(bs.length), s = bs[n];
+                if (s == 0 || !GROWS[s & 1023]) continue;
+                grow((c.cx << 4) + (n & 15), n >> 8, (c.cz << 4) + (n >> 4 & 15), Blocks.of(s & 0xffff));
+                // a planta pode ter feito a coluna crescer
+                bs = c.blocks;
             }
+        }
     }
 
     /** Uma chance de crescimento para a planta. */

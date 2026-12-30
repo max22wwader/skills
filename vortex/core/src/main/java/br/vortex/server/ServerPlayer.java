@@ -843,8 +843,18 @@ public final class ServerPlayer extends Living {
             fx[i++] = e.getValue().ticks;
             fx[i++] = e.getValue().level;
         }
-        send(new Packets.Stats(hp, maxHp, food, water, stamina, maxStamina(), temp, breath / 300, xp, xpNext(level), level, points, inv.armor(), skills.clone(), fx));
+        Packets.Stats s = new Packets.Stats(hp, maxHp, food, water, stamina, maxStamina(), temp, breath / 300, xp, xpNext(level), level, points, inv.armor(), skills.clone(), fx), o = lastStats;
+        // nada mudou: repete so a cada 2 segundos
+        if (o != null && age - statsAt < 40 && age >= statsAt && o.hp() == s.hp() && o.maxHp() == s.maxHp() && o.food() == s.food() && o.water() == s.water() && o.stamina() == s.stamina() && o.maxStamina() == s.maxStamina()
+                && o.temp() == s.temp() && o.breath() == s.breath() && o.xp() == s.xp() && o.xpNext() == s.xpNext() && o.level() == s.level() && o.points() == s.points() && o.armor() == s.armor()
+                && java.util.Arrays.equals(o.skills(), s.skills()) && java.util.Arrays.equals(o.effects(), s.effects())) return;
+        lastStats = s;
+        statsAt = age;
+        send(s);
     }
+
+    private Packets.Stats lastStats;
+    private int statsAt;
 
     void sendQuests() { send(new Packets.Quests(questIndex, questProgress, errand, errandDone)); }
 

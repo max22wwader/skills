@@ -22,6 +22,11 @@ public abstract class Entity extends Body {
     public double sentX, sentY, sentZ;
     public float sentYaw, sentPitch;
     public boolean moved;
+    /** Marca da ultima sincronizacao que mostrou esta entidade a alguem. */
+    public long seen;
+    /** Casa na grade de vizinhanca do mundo e lugar na lista de entidades; so o Crowd mexe. */
+    int cellX, cellZ, order;
+    Entity next, prev;
 
     protected Entity(ServerWorld w, EntityType t) {
         this.world = w;

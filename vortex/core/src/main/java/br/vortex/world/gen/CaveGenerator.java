@@ -54,14 +54,19 @@ public final class CaveGenerator {
             wet = aquifer.fbm2(x / 150.0, z / 150.0, 2) * 2;
         }
 
-        byte at(int y, double ta, double tb, double th) {
-            if (y < FLOOR || y > h) return ROCHA;
+        /** Rocha com certeza, sem precisar olhar o ruido. */
+        boolean sealed(int y) {
+            if (y < FLOOR || y > h) return true;
             // longe do fundo de rios e do mar, e da margem ao lado deles
-            if (h <= sea + 1 && y > h - 9 || h <= sea + 7 && y > sea - 14) return ROCHA;
-            if (y > h - 8 && !open && slit > .1) return ROCHA;
-            boolean aquifer = wet > .24;
+            if (h <= sea + 1 && y > h - 9 || h <= sea + 7 && y > sea - 14) return true;
+            if (y > h - 8 && !open && slit > .1) return true;
             // paredes e fundo que seguram a agua
-            if (aquifer && y <= WATER_TOP + 1 && y >= SEAL_LO && (wet < .36 || y <= SEAL_HI)) return ROCHA;
+            return wet > .24 && y <= WATER_TOP + 1 && y >= SEAL_LO && (wet < .36 || y <= SEAL_HI);
+        }
+
+        byte at(int y, double ta, double tb, double th) {
+            if (sealed(y)) return ROCHA;
+            boolean aquifer = wet > .24;
             boolean cut = (y <= h - 8 || open) && (ta * ta + tb * tb < (y < 40 ? .011 : .0085)
                     || th > .43 + Math.max(0, (y - 38) / 60.0));
             if (!cut) cut = y > 42 && slit < .02 * MathX.smooth(36, 74, y);
@@ -96,7 +101,7 @@ public final class CaveGenerator {
         for (int z = -1; z <= 16; z++)
             for (int x = -1; x <= 16; x++) {
                 Column c = cols[(z + 1) * SIDE + x + 1];
-                for (int y = FLOOR; y <= c.h; y++) out[index(x, y, z)] = c.at(y, mix(na, x + 4, y, z + 4), mix(nb, x + 4, y, z + 4), mix(nh, x + 4, y, z + 4));
+                for (int y = FLOOR; y <= c.h; y++) if (!c.sealed(y)) out[index(x, y, z)] = c.at(y, mix(na, x + 4, y, z + 4), mix(nb, x + 4, y, z + 4), mix(nh, x + 4, y, z + 4));
             }
         return out;
     }
@@ -112,6 +117,7 @@ public final class CaveGenerator {
     /** Uma celula isolada, igual a que carve devolve. */
     public byte cell(long x, int y, long z, Surface s) {
         Column c = new Column(x, z, s);
+        if (c.sealed(y)) return ROCHA;
         double[][] k = new double[8][];
         long gx = Math.floorDiv(x, 4L) * 4, gz = Math.floorDiv(z, 4L) * 4;
         int gy = Math.floorDiv(y, 4) * 4;

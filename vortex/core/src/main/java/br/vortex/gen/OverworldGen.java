@@ -27,7 +27,6 @@ public final class OverworldGen implements Generator {
     private static final java.util.Set<String> OLD = java.util.Set.of("templo", "ruina", "poco_breu");
 
     private final CaveGenerator caves;
-    private final CaveGenerator.Surface surface;
     private final Sites sites;
 
     public OverworldGen(long seed) {
@@ -71,23 +70,53 @@ public final class OverworldGen implements Generator {
                     Col c = raw(x, z);
                     return c.h > SEA + 6 && c.h < SEA + 60 && c.river < .02 && c.biome != Biome.MATA_YBYRA && c.biome != Biome.MATA_NEBLINA && level(x, z, 4, 3) && free(x, z) && clear("farol", x, z, 34) && clear("acampamento", x, z, 40) ? c.h + 1 : -1;
                 })));
-        surface = new CaveGenerator.Surface() {
-            @Override
-            public int height(long x, long z) { return col((int) x, (int) z).h; }
-
-            @Override
-            public boolean calm(long x, long z) { return !clear((int) x, (int) z, 38); }
-        };
     }
 
-    /** Nenhuma estrutura a menos de dist? */
-    private boolean clear(int x, int z, int dist) {
-        for (Sites.Site s : sites.near(x >> 4, z >> 4, dist + 8)) if (Math.hypot(s.x() - x, s.z() - z) < dist) return false;
-        return true;
+    /** Solo de um chunk e da borda dele, calculado uma vez so por geracao. */
+    private final class Patch implements CaveGenerator.Surface {
+        private static final int SIDE = CaveGenerator.SIDE, CALM = 38;
+        private final int x0, z0;
+        private final Col[] cols = new Col[SIDE * SIDE];
+        /** Locais perto de cada chunk em volta do centro. */
+        private final List<List<Sites.Site>> around = new java.util.ArrayList<>(java.util.Collections.nCopies(9, null));
+        private int lx, lz;
+        private Col last;
+
+        Patch(int cx, int cz) {
+            x0 = (cx << 4) - 1;
+            z0 = (cz << 4) - 1;
+        }
+
+        Col col(int x, int z) {
+            int i = x - x0, k = z - z0;
+            if (i >= 0 && k >= 0 && i < SIDE && k < SIDE) {
+                Col c = cols[k * SIDE + i];
+                return c != null ? c : (cols[k * SIDE + i] = OverworldGen.this.col(x, z));
+            }
+            if (last == null || lx != x || lz != z) {
+                last = OverworldGen.this.col(x, z);
+                lx = x;
+                lz = z;
+            }
+            return last;
+        }
+
+        @Override
+        public int height(long x, long z) { return col((int) x, (int) z).h; }
+
+        /** Ha estrutura a menos de 38 blocos? */
+        @Override
+        public boolean calm(long x, long z) {
+            int cx = (int) x >> 4, cz = (int) z >> 4, i = (cz - (z0 + 1 >> 4) + 1) * 3 + cx - (x0 + 1 >> 4) + 1;
+            List<Sites.Site> l = around.get(i);
+            if (l == null) around.set(i, l = sites.near(cx, cz, CALM + 8));
+            for (int n = 0; n < l.size(); n++) if (Math.hypot(l.get(n).x() - x, l.get(n).z() - z) < CALM) return true;
+            return false;
+        }
     }
 
     /** Celulas de caverna do chunk com um bloco de borda; ver CaveGenerator.carve. */
-    public byte[] caves(int cx, int cz) { return caves.carve(cx, cz, surface); }
+    public byte[] caves(int cx, int cz) { return caves.carve(cx, cz, new Patch(cx, cz)); }
 
     /** Longe de tudo o que ja tinha lugar antes. */
     private boolean free(int x, int z) {
@@ -217,12 +246,14 @@ public final class OverworldGen implements Generator {
         SplittableRandom r = Hash.rng(seed, cx, cz, 1);
         int bx = cx << 4, bz = cz << 4;
         Col[] cols = new Col[256];
-        byte[] cave = caves(cx, cz);
+        Patch soil = new Patch(cx, cz);
+        byte[] cave = caves.carve(cx, cz, soil);
         c.reserve(Math.max(SEA, cave.length / 324 + 16));
+        short[] out = c.blocks;
         for (int z = 0; z < 16; z++)
             for (int x = 0; x < 16; x++) {
                 int gx = bx + x, gz = bz + z;
-                Col k = cols[z << 4 | x] = col(gx, gz);
+                Col k = cols[z << 4 | x] = soil.col(gx, gz);
                 c.biomes[z << 4 | x] = (byte) k.biome.ordinal();
                 boolean wet = k.h < SEA;
                 Block top = top(k.biome, gx, gz, k.h);
@@ -246,18 +277,19 @@ public final class OverworldGen implements Generator {
                         byte v = cave[CaveGenerator.index(x, y, z)];
                         if (v != CaveGenerator.ROCHA) b = v == CaveGenerator.LAVA ? LAVA : v == CaveGenerator.AGUA ? AGUA : AR;
                     }
-                    if (b != AR) c.set(x, y, z, b.id);
+                    out[y << 8 | z << 4 | x] = (short) b.id;
                 }
             }
         ores(p, r, bx, bz);
         walls(c, cave, bx, bz);
-        for (Sites.Site s : sites.near(cx, cz, 48)) if (OLD.contains(s.kind())) Structures.build(p, s);
-        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) trees(p, cx + dx, cz + dz);
+        List<Sites.Site> here = sites.near(cx, cz, 48);
+        for (Sites.Site s : here) if (OLD.contains(s.kind())) Structures.build(p, s);
+        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) trees(p, soil, cx + dx, cz + dz);
         // aldeia e demais construcoes habitadas vem por ultimo, para limpar arvores que cairiam sobre elas
-        for (Sites.Site s : sites.near(cx, cz, 48)) if (!OLD.contains(s.kind())) Structures.build(p, s);
+        for (Sites.Site s : here) if (!OLD.contains(s.kind())) Structures.build(p, s);
         falls(p, r, cols, bx, bz);
         plants(p, r, cols, bx, bz);
-        loose(c, sites.near(cx, cz, 48).stream().anyMatch(s -> !OLD.contains(s.kind())));
+        loose(c, here.stream().anyMatch(s -> !OLD.contains(s.kind())));
         return new Result(c.trim(), p.spawns);
     }
 
@@ -349,14 +381,14 @@ public final class OverworldGen implements Generator {
         TREES[Biome.VALE.ordinal()] = new Object[]{5, "ipe", "mata", "mangueira", "pau_brasil", "bananeira"};
     }
 
-    private void trees(Placer p, int cx, int cz) {
+    private void trees(Placer p, Patch soil, int cx, int cz) {
         SplittableRandom r = Hash.rng(seed, cx, cz, 2);
         Object[] o = TREES[raw(cx * 16 + 8, cz * 16 + 8).biome.ordinal()];
         int n = o == null ? 2 : (Integer) o[0];
         for (int i = 0; i < n; i++) {
             int x = cx * 16 + r.nextInt(16), z = cz * 16 + r.nextInt(16);
             SplittableRandom t = r.split();
-            Col k = col(x, z);
+            Col k = soil.col(x, z);
             Object[] sp = TREES[k.biome.ordinal()];
             if (sp == null || k.biome == Biome.SERRA && k.h > 148) continue;
             String kind = (String) sp[1 + t.nextInt(sp.length - 1)];
@@ -366,7 +398,7 @@ public final class OverworldGen implements Generator {
             if (k.river > .4 && !mangrove) continue;
             if (Math.abs(trail.fbm2(x / 260.0, z / 260.0, 2)) < .012) continue;
             // decidido sem olhar o chunk, para valer igual nos vizinhos
-            if (caves.cell(x, k.h, z, surface) != CaveGenerator.ROCHA) continue;
+            if (caves.cell(x, k.h, z, soil) != CaveGenerator.ROCHA) continue;
             if (p.in(x, k.h, z) && p.get(x, k.h, z) == 0) continue;
             Trees.grow(p, t, kind, x, k.h + 1, z);
         }
