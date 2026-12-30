@@ -35,4 +35,4 @@
 - Três níveis de imagem, sem os recursos mais pesados do programa: luz rebatida, relevo profundo, feixes de luz e desfoque de movimento.
 - A sombra das criaturas pode atrasar um quadro.
 - Fora da aba ativa o jogo pausa.
-- Conferida só no Chromium, com vídeo por software. Firefox, Safari, aparelhos reais e placa de vídeo real não foram testados.
+- Conferida por completo no Chromium e, nas funções principais, no Firefox 162, os dois com vídeo por software. Safari, aparelhos reais e placa de vídeo real não foram testados.

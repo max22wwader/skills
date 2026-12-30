@@ -102,6 +102,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 79 | Desfazer aprimoramento na forja | 15 | 15 | 0 | 0 |
 | 80 | Bênçãos no Altar de Rezas | 13 | 13 | 0 | 0 |
 | 81 | Cópias de mundos entre navegador e computador | 23 | 23 | 0 | 0 |
+| 82 | Comandos: mensagens, clima por nome e dificuldade gravada | 21 | 21 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -136,7 +137,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | MapTest | 30 | 30 | 0 | 0 |
 | MarkTest | 20 | 20 | 0 | 0 |
 | MaterialsTest | 9 | 9 | 0 | 0 |
-| MatesTest | 27 | 27 | 0 | 0 |
+| MatesTest | 48 | 48 | 0 | 0 |
 | NetTest | 88 | 88 | 0 | 0 |
 | OrchardTest | 34 | 34 | 0 | 0 |
 | PackTest | 16 | 16 | 0 | 0 |
@@ -158,7 +159,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **2900** | **2900** | **0** | **0** |
+| **Total** | **2921** | **2921** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

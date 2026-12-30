@@ -561,6 +561,7 @@ onWork = m => {
   else if (m.t === 'solta') dropColumn(key(m.x, m.z));
   else if (m.t === 'limpa') { for (const k of [...sections.keys()]) dropColumn(k); }
   else if (m.t === 'salva') {
+    if (W && m.dif !== undefined) W.dif = m.dif;
     const w = W, end = () => { if (m.asked && w.done) w.done(); };
     disk.files(w.id, m.l).then(async () => {
       if (w.old && m.l.length) { const o = w.old; delete w.old; w.v = 2; await disk.put(plain(w)); await disk.clean(w.id, o); }

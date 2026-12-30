@@ -1,5 +1,11 @@
 # Mudanças
 
+## 0.25.2
+- A dificuldade mudada por `/dificuldade` fica gravada no mundo; antes voltava à antiga ao reabrir.
+- `/clima` aceita `limpo`, `chuva` e `tempestade`, além de números.
+- Número errado em um comando é explicado em português.
+- **Navegador:** a conversa não cobre mais os medidores em janelas menores, nem o mapa e a tarefa no celular deitado.
+
 ## 0.25.1
 **Cópias de mundos (navegador):**
 - Cópia de mundo gigante, com mais de 65.535 arquivos, abre inteira. Antes entrava só uma parte, sem aviso.

@@ -1279,6 +1279,24 @@ const parts = {
     await p.locator('#renasce').tap(); ok('renasce pelo toque', await until(p, () => VORTEX.info().life === 20 && !VORTEX.info().state.morto));
     ok('sem erros', !p.bad.length && (await info(p)).err === 0, p.bad);
   },
+  /** As linhas da conversa nao cobrem medidores, mapa, tarefa nem botoes; a dificuldade mudada por comando fica. */
+  async linhas(b) {
+    for (const touch of [false, true]) {
+      const p = await open(b, { q: 0, r: 3 }, touch ? { ...devices['Pixel 7 landscape'] } : {}); await create(p, '4242', 'explorar');
+      for (const big of [0, 1]) for (const [width, height] of touch ? [[863, 360], [667, 375], [568, 320], [412, 840], [360, 640]] : [[1920, 1080], [1366, 768], [1180, 700], [960, 525], [800, 600]]) {
+        await p.setViewportSize({ width, height }); await p.evaluate(v => document.documentElement.classList.toggle('textoGrande', !!v), big);
+        await say(p, '/invocar um_ser_que_nao_existe_de_jeito_nenhum', '/lista'); await until(p, () => document.querySelectorAll('#conversa div').length > 1); await wait(500);
+        const r = await p.evaluate(() => { const c = document.getElementById('conversa').getBoundingClientRect(), o = c.height < 10 ? ['vazia'] : []; for (const q of ['#medidores', '#barra', '#mini', '#tarefas', '#pausa', '#abre', '#livro', '#carta', '#poe', '#pula', '#abaixa']) { const e = document.querySelector(q).getBoundingClientRect(), x = Math.min(e.right, c.right) - Math.max(e.left, c.left), y = Math.min(e.bottom, c.bottom) - Math.max(e.top, c.top); if (e.width && x > 2 && y > 7) o.push(`${q} ${x | 0}x${y | 0}`); } return o; });
+        ok(`conversa livre em ${width}x${height}${touch ? ' no toque' : ''}${big ? ' texto maior' : ''}`, !r.length, r);
+      }
+      if (!touch) {
+        await p.evaluate(() => document.documentElement.classList.remove('textoGrande')); await p.setViewportSize({ width: 960, height: 540 }); await say(p, '/clima chuva', '/dificuldade 3'); await wait(900);
+        await p.evaluate(() => document.getElementById('pausa').click()); await p.click('#sai'); await until(p, () => document.querySelector('.mundo .abre') && !document.getElementById('menu').classList.contains('oculto'));
+        ok('lista mostra a dificuldade nova', /difícil/.test(await p.textContent('.mundo small')), await p.textContent('.mundo small'));
+      }
+      ok('sem erros', !p.bad.length && (await info(p)).err === 0, p.bad);
+    }
+  },
   /** O que no computador pede botao direito, Q ou duas teclas juntas, feito so com o dedo. */
   async dedos(b) {
     const p = await open(b, null, { ...devices['Pixel 7'] });

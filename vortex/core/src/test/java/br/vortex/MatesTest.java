@@ -178,4 +178,34 @@ class MatesTest {
         assertEquals(x, a.p.x);
         assertTrue(chat(a).get(0).contains("fora do mundo"), chat(a).toString());
     }
+
+    // ---- item 82: comandos
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/clima frio", "/hora tarde", "/modo voar", "/tp aqui 80 0", "/dar pedra muitas", "/evento festa", "/xp mil", "/dificuldade alta", "/clima 1.5", "/xp 99999999999"})
+    void t82_numeroErradoExplicaEmPortugues(String text) {
+        a.p.op = true;
+        run(a, text);
+        String m = String.join(" ", chat(a)), bad = text.substring(text.lastIndexOf(' ') + 1);
+        if (text.startsWith("/tp")) bad = "aqui";
+        assertTrue(m.startsWith("Não deu certo: \"" + bad + "\" não é um número"), m);
+        assertTrue(chat(b).isEmpty());
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"limpo,0", "sol,0", "Chuva,1", "tempestade,2", "0,0", "1,1", "2,2", "9,2"})
+    void t82_climaPorNomeOuNumero(String word, int want) {
+        a.p.op = true;
+        run(a, "/clima " + word);
+        assertEquals(want, s.weather);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 3})
+    void t82_dificuldadeFicaGravada(int n) throws Exception {
+        a.p.op = true;
+        run(a, "/dificuldade " + n);
+        assertEquals(n, s.config.difficulty);
+        assertEquals(n, br.vortex.server.ServerConfig.load(((br.vortex.save.SaveStore) s.store).dir).difficulty);
+    }
 }

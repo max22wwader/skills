@@ -55,6 +55,10 @@ public final class Web {
     // ---- oficina: servidor do jogo, luz e malhas
 
     /** Prepara uma oficina vazia; depois vem os arquivos do mundo e openWorld. */
+    /** Dificuldade de agora: um comando pode ter mudado a do comeco. */
+    @JSExport
+    public static int difficulty() { return host.difficulty(); }
+
     /** Numero que a semente digitada vale; o programa de computador guarda assim. */
     @JSExport
     public static String seedNumber(String seed) { return String.valueOf(Hash.seedFromText(seed)); }

@@ -73,7 +73,7 @@
     }
     const l = [], move = [];
     for (let n; (n = V.nextFile());) { const b = V.file(n).slice(); l.push([n, b]); move.push(b.buffer); }
-    if (l.length || asked) post({ t: 'salva', l, asked }, move);
+    if (l.length || asked) post({ t: 'salva', l, asked, dif: V.difficulty() }, move);
   }
 
   function tick() {

@@ -26,7 +26,7 @@ final class Commands {
             switch (c) {
                 case "ajuda" -> {
                     p.message("/semente  /lista  /sussurro nome texto  /r texto  /localizar aldeia|templo|ruina|poco_breu|farol|acampamento|palafita|mina|engenho|forte", OK);
-                    if (p.op) p.message("/modo 0-3  /hora dia|noite|N  /clima 0-2  /tp X Y Z|jogador  /dar item [n]  /invocar ser  /evento 0-4  /dimensao  /xp n  /dificuldade 0-3  /op  /expulsar  /banir  /salvar", OK);
+                    if (p.op) p.message("/modo 0-3  /hora dia|noite|N  /clima limpo|chuva|tempestade  /tp X Y Z|jogador  /dar item [n]  /invocar ser  /evento 0-4  /dimensao  /xp n  /dificuldade 0-3  /op  /expulsar  /banir  /salvar", OK);
                     return;
                 }
                 case "semente" -> {
@@ -62,7 +62,7 @@ final class Commands {
             }
             switch (c) {
                 case "modo" -> {
-                    p.mode = GameMode.of(Integer.parseInt(a[1]));
+                    p.mode = GameMode.of(whole(a[1]));
                     p.send(new br.vortex.net.Packets.Mode(p.mode.ordinal(), p.op));
                     p.resetFall();
                     p.message("Modo: " + p.mode.nome, OK);
@@ -72,12 +72,17 @@ final class Commands {
                     s.time = base + switch (a[1]) {
                         case "dia" -> 3000;
                         case "noite" -> 15000;
-                        default -> Math.floorMod(Integer.parseInt(a[1]), GameServer.DAY);
+                        default -> Math.floorMod(whole(a[1]), GameServer.DAY);
                     };
                 }
-                case "clima" -> s.setWeather(MathX.clamp(Integer.parseInt(a[1]), 0, 2));
+                case "clima" -> s.setWeather(switch (a[1].toLowerCase(Locale.ROOT)) {
+                    case "limpo", "sol" -> 0;
+                    case "chuva" -> 1;
+                    case "tempestade" -> 2;
+                    default -> MathX.clamp(whole(a[1]), 0, 2);
+                });
                 case "tp" -> {
-                    if (a.length >= 4) go(p, p.world, Double.parseDouble(a[1]), Double.parseDouble(a[2]), Double.parseDouble(a[3]));
+                    if (a.length >= 4) go(p, p.world, real(a[1]), real(a[2]), real(a[3]));
                     else {
                         ServerPlayer q = need(a[1]);
                         go(p, q.world, q.x, q.y, q.z);
@@ -86,7 +91,7 @@ final class Commands {
                 case "dar" -> {
                     Item it = Items.find(a[1]);
                     if (it == null) throw new IllegalArgumentException("item desconhecido: " + a[1]);
-                    int n = a.length > 2 ? MathX.clamp(Integer.parseInt(a[2]), 1, 640) : 1;
+                    int n = a.length > 2 ? MathX.clamp(whole(a[2]), 1, 640) : 1;
                     while (n > 0) {
                         int k = Math.min(n, it.maxStack);
                         p.give(new ItemStack(it, k));
@@ -103,9 +108,12 @@ final class Commands {
                 }
                 // muda de mundo fora do ciclo dos jogadores
                 case "dimensao" -> s.run(() -> s.travel(p));
-                case "evento" -> s.startEvent(WorldEvent.values()[Integer.parseInt(a[1])]);
-                case "xp" -> p.gainXp(Integer.parseInt(a[1]));
-                case "dificuldade" -> s.config.difficulty = MathX.clamp(Integer.parseInt(a[1]), 0, 3);
+                case "evento" -> s.startEvent(WorldEvent.values()[MathX.clamp(whole(a[1]), 0, WorldEvent.values().length - 1)]);
+                case "xp" -> p.gainXp(whole(a[1]));
+                case "dificuldade" -> {
+                    s.config.difficulty = MathX.clamp(whole(a[1]), 0, 3);
+                    s.store.rules(s.config);
+                }
                 case "op" -> {
                     ServerPlayer q = need(a[1]);
                     q.op = !q.op;
@@ -133,6 +141,23 @@ final class Commands {
             p.message("Falta informação no comando. Veja /ajuda.", BAD);
         } catch (IllegalArgumentException | java.io.IOException e) {
             p.message("Não deu certo: " + e.getMessage(), BAD);
+        }
+    }
+
+    /** Numero digitado; a mensagem do Java viria em ingles. */
+    private static int whole(String s) {
+        try {
+            return Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("\"" + s + "\" não é um número inteiro aceito");
+        }
+    }
+
+    private static double real(String s) {
+        try {
+            return Double.parseDouble(s);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("\"" + s + "\" não é um número");
         }
     }
 

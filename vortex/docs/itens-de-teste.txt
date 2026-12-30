@@ -78,3 +78,4 @@
 79 Desfazer aprimoramento na forja
 80 Bênçãos no Altar de Rezas
 81 Cópias de mundos entre navegador e computador
+82 Comandos: mensagens, clima por nome e dificuldade gravada
