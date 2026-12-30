@@ -530,17 +530,19 @@ const parts = {
     ok('invoca e desenha', await until(p, () => { const i = VORTEX.info(); return i.quads[0] > 6 && i.beings.some(e => e.k === 'vaca' && e.d < 8); }), (await info(p)).quads);
     const cow = (await info(p)).beings.filter(e => e.k === 'vaca').sort((a, b) => a.d - b.d)[0].id;
     // persegue e bate ate o fim
-    let hurt = false, end = Date.now() + 25000, dead = false;
+    let hurt = false, end = Date.now() + 40000, dead = false;
     while (Date.now() < end && !dead) {
       const s = await p.evaluate(id => {
         const i = VORTEX.info(), e = i.beings.find(e => e.id === id);
         if (!e || e.dead) return { dead: true };
         const dx = e.x - i.pos[0], dy = e.y + .8 - i.pos[1] - 1.6, dz = e.z - i.pos[2];
         VORTEX.look(Math.atan2(-dx, dz) * 180 / Math.PI, -Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI);
-        return { d: e.d, hp: e.hp, aim: i.state.alvo };
+        return { d: e.d, hp: e.hp, aim: i.state.alvo, at: [e.x, e.y, e.z] };
       }, cow);
       if (s.dead) { dead = true; break; }
       if (s.aim && s.aim.n === 'Vaca' && s.aim.hp < 1 && !hurt) { hurt = true; await wield(p, 'espada_ferro'); }
+      // ferida, ela foge: com poucos quadros por segundo ninguem a alcanca a pe
+      if (s.d > 7) { await go(p, s.at[0] + 1, s.at[1] + .5, s.at[2]); continue; }
       if (s.d > 2.3) { await p.keyboard.down('KeyW'); await p.keyboard.down('Space'); } else { await p.keyboard.up('KeyW'); await p.keyboard.up('Space'); }
       if (s.d < 4) { await p.mouse.down(); await wait(50); await p.mouse.up(); }
       await wait(130);

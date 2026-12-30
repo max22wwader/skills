@@ -2,7 +2,7 @@
  * Uso economico da placa de video. Nada aqui muda a imagem: so evita recriar, reenviar e esperar.
  * Recebe o contexto e o buffer de indices comum a todos os quadrados.
  */
-function placa(gl, quads, spare = 96) {
+function placa(gl, quads, spare = 512) {
   const free = [], made = { on: 0, reused: 0 };
 
   /** Secoes do mundo: buffer e VAO voltam para a fila em vez de serem apagados. A memoria de vertices e devolvida na hora. */

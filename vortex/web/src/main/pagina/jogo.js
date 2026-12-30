@@ -33,6 +33,7 @@ class Shader {
     const head = '#version 300 es\n' + def.map(d => '#define ' + d + '\n').join('') + 'precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DArray;precision highp sampler2DShadow;\n';
     this.p = gl.createProgram();
     this.u = {};
+    this.old = {};
     this.src = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, n]) => {
       const s = gl.createShader(t);
       gl.shaderSource(s, head + (SHADERS[n] ? expand(n) : n));
@@ -59,6 +60,7 @@ class Shader {
     const u = this.u[n];
     if (!u) return this;
     const a = v.length === 1 ? v[0] : v;
+    if (!card.changed(this.old, n, a)) return this;
     switch (u[1]) {
       case gl.FLOAT: gl.uniform1f(u[0], a); break;
       case gl.FLOAT_VEC2: gl.uniform2fv(u[0], a); break;
@@ -69,6 +71,8 @@ class Shader {
     }
     return this;
   }
+  /** Lugar da secao: muda a cada desenho, vai direto e sem criar lista. */
+  at(q) { gl.uniform3f(this.u.origin[0], q.ox, q.oy, q.oz); }
 }
 
 function target(w, h, color, depth, compare) {
@@ -147,7 +151,7 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 
 // ---------- configuracoes
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('vortex.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('vortex.' + k, JSON.stringify(v)); } catch { } } };
-const BASE = { q: touch ? 0 : 1, r: touch ? 5 : 8, sens: 11, vol: 70, mapa: 1, nit: 1, mus: 55, fov: 75, bri: 50, px: 0, bob: 1, shake: 1, inv: 0, vib: 1, cam: 0, hud: 100, dedo: 85, bus: 1, mis: 1, med: 1, mira: 1, avi: 1, dano: 1, fps: 0, forte: 0, texto: 0, calmo: matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 0, pulo: touch ? 1 : 0, keys: {} };
+const BASE = { q: touch ? 0 : 1, r: touch ? 5 : 8, sens: 11, vol: 70, mapa: 1, nit: 1, mus: 55, fov: 75, bri: 50, px: 0, bob: 1, shake: 1, inv: 0, vib: 1, cam: 0, hud: 100, dedo: 85, bus: 1, mis: 1, med: 1, mira: 1, avi: 1, dano: 1, fps: 0, diag: 0, forte: 0, texto: 0, calmo: matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 0, pulo: touch ? 1 : 0, keys: {} };
 const cfg = Object.assign({}, BASE, store.get('cfg', {}));
 cfg.keys = { ...cfg.keys };
 
@@ -216,7 +220,7 @@ const full = () => { gl.bindVertexArray(empty); gl.drawArrays(gl.TRIANGLES, 0, 3
 
 // ---------- malhas
 const sections = new Map(), quads = gl.createBuffer();
-let quadCap = 0;
+let quadCap = 0, landRev = 0;
 function growQuads(n) {
   if (n <= quadCap) return;
   quadCap = Math.max(4096, 1 << Math.ceil(Math.log2(n)));
@@ -226,34 +230,20 @@ function growQuads(n) {
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, quads);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, a, gl.STATIC_DRAW);
 }
-function geometry(a) {
-  const q = a.length / 24;
-  growQuads(q);
-  const vao = gl.createVertexArray(), b = gl.createBuffer();
-  gl.bindVertexArray(vao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, b);
-  gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW);
-  for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
-  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
-  gl.vertexAttribIPointer(1, 1, gl.UNSIGNED_INT, 24, 12);
-  gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 24, 16);
-  gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, 24, 20);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, quads);
-  gl.bindVertexArray(null);
-  return { vao, b, q };
-}
-const freeGeo = g => { if (g) { gl.deleteVertexArray(g.vao); gl.deleteBuffer(g.b); } };
-const drawGeo = (g, from, n) => { gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_INT, from * 24); };
+const card = placa(gl, quads);
+const geometry = a => { growQuads(a.length / 24); return card.geometry(a); }, freeGeo = card.release;
+const drawGeo = (g, from, n) => { gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_INT, from * 24); probe.draw(n * 2); };
 function dropColumn(k) {
   const c = sections.get(k);
   if (!c) return;
   for (const s of c.values()) { freeGeo(s.g); freeGeo(s.w); }
   sections.delete(k);
+  landRev++;
 }
 function putMesh(cols) {
   for (const { x, z, parts } of cols) {
     const k = key(x, z);
-    if (!sections.has(k)) sections.set(k, new Map());
+    if (!sections.has(k)) { sections.set(k, new Map()); landRev++; }
     const c = sections.get(k);
     c.born ??= performance.now();
     for (const p of parts) {
@@ -697,7 +687,7 @@ addEventListener('keydown', e => {
 // [chave, id, texto, tipo, extras]; tudo aqui age na hora
 const PAGES = {
   Controles: [['sens', 'sens', 'Sensibilidade', 2, 30], ['inv', 'c_inv', 'Inverter olhar para cima e para baixo'], ['pulo', 'c_pulo', 'Subir degraus sozinho'], ['vib', 'c_vib', 'Vibrar ao levar dano (celular e controle)'], ['dedo', 'c_dedo', 'Opacidade dos botões de toque', 25, 100, '%'], 'teclas'],
-  Tela: [['hud', 'c_hud', 'Tamanho do painel de jogo', 70, 140, '%'], ['bus', 'c_bus', 'Bússola'], ['mapa', 'c_mapa', 'Minimapa', { '-1': 'Escondido', 0: 'Perto', 1: 'Médio', 2: 'Longe' }], ['mis', 'c_mis', 'Missão e encomenda'], ['med', 'c_med', 'Vida, fome, sede e fôlego'], ['mira', 'c_mira', 'Mira'], ['avi', 'c_avi', 'Avisos e itens apanhados'], ['dano', 'c_dano', 'Vermelho ao levar dano'], ['fps', 'c_fps', 'Quadros por segundo']],
+  Tela: [['hud', 'c_hud', 'Tamanho do painel de jogo', 70, 140, '%'], ['bus', 'c_bus', 'Bússola'], ['mapa', 'c_mapa', 'Minimapa', { '-1': 'Escondido', 0: 'Perto', 1: 'Médio', 2: 'Longe' }], ['mis', 'c_mis', 'Missão e encomenda'], ['med', 'c_med', 'Vida, fome, sede e fôlego'], ['mira', 'c_mira', 'Mira'], ['avi', 'c_avi', 'Avisos e itens apanhados'], ['dano', 'c_dano', 'Vermelho ao levar dano'], ['fps', 'c_fps', 'Quadros por segundo'], ['diag', 'c_diag', 'Painel de diagnóstico']],
   Vídeo: [['q', 'qualidade', 'Qualidade', { 0: 'Leve', 1: 'Média', 2: 'Alta' }], ['r', 'alcance', 'Alcance', 3, 14], ['fov', 'c_fov', 'Campo de visão', 60, 105, '°'], ['cam', 'c_cam', 'Câmera', { 0: 'Pelos olhos', 1: 'Atrás do personagem', 2: 'De frente' }], ['bri', 'c_bri', 'Claridade no escuro', 0, 100, '%'], ['px', 'c_px', 'Resolução', { 0: 'Conforme a qualidade', 1: '1×', 1.5: '1,5×', 2: '2×' }], ['nit', 'nitidez', 'Baixar a nitidez quando o jogo ficar lento'], ['bob', 'c_bob', 'Balanço ao andar'], ['shake', 'c_shake', 'Tremor em golpes e explosões']],
   Som: [['vol', 'volume', 'Volume geral', 0, 100, '%'], ['mus', 'musica', 'Música', 0, 100, '%']],
   Acessibilidade: [['forte', 'c_forte', 'Contraste alto'], ['texto', 'c_texto', 'Texto maior'], ['calmo', 'c_calmo', 'Interface sem animações']]
@@ -710,7 +700,8 @@ function applyCfg() {
   for (const [n, on] of [['semBussola', !cfg.bus], ['semMissoes', !cfg.mis], ['semMedidores', !cfg.med], ['semMira', !cfg.mira], ['semAvisos', !cfg.avi], ['semDano', !cfg.dano], ['forteContraste', cfg.forte], ['textoGrande', cfg.texto], ['calmo', cfg.calmo]]) c.toggle(n, !!on);
   const st = document.documentElement.style;
   st.setProperty('--hud', cfg.hud / 100); st.setProperty('--dedo', cfg.dedo / 100);
-  $('quadros').classList.toggle('oculto', !cfg.fps);
+  $('quadros').classList.toggle('oculto', !cfg.fps || !!cfg.diag);
+  probe?.set(!!cfg.diag);
   V.comfort(cfg.fov, cfg.bri, !!cfg.bob, !!cfg.shake);
   V.calm(!!cfg.calmo);
   look3();
@@ -1606,7 +1597,7 @@ let cast = null;
 const mod = v => v - Math.floor(v / 1024) * 1024;
 
 /** Boneco fora da cena, no fundo transparente de um retrato: mesma cor final do mundo, sem parar o processador. */
-const { portrait } = placa(gl, quads), figure = portrait(), bigDoll = portrait();
+const { portrait } = card, figure = portrait(), bigDoll = portrait();
 function drawDoll(to, canvas, w, h, a) {
   const g = batches[4], asp = w / h, vp = M.mul(M.persp(.72, asp, .06, 20), new Float32Array([-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1])), l = norm([-.4, .7, -.8]);
   g.q = a.length / 36;
@@ -1650,21 +1641,25 @@ function drawTags(vp) {
   });
 }
 
+const edge = {}, vis = [], all = [], wv = [], planes = new Float32Array(16), byNear = (m, n) => m.d - n.d;
 function render(c, dt) {
   const ex = c[0], ey = c[1], ez = c[2], r = [c[3], c[4], c[5]], u = [c[6], c[7], c[8]], f = [c[9], c[10], c[11]], fov = c[12] * Math.PI / 180, sub = c[13], wet = c[14], skyExp = c[17], buried = c[18], blockExp = c[19], time = c[26] % 3600, bras = c[27] === 1;
   const sk = V.sky(), v3 = i => sk.subarray(i, i + 3), lamps = V.near(Q.lights), nl = lamps.length / 8;
   const view = new Float32Array([r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, 0, 0, 0, 1]);
   for (let i = 0; i < 4; i++) fill(i);
-  // a neblina acompanha o que ja foi montado
-  let near = cfg.r * 16;
+  // a neblina acompanha o que ja foi montado; so se conta de novo quando muda o chunk, o alcance ou o que esta montado
   const pcx = Math.floor(ex) >> 4, pcz = Math.floor(ez) >> 4;
-  for (let x = -cfg.r; x <= cfg.r; x++) for (let z = -cfg.r; z <= cfg.r; z++) { const d = Math.hypot(x, z); if (d < cfg.r && !sections.has(key(pcx + x, pcz + z))) near = Math.min(near, (d - 1) * 16); }
-  near = Math.max(28, near);
+  if (edge.x !== pcx || edge.z !== pcz || edge.r !== cfg.r || edge.rev !== landRev) {
+    let n = cfg.r * 16;
+    for (let x = -cfg.r; x <= cfg.r; x++) for (let z = -cfg.r; z <= cfg.r; z++) { const d = Math.hypot(x, z); if (d < cfg.r && (d - 1) * 16 < n && !sections.has(key(pcx + x, pcz + z))) n = (d - 1) * 16; }
+    Object.assign(edge, { x: pcx, z: pcz, r: cfg.r, rev: landRev, near: Math.max(28, n) });
+  }
+  const near = edge.near;
   loadedR += (near - loadedR) * Math.min(1, dt * (near < loadedR ? 6 : 1.5));
   const reach = Math.min(cfg.r * 16, loadedR), asp = T.scene.w / T.scene.h;
   const vp = M.mul(M.persp(fov, asp, .06, reach + 260), view), inv = M.inv(vp);
-  const planes = [0, 1, 2, 3].map(i => { const g = i & 1 ? -1 : 1, o = i >> 1, q = [0, 1, 2, 3].map(c => vp[c * 4 + 3] + g * vp[c * 4 + o]); return q; });
-  const vis = [], all = [];
+  for (let i = 0; i < 16; i++) planes[i] = vp[(i & 3) * 4 + 3] + (i & 4 ? -1 : 1) * vp[(i & 3) * 4 + (i >> 3)];
+  vis.length = all.length = wv.length = 0;
   total = 0;
   for (const c of sections.values()) for (const q of c.values()) {
     total++;
@@ -1672,9 +1667,11 @@ function render(c, dt) {
     if (d > reach + 14) continue;
     q.ox = x; q.oy = y; q.oz = z; q.d = Math.hypot(x + 8, y + 8, z + 8);
     all.push(q);
-    if (planes.every(m => m[0] * (m[0] > 0 ? x + 17 : x - 1) + m[1] * (m[1] > 0 ? y + 17 : y - 1) + m[2] * (m[2] > 0 ? z + 17 : z - 1) + m[3] > 0)) vis.push(q);
+    let i = 0;
+    while (i < 16) { const a = planes[i], b = planes[i + 1], e = planes[i + 2]; if (a * (a > 0 ? x + 17 : x - 1) + b * (b > 0 ? y + 17 : y - 1) + e * (e > 0 ? z + 17 : z - 1) + planes[i + 3] <= 0) break; i += 4; }
+    if (i === 16) vis.push(q);
   }
-  vis.sort((m, n) => m.d - n.d);
+  vis.sort(byNear);
   drawn = vis.length;
 
   const radius = Math.min(Q.shadow > 1024 ? 100 : 64, reach);
@@ -1701,9 +1698,9 @@ function render(c, dt) {
       gl.polygonOffset(1.6, 2);
       const near = all.filter(q => q.g && Math.hypot(sm[0] * (q.ox + 8) + sm[4] * (q.oy + 8) + sm[8] * (q.oz + 8), sm[1] * (q.ox + 8) + sm[5] * (q.oy + 8) + sm[9] * (q.oz + 8)) < 1.25);
       S.shSolid.use().set('shadowMat', sm).set('tex', 0);
-      for (const q of near) if (q.k > q.near) { S.shSolid.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, 0, q.k - q.near); }
+      for (const q of near) if (q.k > q.near) { S.shSolid.at(q); drawGeo(q.g, 0, q.k - q.near); }
       S.shCut.use().set('shadowMat', sm).set('tex', 0);
-      for (const q of near) if (q.g.q > q.k) { S.shCut.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, q.k, q.g.q - q.k); }
+      for (const q of near) if (q.g.q > q.k) { S.shCut.at(q); drawGeo(q.g, q.k, q.g.q - q.k); }
       S.shSer.use().set('shadowMat', sm).set('tex', 0);
       for (const i of [0, 3]) if (batches[i].q) drawGeo(batches[i], 0, batches[i].q);
       gl.disable(gl.POLYGON_OFFSET_FILL);
@@ -1726,16 +1723,16 @@ function render(c, dt) {
   gl.enable(gl.CULL_FACE);
   frame(S.solid).set('swayOn', 1).set('lavaLayer', lava);
   // fruta: modelo fino so onde ela ocupa mais que poucos pixels
-  for (const q of vis) if (q.g && q.k) { const fine = q.d < 24, from = fine ? q.far : 0; S.solid.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, from, q.k - from - (fine ? 0 : q.near)); }
+  for (const q of vis) if (q.g && q.k) { const fine = q.d < 24, from = fine ? q.far : 0; S.solid.at(q); drawGeo(q.g, from, q.k - from - (fine ? 0 : q.near)); }
   gl.disable(gl.CULL_FACE);
   frame(S.cut).set('swayOn', 1).set('lavaLayer', -1);
-  for (const q of vis) if (q.g && q.g.q > q.k) { S.cut.set('origin', q.ox, q.oy, q.oz); drawGeo(q.g, q.k, q.g.q - q.k); }
+  for (const q of vis) if (q.g && q.g.q > q.k) { S.cut.at(q); drawGeo(q.g, q.k, q.g.q - q.k); }
   if (batches[0].q) { frame(S.ser); drawGeo(batches[0], 0, batches[0].q); }
   gl.depthMask(false);
   gl.depthFunc(gl.LEQUAL);
   frame(S.sky).set('moonDir', -sk[0], -sk[1], -sk[2]).set('moonCol', v3(24)).set('cloudLit', v3(27)).set('cloudDark', v3(30)).set('stars', sk[33]).set('cover', clamp(.42 + wet * .5, 0, 1)).set('moonPhase', sk[37]).set('discs', .99965, sk[38], sk[34], 0);
   full();
-  const wv = vis.filter(q => q.w);
+  for (const q of vis) if (q.w) wv.push(q);
   if (wv.length) {
     if (T.copy) {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.scene.fb);
@@ -1749,7 +1746,7 @@ function render(c, dt) {
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
     frame(S.water).set('rip', V.ripples()).set('swayOn', 1).set('sceneCol', 2).set('sceneDepth', 3).set('screen', T.scene.w, T.scene.h);
-    for (const q of wv.reverse()) { S.water.set('origin', q.ox, q.oy, q.oz); drawGeo(q.w, 0, q.w.q); }
+    for (const q of wv.reverse()) { S.water.at(q); drawGeo(q.w, 0, q.w.q); }
     gl.disable(gl.BLEND);
   }
   if (batches[1].q) {
@@ -1803,9 +1800,19 @@ function render(c, dt) {
 const lava = V.layerOf('lava');
 let last = performance.now(), ambAt = 0;
 let figureAt = 0, lastCam = [];
+const probe = diagnostico(gl, $('diagnostico'), () => ({
+  'Resolução': `${T.scene.w} × ${T.scene.h} (nitidez ${Math.round(crisp.k * 100)}%)`, 'Chunks carregados': sections.size, 'Seções à vista': `${drawn} de ${total}`, 'Seres': P ? P[10] : 0,
+  'Malhas na placa': `${card.made.on - card.spare.length} (${card.made.reused} reaproveitadas)`, 'Servidor do mundo': apart ? 'em processo próprio' : 'na página'
+}));
+probe.set(!!cfg.diag);
 function loop(now) {
   requestAnimationFrame(loop);
   if (lost) return;
+  probe.begin(now);
+  step(now);
+  probe.end(now);
+}
+function step(now) {
   const real = (now - last) / 1000, dt = Math.min(.1, Math.max(.0001, real));
   last = now;
   pads(dt);

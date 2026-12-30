@@ -340,11 +340,17 @@ public final class Web {
     @JSExport
     public static Int32Array figure(double turn) { return Int32Array.copyFromJavaArray(guest.scene.figure(guest.s, (float) turn, guest.figure).data().copy()); }
 
+    /** Janela para a lista, sem copiar: vale ate a proxima mudanca dela, tempo de sobra para mandar a placa. */
+    private static Int32Array lent(br.vortex.client.engine.IntList l) {
+        Int32Array a = Int32Array.fromJavaArray(l.a);
+        return new Int32Array(a.getBuffer(), a.getByteOffset(), l.n);
+    }
+
     /** Vertices do quadro: 0 opacos, 1 transparentes, 2 mao, 3 so sombra. */
     @JSExport
     public static Int32Array batch(int i) {
         var v = guest.scene.view;
-        return Int32Array.copyFromJavaArray((i == 0 ? v.solid : i == 1 ? v.blend : i == 2 ? v.hand : v.shade).data().copy());
+        return lent((i == 0 ? v.solid : i == 1 ? v.blend : i == 2 ? v.hand : v.shade).data());
     }
 
     @JSExport
