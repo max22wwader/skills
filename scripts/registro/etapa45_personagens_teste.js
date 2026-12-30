@@ -10,7 +10,7 @@ const HTML = process.argv[2] || path.resolve(__dirname, '..', '..', 'web2d', 'ae
   const out = await pg.evaluate(async () => {
     const r = {}, vazio = c => !c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 60);
     const imgs = fn => { const L = [], o = CP.drawImage; CP.drawImage = function (im, ...a) { if (this === ctx) L.push(im); return o.call(this, im, ...a); }; try { fn(); } finally { CP.drawImage = o; } return L; };
-    r.folhas57 = Object.keys(PERS).length === 57 && Object.keys(PERS).every(k => { const f = persFr(k); return f.length === (PERS[k].n || 10) && f.every(c => !vazio(c)); });
+    r.folhas58 = Object.keys(PERS).length === 58 && !!PERS.d2b && /* 57 + d2b: Vigia sem a lanca */ Object.keys(PERS).every(k => { const f = persFr(k); return f.length === (PERS[k].n || 10) && f.every(c => !vazio(c)); });
     // Vila: todo NPC com nome proprio usa a folha da Vila; moradores das 3 vilas e professores, a folha da profissao
     const vila = WD.npcs.filter(n => !n.nod && !n.vil && !n.school);
     r.vila = vila.length === 16 && vila.every(n => npcArte(n) === 'v_' + n.id && imgs(() => drawNpcOne(n)).some(i => i._u));

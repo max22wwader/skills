@@ -21,7 +21,8 @@ O jogo e 2D em Canvas. PBR, iluminacao global, HDRI e ray tracing nao se aplicam
 625 imagens embutidas e 931 do repositorio conferidas: nenhuma corrompida ou vazia. A conferencia foi tecnica (arquivo), nao uma revisao artistica de cada PNG. Nenhum PNG foi redesenhado nesta etapa.
 
 ## Testes
-- Regressao completa no commit `bac0e10`: 66 de 66 scripts passam. Depois dele so mudou a altura (2 px) de uma linha de texto da mochila.
+- Regressao completa depois da mescla com a `main` (`85db792`): 65 de 66 scripts passam. O `etapa45` contava 57 folhas e a `main` trouxe mais uma (`d2b`, Vigia sem a lanca); teste atualizado e passando.
+- Aplicativo Windows: os testes fecham o prologo antes de andar; resultado no CI do PR.
 - `npm test`: 63 passam, 0 falham.
 - Jogo extraido do APK: abre, joga e termina sem erro no Chromium em modo de toque.
 - `chefes_poderes_teste.js`: 25 poderes, 60 combinacoes de poder e fase, todas com saida.
