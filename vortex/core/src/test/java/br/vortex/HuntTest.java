@@ -64,7 +64,10 @@ class HuntTest {
         }
     }
 
-    private static Map<String, Integer> total(ServerWorld w, List<Bot> bs) {
+    /** Baus do cenario do teste; os de aldeias em volta chegam quando o chunk fica pronto e nao entram na conta. */
+    private static boolean near(Chunk c, int i, int x, int z) { return Math.abs(c.cx * 16 + (i & 15) - x) < 6 && Math.abs(c.cz * 16 + (i >> 4 & 15) - z) < 6; }
+
+    private static Map<String, Integer> total(ServerWorld w, List<Bot> bs, int x, int z) {
         Map<String, Integer> m = new TreeMap<>();
         List<ItemStack> l = new ArrayList<>();
         for (Bot b : bs) {
@@ -72,7 +75,7 @@ class HuntTest {
             l.add(b.p.cursor);
         }
         for (Entity e : w.entities()) if (!e.removed && e instanceof ItemDrop i) l.add(i.stack);
-        for (Chunk c : w.chunks()) for (Container k : c.containers.values()) l.addAll(Arrays.asList(k.slots));
+        for (Chunk c : w.chunks()) for (var k : c.containers.entrySet()) if (near(c, k.getKey(), x, z)) l.addAll(Arrays.asList(k.getValue().slots));
         for (ItemStack i : l) if (i != null) m.merge(i.item().key + "+" + i.plus(), i.count(), Integer::sum);
         return m;
     }
@@ -99,7 +102,7 @@ class HuntTest {
             q.p.inv.slots[i] = new ItemStack(it, 1 + r.nextInt(it.maxStack), 0, it.durability > 0 ? r.nextInt(3) : 0);
         }
         a.tick(1);
-        Map<String, Integer> base = total(w, bs);
+        Map<String, Integer> base = total(w, bs, x, z);
         for (int t = 0; t < 2500; t++) {
             for (Bot q : bs) {
                 switch (r.nextInt(12)) {
@@ -134,10 +137,30 @@ class HuntTest {
                 q.got.clear();
             }
             for (Entity e : w.entities()) if (e instanceof ItemDrop i) i.age %= 100;
-            assertEquals(base, total(w, bs), "tick " + t);
+            assertEquals(base, total(w, bs, x, z), "tick " + t);
         }
         assertTrue(deaths > 1 && opened > 20, "o teste nao exercitou o que devia: " + deaths + " mortes, " + opened + " aberturas");
         s.stop();
+    }
+
+    private static void mirror(Bot a, World c) throws Exception {
+        for (Packet m : a.got) {
+            if (m instanceof Packets.ChunkData k && k.dim() == 0) {
+                c.removeChunk(k.cx(), k.cz());
+                c.addChunk(ChunkCodec.decode(k.cx(), k.cz(), k.data()));
+            }
+            if (m instanceof Packets.ChunkDrop k) c.removeChunk(k.cx(), k.cz());
+            if (m instanceof Packets.BlockSet k) {
+                assertTrue(c.loaded(k.x(), k.z()), "bloco de um chunk que o cliente nao tem");
+                c.set(k.x(), k.y(), k.z(), k.state());
+            }
+        }
+        a.got.clear();
+    }
+
+    private static boolean around(World c, Bot a) {
+        for (int i = 0; i < 9; i++) if (!c.loaded(a.bx() + (i % 3 - 1) * 16, a.bz() + (i / 3 - 1) * 16)) return false;
+        return true;
     }
 
     /** O que o cliente recebeu e o que volta do disco sao iguais ao mundo do servidor, bloco e luz. */
@@ -154,21 +177,16 @@ class HuntTest {
         List<Block> all = Blocks.all();
         for (int t = 0; t < 1500; t++) {
             if (t % 250 == 100) a.tp(w, a.p.x + r.nextInt(160) - 80, 110, a.p.z + r.nextInt(160) - 80);
+            // os chunks nascem em segundo plano: espera os de perto, para nao depender da velocidade da maquina
+            for (int i = 0; i < 5000 && !(around(c, a) && c.chunks().size() > 20); i++) {
+                Thread.sleep(2);
+                a.tick(1);
+                mirror(a, c);
+            }
             int x = a.bx() + r.nextInt(60) - 30, z = a.bz() + r.nextInt(60) - 30;
             if (w.loaded(x, z)) w.set(x, MathX.clamp(w.ground(x, z) - 3 + r.nextInt(8), 1, 250), z, r.nextInt(3) == 0 ? Blocks.AR : r.nextInt(4) == 0 ? Blocks.AGUA : all.get(r.nextInt(all.size())));
             a.tick(1);
-            for (Packet m : a.got) {
-                if (m instanceof Packets.ChunkData k && k.dim() == 0) {
-                    c.removeChunk(k.cx(), k.cz());
-                    c.addChunk(ChunkCodec.decode(k.cx(), k.cz(), k.data()));
-                }
-                if (m instanceof Packets.ChunkDrop k) c.removeChunk(k.cx(), k.cz());
-                if (m instanceof Packets.BlockSet k) {
-                    assertTrue(c.loaded(k.x(), k.z()), "bloco de um chunk que o cliente nao tem");
-                    c.set(k.x(), k.y(), k.z(), k.state());
-                }
-            }
-            a.got.clear();
+            mirror(a, c);
         }
         assertTrue(c.chunks().size() > 20);
         for (Chunk k : c.chunks()) {
