@@ -19,7 +19,7 @@ Preliminar: placa simulada por software e outros processos rodando. As contagens
 - `stream()` não é o gargalo: cria 5 lotes uma única vez, na abertura, e os reaproveita. O custo está em `fill()` e `V.batch()`, que copiam os vértices duas vezes e os reenviam a cada quadro.
 - `geometry()` cria e destrói um buffer e um VAO por seção a cada malha refeita ou descarregada.
 - `drawFigure()` redesenha o boneco da mochila e lê a imagem de volta da placa 11 vezes por segundo.
-- Colunas distantes já são descarregadas e só seções alteradas são refeitas; falta provar que nada sobra depois de ir e voltar.
+- Colunas distantes já são descarregadas e só seções alteradas são refeitas. Seis viagens de 600 blocos, ida e volta, terminam com os mesmos 842 buffers, 842 VAOs e 9 texturas: não há vazamento de memória gráfica nesse percurso.
 
 ## Plano, por ganho esperado
 1. Boneco da mochila sem leitura de volta da placa.
@@ -33,3 +33,8 @@ Preliminar: placa simulada por software e outros processos rodando. As contagens
 9. Painel de diagnóstico nas configurações: quadros por segundo, tempo de desenho e de processamento, memória quando o navegador informa, chunks, seres, desenhos e estado do WebGL; desligado não custa nada.
 
 Cada passo exige medição antes e depois e comparação de imagem. Passo sem ganho medido é desfeito.
+
+## Peças prontas, ainda não ligadas ao jogo
+- `placa.js`: fila de buffers e VAOs, cache de valores de shader, retrato sem espera. Teste: `placa.js` em `web/src/test/navegador` (21 casos).
+- `diagnostico.js`: painel de diagnóstico. Teste de mesmo nome (19 casos), que confere também que desligado ele não faz nada.
+- `macaco.js`: entradas ao acaso com semente, à procura de exceções, erros do WebGL e quadro parado. Na 0.17.0: 349 passos em duas partidas, nenhum erro.
