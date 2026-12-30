@@ -72,6 +72,9 @@ public final class Items {
         item("caju", "Caju").food(3, 3);
         item("manga", "Manga").food(4, 3);
         item("banana", "Banana").food(4, 0);
+        item("laranja", "Laranja").food(3, 5);
+        item("maca", "Maçã").food(4, 2);
+        item("pera", "Pera").food(3, 4);
         item("pinhao", "Pinhão").food(2, 0);
         item("guarana_fruta", "Guaraná em Fruto").food(1, 1).effect("velocidade:20:1");
         item("espiga_milho", "Espiga de Milho").food(2, 0);
@@ -96,6 +99,14 @@ public final class Items {
         item("peixe_assado", "Peixe na Folha").food(7, 1);
         item("moqueca", "Moqueca").food(12, 4).stack(8).effect("regeneracao:12:1");
         item("feijoada_brasa", "Panelada da Brasa").food(14, 2).stack(8).effect("forca:60:1");
+
+        item("ovo", "Ovo").food(1, 0).stack(16);
+        item("ovo_frito", "Ovo Frito").food(5, 0);
+        item("la", "Lã");
+        item("carne_galinha", "Galinha Crua").food(2, 0).effect("fraqueza:5:1");
+        item("galinha_assada", "Galinha Assada").food(7, 0);
+        item("carne_ovelha", "Carne de Ovelha Crua").food(2, 0);
+        item("ovelha_assada", "Carneiro na Brasa").food(8, 0);
 
         item("cabaca", "Cabaça").kind(Kind.ESPECIAL).stack(1).desc("Recolhe água ou lava.");
         item("cabaca_agua", "Cabaça com Água").kind(Kind.BEBIDA).stack(1).desc("Beba ou derrame.").water = 9;

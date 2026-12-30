@@ -23,6 +23,8 @@ public final class ClientEntity {
     public float walk, oWalk, pace, oPace, bodyYaw, oBodyYaw;
     public boolean local;
     /** 0 em pe, 1 deitado de costas: cenas de queda e de sono. */
+    /** Aparencia, quando e um jogador que ja se vestiu; null = pelo nome. */
+    public br.vortex.rpg.Look look;
     public double recline;
     /** Fase da remada (canoa). */
     public double stroke, oStroke;

@@ -8,6 +8,7 @@ import br.vortex.entity.Mob;
 import br.vortex.gen.Generator;
 import br.vortex.gen.Placer;
 import br.vortex.gen.Portals;
+import br.vortex.gen.Saplings;
 import br.vortex.item.Container;
 import br.vortex.item.ItemStack;
 import br.vortex.item.Items;
@@ -23,6 +24,7 @@ import br.vortex.world.Block;
 import br.vortex.world.Blocks;
 import br.vortex.world.Chunk;
 import br.vortex.world.Dirty;
+import br.vortex.world.Fruit;
 import br.vortex.world.Mat;
 import br.vortex.world.World;
 import java.util.ArrayList;
@@ -191,7 +193,6 @@ public final class ServerWorld extends World {
             ItemStack s = Tag.stack(t.tag("item"));
             if (s == null) return;
             e = new ItemDrop(this, s);
-            e.age = t.i("age", 0);
         } else if (type == EntityType.CANOA) e = new br.vortex.entity.Canoe(this);
         else if (type.cat == EntityType.Cat.COISA || type == EntityType.JOGADOR) return;
         else e = new Mob(this, type);
@@ -280,8 +281,43 @@ public final class ServerWorld extends World {
             if (e instanceof ServerPlayer || loaded(MathX.floor(e.x), MathX.floor(e.z))) e.tick();
         }
         entities.removeIf(e -> e.removed && !(e instanceof ServerPlayer));
+        if (ticks % 10 == 3) tidy();
         if (ticks % 20 == 7) spawner.run();
         if (ticks % 40 == 11) unload();
+    }
+
+    // ---- itens demais no chao
+
+    /** Teto de itens vivos no mundo e por chunk. */
+    public static final int MAX_DROPS = 800, MAX_NEAR = 96;
+
+    /** Passou do teto: junta os iguais do mesmo chunk e so entao descarta, do mais comum e velho ao mais novo. */
+    private void tidy() {
+        Map<Long, List<ItemDrop>> at = new HashMap<>();
+        int all = 0;
+        for (Entity e : entities) if (e instanceof ItemDrop d && !d.removed) {
+            at.computeIfAbsent(MathX.key(MathX.floor(d.x) >> 4, MathX.floor(d.z) >> 4), k -> new ArrayList<>()).add(d);
+            all++;
+        }
+        List<ItemDrop> left = new ArrayList<>();
+        for (List<ItemDrop> l : at.values()) {
+            if (l.size() > MAX_NEAR || all > MAX_DROPS) {
+                for (int i = 0; i < l.size(); i++) for (int j = i + 1; j < l.size() && !l.get(i).removed; j++) l.get(i).absorb(l.get(j));
+                l.removeIf(d -> d.removed);
+                discard(l, l.size() - MAX_NEAR);
+            }
+            left.addAll(l);
+        }
+        discard(left, left.size() - MAX_DROPS);
+    }
+
+    private static void discard(List<ItemDrop> l, int n) {
+        if (n <= 0) return;
+        List<ItemDrop> q = new ArrayList<>();
+        for (ItemDrop d : l) if (!d.precious()) q.add(d);
+        q.sort((a, b) -> a.plain() != b.plain() ? a.plain() ? -1 : 1 : Integer.compare(b.age, a.age));
+        for (int i = 0; i < Math.min(n, q.size()); i++) q.get(i).removed = true;
+        l.removeIf(d -> d.removed);
     }
 
     void addPlayer(ServerPlayer p) {
@@ -346,7 +382,7 @@ public final class ServerWorld extends World {
     private void schedule(int x, int y, int z) {
         if (y < 0 || y >= H) return;
         Block b = block(x, y, z);
-        int delay = b == Blocks.AGUA ? 4 : b == Blocks.LAVA ? dim == 1 ? 8 : 16 : b.falls ? 2 : b.needsGround || b == Blocks.TOCHA || b == Blocks.TOCHA_RITUAL || b == Blocks.PORTA ? 1 : 0;
+        int delay = b == Blocks.AGUA ? 4 : b == Blocks.LAVA ? dim == 1 ? 8 : 16 : b.falls ? 2 : b.needsGround || b == Blocks.TOCHA || b == Blocks.TOCHA_RITUAL || b == Blocks.PORTA ? 1 : Fruit.is(b) ? 2 : 0;
         if (delay > 0) scheduleIn(x, y, z, delay);
     }
 
@@ -380,18 +416,65 @@ public final class ServerWorld extends World {
         } else if (b.needsGround) {
             Block u = block(x, y - 1, z);
             if (!u.solid && !(b == Blocks.CANA && u == Blocks.CANA)) breakNaturally(x, y, z);
+        } else if (Fruit.is(b)) {
+            if (!Fruit.held(this, x, y, z)) breakNaturally(x, y, z);
         } else if (b.key.startsWith("folha") && !supported(x, y, z)) breakNaturally(x, y, z);
     }
 
     public void breakNaturally(int x, int y, int z) {
         Block b = block(x, y, z);
-        for (ItemStack s : drops(b, Blocks.meta(get(x, y, z)), null, 0)) drop(s, x + .5, y + .3, z + .5);
+        if (Fruit.is(b)) shed(x, y, z, 0);
+        else for (ItemStack s : drops(b, Blocks.meta(get(x, y, z)), null, 0)) drop(s, x + .5, y + .3, z + .5);
+        drop(seedling(x, y, z), x + .5, y + .3, z + .5);
         fx(Fx.QUEBRA, x + .5, y + .5, z + .5, b.id);
         set(x, y, z, Blocks.AR);
     }
 
+    /** Fruta madura se solta do ponto exato em que esta desenhada e cai a prumo. */
+    private void shed(int x, int y, int z, double extra) {
+        int s = get(x, y, z);
+        Fruit.Pose at = Fruit.pose(x, y, z);
+        for (ItemStack i : drops(Blocks.of(s), Blocks.meta(s), null, extra)) {
+            ItemDrop d = new ItemDrop(this, i);
+            d.pos(x + at.x(), y + at.y() - d.h, z + at.z());
+            d.yaw = at.yaw();
+            // tempo de ver a queda antes de poder pegar
+            d.pickDelay = 20;
+            spawn(d);
+        }
+    }
+
+    /** Colhe a fruta madura, que volta a ser flor. p = quem colheu, ou null. */
+    public boolean pick(int x, int y, int z, ServerPlayer p) {
+        int s = get(x, y, z);
+        Block b = Blocks.of(s);
+        if (!Fruit.is(b) || !Fruit.ripe(s)) return false;
+        shed(x, y, z, p == null ? 0 : .1 * p.skill(br.vortex.rpg.Skill.ROCA));
+        set(x, y, z, Blocks.state(b, Fruit.FLOR));
+        sound("passo_folha", x + .5, y + .5, z + .5, .8f, 1.3f);
+        if (p != null) p.journal.picked(b);
+        return true;
+    }
+
+    /** Folha as vezes solta a muda da sua arvore: o ipe pela flor, as outras pela fruta mais perto. */
+    ItemStack seedling(int x, int y, int z) {
+        Block leaf = block(x, y, z);
+        if (!leaf.key.startsWith("folha") || rng.nextDouble() >= .05) return null;
+        if (leaf.key.startsWith("folha_ipe")) return new ItemStack(Items.of(Blocks.MUDA_IPE), 1);
+        Block best = null;
+        int bd = 99;
+        for (int dy = -4; dy <= 4; dy++) for (int dz = -5; dz <= 5; dz++) for (int dx = -5; dx <= 5; dx++) {
+            int d = dx * dx + dy * dy + dz * dz;
+            Block m = d < bd ? Saplings.from(block(x + dx, y + dy, z + dz)) : null;
+            if (m == null) continue;
+            bd = d;
+            best = m;
+        }
+        return best == null ? null : new ItemStack(Items.of(best), 1);
+    }
+
     /** Ao cair um tronco, as folhas em volta sao verificadas aos poucos. */
-    void logRemoved(int x, int y, int z) {
+    public void logRemoved(int x, int y, int z) {
         for (int dy = -4; dy <= 5; dy++)
             for (int dz = -5; dz <= 5; dz++)
                 for (int dx = -5; dx <= 5; dx++)
@@ -409,6 +492,7 @@ public final class ServerWorld extends World {
     public List<ItemStack> drops(Block b, int meta, ItemStack tool, double extra) {
         List<ItemStack> l = new ArrayList<>();
         if (b.tier > 0 && (tool == null || tool.item().tool != b.tool || tool.item().tier < b.tier)) return l;
+        if (Fruit.is(b) && !Fruit.ripe(Blocks.state(b, meta))) return l;
         if (b.stages > 0) {
             boolean ripe = meta >= b.stages - 1;
             l.add(ItemStack.of(b.drop, ripe ? 2 + rng.nextInt(2) + (rng.nextDouble() < extra ? 2 : 0) : 1));
@@ -417,7 +501,7 @@ public final class ServerWorld extends World {
         String k = b.drop == null ? b.key : b.drop;
         if (!k.isEmpty()) {
             int n = b.dropMin + rng.nextInt(b.dropMax - b.dropMin + 1);
-            if (b.xp > 0 && rng.nextDouble() < extra) n++;
+            if ((b.xp > 0 || Fruit.is(b)) && rng.nextDouble() < extra) n++;
             if (n > 0) l.add(ItemStack.of(k, n));
         }
         if (b.bonus != null && rng.nextDouble() < b.bonusChance) l.add(ItemStack.of(b.bonus, 1));
@@ -497,19 +581,32 @@ public final class ServerWorld extends World {
 
     // ---- crescimento
 
+    private static final boolean[] GROWS = new boolean[Blocks.count()];
+
+    static {
+        for (Block b : Blocks.all()) GROWS[b.id] = b.stages > 0 || b == Blocks.CANA || b == Blocks.TERRA || Fruit.is(b) || Saplings.is(b);
+    }
+
     private void randomTicks() {
         for (Chunk c : chunks())
             for (int i = c.height() * 12 / 128; i > 0; i--) {
                 int n = rng.nextInt(c.height() << 8), s = c.at(n);
                 if (s == 0) continue;
                 Block b = Blocks.of(s);
-                if (b.stages == 0 && b != Blocks.CANA && b != Blocks.TERRA) continue;
+                if (!GROWS[b.id]) continue;
                 grow((c.cx << 4) + (n & 15), n >> 8, (c.cz << 4) + (n >> 4 & 15), b);
             }
     }
 
     /** Uma chance de crescimento para a planta. */
     public void grow(int x, int y, int z, Block b) {
+        if (Fruit.is(b)) {
+            // cada bloco e sorteado a cada 2700 ticks em media: 3 fases de 16000 dao uns 2 dias do botao a madura
+            int f = Fruit.stage(get(x, y, z));
+            if (!Fruit.held(this, x, y, z)) breakNaturally(x, y, z);
+            else if (f != Fruit.MADURA && rng.nextInt(6) == 0 && supported(x, y, z)) set(x, y, z, Blocks.state(b, Fruit.next(f)));
+            return;
+        }
         int l = light(x, y + 1, z), lum = Math.max(l >> 12, Math.max(l & 15, l >> 4 & 15));
         if (lum < 8 || y >= H - 2) return;
         if (b == Blocks.TERRA) {
@@ -523,6 +620,13 @@ public final class ServerWorld extends World {
                 }
             return;
         }
+        if (Saplings.is(b)) {
+            if (rng.nextInt(4) == 0 && Saplings.grow(this, rng.split(), b, x, y, z, a -> living(a[0], a[1], a[2]))) {
+                fx(Fx.COLOCA, x + .5, y + .5, z + .5, b.id);
+                sound("passo_folha", x + .5, y + 2, z + .5, 1, .7f);
+            }
+            return;
+        }
         if (b == Blocks.CANA) {
             if (block(x, y + 1, z) == Blocks.AR && !(block(x, y - 1, z) == Blocks.CANA && block(x, y - 2, z) == Blocks.CANA)) set(x, y + 1, z, Blocks.CANA);
             return;
@@ -530,6 +634,11 @@ public final class ServerWorld extends World {
         int m = Blocks.meta(get(x, y, z));
         if (m >= b.stages - 1 || block(x, y - 1, z) != Blocks.TERRA_ARADA) return;
         if (watered(x, y - 1, z) || rng.nextInt(3) == 0) set(x, y, z, Blocks.state(b, m + 1));
+    }
+
+    private boolean living(int x, int y, int z) {
+        for (Entity e : entities) if (e instanceof br.vortex.entity.Living l && l.alive() && e.intersects(x, y, z, Block.FULL)) return true;
+        return false;
     }
 
     private boolean watered(int x, int y, int z) {

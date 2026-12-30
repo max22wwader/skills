@@ -40,6 +40,7 @@ public final class Recipes {
         }
         r(c, null, 1, "galho", 4, "tronco_carvao", 1);
         r(c, null, 1, "corda", 1, "fibra", 3);
+        r(c, null, 1, "corda", 1, "la", 3);
         r(c, B, 1, "laje_madeira", 4, "tabua_ipe", 2);
         r(c, B, 1, "degrau_madeira", 4, "tabua_ipe", 4);
         r(c, B, 1, "estante", 2, "tabua_ipe", 6, "corda", 1, "fibra", 4);
@@ -47,6 +48,7 @@ public final class Recipes {
         r(c, B, 1, "escada_mao", 4, "galho", 7);
         r(c, B, 1, "palha", 2, "fibra", 4);
         r(c, B, 1, "rede", 1, "corda", 4, "galho", 2);
+        r(c, B, 1, "rede", 1, "la", 8, "galho", 2);
         r(c, B, 1, "fornalha", 1, "pedra_solta", 8, "bola_argila", 2);
         r(c, B, 1, "pedra_lavrada", 4, "pedra_solta", 4);
         r(c, B, 1, "pedra_musgo", 4, "pedra_lavrada", 4, "samambaia", 1);
@@ -120,19 +122,28 @@ public final class Recipes {
         r(c, F, 1, "carne_boi_assada", 1, "carne_boi", 1);
         r(c, F, 1, "carne_caca_assada", 1, "carne_caca", 1);
         r(c, F, 1, "peixe_assado", 1, "peixe_cru", 1);
+        r(c, F, 1, "ovo_frito", 1, "ovo", 1);
+        r(c, F, 1, "galinha_assada", 1, "carne_galinha", 1);
+        r(c, F, 1, "ovelha_assada", 1, "carne_ovelha", 1);
         r(c, B, 1, "farinha", 1, "raiz_mandioca", 1);
         r(c, F, 1, "tapioca", 1, "farinha", 2);
+        r(c, F, 1, "tapioca", 2, "farinha", 2, "ovo", 1);
         r(c, B, 1, "acucar", 1, "cana_colmo", 2);
         r(c, F, 1, "rapadura", 1, "acucar", 3);
+        r(c, F, 1, "rapadura", 2, "acucar", 3, "pera", 2);
         r(c, F, 2, "doce_cacau", 3, "cacau", 2, "acucar", 2);
+        r(c, F, 2, "doce_cacau", 5, "cacau", 2, "acucar", 2, "ovo", 2);
         r(c, F, 3, "moqueca", 1, "peixe_cru", 2, "coco", 1, "farinha", 1);
         r(c, F, 8, "feijoada_brasa", 1, "carne_porco", 2, "farinha", 1, "flor_brasa", 1);
         r(c, F, 1, "cafe_coado", 2, "grao_cafe", 3, "acucar", 1);
         r(c, B, 1, "caldo_cana", 1, "cana_colmo", 4);
+        r(c, B, 1, "caldo_cana", 2, "cana_colmo", 4, "laranja", 2);
 
         c = "Cura";
         r(c, null, 1, "atadura", 2, "fibra", 4);
+        r(c, null, 1, "atadura", 4, "la", 4);
         r(c, F, 1, "cha_boldo", 1, "boldo", 2);
+        r(c, F, 1, "cha_boldo", 2, "boldo", 2, "maca", 1);
         r(c, B, 2, "unguento", 1, "arruda", 2, "gosma", 1);
         r(c, F, 5, "garrafada", 1, "arruda", 2, "boldo", 2, "guarana_fruta", 2, "po_lume", 1);
         r(c, B, 5, "unguento_jenipapo", 2, "acai", 3, "arruda", 1, "bola_argila", 1);
@@ -157,6 +168,7 @@ public final class Recipes {
     /** Desenho da peca: pelo nome inteiro ou pela familia (machado_, lume_). null = mistura. */
     private static String shape(String out, ItemStack[] in) {
         if (out.equals("galho") && in[0].count() == 1) return "a";
+        if (out.equals("caldo_cana") && in.length == 2) return "ab/ba";
         if (out.equals("tocha") && in[1].count() == 3) return ".b./bab";
         String s = SHAPES.get(out);
         return s != null || out.indexOf('_') < 0 ? s : SHAPES.get(out.substring(0, out.indexOf('_') + 1));

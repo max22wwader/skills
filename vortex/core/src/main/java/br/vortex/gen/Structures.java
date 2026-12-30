@@ -179,6 +179,9 @@ final class Structures {
                 farm(p, r, hx, y, hz);
                 p.spawn("vaca", hx + .5, y, hz + 5.5);
                 p.spawn("porco", hx + 1.5, y, hz + 5.5);
+                p.spawn("galinha", hx - .5, y, hz + 5.5);
+                p.spawn("galinha", hx - 1.5, y, hz + 5.5);
+                if (((hx ^ hz) & 3) < 2) p.spawn("ovelha", hx + 2.5, y, hz + 5.5);
             }
         }
     }

@@ -16,8 +16,8 @@ import br.vortex.net.Connection;
 import br.vortex.net.Fx;
 import br.vortex.net.Packet;
 import br.vortex.net.Packets;
-import br.vortex.rpg.Achievement;
 import br.vortex.rpg.Quest;
+import br.vortex.rpg.Stat;
 import br.vortex.save.Migration;
 import br.vortex.save.SaveStore;
 import br.vortex.save.Tag;
@@ -373,6 +373,8 @@ public final class GameServer {
         p.sendInv();
         p.sendStats();
         p.sendQuests();
+        p.journal.send();
+        p.send(p.looks());
         // o nome fica reservado desde ja, mesmo se o servidor cair antes da proxima gravacao
         if (t == null) savePlayer(p);
         broadcast(name + " entrou no mundo.", 0xf2c14e);
@@ -443,6 +445,7 @@ public final class GameServer {
             case Packets.Upgrade v -> actions.upgrade(p, v.slot());
             case Packets.SkillUp v -> p.skillUp(v.skill());
             case Packets.Trade v -> actions.trade(p, v.npc(), v.index());
+            case Packets.Dress v -> p.dress(v.look());
             case Packets.Favor v -> actions.favor(p, v.npc(), v.action());
             case Packets.CreativeTake v -> actions.creativeTake(p, v.item());
             case Packets.Say v -> say(p, v.text());
@@ -474,7 +477,7 @@ public final class GameServer {
         for (ServerPlayer p : players.values()) if (p.chatHeat > 0) p.chatHeat--;
         if (before < 13000 && now >= 13000) dusk();
         if (before < 23200 && now >= 23200 && event != WorldEvent.NENHUM) {
-            if (event == WorldEvent.LUA_BRASA) for (ServerPlayer p : worlds[0].players()) if (p.alive()) p.achieve(Achievement.LUA_BRASA);
+            if (event == WorldEvent.LUA_BRASA) for (ServerPlayer p : worlds[0].players()) if (p.alive()) p.journal.count(Stat.LUA_BRASA, 1);
             setEvent(WorldEvent.NENHUM);
         }
         if (--weatherLeft <= 0) setWeather(weather == 0 ? worlds[0].rng.nextInt(3) == 0 ? 2 : 1 : 0);
@@ -605,9 +608,9 @@ public final class GameServer {
         p.teleport(to, at[0] + .5, at[1] + 1, at[2] + .5);
         to.sound("portal", p.x, p.y, p.z, 1, .8f);
         if (to.dim == 1) {
-            p.achieve(Achievement.BRASEIRO);
+            p.journal.count(Stat.BRASEIRO, 1);
             p.goal(Quest.Goal.DIMENSAO, "1", 1);
-        } else p.achieve(Achievement.RETORNO);
+        } else p.journal.count(Stat.RETORNO, 1);
     }
 
     // ---- sincronizacao
@@ -667,6 +670,7 @@ public final class GameServer {
                 Integer v = p.known.get(e.id);
                 if (v == null) {
                     p.send(new Packets.Spawn(e.id, e.type.ordinal(), e.x, e.y, e.z, e.yaw, e.name(), e.data(), e instanceof Living l ? l.hp : 1, e instanceof Living l ? l.maxHp : 1));
+                    if (e instanceof ServerPlayer q) p.send(q.looks());
                     p.send(state(e));
                     p.known.put(e.id, e.stateVersion);
                 } else {

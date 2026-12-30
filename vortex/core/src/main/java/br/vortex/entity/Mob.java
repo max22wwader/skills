@@ -5,7 +5,9 @@ import br.vortex.combat.Effect;
 import br.vortex.entity.EntityType.Cat;
 import br.vortex.entity.EntityType.Move;
 import br.vortex.entity.EntityType.Temper;
+import br.vortex.item.Item;
 import br.vortex.item.ItemStack;
+import br.vortex.item.Items;
 import br.vortex.item.Loot;
 import br.vortex.net.Fx;
 import br.vortex.net.Packets;
@@ -28,6 +30,11 @@ public final class Mob extends Living {
     public int satiety;
     public double homeX, homeY, homeZ;
     public boolean hasHome;
+    /** Pastadas que faltam para a la voltar; 0 = lanuda. */
+    public int shorn;
+    /** Ticks ate o proximo ovo. */
+    public int layIn;
+    private int grazing;
     private int attackCd, skillCd = 60, fleeTicks, idle, feeds, phase, stuckTicks, provoked;
     private Entity fear;
     private double gx, gy, gz;
@@ -41,6 +48,7 @@ public final class Mob extends Living {
         r = w.rng.split();
         satiety = r.nextInt(1200);
         idle = r.nextInt(60);
+        layIn = nextEgg();
         persistent = t.cat == Cat.NPC || t.cat == Cat.CHEFE;
         if (t.monster()) {
             float d = w.server.config.difficulty;
@@ -65,7 +73,7 @@ public final class Mob extends Living {
 
     @Override
     public int flags() {
-        return super.flags() | (baby() ? F_FILHOTE : 0) | (target != null ? F_BRAVO : 0) | (loveTicks > 0 ? F_AMOR : 0) | (disguised() ? F_DISFARCE : 0) | (owner != null ? F_MANSO : 0);
+        return super.flags() | (baby() ? F_FILHOTE : 0) | (target != null ? F_BRAVO : 0) | (loveTicks > 0 ? F_AMOR : 0) | (disguised() ? F_DISFARCE : 0) | (owner != null ? F_MANSO : 0) | (shorn > 0 ? F_TOSQUIADA : 0) | (grazing > 0 ? F_PASTANDO : 0);
     }
 
     private boolean disguised() { return type == EntityType.TOCO_VIVO && target == null; }
@@ -87,6 +95,7 @@ public final class Mob extends Living {
         if (satiety > 0) satiety--;
         if (provoked > 0) provoked--;
         if (fleeTicks > 0) fleeTicks--;
+        if (type == EntityType.GALINHA || type == EntityType.OVELHA) yard();
         boolean had = target != null;
         if ((age + id) % 5 == 0) think();
         if (target != null && (!target.alive() || target.world != world || target instanceof ServerPlayer p && (!p.vulnerable() || p.resting()) || dist2(target) > 40 * 40)) target = null;
@@ -98,6 +107,57 @@ public final class Mob extends Living {
             if (r.nextInt(type.cat == Cat.CHEFE ? 8 : 14) == 0) world.track(this, new Packets.Event(id, Fx.E_VOZ));
             despawn();
         }
+    }
+
+    // ---- terreiro
+
+    /** De 6 a 12 minutos entre um ovo e outro. */
+    private int nextEgg() { return 7200 + r.nextInt(7200); }
+
+    private void yard() {
+        if (grazing > 0) {
+            moving = false;
+            if (fleeTicks > 0) grazing = 1;
+            if (--grazing == 0) {
+                stateVersion++;
+                if (fleeTicks == 0) graze();
+            }
+        } else if (onGround && !moving && fleeTicks == 0 && loveTicks == 0 && r.nextInt(type == EntityType.GALINHA ? 160 : 400) == 0 && pasture()) {
+            grazing = 40;
+            stateVersion++;
+        }
+        if (type != EntityType.GALINHA || baby() || --layIn > 0) return;
+        layIn = nextEgg();
+        int eggs = 0;
+        for (Entity e : world.entities()) if (e instanceof ItemDrop d && !d.removed && d.stack.item().key.equals("ovo") && dist2(d) < 24 * 24) eggs += d.stack.count();
+        // o terreiro cheio espera alguem recolher
+        if (eggs >= 8) return;
+        ItemDrop d = new ItemDrop(world, ItemStack.of("ovo", 1));
+        d.pos(x, y, z);
+        d.fresh = 1;
+        world.spawn(d);
+        world.sound("coleta", x, y, z, .5f, .7f);
+    }
+
+    private boolean pasture() {
+        Block b = world.block(MathX.floor(x), MathX.floor(y - .1), MathX.floor(z));
+        return b.key.startsWith("grama") || type == EntityType.GALINHA && b.mat == br.vortex.world.Mat.TERRA;
+    }
+
+    /** A la volta depois de algumas pastadas. */
+    private void graze() {
+        if (shorn > 0 && --shorn == 0) stateVersion++;
+    }
+
+    /** Tosquia: solta a la, que so volta com pasto. Falso se nao ha o que tosquiar. */
+    public boolean shear() {
+        if (type != EntityType.OVELHA || !alive() || baby() || shorn > 0) return false;
+        shorn = 4;
+        persistent = true;
+        stateVersion++;
+        world.drop(ItemStack.of("la", 2 + r.nextInt(2)), x, y + h * .6, z);
+        world.sound("passo_folha", x, y, z, 1, 1.5f);
+        return true;
     }
 
     // ---- decisao
@@ -506,6 +566,7 @@ public final class Mob extends Living {
         ServerPlayer killer = src instanceof ServerPlayer p ? p : src instanceof Mob m && m.owner != null ? world.server.player(m.owner) : null;
         if (!baby() && (killer != null || src == null || type.cat == Cat.CHEFE)) {
             for (ItemStack s : Loot.roll(type.key, r)) {
+                if (shorn > 0 && s.item().key.equals("la")) continue;
                 if (effects.containsKey(Effect.FOGO)) s = cooked(s);
                 world.drop(s, x, y + h / 2, z);
             }
@@ -515,7 +576,9 @@ public final class Mob extends Living {
     }
 
     private static ItemStack cooked(ItemStack s) {
-        var c = br.vortex.item.Items.find(s.item().key + "_assada");
+        String k = s.item().key;
+        Item c = Items.find(k + "_assada");
+        if (c == null && k.startsWith("carne_")) c = Items.find(k.substring(6) + "_assada");
         return c == null ? s : new ItemStack(c, s.count());
     }
 
@@ -537,6 +600,7 @@ public final class Mob extends Living {
             }
             return true;
         }
+        graze();
         if (baby()) growTicks = Math.max(1, growTicks - 1200);
         else if (breedCooldown == 0) {
             loveTicks = 600;
@@ -553,7 +617,7 @@ public final class Mob extends Living {
     }
 
     public void call(ServerPlayer p) {
-        if (type == EntityType.VACA || type == EntityType.PORCO) go(p.x, p.y, p.z, 1.3);
+        if (type == EntityType.VACA || type == EntityType.PORCO || type == EntityType.OVELHA) go(p.x, p.y, p.z, 1.3);
     }
 
     // ---- movimento
@@ -574,7 +638,8 @@ public final class Mob extends Living {
             }
             default -> walk(sp);
         }
-        if (type.move != Move.VOO && type.move != Move.NADO) trackFall();
+        if (type == EntityType.GALINHA) resetFall();
+        else if (type.move != Move.VOO && type.move != Move.NADO) trackFall();
         separate();
     }
 
@@ -625,6 +690,8 @@ public final class Mob extends Living {
         }
         if ((inWater || inLava) && type.move != Move.ANFIBIO) vy = Math.min(vy + .075, .14);
         double kx = vx, kz = vz;
+        // galinha bate as asas e desce devagar
+        if (type == EntityType.GALINHA && !onGround) vy = Math.max(vy, -.06);
         physics(.08, 1);
         // physics amortece; aqui a velocidade horizontal e controlada pela propria criatura
         if (!hitWall) {
@@ -764,6 +831,8 @@ public final class Mob extends Living {
     @Override
     public Tag save() {
         Tag t = super.save().put("max", maxHp).put("cresce", growTicks).put("cio", breedCooldown).put("dono", owner);
+        if (shorn > 0) t.put("tosquiada", shorn);
+        if (type == EntityType.GALINHA) t.put("ovo", layIn);
         if (hasHome) t.put("hx", homeX).put("hy", homeY).put("hz", homeZ);
         return t;
     }
@@ -777,6 +846,8 @@ public final class Mob extends Living {
             growTicks = t.i("cresce", 0);
         }
         breedCooldown = t.i("cio", 0);
+        shorn = type == EntityType.OVELHA ? MathX.clamp(t.i("tosquiada", 0), 0, 4) : 0;
+        layIn = MathX.clamp(t.i("ovo", layIn), 1, 14400);
         owner = t.s("dono", null);
         if (t.has("hx")) home(t.d("hx", x), t.d("hy", y), t.d("hz", z));
         persistent = true;

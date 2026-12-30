@@ -6,7 +6,7 @@ import br.vortex.item.ItemStack;
 public final class Packets {
     private Packets() {}
 
-    public static final int PROTOCOL = 7, PORT = 27420, DISCOVERY_PORT = 27421;
+    public static final int PROTOCOL = 8, PORT = 27420, DISCOVERY_PORT = 27421;
 
     // ---- cliente -> servidor
     public record Hello(int protocol, String name, byte[] key, int view) implements Packet {}
@@ -45,6 +45,9 @@ public final class Packets {
     public record RespawnReq() implements Packet {}
     public record Pong(long stamp) implements Packet {}
     public record View(int chunks) implements Packet {}
+
+    /** O jogador se veste; ver Look.code. */
+    public record Dress(String look) implements Packet {}
 
     // ---- servidor -> cliente
     /** Numero sorteado que o cliente precisa assinar para provar que a chave e dele. */
@@ -86,7 +89,11 @@ public final class Packets {
     public record Push(double vx, double vy, double vz) implements Packet {}
     public record Roster(String[] names, int[] pings) implements Packet {}
     /** errand = encomenda em andamento, ou -1; done = criaturas ja vencidas por ela. */
-    public record Quests(int index, int progress, int achievements, int errand, int done) implements Packet {}
+    public record Quests(int index, int progress, int errand, int done) implements Packet {}
+    /** Conquistas, na ordem do enum: quando (segundos desde 1970, 0 = ainda nao) e quanto da conta ja foi feito. */
+    public record Feats(int[] when, int[] have) implements Packet {}
+    /** Aparencia de um jogador, inclusive a propria; ver Look.code. */
+    public record Looks(int id, String look) implements Packet {}
     public record Mode(int mode, boolean op) implements Packet {}
     public record Dead(String cause) implements Packet {}
     public record Ping(long stamp) implements Packet {}
@@ -99,5 +106,5 @@ public final class Packets {
             Swing.class, Select.class, Click.class, Throw.class, SwapHands.class, CloseScreen.class, Craft.class, Upgrade.class, SkillUp.class, Trade.class, CreativeTake.class,
             Say.class, RespawnReq.class, Pong.class, View.class, Welcome.class, Kick.class, ChunkData.class, ChunkDrop.class, BlockSet.class, Spawn.class, Despawn.class, Moves.class,
             State.class, Event.class, Stats.class, Inv.class, Open.class, Slots.class, Trades.class, Chat.class, Toast.class, Env.class, Fx.class, Sound.class, Teleport.class,
-            Push.class, Roster.class, Quests.class, Mode.class, Dead.class, Ping.class, Row.class, Mount.class, Favor.class, Arrange.class, Bench.class, Rest.class};
+            Push.class, Roster.class, Quests.class, Mode.class, Dead.class, Ping.class, Row.class, Mount.class, Favor.class, Arrange.class, Bench.class, Rest.class, Feats.class, Looks.class, Dress.class};
 }
