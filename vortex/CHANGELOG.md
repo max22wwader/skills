@@ -1,5 +1,12 @@
 # Mudanças
 
+## 0.24.6
+**Celular (navegador):**
+- Metade: pega meia pilha ou larga um item por vez, como o botão direito do mouse.
+- Soltar: joga no chão o item que está na mão, sem precisar de espaço fora da mochila.
+- Dois toques seguidos em Agachar deixam o personagem agachado, para usar o Altar de Rezas com uma mão. Mais um toque levanta.
+- Os itens não passam mais da borda das casas da mochila com o celular em pé.
+
 ## 0.24.5
 **Navegador:**
 - Conversa e comandos funcionam no celular: botão novo no menu de Pausa, com Enviar e fechar no alto da tela, acima do teclado do aparelho.

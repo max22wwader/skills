@@ -1220,6 +1220,48 @@ const parts = {
     await p.locator('#renasce').tap(); ok('renasce pelo toque', await until(p, () => VORTEX.info().life === 20 && !VORTEX.info().state.morto));
     ok('sem erros', !p.bad.length && (await info(p)).err === 0, p.bad);
   },
+  /** O que no computador pede botao direito, Q ou duas teclas juntas, feito so com o dedo. */
+  async dedos(b) {
+    const p = await open(b, null, { ...devices['Pixel 7'] });
+    await create(p, '4242', 'explorar'); await say(p, '/hora dia', '/dificuldade 0', '/dar pedra 40'); await wait(500);
+    const bag = () => p.evaluate(() => { const b = VORTEX.info().bag; return { v: b.vagas.map(s => s && [VORTEX.items[s[0]].k, s[1]]), c: b.cursor && b.cursor[1] }; });
+    const slot = i => p.locator(`#bolsa .vaga[data-a="0"][data-s="${i}"]`);
+    const total = async () => { const x = await bag(); return x.v.filter(s => s && s[0] === 'pedra').reduce((a, s) => a + s[1], 0) + (x.c || 0); };
+    const at = (await bag()).v.findIndex(s => s && s[0] === 'pedra'), free = 20;
+    for (const [width, height, big] of [[360, 640], [568, 320], [360, 640, true]]) {
+      const n = `${width}x${height}${big ? ' texto maior' : ''}`;
+      await p.setViewportSize({ width, height }); await p.evaluate(b => document.documentElement.classList.toggle('textoGrande', b), !!big); await wait(300);
+      await p.locator('#abre').tap(); await wait(300);
+      const row = () => p.evaluate(() => [...document.querySelectorAll('#bolsa section:first-child>.linha button')].filter(e => e.checkVisibility()).filter(e => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || r.bottom > innerHeight || e.scrollWidth > e.clientWidth + 1; }).map(e => e.id));
+      const bad = await row(); await p.screenshot({ path: `${shots}/dedos-${width}${big ? '-maior' : ''}.png` });
+      ok('botoes da mochila inteiros em ' + n, !bad.length, bad);
+      if (big) { await p.locator('#fecha').tap(); continue; }
+      const had = await total(), s0 = (await bag()).v[at][1];
+      await p.locator('#metade').tap(); await slot(at).tap();
+      ok('metade da pilha pelo toque em ' + n, await until(p, h => VORTEX.info().bag.cursor && VORTEX.info().bag.cursor[1] === h, Math.ceil(s0 / 2)), await bag());
+      await slot(free).tap(); await until(p, i => VORTEX.info().bag.vagas[i], free); await slot(free).tap();
+      ok('e larga um por vez em ' + n, await until(p, i => VORTEX.info().bag.vagas[i][1] === 2, free) && await total() === had, await bag());
+      const c = (await bag()).c;
+      ok('soltar aparece com item na mao em ' + n, await p.isVisible('#solta') && !(await row()).length);
+      await p.locator('#solta').tap();
+      ok('e joga no chao em ' + n, await until(p, () => !VORTEX.info().bag.cursor) && await total() === had - c && !await p.isVisible('#solta'), [had, c, await total()]);
+      await p.locator('#metade').tap(); await slot(free).tap(); await until(p, () => VORTEX.info().bag.cursor); await slot(at).tap(); await until(p, () => !VORTEX.info().bag.cursor);
+      await p.locator('#fecha').tap(); await until(p, () => VORTEX.info().screen === null); await wait(300);
+      const q = (await info(p)).pos; await go(p, q[0] + 12, q[1] + 3, q[2]); await wait(900);
+    }
+    await p.evaluate(() => document.documentElement.classList.remove('textoGrande'));
+    const stuck = () => p.evaluate(() => document.getElementById('abaixa').classList.contains('preso'));
+    const cdp = await p.context().newCDPSession(p), spot = await p.locator('#abaixa').boundingBox();
+    // a hora vai em cada toque: a maquina lenta nao estica o intervalo
+    const twice = async () => { const t0 = Date.now() / 1000; for (const [k, type] of ['touchStart', 'touchEnd', 'touchStart', 'touchEnd'].entries()) await cdp.send('Input.dispatchTouchEvent', { type, timestamp: t0 + k * .06, touchPoints: type === 'touchStart' ? [{ x: spot.x + 20, y: spot.y + 20 }] : [] }); };
+    await p.locator('#abaixa').tap(); await wait(600); ok('um toque nao prende agachado', !await stuck());
+    await twice(); await wait(300); ok('dois toques prendem', await stuck());
+    await p.screenshot({ path: shots + '/dedos-agachado.png' });
+    await wait(500); await p.locator('#abaixa').tap(); await wait(300); ok('mais um levanta', !await stuck());
+    await twice(); await wait(200); await p.locator('#pausa').tap(); await p.locator('#volta').tap(); await wait(300);
+    ok('pausar levanta', !await stuck());
+    ok('sem erros', !p.bad.length && (await info(p)).err === 0, p.bad);
+  },
   /** Agachado, a oferenda da mao vira bencao no altar; de pe, ele abre a oficina. */
   async bencao(b) {
     const p = await open(b, { q: 0, r: 3 });

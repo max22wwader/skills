@@ -799,7 +799,7 @@ const fields = {};
 }
 function helpText() {
   const k = c => '<kbd>' + keyName(keyOf(c)).replace(/[<&]/g, '') + '</kbd>';
-  $('ajudaTexto').innerHTML = (touch ? '<p><strong>Toque.</strong> Na esquerda da tela, arraste para andar. Na direita, arraste para olhar, toque para bater e segure para quebrar. <strong>Usar</strong> põe blocos, come, abre baús e oficinas e conversa. Os comandos ficam em <strong>Pausa</strong>, em Conversa e comandos.</p>' : '')
+  $('ajudaTexto').innerHTML = (touch ? '<p><strong>Toque.</strong> Na esquerda da tela, arraste para andar. Na direita, arraste para olhar, toque para bater e segure para quebrar. <strong>Usar</strong> põe blocos, come, abre baús e oficinas e conversa. Os comandos ficam em <strong>Pausa</strong>, em Conversa e comandos.</p><p><strong>Mochila no toque.</strong> <strong>Metade</strong> pega meia pilha ou larga um item por vez, e <strong>Soltar</strong> joga no chão o que está na mão. Dois toques seguidos em <strong>Agachar</strong> deixam você agachado; mais um levanta.</p>' : '')
     + `<p><strong>Andar.</strong> ${k('KeyW')} ${k('KeyA')} ${k('KeyS')} ${k('KeyD')}, ${k('Space')} pula, ${k('ShiftLeft')} corre, ${k('KeyC')} agacha, ${k('KeyV')} troca a câmera.</p>`
     + '<p><strong>Mãos.</strong> O botão esquerdo bate e quebra. O direito põe blocos, come, abre e conversa. O do meio copia o bloco mirado.</p>'
     + `<p><strong>Telas.</strong> ${k('KeyE')} mochila e criação, ${k('KeyK')} diário, ${k('KeyM')} mapa, ${k('KeyT')} conversa e comandos, ${k('KeyH')} esconde tudo.</p>`
@@ -829,7 +829,7 @@ function buzz(ms, k) {
 const COINS = items.findIndex(t => t.k === 'moeda'), STATIONS = { 1: 'bancada', 2: 'fornalha', 3: 'altar' }, SCR = { BAU: 0, FORJA: 4, MERCADO: 9, MARCO: 10 };
 const simple = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), names = items.map(t => simple(t.n));
 const count = id => B.vagas.reduce((n, s, i) => n + (s && i < 36 && s[0] === id ? s[1] : 0), 0), creative = () => I && I.modo === 1;
-let recipe = -1, forgeSlot = -1, tab = 0, quick = false;
+let recipe = -1, forgeSlot = -1, tab = 0, quick = false, half = false;
 for (const [i, c] of C.categorias.entries()) { const o = el('option'); o.value = i; o.textContent = c; $('categoria').append(o); }
 
 /** k: tela do servidor (bau, bancada...), 'bolsa' ou 'diario'. */
@@ -840,7 +840,7 @@ function show(k, data) {
   free();
   if (k === 'diario') { $('diario').classList.remove('oculto'); return journal(); }
   if (k === 'mapa') { $('mapa').classList.remove('oculto'); return openMap(); }
-  recipe = forgeSlot = -1; quick = false;
+  recipe = forgeSlot = -1; quick = half = false; $('metade').classList.remove('ligado');
   $('busca').value = ''; $('categoria').value = -1; $('possiveis').checked = false; $('rapido').classList.remove('ligado');
   $('bolsa').classList.remove('oculto'); $('bolsa').classList.toggle('oficina', k !== 'bolsa'); $('bolsa').scrollTop = 0;
   const cat = k === 'bolsa' && creative(), craft = k === 'bolsa' && !cat || !!STATIONS[k];
@@ -927,8 +927,9 @@ function refresh() {
   $('ficha').textContent = `Nível ${I.nivel} · Defesa ${I.defesa} · Vida ${Math.ceil(I.hp)}/${Math.round(I.hpMax)}`;
   const held = B.cursor;
   $('naMao').classList.toggle('oculto', !held);
+  $('solta').classList.toggle('oculto', !held); $('abreRoupa').classList.toggle('oculto', touch && !!held);
   if (held) paint($('naMao'), held);
-  $('bolsaDica').textContent = held ? 'Escolha onde pôr ' + items[held[0]].n + '. Fora do quadro, larga no chão.' : PAD.on ? padHint() : touch ? 'Toque pega e põe. Mover rápido leva direto para o outro lado.' : 'Clique pega, botão direito pega metade, Shift move rápido.';
+  $('bolsaDica').textContent = held ? 'Escolha onde pôr ' + items[held[0]].n + (touch ? half ? '. Cada toque põe um. Soltar larga no chão.' : '. Soltar larga no chão.' : '. Fora do quadro, larga no chão.') : PAD.on ? padHint() : touch ? half ? 'Toque pega metade da pilha.' : 'Toque pega e põe. Mover rápido leva direto para o outro lado.' : 'Clique pega, botão direito pega metade, Shift move rápido.';
   const g = $('lado');
   if (k === SCR.BAU) {
     if (g.childElementCount !== B.bau.length || !g.firstChild || g.firstChild.dataset.a !== '1') { g.textContent = ''; B.bau.forEach((_, i) => g.append(slotOf(1, i))); }
@@ -1118,7 +1119,11 @@ function journal() {
 }
 $('diario').querySelectorAll('[data-aba]').forEach(b => b.onclick = () => { tab = +b.dataset.aba; journal(); });
 $('fecha').onclick = $('fechaDiario').onclick = () => close();
-$('rapido').onclick = () => { quick = !quick; $('rapido').classList.toggle('ligado', quick); };
+// um modo de cada vez: mover rapido, ou metade da pilha (com item na mao, larga um)
+const bagMode = (q, h) => { quick = q; half = h; $('rapido').classList.toggle('ligado', q); $('metade').classList.toggle('ligado', h); refresh(); };
+$('rapido').onclick = () => bagMode(!quick, false);
+$('metade').onclick = () => bagMode(false, !half);
+$('solta').onclick = () => { if (B.cursor) { V.toss(true); send(); } };
 for (const i of ['busca', 'categoria', 'possiveis']) $(i).oninput = () => refresh();
 $('bolsa').addEventListener('contextmenu', e => e.preventDefault());
 $('bolsa').addEventListener('pointermove', e => { $('naMao').style.left = e.clientX + 'px'; $('naMao').style.top = e.clientY + 'px'; });
@@ -1131,8 +1136,8 @@ $('bolsa').addEventListener('pointerdown', e => {
   // numa lista que rola, o dedo pode estar so rolando: ali vale o clique completo
   if (d.a === undefined) return;
   e.preventDefault();
-  pull = { b, had: !!B.cursor, right: e.button === 2, fast: e.shiftKey || quick };
-  slotClick(d, e.button === 2 ? 1 : 0, e.shiftKey || quick);
+  pull = { b, had: !!B.cursor, right: e.button === 2 || half, fast: e.shiftKey || quick };
+  slotClick(d, e.button === 2 || half ? 1 : 0, e.shiftKey || quick);
 });
 // arrastar: pega numa casa e solta em outra; com o botao direito, larga um em cada casa da grade por onde passa
 let pull = null;
@@ -1398,9 +1403,17 @@ canvas.addEventListener('pointercancel', lift);
 addEventListener('pointerup', e => { if (!touch && !drag) hold.hit = hold.put = false; });
 const choose = i => { V.select((i + 9) % 9); fresh = true; };
 addEventListener('wheel', e => { if (ready() && e.deltaY) choose(B.sel + Math.sign(e.deltaY)); }, { passive: true });
-const button = (id, down, up) => { const b = $(id); b.onpointerdown = e => { e.preventDefault(); wakeAudio(); b.classList.add('ligado'); down(); }; b.onpointerup = b.onpointercancel = b.onpointerleave = () => { b.classList.remove('ligado'); if (up) up(); }; };
+const button = (id, down, up) => { const b = $(id); b.onpointerdown = e => { e.preventDefault(); wakeAudio(); b.classList.add('ligado'); down(e); }; b.onpointerup = b.onpointercancel = b.onpointerleave = () => { b.classList.remove('ligado'); if (up) up(); }; };
 button('pula', () => keys.add('Space'), () => keys.delete('Space'));
-button('abaixa', () => keys.add('KeyC'), () => keys.delete('KeyC'));
+// dois toques seguidos deixam agachado; mais um levanta. Voando, so desce enquanto aperta
+let crouch = false, crouchAt = -1e9;
+button('abaixa', e => { const t = e.timeStamp; crouch = !crouch && t - crouchAt < 380 && !V.me()[6]; crouchAt = t; keys.add('KeyC'); }, () => { if (!crouch) keys.delete('KeyC'); });
+function crouchLook() {
+  if (!touch) return;
+  if (crouch && (!keys.has('KeyC') || V.me()[6])) { crouch = false; keys.delete('KeyC'); }
+  $('abaixa').classList.toggle('preso', crouch);
+  const t = V.me()[6] ? 'Descer' : 'Agachar'; if ($('abaixa').textContent !== t) $('abaixa').textContent = t;
+}
 button('poe', () => { hold.put = hold.putNow = true; }, () => hold.put = false);
 button('voa', () => toggleFly());
 $('pausa').onclick = () => pause(true); $('abre').onclick = () => show('bolsa'); $('livro').onclick = () => show('diario'); $('carta').onclick = () => show('mapa'); $('mini').onclick = () => show('mapa');
@@ -1525,6 +1538,7 @@ addEventListener('pointerdown', () => { PAD.on = false; aimPad(null); }, true);
 // ---------- passo de 20 por segundo
 let acc = 0;
 function tick() {
+  crouchLook();
   const k = c => keys.has(c) ? 1 : 0, act = ready();
   if (look.id !== null && look.far < 12 && performance.now() - look.t > 280 && !hold.hit) press(0);
   if (drag && drag.b !== 1 && drag.far < 6 && performance.now() - drag.t > 280 && !(drag.b ? hold.put : hold.hit)) press(drag.b);
