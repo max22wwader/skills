@@ -18,6 +18,7 @@ import br.vortex.util.MathX;
 import br.vortex.world.Biome;
 import br.vortex.world.Block;
 import br.vortex.world.Blocks;
+import br.vortex.world.Fruit;
 import br.vortex.world.World;
 
 /** Monta cada quadro a partir da sessao: camera, luzes, entidades, mao, clima. */
@@ -157,6 +158,8 @@ public final class Scene {
 
         // ---- entidades
         double far = renderer.quality().view * 16 * .8;
+        ents.drops.sweep(world, s.entities, s.ghost() ? null : s.self, dt);
+        ents.drops.ghosts(v.solid, a, v.x, v.y, v.z, v.time, o.physics);
         for (ClientEntity e : s.entities.values()) {
             double dx = e.px(a) - v.x, dy = e.py(a) - v.y, dz = e.pz(a) - v.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (d > (e.type.living() || e.type == EntityType.CANOA ? far : 40)) continue;
@@ -329,6 +332,15 @@ public final class Scene {
         b.quad(ID, p, layer, u, v, u + .19f, v + .19f);
     }
 
+    private static float[][] fruit(World.Hit h, int st) {
+        String key = Blocks.of(st).key.substring(6);
+        Fruit.Pose p = Fruit.pose(h.x(), h.y(), h.z());
+        Clay.Solid q = Solids.hung(key, Fruit.stage(st));
+        float s = p.scale() * (Fruit.stage(st) == Fruit.FLOR ? 1 : Fruit.SIZE[Fruit.stage(st)]), r = Math.max(Math.max(-q.x0, q.x1), Math.max(-q.z0, q.z1)) * s + .02f;
+        float top = br.vortex.client.world.ClientWorld.HANG, low = top + (q.y0 - (Fruit.stage(st) == Fruit.FLOR ? 0 : q.top)) * s - .02f;
+        return new float[][]{{p.x() - r, low, p.z() - r, p.x() + r, top, p.z() + r}};
+    }
+
     private static final Mat4 ID = new Mat4();
 
     private void cracks(Session s) {
@@ -339,10 +351,13 @@ public final class Scene {
         Block k = Blocks.of(st);
         Mat4 m = new Mat4().translate(h.x() - view.x, h.y() - view.y, h.z() - view.z);
         float[][] boxes = k.outline(st >> 10 & 63, 0);
+        // a fruta nao e caixa: quem a segue e o contorno justo
+        boolean fruit = Fruit.is(k);
+        if (fruit && !Solids.palm(k.key.substring(6))) boxes = fruit(h, st);
         b.light = -1;
         b.glow = Batch.GLOW;
         int[] c = s.cracking();
-        if (c != null && c[0] == h.x() && c[1] == h.y() && c[2] == h.z()) {
+        if (!fruit && c != null && c[0] == h.x() && c[1] == h.y() && c[2] == h.z()) {
             b.color = Batch.rgba(0x0c0808, .85);
             int layer = renderer.tex.get("racha_" + MathX.clamp((int) (s.breaking * 5), 0, 4));
             float e = .003f;
@@ -483,6 +498,25 @@ public final class Scene {
         b.box(m, -.095f, -.11f, .2f, .095f, .09f, .72f, shirt.layer(), shirt.layer(), shirt.layer(), false);
         b.color = -1;
     }
+
+    /** Item solto a menos de 4 blocos mais perto do centro da vista, ou null. */
+    public ClientEntity near(Session s) {
+        ClientEntity best = null;
+        double top = .86;
+        if (s.dead || hideHand || s.cine.holds()) return null;
+        for (ClientEntity e : s.entities.values()) {
+            double x = e.x - view.x, y = e.y + .15 - view.y, z = e.z - view.z, d = Math.sqrt(x * x + y * y + z * z);
+            if (e.type != EntityType.ITEM || d > 4 || d < .1) continue;
+            double k = (x * renderer.forward[0] + y * renderer.forward[1] + z * renderer.forward[2]) / d;
+            if (k > top) {
+                top = k;
+                best = e;
+            }
+        }
+        return best;
+    }
+
+    public static String label(ClientEntity e) { return Drops.label(e); }
 
     /** Posicao na tela (pixels) de um ponto do mundo, ou null se atras da camera. */
     public double[] project(double x, double y, double z, int w, int h) {

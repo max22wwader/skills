@@ -39,6 +39,8 @@ void main() {
         t = vec4(1.);
         mRough = .4;
         mFace = n;
+        // sombra da propria fruta: a barriga recebe menos ceu
+        groove = mix(.42, .84, smoothstep(-.9, .7, n.y));
     } else if (vLayer == lavaLayer) {
         // lava escorre devagar e distorce sozinha
         vec2 q = vNormal == 3 || vNormal == 2 ? w.xz : vec2(w.x + w.z, w.y + time * .6);

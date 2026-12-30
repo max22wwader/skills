@@ -370,7 +370,7 @@ public final class Mesher {
 
     private final Mat4 pose = new Mat4();
     /** Abaixo do teto, onde a fruta comeca, e quanto o cabo entra na folha. */
-    static final float DROP = .075f, INTO = .045f;
+    static final float DROP = 1 - br.vortex.client.world.ClientWorld.HANG, INTO = .045f;
 
     /** Fruta no pe: modelo 3D preso a folha por um cabo ou, nas palmeiras, ao tronco pelo engaco. */
     private void fruit(Block b, int s, int x, int y, int z, int i, int wx, int wy, int wz) {

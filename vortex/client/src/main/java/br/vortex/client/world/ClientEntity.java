@@ -1,5 +1,6 @@
 package br.vortex.client.world;
 
+import br.vortex.client.engine.Mat4;
 import br.vortex.entity.EntityType;
 import br.vortex.util.MathX;
 
@@ -87,8 +88,23 @@ public final class ClientEntity {
     /** Item solto: giro no ar em graus e quanto ja deitou (0 a 1). */
     public float roll, oRoll, lie, oLie;
     boolean wet;
+    /** Item que era fruta no pe: de onde pendia (ClientWorld.plucked); looked diz que ja se procurou. */
+    public double[] branch;
+    public boolean looked;
+    /** Volta acumulada de quem rola, e a do tick atual em torno do eixo atravessado ao movimento. */
+    private final Mat4 ball = new Mat4();
+    private float way, turn;
+
+    /** Volta do item redondo no instante a. */
+    public Mat4 ball(double a) { return Mat4.mul(new Mat4().rotY(way).rotX(turn * a).rotY(-way), ball); }
 
     private void tumble() {
+        ball.set(ball(1));
+        double dx = x - ox, dz = z - oz, run = Math.hypot(dx, dz);
+        // raio medio de uma fruta: rola o que anda
+        turn = (float) Math.toDegrees(run / .15);
+        if (run > .001) way = (float) Math.toDegrees(Math.atan2(dx, dz));
+
         oRoll = roll;
         oLie = lie;
         boolean air = Math.abs(y - oy) > .012 || Math.hypot(x - ox, z - oz) > .06;

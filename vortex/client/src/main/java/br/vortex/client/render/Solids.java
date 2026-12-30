@@ -26,10 +26,10 @@ public final class Solids {
     /** Fruta no pe, por nome sem o prefixo. */
     public static final String[] FRUITS = {"maca", "laranja", "pera", "banana", "coco", "manga", "caju", "cacau", "acai"};
 
-    static boolean has(String key) { return KNOWN.contains(name(key)); }
-    static boolean has(Item i) { return has(i.key); }
+    public static boolean has(String key) { return KNOWN.contains(name(key)); }
+    public static boolean has(Item i) { return has(i.key); }
 
-    private static String name(String key) { return key.startsWith("fruto_") ? key.substring(6) : key; }
+    static String name(String key) { return key.startsWith("fruto_") ? key.substring(6) : key; }
 
     /** Modelo do item; fine 1 de perto, 0 de longe. */
     static synchronized Solid of(String key, int fine) {

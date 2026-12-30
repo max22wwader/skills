@@ -5,14 +5,17 @@ import br.vortex.item.Item;
 import br.vortex.world.Block;
 import br.vortex.world.Shape;
 
-/** Item como objeto 3D: bloco em miniatura ou icone com espessura. Centrado na origem, tamanho 1. */
+/** Item como objeto 3D: modelo proprio (Solids), bloco em miniatura ou icone com espessura. Centrado na origem, tamanho 1. */
 final class ItemModels {
     private final Textures tex;
     private final float[][] sides;
+    /** Camada de cada pele de Clay. */
+    final int[] skins = new int[Clay.SKIN.length];
 
     ItemModels(Textures t) {
         tex = t;
         sides = new float[t.icon.length][];
+        for (int i = 0; i < skins.length; i++) skins[i] = t.get(Clay.SKIN[i]);
     }
 
     /** So chama e vidro aceso brilham sozinhos; o totem ilumina, mas e feito de pano e batata. */
@@ -21,7 +24,11 @@ final class ItemModels {
     boolean flat(Item i) { return tex.icon[i.id] >= 0; }
 
     void draw(Batch b, Mat4 m, Item i) {
-        if (tex.icon[i.id] < 0) block(b, m, i.block, 0);
+        if (Solids.has(i)) {
+            Clay.Solid q = Solids.of(i.key, 1);
+            double s = .92 / q.span();
+            b.solid(new Mat4().set(m).scale(s, s, s).translate(-(q.x0 + q.x1) / 2, -(q.y0 + q.y1) / 2, -(q.z0 + q.z1) / 2), q, skins);
+        } else if (tex.icon[i.id] < 0) block(b, m, i.block, 0);
         else plate(b, m, i.id, tex.icon[i.id]);
     }
 

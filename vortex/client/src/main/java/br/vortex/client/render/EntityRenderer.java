@@ -18,6 +18,7 @@ final class EntityRenderer {
     private final Textures tex;
     private final Models models;
     final ItemModels items;
+    final Drops drops;
     /** Fisica visual ligada. */
     boolean physics = true;
     private final Map<String, Model> people = new HashMap<>();
@@ -30,6 +31,7 @@ final class EntityRenderer {
         tex = t;
         models = new Models(t);
         items = new ItemModels(t);
+        drops = new Drops(items);
     }
 
     /** Luz do mundo no formato dos lotes (0-255 por canal). */
@@ -55,23 +57,7 @@ final class EntityRenderer {
         b.glow = 0;
         b.light = light;
         switch (e.type) {
-            case ITEM -> {
-                Item i = Items.of(e.data);
-                double t = e.age + a + e.id * 7;
-                boolean flat = items.flat(i);
-                if (physics) {
-                    double lie = MathX.lerp(e.oLie, e.lie, a);
-                    m.translate(0, flat ? .2 - lie * .17 : .15, 0).rotY(e.id * 67 % 360).rotX(MathX.lerp(e.oRoll, e.roll, a) - (flat ? 90 * lie : 0));
-                } else m.translate(0, .22 + Math.sin(t * .1) * .05, 0).rotY(t * 2.6);
-                int n = e.held > 32 ? 4 : e.held > 8 ? 3 : e.held > 1 ? 2 : 1;
-                double s = flat ? .44 : .27;
-                if (ItemModels.hot(i)) b.glow = Batch.HOT;
-                for (int k = 0; k < n; k++) {
-                    Mat4 c = new Mat4().set(m).translate(k % 2 * .09 - (n > 1 ? .045 : 0), k * .05, k * .06 - (n - 1) * .03).scale(s, s, s);
-                    items.draw(b, c, i);
-                }
-                b.glow = 0;
-            }
+            case ITEM -> drops.draw(b, e, a, m, Math.sqrt(x * x + y * y + z * z), 1, time, physics, false);
             case BLOCO -> items.block(b, m.translate(0, .5, 0), Blocks.of(e.data), e.data >> 10 & 63);
             case CANOA -> {
                 Model k = models.get(e.type);

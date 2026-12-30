@@ -339,6 +339,11 @@ public final class Hud {
 
     private void tags(Ui u, Session s) {
         int w = g.window.width(), h = g.window.height();
+        ClientEntity drop = g.scene.near(s);
+        if (drop != null) {
+            double[] p = g.scene.project(drop.x, drop.y + .62, drop.z, w, h);
+            if (p != null) u.text(br.vortex.client.render.Scene.label(drop), (float) p[0] / u.scale, (float) p[1] / u.scale - 9, 8.5f, Ui.PAPEL, 1);
+        }
         for (ClientEntity e : s.entities.values()) {
             boolean who = e.type == EntityType.JOGADOR, wounded = e.type.living() && e.hp < e.maxHp - .1 && e.type.cat != EntityType.Cat.CHEFE;
             if (!who && !wounded || e.dead > 0) continue;
