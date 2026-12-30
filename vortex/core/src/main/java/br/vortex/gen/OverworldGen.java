@@ -8,6 +8,7 @@ import br.vortex.util.Noise;
 import br.vortex.world.Biome;
 import br.vortex.world.Block;
 import br.vortex.world.Chunk;
+import br.vortex.world.Fruit;
 import br.vortex.world.Layer;
 import br.vortex.world.World;
 import br.vortex.world.gen.CaveGenerator;
@@ -256,6 +257,7 @@ public final class OverworldGen implements Generator {
         for (Sites.Site s : sites.near(cx, cz, 48)) if (!OLD.contains(s.kind())) Structures.build(p, s);
         falls(p, r, cols, bx, bz);
         plants(p, r, cols, bx, bz);
+        loose(c, sites.near(cx, cz, 48).stream().anyMatch(s -> !OLD.contains(s.kind())));
         return new Result(c.trim(), p.spawns);
     }
 
@@ -359,6 +361,7 @@ public final class OverworldGen implements Generator {
             if (sp == null || k.biome == Biome.SERRA && k.h > 148) continue;
             String kind = (String) sp[1 + t.nextInt(sp.length - 1)];
             boolean mangrove = kind.equals("mangue");
+            kind = orchard(kind, k, x, z);
             if (mangrove ? k.h < SEA - 3 : k.h < SEA + 1) continue;
             if (k.river > .4 && !mangrove) continue;
             if (Math.abs(trail.fbm2(x / 260.0, z / 260.0, 2)) < .012) continue;
@@ -367,6 +370,38 @@ public final class OverworldGen implements Generator {
             if (p.in(x, k.h, z) && p.get(x, k.h, z) == 0) continue;
             Trees.grow(p, t, kind, x, k.h + 1, z);
         }
+    }
+
+    /** Fruteiras de pomar no lugar de algumas arvores, sem mexer no sorteio das outras. */
+    private String orchard(String kind, Col k, int x, int z) {
+        float u = Hash.unit(seed, x, z, 41);
+        return switch (k.biome) {
+            // sul e serra: frio de maca e pera, e quintal de fazenda com laranja
+            case COXILHAS -> u < .17f ? "macieira" : u < .32f ? "pereira" : u < .42f ? "laranjeira" : kind;
+            case SERRA -> k.h > 112 ? kind : u < .12f ? "macieira" : u < .22f ? "pereira" : kind;
+            case MATA_NEBLINA -> u < .02f ? "macieira" : u < .04f ? "pereira" : kind;
+            case CHAPADA -> u < .14f ? "laranjeira" : kind;
+            case VALE -> u < .1f ? "laranjeira" : kind;
+            default -> kind;
+        };
+    }
+
+    /** Construcao ou agua que tomou o lugar do galho leva junto a fruta que ficaria no ar. */
+    private static void loose(Chunk c, boolean built) {
+        for (int y = 1, h = c.height(); y < h; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
+            Block b = of(c.get(x, y, z));
+            if (!Fruit.is(b) || holds(c, x, y + 1, z)) continue;
+            boolean palm = Fruit.palm(b), edge = x == 0 || x == 15 || z == 0 || z == 15;
+            if (palm && (holds(c, x + 1, y, z) || holds(c, x - 1, y, z) || holds(c, x, y, z + 1) || holds(c, x, y, z - 1))) continue;
+            // o tronco pode estar no chunk vizinho; so perto de obra ha duvida
+            if (!palm || !edge || built) c.set(x, y, z, 0);
+        }
+    }
+
+    private static boolean holds(Chunk c, int x, int y, int z) {
+        if ((x | z) >> 4 != 0 || y >= c.height()) return false;
+        Block b = of(c.get(x, y, z));
+        return b.key.startsWith("folha") || b.key.startsWith("tronco");
     }
 
     /** Cachoeiras: nascente na borda de um degrau do terreno, coluna de queda e poca embaixo. */

@@ -6,11 +6,12 @@ import br.vortex.util.Hash;
 import br.vortex.world.Block;
 import br.vortex.world.Blocks;
 import br.vortex.world.Chunk;
+import br.vortex.world.Fruit;
 import java.util.ArrayList;
 import java.util.List;
 
 /** Escreve em coordenadas globais, recortando tudo o que cai fora do chunk em geracao. */
-public final class Placer {
+public class Placer {
     public record Spawn(String kind, double x, double y, double z) {}
 
     final Chunk c;
@@ -40,11 +41,17 @@ public final class Placer {
 
     /** So ocupa ar, plantas e liquidos. */
     void soft(int x, int y, int z, int state) {
-        if (in(x, y, z) && Blocks.of(c.get(x, y, z)).replaceable) c.set(x, y, z, state);
+        if (in(x, y, z) && Blocks.of(get(x, y, z)).replaceable) set(x, y, z, state);
     }
 
     void soft(int x, int y, int z, Block b) {
         soft(x, y, z, b.id);
+    }
+
+    /** Fruta no pe, com a fase tirada so da semente e do lugar; a maioria ja madura. */
+    void fruit(int x, int y, int z, Block b) {
+        float u = Hash.unit(seed ^ y * 0x9E3779B97F4A7C15L, x, z, 53);
+        soft(x, y, z, Blocks.state(b, u < .62f ? Fruit.MADURA : u < .75f ? Fruit.FLOR : u < .88f ? Fruit.VERDE : Fruit.DE_VEZ));
     }
 
     void box(int x0, int y0, int z0, int x1, int y1, int z1, Block b) {

@@ -61,7 +61,7 @@ public final class Sites {
     }
 
     /** Locais que podem tocar o chunk. */
-    List<Site> near(int cx, int cz, int reach) {
+    public List<Site> near(int cx, int cz, int reach) {
         List<Site> l = new ArrayList<>();
         int x = cx * 16 + 8, z = cz * 16 + 8;
         for (int g = 0; g < grids.size(); g++) {
