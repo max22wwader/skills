@@ -29,7 +29,22 @@ tasks.register<Sync>("jars") {
 }
 
 // Cada classe abre a propria janela: objetos OpenGL nao atravessam contextos.
-tasks.withType<Test> { forkEvery = 1 }
+// As bibliotecas nativas saem dos jars uma vez so: extraidas por varios processos ao mesmo tempo, um pode carregar o arquivo pela metade (SIGBUS).
+val nativas by tasks.registering(Sync::class) {
+    val so = System.getProperty("os.name")
+    val fim = if (so.startsWith("Windows")) "natives-windows.jar" else if (!so.startsWith("Mac")) "natives-linux.jar" else if (System.getProperty("os.arch") == "aarch64") "natives-macos-arm64.jar" else "natives-macos.jar"
+    from(configurations.runtimeClasspath.map { c -> c.filter { it.name.endsWith(fim) }.map { zipTree(it) } }) { include("**/*.so", "**/*.dll", "**/*.dylib") }
+    eachFile { path = name }
+    includeEmptyDirs = false
+    into(layout.buildDirectory.dir("nativas"))
+}
+tasks.withType<Test> {
+    forkEvery = 1
+    dependsOn(nativas)
+    // com os jars nativos a vista o LWJGL extrai de novo
+    classpath = classpath.filter { "-natives-" !in it.name }
+    systemProperty("org.lwjgl.librarypath", layout.buildDirectory.dir("nativas").get().asFile.path)
+}
 
 val icone by tasks.registering(JavaExec::class) {
     classpath = sourceSets["main"].runtimeClasspath
