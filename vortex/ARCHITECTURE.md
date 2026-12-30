@@ -31,6 +31,9 @@ client ──► core ◄── server
 | Teclado, mouse, controle | `client/input` |
 | Menus, HUD, inventário | `client/ui` |
 | Mundo visto pelo cliente, movimento, partículas | `client/world` |
+| Frutas e mudas; acampamento | `core/world/Fruit`; `core/server` |
+| Aparência, galeria e lista de conquistas, para o programa e a página | `client/world/Wardrobe` |
+| O que a rocha esconde | `client/render/Hollow`, `web/.../visao.js` |
 | Página: servidor em segundo plano (`Host`), jogador (`Guest`), tela (`jogo.js`) | `web` |
 | Mapa gravado, minimapa, caverna ao redor | `client/map`; `Shelf` diz onde gravar |
 

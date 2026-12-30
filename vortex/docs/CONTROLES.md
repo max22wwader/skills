@@ -44,6 +44,8 @@ Tudo pode ser trocado em **Opções > Controles**: selecione a ação e aperte a
 - Fotos vão para a pasta `fotos` do jogo.
 
 ## Criação e cenas
+- Fruta: **Usar** solta do galho a madura; ela cai e é apanhada do chão. Foice na ovelha tira a lã.
+- Personagem: **Aparência** na mochila ou no menu. Arraste para girar, roda para aproximar; no controle, LB e RB giram.
 - Grade 3x3: arraste ou clique para pôr a pilha; botão direito põe um. Segurando o direito e passando pelas casas, larga um em cada (navegador).
 - Resultado: clique pega um, Shift faz tudo o que couber. **Pôr na grade** arruma a receita escolhida. No controle, A pega e X põe um.
 - Cena de queda: clique, Espaço ou A adianta. Na rede: clique, Espaço ou Esc levanta antes de amanhecer.

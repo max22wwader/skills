@@ -1,5 +1,26 @@
 # Mudanças
 
+## 0.18.0
+**Frutas em 3D:** maçã, laranja, pera, manga, caju, cacau, açaí, coco e banana pendem dos galhos como modelos de verdade, com cor e tamanho por maturação (flor, verde, de vez, madura) e balanço no vento. Colher faz a fruta cair com física; ela rola, assenta no chão e é apanhada dali. O pé volta a dar em cerca de dois dias. Plantar a muda dá uma árvore inteira.
+
+**Itens no chão em 3D:** cada animal solta algo reconhecível, que cai, assenta, faz sombra e voa para quem apanha. Itens iguais e próximos se juntam para não pesar.
+
+**Galinha e ovelha:** a galinha bota ovos e desce devagar; a ovelha dá lã com a foice e a lã volta quando ela pasta.
+
+**Editor de personagem:** giro completo, aproximação, frente, lado e costas; rosto, cabelo, chapéu, roupa, calça, calçado, luvas, capa, acessório e título, com cores; galeria para criar, duplicar, renomear, trocar e apagar; prévia com equipamento. Fica gravado e os outros jogadores veem.
+
+**Conquistas:** 53, em categorias, com busca, filtros, progresso, data e raridade de Comum a Lendária; algumas são secretas. Muitas liberam peças do editor. O aviso na tela abre a lista.
+
+**Acampamento:** saco de dormir que não muda onde você renasce e volta à mochila de manhã; cochilo na rede até o anoitecer; a fogueira acesa recupera aos poucos quem descansa perto, a chuva apaga a que está ao ar livre e dá para reacender.
+
+**Desempenho, com a mesma imagem:** o navegador deixa de desenhar o que a rocha esconde, reaproveita a memória da placa de vídeo e não repete comandos; o servidor gera, ilumina e grava mais rápido. Números em `docs/DESEMPENHO.md`. Em Configurações, Tela, há um painel de diagnóstico opcional.
+
+**Corrigido**
+- Luz errada em alguns cantos sob saliências e em áreas que saíam e voltavam à memória. Existia também na 0.17.0.
+- O modelo do Coração de Brasa aparecia pelo avesso.
+
+**Rede:** o protocolo mudou (8): servidor e clientes precisam ser todos da 0.18.0. Mundos antigos abrem normalmente.
+
 ## 0.17.0
 **Criação em grade 3x3:** arraste os materiais para a grade e o jogo reconhece a receita pelo desenho, em qualquer canto e também espelhado. O resultado aparece ao lado: clique pega um, Shift faz tudo. Se nada combina, falta quantidade, nível ou oficina, a mesa diz o motivo e não gasta nada. Fechar devolve o que ficou na grade; ela também é gravada com o mundo.
 

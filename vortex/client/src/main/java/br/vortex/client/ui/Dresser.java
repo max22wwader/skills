@@ -9,10 +9,10 @@ import org.lwjgl.glfw.GLFW;
 /** Editor de personagem: boneco grande que gira e aproxima, partes por aba e galeria de aparencias. */
 public final class Dresser extends Screen {
     static final int GALERIA = Wardrobe.TABS.size();
-    private static final double LONGE = .88, PERTO = 2.8;
+    private static final double LONGE = .82, PERTO = 2.8, MEIO = 1.03;
     private final Screen from;
     int tab, kit;
-    double turn = -18, to = -18, zoom = .88, near = .88, focus = .98;
+    double turn = -18, to = -18, zoom = LONGE, near = LONGE, focus = MEIO;
     /** Opcao trancada que esta sendo so experimentada, e como obte-la. */
     Look trial;
     private String how = "";
@@ -113,7 +113,7 @@ public final class Dresser extends Screen {
         turn += (to - turn) * .22;
         zoom += (near - zoom) * .22;
         double mid = tab == GALERIA ? 1.2 : Figure.aim(Wardrobe.TABS.get(tab).slots()[0])[2];
-        focus += (.98 + (mid - .98) * Math.min(1, (near - LONGE) / 1.1) - focus) * .22;
+        focus += (MEIO + (mid - MEIO) * Math.min(1, (near - LONGE) / 1.1) - focus) * .22;
         u.plate(x - 1, y - 1, w + 2, dh + 2, 5, Ui.alpha(Ui.IPE, .5));
         u.plate(x, y, w, dh, 4.5f, 0xff0b1814);
         u.gradient(x + 5, y + 1, w - 10, dh - 2, 0xff24443a, 0xff0d1c17);

@@ -54,3 +54,12 @@
 55 Farol, acampamento, palafita e mina
 56 Invariantes: itens, economia e cópias do mundo
 57 Grade de criação, descobertas e cenas
+58 Conquistas e aparência: regras
+59 Frutas, regeneração e mudas
+60 Galinha, ovelha e itens no chão
+61 Modelos 3D de frutas, itens e seres
+62 Personagem: imagem da aparência
+63 Telas de personagem e conquistas
+64 Saco de dormir, cochilo e fogueira
+65 Desempenho do núcleo
+66 Descarte do que a rocha esconde

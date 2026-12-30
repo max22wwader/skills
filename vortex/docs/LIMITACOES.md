@@ -21,10 +21,13 @@
 - Física visual é só imagem: cacos, tombos e anéis não empurram nada e podem diferir entre jogadores. O tombo é um corpo que inclina com membros em mola, não um esqueleto com colisão em cada osso; monstros continuam se desfazendo.
 - Até 14 anéis de água ao mesmo tempo; o mais antigo dá lugar ao novo.
 - O mapa mostra só o que já foi carregado, e o do subsolo não fica gravado.
+- A aparência é montada com peças e cores prontas; não há pintura livre nem importação de imagem.
+- A fruta pende do galho ao vento por animação; a física começa quando ela se solta.
 - Só português.
 - Instalador sem assinatura digital.
 
 ## Versão de navegador
+- A galeria de personagens fica no navegador usado; limpar os dados dele apaga a galeria e os mundos.
 - Uma pessoa só: sem rede. As teclas podem ser trocadas; os botões do controle, não. O nome do mundo é escrito no teclado.
 - Mundos não são trocados com o programa.
 - Três níveis de imagem, sem os recursos mais pesados do programa: luz rebatida, relevo profundo, feixes de luz e desfoque de movimento.

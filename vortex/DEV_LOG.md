@@ -1,5 +1,14 @@
 # Diário de desenvolvimento
 
+## 2026-12-30: frutas, aparência, conquistas, acampamento e desempenho (0.18.0)
+- Feita em três frentes separadas por arquivo (jogo, visual e telas, desempenho) e juntada depois.
+- Fruta é bloco com fase no estado; colhida, vira item com física. As regras ficam em `world/Fruit`, os modelos em `render/Solids`. Longe e na sombra usa malha simples, ainda em volume.
+- O editor e as conquistas têm uma só lógica (`Wardrobe`, no cliente), usada pelo programa e pela página. O prêmio é deduzido das conquistas feitas, então não há como receber em dobro.
+- `Hollow` calcula, por seção, quais faces se ligam por espaço aberto; `visao.js` parte da câmera e do sol e desenha só o alcançável. `VORTEX.same()` compara o quadro com e sem descarte. Na câmera dentro da rocha ele se desliga, porque dali se enxerga através do terreno.
+- `World` guarda os chunks em uma grade; ficou volátil porque as malhas são montadas em outras linhas.
+- Defeito que o Java não mostrava: remover chunks durante a volta do mapa lança erro no navegador. `unload` percorre uma cópia.
+- O teste das cópias do mundo falhava às vezes por um defeito real de luz, anterior a esta versão: `pull` só olhava até a altura dos vizinhos. Virou `LightTest`.
+
 ## 2026-12-30: grade de criação e cenas (0.17.0)
 - O desenho de cada receita fica em `Recipes`; `match` compara em qualquer canto e espelhado. Receita com pilha maior que nove itens usa mais de um por casa. Os 166 preços antigos não mudaram. O teste confere que nenhum desenho forma outra receita.
 - A grade é do servidor (área de clique 2), então vale para programa, página e rede. É gravada como `grade`; os itens conhecidos, como `vistos`. Mundo antigo abre sem esses campos.

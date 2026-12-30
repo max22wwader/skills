@@ -5,7 +5,7 @@
 function vestiario({ $, el, V, C, cfg, store, play, paint, simple, state, look, small }) {
   const HOME = C.abas.length;
   let G = null, tab = 0, kit = 0, sure = false, how = '', dirty = true, seen = -1;
-  const pose = { turn: -18, to: -18, zoom: .88, near: .88, focus: .98 };
+  const pose = { turn: -18, to: -18, zoom: .82, near: .82, focus: 1.03 };
   const load = () => { G = JSON.parse(V.wardrobe()); dirty = true; };
 
   // ---- o que fica guardado neste navegador
@@ -147,13 +147,13 @@ function vestiario({ $, el, V, C, cfg, store, play, paint, simple, state, look, 
     for (const a of later) thumb(...a);
   }
   const face = a => { pose.to = pose.turn + ((a - pose.turn) % 360 + 540) % 360 - 180; dirty = true; };
-  const near = k => { pose.near = Math.min(2.8, Math.max(.88, pose.near * k)); dirty = true; };
+  const near = k => { pose.near = Math.min(2.8, Math.max(.82, pose.near * k)); dirty = true; };
   let shot = 0, turnNow = false;
   /** O boneco grande acompanha o dedo; parado, so respira. */
   function frame(now, big) {
     if (!isOpen()) return;
     big.poll();
-    const mid = tab === HOME ? 1.2 : V.dollAim(C.abas[tab].s[0], 0)[2], aim = .98 + (mid - .98) * Math.min(1, (pose.near - .88) / 1.1);
+    const mid = tab === HOME ? 1.2 : V.dollAim(C.abas[tab].s[0], 0)[2], aim = 1.03 + (mid - 1.03) * Math.min(1, (pose.near - .82) / 1.1);
     const move = Math.abs(pose.to - pose.turn) + Math.abs(pose.near - pose.zoom) * 40 + Math.abs(aim - pose.focus) * 40 > .05;
     // um retrato no ar de cada vez: o boneco que se mexe passa na frente, e as miniaturas pegam a vez seguinte
     const turn = big.busy ? false : !(turnNow = !turnNow) || !thumbs.wait.length;

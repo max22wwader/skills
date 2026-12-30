@@ -758,7 +758,7 @@ const parts = {
     await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + 80, cy, { steps: 5 }); await p.mouse.up();
     ok('arrastar gira', Math.abs((await st()).turn - t0 - 56) < 3, [t0, (await st()).turn]);
     for (const [i, g] of [['#frente', 0], ['#ladoB', 90], ['#costas', 180]]) { await p.click(i); await still(); const q = (((await st()).turn % 360) + 360) % 360; ok('vista ' + i, Math.min(Math.abs(q - g), 360 - Math.abs(q - g)) < 1, q); }
-    await p.mouse.move(cx, cy); await p.mouse.wheel(0, -100); ok('roda aproxima', (await st()).near > 1); await p.click('#longe'); await p.click('#longe'); ok('botao afasta ate o limite', (await st()).near === .88);
+    await p.mouse.move(cx, cy); await p.mouse.wheel(0, -100); ok('roda aproxima', (await st()).near > .9); await p.click('#longe'); await p.click('#longe'); ok('botao afasta ate o limite', (await st()).near === .82);
     const kits = new Set(); await p.click('#frente'); await still();
     for (let i = 0; i < 6; i++) { await wait(250); kits.add((await p.textContent('#trajeNome')) + (await doll())[1]); if (i === 3) await p.screenshot({ path: shots + '/roupa-traje.png' }); await p.click('#trajeDepois'); }
     ok('sem equipamento e cinco conjuntos', kits.size === 6 && ![...kits].some(k => /atual/.test(k)), [...kits]);
