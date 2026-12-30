@@ -1206,7 +1206,7 @@ const parts = {
     const save = async p => { const d = p.waitForEvent('download'); await p.click('.mundo .lado button'); const f = path.join(shots, 'copia-' + Math.random().toString(36).slice(2) + '.zip'), e = await d; await e.saveAs(f); return [f, e.suggestedFilename()]; };
     const back = async p => { await p.click('.mundo .abre'); await p.waitForFunction(() => VORTEX.info().open, null, { timeout: 40000 }); await wait(2500); };
     const names = p => p.evaluate(() => [...document.querySelectorAll('.mundo .abre div')].map(e => e.firstChild.textContent));
-    const give = async (p, f) => { await p.evaluate(() => { document.getElementById('copiaDiz').textContent = ''; }); await p.setInputFiles('#arquivoCopia', f); await until(p, () => /novo\.$|cópia|coube|Entre/.test(document.getElementById('copiaDiz').textContent) && !document.getElementById('abreCopia').disabled, null, 30000); return p.textContent('#copiaDiz'); };
+    const give = async (p, f) => { await p.evaluate(() => { document.getElementById('copiaDiz').textContent = ''; }); await p.setInputFiles('#arquivoCopia', f); await until(p, () => /novo\.$|é uma cópia|danificad|versão mais nova|coube|Entre/.test(document.getElementById('copiaDiz').textContent) && !document.getElementById('abreCopia').disabled, null, 60000); return p.textContent('#copiaDiz'); };
     await out(p); const [file, name] = await save(p);
     ok('nome do arquivo sem caracteres recusados', /^vortex-acai-a-b-1-fim-\d{4}-\d\d-\d\d\.zip$/.test(name), name);
     ok('diz onde procurar', /Downloads/.test(await p.textContent('#copiaDiz')));
@@ -1216,12 +1216,24 @@ const parts = {
     ok('traz a copia', /foi trazido como mundo novo/.test(await give(o, file)), await o.textContent('#copiaDiz'));
     ok('com o mesmo nome', (await names(o))[0] === 'Açaí: a=b #1 \\ fim', await names(o));
     await back(o); const now = await state(o, was.at);
-    for (const k of ['pos', 'bolsa', 'nivel', 'modo', 'blocos']) ok('igual em ' + k, was[k] === now[k], k === 'blocos' ? 'diferem' : [was[k], now[k]]);
+    for (const k of ['pos', 'bolsa', 'nivel', 'modo']) ok('igual em ' + k, was[k] === now[k], [was[k], now[k]]);
+    // a cana continua crescendo entre a primeira foto e a saida; qualquer outra diferenca e perda
+    const now3 = now.blocos.split(','), lost = was.blocos.split(',').flatMap((v, i) => v === now3[i] || v === 'ar' && now3[i] === 'cana' ? [] : [v + '>' + now3[i]]);
+    ok('igual em blocos', !lost.length && now3.length === 9261, lost.slice(0, 12));
     await out(o); await give(o, file); ok('abrir de novo cria outro mundo, sem trocar o primeiro', (await names(o)).length === 2, await names(o));
     // o arquivo feito pelo programa de computador
     const pc = path.join(path.dirname(__filename), '../../../../client/src/test/resources/copia-computador.zip');
     ok('abre a copia do programa de computador', /foi trazido/.test(await give(o, pc)), await o.textContent('#copiaDiz'));
     await back(o); ok('com o personagem que veio nela', await has(o, 'moeda', 7), (await info(o)).bar); await out(o);
+    // mundo enorme: acima de 65535 arquivos o zip muda de formato, e nada pode faltar
+    const zlib = require('zlib'), many = path.join(shots, 'enorme.zip'), crc = zlib.crc32, parts = [], dir = []; let at = 0, total = 0;
+    const put = (n, d) => { const m = Buffer.from(n), h = Buffer.alloc(30), c = Buffer.alloc(46), k = crc(d); h.writeUInt32LE(0x04034b50); c.writeUInt32LE(0x02014b50); for (const [x, o] of [[h, 14], [c, 16]]) { x.writeUInt32LE(k, o); x.writeUInt32LE(d.length, o + 4); x.writeUInt32LE(d.length, o + 8); x.writeUInt16LE(m.length, o + 12); } c.writeUInt32LE(at, 42); parts.push(h, m, d); dir.push(c, m); at += 30 + m.length + d.length; total++; };
+    const seal = b => { const h = Buffer.alloc(12); h.writeUInt32BE(0x56545832); h.writeUInt32BE(crc(b), 4); h.writeUInt32BE(b.length, 8); return Buffer.concat([h, b]); }, tiny = seal(zlib.gzipSync(Buffer.from([0, 0])));
+    for (let i = 0; i < 65600; i++) put(`dim0/c.${i % 300 + 90}.${(i / 300 | 0) + 90}.vxc`, tiny);
+    put('mundo.dat', seal(zlib.gzipSync(Buffer.concat([Buffer.from([0, 1, 0, 7]), Buffer.from('semente'), Buffer.from([2, 0, 0, 0, 0, 0, 0, 0, 42])]))));
+    { const d = Buffer.concat(dir), z = Buffer.alloc(56), l = Buffer.alloc(20), e = Buffer.alloc(22); z.writeUInt32LE(0x06064b50); z.writeBigUInt64LE(44n, 4); z.writeBigUInt64LE(BigInt(total), 24); z.writeBigUInt64LE(BigInt(total), 32); z.writeBigUInt64LE(BigInt(d.length), 40); z.writeBigUInt64LE(BigInt(at), 48); l.writeUInt32LE(0x07064b50); l.writeBigUInt64LE(BigInt(at + d.length), 8); l.writeUInt32LE(1, 16); e.writeUInt32LE(0x06054b50); e.writeUInt16LE(65535, 8); e.writeUInt16LE(65535, 10); e.writeUInt32LE(d.length, 12); e.writeUInt32LE(0xffffffff, 16); fs.writeFileSync(many, Buffer.concat([...parts, d, z, l, e])); }
+    ok('abre mundo com mais de 65535 arquivos', /foi trazido/.test(await give(o, many)), await o.textContent('#copiaDiz'));
+    ok('sem perder nenhum', await o.evaluate(async () => { const r = indexedDB.open('vortex', 1), d = await new Promise(k => r.onsuccess = () => k(r.result)), g = (s, m) => new Promise(k => { const q = d.transaction(s).objectStore(s)[m](); q.onsuccess = () => k(q.result); }), w = (await g('mundos', 'getAll')).sort((a, b) => b.at - a.at)[0].id, n = (await g('chunks', 'getAllKeys')).filter(k => k.startsWith(w + '/')).length; d.close(); return n; }) === total);
     // arquivos ruins: recusa com aviso e a lista fica como estava
     const n = (await names(o)).length, broken = path.join(shots, 'ruim.zip'), cut = (f, m) => { const c = Buffer.from(good); m(c); fs.writeFileSync(broken, c); return f; };
     const bad = { vazio: Buffer.alloc(0), texto: Buffer.from('nao sou uma copia'), cortado: good.subarray(0, good.length >> 1), semfim: good.subarray(0, good.length - 30), ruido: Buffer.from(good.map((x, i) => i % 997 === 500 ? x ^ 255 : x)), outrozip: Buffer.from('504b0506' + '00'.repeat(18), 'hex') };

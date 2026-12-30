@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.25.1
+**Cópias de mundos (navegador):**
+- Cópia de mundo gigante, com mais de 65.535 arquivos, abre inteira. Antes entrava só uma parte, sem aviso.
+- Abrir uma cópia grande mostra o andamento.
+
 ## 0.25.0
 **Cópias de mundos:**
 - "Guardar cópia" e "Abrir cópia" na tela Seus mundos, no navegador e no programa de computador. O mundo inteiro vai em um arquivo só: construções, mapa, bolsa, nível e missões.

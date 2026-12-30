@@ -636,12 +636,18 @@ function zip(files, at) {
   e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, pos, true);
   return new Blob([...out, ...end, e], { type: 'application/zip' });
 }
-async function unzip(b) {
+async function unzip(b, step) {
   const v = new DataView(b.buffer, b.byteOffset, b.length), out = new Map(); let e = b.length - 22, all = 0;
   while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
   if (e < 0) throw Error('zip');
-  let p = v.getUint32(e + 16, true);
-  for (let i = v.getUint16(e + 10, true); i-- > 0;) {
+  let p = v.getUint32(e + 16, true), count = v.getUint16(e + 10, true);
+  // acima de 65535 arquivos o total fica em outro registro, antes deste
+  if (count === 0xffff && e >= 20 && v.getUint32(e - 20, true) === 0x07064b50) {
+    const q = Number(v.getBigUint64(e - 12, true)); if (v.getUint32(q, true) !== 0x06064b50) throw Error('zip');
+    count = Number(v.getBigUint64(q + 32, true)); p = Number(v.getBigUint64(q + 48, true));
+  }
+  for (let i = 0; i < count; i++) {
+    if (i % 500 === 499) step(i / count);
     if (v.getUint32(p, true) !== 0x02014b50) throw Error('zip');
     const how = v.getUint16(p + 10, true), crc = v.getUint32(p + 16, true), size = v.getUint32(p + 20, true), n = v.getUint16(p + 28, true), at = v.getUint32(p + 42, true), day = v.getUint16(p + 14, true) * 65536 + v.getUint16(p + 12, true);
     const name = new TextDecoder().decode(b.subarray(p + 46, p + 46 + n)); p += 46 + n + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
@@ -673,7 +679,7 @@ async function keepCopy(w) {
 }
 /** Traz a copia como mundo novo; nenhum mundo existente e tocado. */
 async function openCopy(file) {
-  let l; try { l = await unzip(new Uint8Array(await file.arrayBuffer())); } catch { throw Error('Este arquivo não é uma cópia de mundo de Vortex ou está danificado.'); }
+  let l; try { l = await unzip(new Uint8Array(await file.arrayBuffer()), k => copySay(`Abrindo a cópia… ${Math.round(k * 100)}%`)); } catch { throw Error('Este arquivo não é uma cópia de mundo de Vortex ou está danificado.'); }
   if (!l.has('mundo.dat')) throw Error('Este arquivo não é uma cópia de mundo de Vortex.');
   const rules = {}, day = n => l.get(n)[1];
   for (const s of new TextDecoder().decode((l.get('regras.properties') || [new Uint8Array(0)])[0]).split(/\r?\n/)) { const m = /^\s*([\w.]+)\s*[=:]\s*(.*)$/.exec(s); if (m) rules[m[1]] = m[2].replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\(.)/g, '$1'); }
