@@ -64,8 +64,8 @@ public final class CaveGenerator {
             return wet > .24 && y <= WATER_TOP + 1 && y >= SEAL_LO && (wet < .36 || y <= SEAL_HI);
         }
 
+        /** Conteudo pelo ruido; so para o que nao e sealed. */
         byte at(int y, double ta, double tb, double th) {
-            if (sealed(y)) return ROCHA;
             boolean aquifer = wet > .24;
             boolean cut = (y <= h - 8 || open) && (ta * ta + tb * tb < (y < 40 ? .011 : .0085)
                     || th > .43 + Math.max(0, (y - 38) / 60.0));
