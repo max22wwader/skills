@@ -29,7 +29,13 @@ final class Materials {
         if (k.indexOf('+') > 0) k = k.substring(0, k.indexOf('+'));
         if (k.startsWith("fx_") || k.equals("agua") || k.equals("lava") || k.equals("portal") || k.startsWith("racha_")) return new Kind(0, .9, 0);
         if (k.startsWith("i_")) return new Kind(.5, .7, .3);
-        if (k.startsWith("s_")) return k.equals("s_escama") ? new Kind(1.2, .42, .2) : new Kind(.7, .82, .1);
+        if (k.startsWith("s_")) return switch (k) {
+            case "s_escama" -> new Kind(1.2, .42, .2);
+            case "s_cera" -> new Kind(.12, .36, 0);
+            case "s_metal", "s_gema" -> new Kind(.1, .16, 0);
+            case "s_la" -> new Kind(1.4, .95, 0);
+            default -> new Kind(.7, .82, .1);
+        };
         if (k.startsWith("tronco_")) return new Kind(2.2, .92, 0);
         if (k.startsWith("tabua_") || k.startsWith("bau") || k.startsWith("bancada") || k.equals("estante") || k.equals("porta")) return new Kind(1.4, .62, .15);
         if (k.startsWith("folha_")) return new Kind(1.2, .58, .1);
@@ -99,7 +105,7 @@ final class Materials {
 
     private static boolean metal(String k, int c) {
         if (c >>> 24 < 128) return false;
-        if (k.startsWith("i_barra_") || k.equals("i_moeda") || k.equals("s_escama")) return true;
+        if (k.startsWith("i_barra_") || k.equals("i_moeda") || k.equals("s_escama") || k.equals("s_metal")) return true;
         boolean grey = sat(c) < .2 && top(c) > 85;
         if (k.startsWith("i_")) return grey && (k.contains("espada") || k.contains("picareta") || k.contains("machado") || k.contains("facao") || k.contains("enxada") || k.contains("_pa_") || k.contains("lanca") || k.contains("escudo"));
         if (k.startsWith("forja") || k.startsWith("lanterna")) return grey;
