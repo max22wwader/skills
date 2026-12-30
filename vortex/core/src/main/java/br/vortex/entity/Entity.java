@@ -7,6 +7,8 @@ import br.vortex.world.Blocks;
 
 public abstract class Entity extends Body {
     public static final int F_FILHOTE = 1, F_FOGO = 2, F_BLOQUEIO = 4, F_AGACHADO = 8, F_BRAVO = 16, F_PROTEGIDO = 32, F_CORRENDO = 64, F_AMOR = 128, F_DISFARCE = 256, F_MANSO = 512, F_SENTADO = 1024;
+    /** Ovelha sem la, ate pastar de novo; bicho de cabeca baixa, ciscando ou pastando. */
+    public static final int F_TOSQUIADA = 2048, F_PASTANDO = 4096;
 
     public final int id;
     public final EntityType type;

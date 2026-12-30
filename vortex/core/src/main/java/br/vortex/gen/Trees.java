@@ -14,12 +14,16 @@ final class Trees {
             case "samauma" -> samauma(p, r, x, y, z);
             case "mata" -> broad(p, r, x, y, z, 8 + r.nextInt(6), 3 + r.nextInt(2), 3, TRONCO_SAMAUMA, FOLHA_MATA, r.nextInt(4) == 0 ? FR_CACAU : null);
             case "mangueira" -> broad(p, r, x, y, z, 5 + r.nextInt(2), 4, 3, TRONCO_BRASIL, FOLHA_MATA, FR_MANGA);
+            case "laranjeira" -> broad(p, r, x, y, z, 4 + r.nextInt(2), 2, 2, TRONCO_BRASIL, FOLHA_MATA, FR_LARANJA);
+            case "macieira" -> broad(p, r, x, y, z, 4 + r.nextInt(2), 3, 2, TRONCO_IPE, FOLHA_MATA, FR_MACA);
+            case "pereira" -> broad(p, r, x, y, z, 5 + r.nextInt(2), 2, 3, TRONCO_IPE, FOLHA_CERRADO, FR_PERA);
             case "acai" -> palm(p, r, x, y, z, 8 + r.nextInt(5), 3, 0, FR_ACAI);
             case "buriti" -> palm(p, r, x, y, z, 9 + r.nextInt(5), 4, 0, r.nextInt(3) == 0 ? FR_ACAI : null);
             case "coqueiro" -> palm(p, r, x, y, z, 7 + r.nextInt(4), 4, 1 + r.nextInt(2), FR_COCO);
             case "bananeira" -> palm(p, r, x, y, z, 3 + r.nextInt(2), 3, 0, FR_BANANA);
             case "ipe" -> ipe(p, r, x, y, z);
-            case "cerrado" -> twisted(p, r, x, y, z);
+            case "cerrado" -> twisted(p, r, x, y, z, false);
+            case "cajueiro" -> twisted(p, r, x, y, z, true);
             case "juazeiro" -> broad(p, r, x, y, z, 4 + r.nextInt(2), 3, 2, TRONCO_IPE, FOLHA_CERRADO, null);
             case "mandacaru" -> cactus(p, r, x, y, z);
             case "mangue" -> mangrove(p, r, x, y, z);
@@ -47,7 +51,7 @@ final class Trees {
             int fx = x + r.nextInt(rad * 2 + 1) - rad, fz = z + r.nextInt(rad * 2 + 1) - rad;
             for (int fy = y - span; fy <= y + span; fy++)
                 if (p.get(fx, fy, fz) == 0 && of(p.get(fx, fy + 1, fz)).key.startsWith("folha")) {
-                    p.set(fx, fy, fz, fruit);
+                    p.fruit(fx, fy, fz, fruit);
                     break;
                 }
         }
@@ -63,7 +67,7 @@ final class Trees {
         blob(p, r, x + bx, y + h - 2, z + bz, rad - .7, ry - .6, leaf);
         trunk(p, x, y, z, h, log);
         p.set(x + bx / 2, y + h - 3, z + bz / 2, log);
-        if (fruit != null) hang(p, r, x, y + h - ry - 1, z, rad, 3, fruit, 5);
+        if (fruit != null) hang(p, r, x, y + h - ry - 1, z, rad, 3, fruit, fruit == FR_CACAU || fruit == FR_MANGA ? 5 : 9);
     }
 
     private static void samauma(Placer p, SplittableRandom r, int x, int y, int z) {
@@ -100,7 +104,7 @@ final class Trees {
         }
         if (fruit != null) for (int a = 0; a < 4; a++) {
             boolean on = r.nextInt(3) > 0;
-            if (on) p.soft(tx + new int[]{1, -1, 0, 0}[a], ty - 1, tz + new int[]{0, 0, 1, -1}[a], fruit);
+            if (on) p.fruit(tx + new int[]{1, -1, 0, 0}[a], ty - 1, tz + new int[]{0, 0, 1, -1}[a], fruit);
         }
     }
 
@@ -117,7 +121,7 @@ final class Trees {
         blob(p, r, x, y + h + 1, z, 3.2, 2.4, leaf);
     }
 
-    private static void twisted(Placer p, SplittableRandom r, int x, int y, int z) {
+    private static void twisted(Placer p, SplittableRandom r, int x, int y, int z, boolean bears) {
         int h = 4 + r.nextInt(3), tx = x, tz = z;
         for (int i = 0; i < h; i++) {
             p.set(tx, y + i, tz, TRONCO_IPE);
@@ -128,7 +132,7 @@ final class Trees {
             }
         }
         blob(p, r, tx, y + h, tz, 2.8, 1.5, FOLHA_CERRADO);
-        if (r.nextInt(3) == 0) hang(p, r, tx, y + h - 2, tz, 2, 2, FR_CAJU, 4);
+        if (r.nextInt(3) == 0 || bears) hang(p, r, tx, y + h - 2, tz, 2, 2, FR_CAJU, 4);
     }
 
     private static void cactus(Placer p, SplittableRandom r, int x, int y, int z) {

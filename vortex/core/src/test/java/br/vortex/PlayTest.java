@@ -173,6 +173,8 @@ class PlayTest {
         for (var e : br.vortex.item.Loot.load(null).values()) for (var x : e) got.add(x.item());
         for (Recipe r : Recipes.all()) got.add(r.out().item());
         for (var t : br.vortex.entity.EntityType.values()) if (t.cat == br.vortex.entity.EntityType.Cat.NPC) for (var o : br.vortex.server.Trades.of(t)) got.add(o.out().item());
+        // galinha bota (t60_galinhaBotaOvo)
+        got.add(Items.get("ovo"));
         got.add(Items.get("cabaca_agua"));
         got.add(Items.get("cabaca_lava"));
         for (Recipe r : Recipes.all()) for (ItemStack i : r.in()) assertTrue(got.contains(i.item()), r.out().item().key + " pede item impossivel: " + i.item().key);

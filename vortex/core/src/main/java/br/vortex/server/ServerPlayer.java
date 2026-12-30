@@ -16,11 +16,11 @@ import br.vortex.net.Fx;
 import br.vortex.net.Packet;
 import br.vortex.net.Packets;
 import br.vortex.rpg.Achievement;
-import br.vortex.rpg.Look;
-import br.vortex.rpg.Stat;
 import br.vortex.rpg.Errand;
+import br.vortex.rpg.Look;
 import br.vortex.rpg.Quest;
 import br.vortex.rpg.Skill;
+import br.vortex.rpg.Stat;
 import br.vortex.save.Tag;
 import br.vortex.util.MathX;
 import br.vortex.world.Biome;
@@ -50,8 +50,7 @@ public final class ServerPlayer extends Living {
     private float exhaustion, thirstAcc;
     public int xp, level = 1, points;
     public final int[] skills = new int[Skill.values().length];
-    public int questIndex, questProgress, harvests, bredCount, trades;
-    private int biomes;
+    public int questIndex, questProgress;
     /** Ponto de renascimento proprio (rede), ou null. */
     public double[] bed;
     public int ping;
@@ -83,6 +82,7 @@ public final class ServerPlayer extends Living {
         super(w, EntityType.JOGADOR);
         server = s;
         this.name = name;
+        look = Look.of(name);
         conn = c;
         recompute();
     }
@@ -209,6 +209,7 @@ public final class ServerPlayer extends Living {
             return;
         }
         if (canoe != null) {
+            if (canoe.wet()) journal.moved(d, true);
             canoe.pos(x, y - br.vortex.world.Hull.SEAT, z);
             canoe.hull.pos(canoe.x, canoe.y, canoe.z);
             exhaustion += (float) d * .004f;
@@ -216,6 +217,7 @@ public final class ServerPlayer extends Living {
             return;
         }
         if (d > 0 && !creative() && !spectator()) {
+            journal.moved(d, false);
             boolean run = (flags & 2) != 0;
             exhaustion += (float) (d * (run ? .018 : .005));
             if (run) stamina = Math.max(0, stamina - (float) d * 1.7f / (1 + .08f * skill(Skill.FOLEGO)));
@@ -239,6 +241,8 @@ public final class ServerPlayer extends Living {
         budget = Math.min(8, budget + (creative() || spectator() ? 2.2 : .62));
         lift = Math.min(6, lift + (creative() || spectator() ? 2 : .5));
         tickEffects();
+        journal.tick();
+        dressUp();
         if (!alive()) return;
         sense(world);
         onGround = supported();
@@ -408,6 +412,7 @@ public final class ServerPlayer extends Living {
         food = Math.max(4, food - 2);
         water = Math.max(4, water - 3);
         send(new Packets.Rest(2, x, y, z));
+        journal.count(Stat.SONOS, 1);
     }
 
     /** Levanta antes da hora. */
@@ -419,22 +424,16 @@ public final class ServerPlayer extends Living {
 
     private void explore() {
         Biome b = world.biome(MathX.floor(x), MathX.floor(z));
-        int bit = 1 << b.ordinal();
-        if ((biomes & bit) == 0) {
-            biomes |= bit;
+        if (creative() || spectator() ? visited.add(b) && !journal.seen(Stat.BIOMAS).contains(b.name()) : journal.biome(b)) {
             toast(1, b.nome, b.inspiracao + "  ·  perigo " + b.danger, null);
             gainXp(8);
             goal(Quest.Goal.VISITAR, b.name(), 1);
-            if (Integer.bitCount(biomes) >= 10) achieve(Achievement.ANDARILHO);
         }
-        if (world.dim == 0) {
-            if (y < 6) achieve(Achievement.PROFUNDEZA);
-            if (y > 150 && onGround) achieve(Achievement.CUME);
-        }
+        journal.look();
         if (world.night()) sawNight = true;
         else if (sawNight && world.dim == 0) {
             sawNight = false;
-            achieve(Achievement.PRIMEIRA_NOITE);
+            journal.count(Stat.NOITES, 1);
         }
     }
 
@@ -485,18 +484,20 @@ public final class ServerPlayer extends Living {
     protected void die(DamageType t, Entity src) {
         if (t != DamageType.VAZIO && revive()) return;
         dead = true;
+        sawNight = false;
+        journal.died();
         drift();
         String cause = name + " " + (!t.physical() || t == DamageType.ESPINHO ? t.msg : src == null ? "tombou" : t.msg + " " + (src instanceof ServerPlayer p ? p.name : src.type.nome)) + ".";
         server.broadcast(cause, 0xd9806c);
         if (!server.config.keepInventory) {
             for (int i = 0; i < inv.slots.length; i++) {
-                world.drop(inv.slots[i], x, y + .8, z);
+                spill(inv.slots[i]);
                 inv.slots[i] = null;
             }
-            world.drop(cursor, x, y + .8, z);
+            spill(cursor);
             cursor = null;
             for (int i = 0; i < 9; i++) {
-                world.drop(grid.slots[i], x, y + .8, z);
+                spill(grid.slots[i]);
                 grid.slots[i] = null;
             }
             xp = xp / 2;
@@ -509,6 +510,11 @@ public final class ServerPlayer extends Living {
         send(new Packets.Dead(cause));
         world.track(this, new Packets.Despawn(id, 1));
         world.sound("morte", x, y, z, 1, 1);
+    }
+
+    /** O que cai na morte nunca e descartado para abrir espaco. */
+    private void spill(ItemStack s) {
+        if (s != null) world.drop(s, x, y + .8, z).kept = true;
     }
 
     /** Tenta gastar um item de renascimento. Maos primeiro, depois a mochila na ordem configurada. */
@@ -534,8 +540,8 @@ public final class ServerPlayer extends Living {
         world.track(this, new Packets.Event(id, Fx.E_RENASCE));
         toast(3, it.name, it.key.equals("totem_batata") ? "O bebê acordou. Ele te segurou pela mão." : "Ainda não é a sua hora.", it);
         for (Entity e : world.entities()) if (e instanceof Mob m && m.type.monster() && dist2(m) < 36) m.push(m.x - x, m.z - z, 1);
-        achieve(Achievement.DE_VOLTA);
-        if (it.key.equals("totem_batata")) achieve(Achievement.BATATA);
+        journal.count(Stat.SALVO, 1);
+        if (it.key.equals("totem_batata")) journal.count(Stat.SALVO_BATATA, 1);
         return true;
     }
 
@@ -592,7 +598,7 @@ public final class ServerPlayer extends Living {
             world.fx(Fx.NIVEL, x, y + 1, z, level);
             toast(2, "Nível " + level, "Um ponto de habilidade para gastar.", null);
             goal(Quest.Goal.NIVEL, "", 1);
-            if (level >= 10) achieve(Achievement.NIVEL_10);
+            journal.reach(Stat.NIVEL, level);
         }
     }
 
@@ -659,7 +665,7 @@ public final class ServerPlayer extends Living {
         toast(4, "Encomenda entregue: " + e.title(), "+" + e.xp() + " de experiência", e.reward()[0].item());
         for (ItemStack s : e.reward()) give(s);
         gainXp(e.xp());
-        if (favors >= 10) achieve(Achievement.MAO_AMIGA);
+        journal.count(Stat.ENCOMENDAS, 1);
         return true;
     }
 
@@ -667,15 +673,31 @@ public final class ServerPlayer extends Living {
     public final int[] feats = new int[Achievement.values().length];
     /** Contas do jogador, por Stat. */
     public final int[] counts = new int[Stat.values().length];
-    public Look look = Look.of("");
+    public final Journal journal = new Journal(this);
+    /** Biomas ja anunciados a quem so passeia: criativo e espectador nao contam. */
+    private final Set<Biome> visited = java.util.EnumSet.noneOf(Biome.class);
 
-    public void achieve(Achievement a) {
-        if (feats[a.ordinal()] != 0 || creative() || spectator()) return;
-        feats[a.ordinal()] = (int) (System.currentTimeMillis() / 1000);
-        toast(5, a.nome, a.desc, Items.find(a.icon));
-        gainXp(a.rarity.xp);
-        sendFeats();
+    public Look look;
+    private Look wanted;
+    private int dressed = -100;
+
+    /** Pedido de roupa. Codigo invalido e ignorado; pedidos seguidos valem pelo ultimo. */
+    void dress(String code) {
+        Look l = Look.parse(code);
+        if (l != null) wanted = l;
     }
+
+    private void dressUp() {
+        if (wanted == null || age - dressed < 10) return;
+        if (!wanted.equals(look)) {
+            look = wanted;
+            dressed = age;
+            world.track(this, looks());
+        }
+        wanted = null;
+    }
+
+    Packets.Looks looks() { return new Packets.Looks(id, look.code()); }
 
     public void give(ItemStack s) {
         ItemStack rest = inv.add(s);
@@ -683,9 +705,16 @@ public final class ServerPlayer extends Living {
         if (rest != null) world.drop(rest, x, y + 1, z);
     }
 
-    public void collected(ItemStack s) { goal(Quest.Goal.COLETAR, s.item().key, s.count()); }
+    /** fresh = quantos deles ninguem tinha pegado antes. */
+    public void collected(ItemStack s, int fresh) {
+        goal(Quest.Goal.COLETAR, s.item().key, s.count());
+        if (s.item().key.equals("ovo")) journal.count(Stat.OVOS, fresh);
+    }
 
-    void crafted(ItemStack s) { goal(Quest.Goal.FABRICAR, s.item().key, s.count()); }
+    void crafted(br.vortex.item.Recipe r) {
+        goal(Quest.Goal.FABRICAR, r.out().item().key, r.out().count());
+        journal.crafted(r);
+    }
 
     public void killed(Mob m) {
         if (errand >= 0 && errandDone < Errand.ALL.get(errand).amount() && Errand.ALL.get(errand).hunts(m.type)) {
@@ -694,19 +723,13 @@ public final class ServerPlayer extends Living {
         }
         gainXp(m.type.cat == EntityType.Cat.CHEFE ? 250 : m.type.monster() ? 6 + Math.round(m.maxHp / 4) : 3);
         if (m.type.monster()) goal(Quest.Goal.DERROTAR, quest() != null && quest().target().equals("monstro") ? "monstro" : m.type.key, 1);
-        switch (m.type) {
-            case ONCA -> achieve(Achievement.CACADOR);
-            case GUARDIAO_BURITI -> achieve(Achievement.GUARDIAO);
-            case MAE_BREU -> achieve(Achievement.BREU);
-            case SENHOR_BRASEIRO -> achieve(Achievement.SENHOR);
-            default -> { }
-        }
+        journal.killed(m);
     }
 
     public void bred(EntityType t) {
         gainXp(8);
         goal(Quest.Goal.CRIAR_ANIMAL, t.key, 1);
-        if (++bredCount >= 5) achieve(Achievement.CRIADOR);
+        journal.count(Stat.CRIAS, 1);
     }
 
     // ---- combate do jogador
@@ -795,6 +818,7 @@ public final class ServerPlayer extends Living {
         if (cursor != null) seen.set(cursor.item().id);
         if (sentGrid != null && sentSeen == seen.cardinality() && java.util.Arrays.equals(sentGrid, grid.slots)) return;
         sentGrid = grid.slots.clone();
+        if (sentSeen != seen.cardinality()) journal.recipes(seen);
         sentSeen = seen.cardinality();
         int[] b = new int[(Items.count() + 31) / 32];
         for (int i = seen.nextSetBit(0); i >= 0; i = seen.nextSetBit(i + 1)) b[i >> 5] |= 1 << (i & 31);
@@ -824,24 +848,20 @@ public final class ServerPlayer extends Living {
 
     void sendQuests() { send(new Packets.Quests(questIndex, questProgress, errand, errandDone)); }
 
-    void sendFeats() {
-        int[] have = new int[feats.length];
-        for (Achievement a : Achievement.values()) have[a.ordinal()] = Math.min(a.goal, counts[a.stat.ordinal()]);
-        send(new Packets.Feats(feats.clone(), have));
-    }
-
     // ---- persistencia
 
     @Override
     public Tag save() {
         Tag t = super.save().put("formato", br.vortex.save.Migration.VERSION).put("dim", world.dim).put("pitch", pitch).put("nome", name).put("modo", mode.ordinal()).put("food", food).put("water", water).put("stamina", stamina).put("temp", temp)
-                .put("xp", xp).put("nivel", level).put("pontos", points).put("hab", skills.clone()).put("missao", questIndex).put("missaoN", questProgress).put("biomas", biomes)
-                .put("colheitas", harvests).put("crias", bredCount).put("trocas", trades).put("encomenda", errand < 0 ? "" : Errand.ALL.get(errand).key()).put("encomendaN", errandDone).put("favores", favors).put("favoresHoje", favorsToday).put("favoresDia", favorDay).put("sel", inv.selected).put("itens", Tag.items(inv)).put("morto", dead);
+                .put("xp", xp).put("nivel", level).put("pontos", points).put("hab", skills.clone()).put("missao", questIndex).put("missaoN", questProgress)
+                .put("encomenda", errand < 0 ? "" : Errand.ALL.get(errand).key()).put("encomendaN", errandDone).put("favores", favors).put("favoresHoje", favorsToday).put("favoresDia", favorDay).put("sel", inv.selected).put("itens", Tag.items(inv)).put("morto", dead);
         if (cursor != null) t.put("cursor", Tag.stack(cursor));
         t.put("grade", Tag.items(grid));
         List<Tag> known = new ArrayList<>();
         for (int i = seen.nextSetBit(0); i >= 0; i = seen.nextSetBit(i + 1)) known.add(new Tag().put("i", Items.of(i).key));
         t.put("vistos", known);
+        if (!look.equals(Look.of(name))) t.put("aparencia", look.code());
+        journal.save(t);
         if (bed != null) t.put("cama", new int[]{(int) bed[0], MathX.floor(bed[1]), MathX.floor(bed[2]), MathX.floor(bed[3])});
         List<Tag> fx = new ArrayList<>();
         for (var e : effects.entrySet()) fx.add(new Tag().put("k", e.getKey().name()).put("t", e.getValue().ticks).put("n", e.getValue().level));
@@ -865,12 +885,6 @@ public final class ServerPlayer extends Living {
         points = t.i("pontos", 0);
         questIndex = t.i("missao", 0);
         questProgress = t.i("missaoN", 0);
-        int old = t.i("conq", 0);
-        for (int i = 0; i < 21; i++) if ((old >> i & 1) != 0) feats[i] = 1;
-        biomes = t.i("biomas", 0);
-        harvests = t.i("colheitas", 0);
-        bredCount = t.i("crias", 0);
-        trades = t.i("trocas", 0);
         errand = Errand.find(t.s("encomenda", ""));
         errandDone = errand < 0 ? 0 : t.i("encomendaN", 0);
         favors = t.i("favores", 0);
@@ -882,6 +896,9 @@ public final class ServerPlayer extends Living {
         if (c != null) inv.add(c);
         Tag.items(grid, t.list("grade"));
         for (Tag k : t.list("vistos")) if (Items.find(k.s("i", "")) != null) seen.set(Items.find(k.s("i", "")).id);
+        Look l = Look.parse(t.s("aparencia", null));
+        if (l != null) look = l;
+        journal.load(t, seen);
         int[] b = t.ints("cama");
         if (b.length == 4) bed = new double[]{b[0], b[1] + .5, b[2], b[3] + .5};
         for (Tag e : t.list("efeitos")) {

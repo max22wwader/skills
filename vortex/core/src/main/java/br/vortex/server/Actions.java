@@ -18,9 +18,10 @@ import br.vortex.item.Recipe;
 import br.vortex.item.Recipes;
 import br.vortex.net.Fx;
 import br.vortex.net.Packets;
-import br.vortex.rpg.Achievement;
 import br.vortex.rpg.Quest;
 import br.vortex.rpg.Skill;
+import br.vortex.rpg.Stat;
+import br.vortex.world.Fruit;
 import br.vortex.util.MathX;
 import br.vortex.world.Block;
 import br.vortex.world.Blocks;
@@ -90,6 +91,10 @@ public final class Actions {
         ServerWorld w = p.world;
         int s = w.get(x, y, z), meta = Blocks.meta(s);
         Block b = Blocks.of(s);
+        if (Fruit.is(b) && Fruit.ripe(s) && !p.creative()) {
+            w.pick(x, y, z, p);
+            return;
+        }
         if (b == Blocks.PORTA && (meta & 8) != 0) {
             y--;
             s = w.get(x, y, z);
@@ -100,18 +105,20 @@ public final class Actions {
             double extra = b.stages > 0 ? .1 * p.skill(Skill.ROCA) : .05 * p.skill(Skill.GARIMPO);
             List<ItemStack> l = w.drops(b, meta, tool, extra);
             for (ItemStack i : l) w.drop(i, x + .5, y + .3, z + .5);
+            w.drop(w.seedling(x, y, z), x + .5, y + .3, z + .5);
             if (b.xp > 0 && !l.isEmpty()) p.gainXp(b.xp);
             if (b.hardness > 0) p.wearHeld(Mining.suits(b, tool) ? 1 : 2);
             if (b.stages > 0 && meta >= b.stages - 1) harvested(p);
-            p.achieve(Achievement.PRIMEIRO_BLOCO);
+            p.journal.count(Stat.BLOCOS_QUEBRADOS, 1);
         }
         w.set(x, y, z, Blocks.AR);
+        for (ServerPlayer q : server.players()) q.journal.gone(w, x, y, z);
         if (ServerWorld.isLog(b)) w.logRemoved(x, y, z);
     }
 
     private void harvested(ServerPlayer p) {
         p.gainXp(1);
-        if (++p.harvests >= 50) p.achieve(Achievement.LAVRADOR);
+        p.journal.count(Stat.COLHEITAS, 1);
     }
 
     private void fell(ServerPlayer p, int x, int y, int z, Block log) {
@@ -147,6 +154,15 @@ public final class Actions {
         }
         if (!canBuild(p)) return;
         ItemStack held = p.inv.held();
+        if (Fruit.is(b) && Fruit.ripe(w.get(x, y, z)) && !p.sneaking()) {
+            if (held == null || held.item().tool != ToolType.FOICE) {
+                w.pick(x, y, z, p);
+                return;
+            }
+            for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) w.pick(x + dx, y + dy, z + dz, p);
+            p.wearHeld(1);
+            return;
+        }
         if (b.stages > 0 && Blocks.meta(w.get(x, y, z)) >= b.stages - 1 && (held == null || held.item().tool == ToolType.FOICE || held.item().block != null)) {
             harvest(p, x, y, z, held != null && held.item().tool == ToolType.FOICE ? 1 : 0);
             return;
@@ -304,6 +320,11 @@ public final class Actions {
             refresh(p, x, y, z);
             return;
         }
+        if (b.key.startsWith("muda_") && !br.vortex.gen.Saplings.soil(b, w.block(x, y - 1, z))) {
+            p.message("A muda precisa de terra ou relva.", 0xe0b46a);
+            refresh(p, x, y, z);
+            return;
+        }
         if (b.stages > 0) meta = 0;
         float[][] boxes = b.collision(meta, 0);
         for (Entity e : w.entities()) if (e instanceof Living l && l.alive() && !(e instanceof ServerPlayer q && q.spectator()) && e.intersects(x, y, z, boxes)) {
@@ -315,6 +336,7 @@ public final class Actions {
         if (b == Blocks.PORTA) w.set(x, y + 1, z, Blocks.state(b, meta | 8));
         w.fx(Fx.COLOCA, x + .5, y + .5, z + .5, b.id);
         p.spendHeld(1);
+        p.journal.placed(x, y, z, b);
     }
 
     private static void refresh(ServerPlayer p, int x, int y, int z) {
@@ -472,6 +494,9 @@ public final class Actions {
             if (m.type.cat == EntityType.Cat.NPC) {
                 p.goal(Quest.Goal.CONVERSAR, m.type.key, 1);
                 chat(p, m);
+            } else if (p.inv.held() != null && p.inv.held().item().tool == ToolType.FOICE && m.shear()) {
+                p.wearHeld(1);
+                p.journal.count(Stat.TOSQUIAS, 1);
             } else if (p.inv.held() != null && m.feed(p, p.inv.held())) p.spendHeld(1);
             else useItem(p);
         }
@@ -513,7 +538,7 @@ public final class Actions {
         if (o.b() != null) p.inv.take(o.b().item(), o.b().count());
         p.give(o.out());
         p.gainXp(2);
-        if (++p.trades >= 10) p.achieve(Achievement.MASCATE);
+        p.journal.count(Stat.TROCAS, 1);
         p.world.sound("moeda", p.x, p.y, p.z, .7f, 1);
     }
 
@@ -645,7 +670,7 @@ public final class Actions {
         for (int k = 0; k < n; k++) {
             if (all) p.give(out);
             else p.cursor = p.cursor == null ? out : p.cursor.withCount(p.cursor.count() + out.count());
-            p.crafted(r.out());
+            p.crafted(r);
         }
         p.gainXp(Math.min(20, n * (r.level() + 1) / 2));
         p.world.sound(r.station() == Blocks.ALTAR ? "magia" : "fabrica", p.x, p.y, p.z, .8f, 1);
@@ -688,7 +713,7 @@ public final class Actions {
                 }
             }
             p.give(out);
-            p.crafted(r.out());
+            p.crafted(r);
         }
         if (made == 0) return;
         p.gainXp(Math.min(20, made * (r.level() + 1) / 2));
@@ -742,8 +767,8 @@ public final class Actions {
         p.inv.slots[slot] = new ItemStack(s.item(), 1, 0, s.plus() + 1);
         p.invDirty = true;
         p.world.fx(Fx.APRIMORA, p.x, p.y + 1, p.z, 0);
-        p.achieve(Achievement.FERREIRO);
-        if (s.plus() + 1 == 5) p.achieve(Achievement.MESTRE);
+        p.journal.count(Stat.APRIMOROS, 1);
+        p.journal.reach(Stat.MAIOR_APRIMORO, s.plus() + 1);
     }
 
     void creativeTake(ServerPlayer p, int id) {

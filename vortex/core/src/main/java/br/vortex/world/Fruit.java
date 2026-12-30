@@ -20,6 +20,17 @@ public final class Fruit {
     /** Fase seguinte: flor, verde, de vez, madura. */
     public static int next(int stage) { return stage == DE_VEZ ? MADURA : stage + 1; }
 
+    /** Frutas que nascem encostadas no tronco da palmeira, sem folha logo acima. */
+    public static boolean palm(Block b) { return b == Blocks.FR_ACAI || b == Blocks.FR_COCO || b == Blocks.FR_BANANA; }
+
+    /** Tem folha ou tronco que a segure? Chunk ainda nao carregado conta como apoio, para nao derrubar por engano. */
+    public static boolean held(BlockView v, int x, int y, int z) {
+        if (holds(v.block(x, y + 1, z))) return true;
+        return palm(v.block(x, y, z)) && (holds(v.block(x + 1, y, z)) || holds(v.block(x - 1, y, z)) || holds(v.block(x, y, z + 1)) || holds(v.block(x, y, z - 1)));
+    }
+
+    private static boolean holds(Block b) { return b.key.startsWith("folha") || b.key.startsWith("tronco") || b == Blocks.ROCHA_RAIZ; }
+
     public static Pose pose(int x, int y, int z) {
         int h = x * 374761393 + y * 668265263 + z * 1274126177;
         h = (h ^ h >>> 13) * 1103515245;

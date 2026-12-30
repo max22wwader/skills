@@ -104,8 +104,8 @@ public enum EntityType {
         if (cat != ANIMAL || this == hunter || temper == PREDADOR) return false;
         return switch (hunter) {
             case ONCA, PANTERA -> this != VACA || hunter == PANTERA;
-            case JACARE -> this == PEIXE || this == CAPIVARA || this == SAPO || this == PORCO;
-            case LOBO_GUARA -> this == SAPO || this == ARARA || this == TUCANO;
+            case JACARE -> this == PEIXE || this == CAPIVARA || this == SAPO || this == PORCO || this == GALINHA;
+            case LOBO_GUARA -> this == SAPO || this == ARARA || this == TUCANO || this == GALINHA || this == OVELHA;
             default -> false;
         };
     }

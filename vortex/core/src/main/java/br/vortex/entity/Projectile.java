@@ -7,6 +7,7 @@ import br.vortex.net.Fx;
 import br.vortex.server.ServerPlayer;
 import br.vortex.server.ServerWorld;
 import br.vortex.world.Blocks;
+import br.vortex.world.Fruit;
 import br.vortex.world.World;
 
 public final class Projectile extends Entity {
@@ -69,6 +70,7 @@ public final class Projectile extends Entity {
                 victim = l;
             }
         }
+        if (arrow) knock(vx / sp, vy / sp, vz / sp, best);
         x += vx / sp * best;
         y += vy / sp * best;
         z += vz / sp * best;
@@ -95,6 +97,15 @@ public final class Projectile extends Entity {
         vy = vy * drag - (arrow ? .035 : type == EntityType.ESPINHO ? .025 : type == EntityType.BRASA ? .008 : 0);
         vz *= drag;
         aim();
+    }
+
+    /** A flecha solta a fruta madura que encontra e segue viagem. */
+    private void knock(double dx, double dy, double dz, double far) {
+        for (double t = 0; t <= far; t += .08) {
+            double px = x + dx * t, py = y + dy * t, pz = z + dz * t;
+            int bx = (int) Math.floor(px), by = (int) Math.floor(py), bz = (int) Math.floor(pz);
+            if (Fruit.is(world.block(bx, by, bz)) && Math.abs(px - bx - .5) < .32 && Math.abs(pz - bz - .5) < .32 && py - by > .25) world.pick(bx, by, bz, owner instanceof ServerPlayer p ? p : null);
+        }
     }
 
     private double rayBox(Living l, double dx, double dy, double dz) {

@@ -22,6 +22,7 @@ import br.vortex.util.MathX;
 import br.vortex.world.Block;
 import br.vortex.world.Blocks;
 import br.vortex.world.Chunk;
+import br.vortex.world.Fruit;
 import br.vortex.world.Mat;
 import br.vortex.world.World;
 import java.io.IOException;
@@ -701,7 +702,7 @@ public final class Session {
     private Block aimUsable() {
         if (aim == null || aimEntity != null || me.sneaking) return null;
         Block b = world.block(aim.x(), aim.y(), aim.z());
-        return b.usable ? b : null;
+        return b.usable || Fruit.is(b) && Fruit.ripe(world.get(aim.x(), aim.y(), aim.z())) ? b : null;
     }
 
     public static boolean consumes(ItemStack s) {
@@ -712,6 +713,12 @@ public final class Session {
     private void punch() {
         if (swing == 0 || swing < 5) swing = 8;
         conn.send(new Packets.Swing());
+    }
+
+    /** Troca a aparencia: vale na hora aqui e segue para o servidor, que a guarda no mundo. */
+    public void dress(br.vortex.rpg.Look l) {
+        if (self != null) self.look = l;
+        conn.send(new Packets.Dress(l.code()));
     }
 
     private void act(Controls c) {
