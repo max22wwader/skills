@@ -46,7 +46,7 @@ class EventTest {
     private long merchants() { return b.p.world.entities().stream().filter(e -> e.type == EntityType.NPC_MASCATE && !e.removed).count(); }
     private static boolean told(Bot q, WorldEvent e) { return q.got.stream().anyMatch(m -> m instanceof Packets.Toast t && t.title().equals(e.nome)); }
 
-    @RepeatedTest(5)
+    @RepeatedTest(value = 5, name = "{displayName} {currentRepetition}/{totalRepetitions}")
     void t95_caravanaTrazMascatePorPerto() {
         assertTrue(s.startEvent(WorldEvent.CARAVANA));
         b.tick(2);

@@ -115,7 +115,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 92 | De quem é a vitória sobre bicho e chefe | 14 | 14 | 0 | 0 |
 | 93 | Lava sobre água, escada sem parede, noite sobrevivida e viagem sem sede | 18 | 18 | 0 | 0 |
 | 94 | Nada se gasta à toa e a lava queima na fornalha | 21 | 21 | 0 | 0 |
-| 95 | Acontecimentos da noite: só anuncia o que acontece | 9 | 9 | 0 | 0 |
+| 95 | Acontecimentos da noite: só anuncia o que acontece | 14 | 14 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
