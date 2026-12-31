@@ -73,7 +73,11 @@ class PetTest {
         touch(m);
         double x = m.x, z = m.z;
         b.p.pos(b.p.x + 25, b.p.y, b.p.z);
-        for (int i = 0; i < 200; i++) b.tick(1);
+        for (int i = 0; i < 200; i++) {
+            b.tick(1);
+            // fora da arena aparecem feras, e a dona parada seria presa facil
+            for (var e : b.p.world.entities()) if (e instanceof Mob w && w != m) w.removed = true;
+        }
         assertTrue(Math.hypot(m.x - x, m.z - z) < 1.5, "esperou");
         b.p.pos(x, b.p.y, z);
         touch(m);
