@@ -79,12 +79,15 @@ const rnd = n => { r = Math.imul(r ^ r >>> 15, 2246822519) + 1 >>> 0; return (r 
     if (Math.hypot(a[0] - c[0], a[2] - c[2]) > .6) fail('anda sozinho: ' + a + ' -> ' + c);
     // e os dedos continuam mandando: o direcional aparece e a vista gira
     await p.setViewportSize({ width: 863, height: 360 }); await wait(300);
-    if (await p.evaluate(() => !VORTEX.info().morto && document.getElementById('morte').classList.contains('oculto') && VORTEX.info().screen === null)) {
+    const alive = () => p.evaluate(() => VORTEX.info().life > 0 && document.getElementById('morte').classList.contains('oculto'));
+    // tombar no meio da conferencia abre a tela de derrota: ai os dedos nao mandam mesmo
+    const deaf = async m => { await wait(300); if (await alive()) fail(m); else log.push('tombou na conferencia'), console.log('tombou na conferencia: ' + m); };
+    if (await alive() && await p.evaluate(() => VORTEX.info().screen === null)) {
       const yaw = () => p.evaluate(() => VORTEX.info().pos[3]), y0 = await yaw();
       on.set(0, { x: 250, y: 220, id: 0 }); await touch('touchStart'); on.get(0).y = 170; await touch('touchMove'); await wait(300);
-      if (await p.evaluate(() => document.getElementById('manche').classList.contains('oculto'))) fail('direcional nao responde');
+      if (await p.evaluate(() => document.getElementById('manche').classList.contains('oculto'))) await deaf('direcional nao responde');
       await lift(); await wait(100); on.set(0, { x: 480, y: 130, id: 0 }); await touch('touchStart'); on.get(0).x = 580; await touch('touchMove'); await wait(300); await lift(); await wait(300);
-      if (Math.abs(await yaw() - y0) < 1) fail('a vista nao gira');
+      if (Math.abs(await yaw() - y0) < 1) await deaf('a vista nao gira');
     } else log.push('sem conferir os dedos');
   }
   // ainda responde: fecha tudo e anda
