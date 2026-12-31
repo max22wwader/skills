@@ -1091,7 +1091,7 @@ function refresh() {
   for (const b of $('bolsa').querySelectorAll('.vaga[data-a="0"]')) {
     const i = +b.dataset.s, s = B.vagas[i];
     paint(b, s);
-    if (!s && b.dataset.g) { const g = el('small'); g.textContent = b.dataset.g; b.append(g); b.setAttribute('aria-label', b.dataset.g + ', vazio'); }
+    if (!s && b.dataset.g) { const g = el('small'); g.textContent = b.dataset.g.replace('esquerda', 'esq.'); b.append(g); b.setAttribute('aria-label', b.dataset.g + ', vazio'); }
     b.classList.toggle('sel', k === SCR.FORJA ? i === forgeSlot : i === B.sel);
   }
   $('ficha').textContent = `Nível ${I.nivel} · Defesa ${I.defesa} · Vida ${Math.ceil(I.hp)}/${Math.round(I.hpMax)}`;
@@ -1256,6 +1256,8 @@ function journal() {
   const g = $('diarioLista');
   g.classList.toggle('quadros', tab === 2);
   $('diarioTopo').textContent = `Nível ${I.nivel} · Experiência ${I.xp}/${I.xpProx} · ${I.pontos} ${I.pontos === 1 ? 'ponto livre' : 'pontos livres'}`;
+  // na tela baixa a linha de cima some: os pontos por gastar aparecem na propria aba
+  $('diario').querySelector('[data-aba="0"]').dataset.pontos = I.pontos ? ` (${I.pontos})` : '';
   if (tab === 2) {
     $('diario').querySelectorAll('[data-aba]').forEach(b => b.classList.toggle('forte', +b.dataset.aba === tab));
     if (bookBoard.root.parentNode !== g) { g.dataset.k = 'q'; g.replaceChildren(bookBoard.root); }
@@ -1415,11 +1417,14 @@ function drawChart(now) {
   g.textAlign = 'center';
   if (regionNames) {
     g.font = '800 15px "Chakra Petch",system-ui'; g.lineWidth = 4; g.lineJoin = 'round';
-    const taken = [];
+    const taken = [], [hx, hy] = at(P[0], P[2]);
     for (const [n, x, z] of JSON.parse(V.regions(view.x - w / 2 * s, view.z - h / 2 * s, view.x + w / 2 * s, view.z + h / 2 * s, s * .8))) {
       const [a, b] = at(x, z), t = n.toUpperCase(), half = g.measureText(t).width / 2 + 6;
       if (half * 2 > w) continue;
-      const X = clamp(a, half, w - half), Y = clamp(b, 22, h - 10);
+      const X = clamp(a, half, w - half);
+      let Y = clamp(b, 22, h - 10);
+      // o nome sai de cima da seta de quem joga, para o lado em que ja estava
+      if (Math.abs(X - hx) < half + 9 && Y > hy - 16 && Y < hy + 26) Y = Y < hy + 5 && hy > 38 || hy + 26 > h - 10 ? hy - 16 : hy + 26;
       // o maior vem primeiro; quem encosta nele fica sem nome
       if (taken.some(q => Math.abs(q[0] - X) < q[2] + half && Math.abs(q[1] - Y) < 20)) continue;
       taken.push([X, Y, half]);

@@ -270,6 +270,18 @@ const parts = {
         ok(`${who} ${w}x${h}: nada por cima de nada`, seen && !hit.length, [seen, hit]);
       }
       await p.screenshot({ path: `${shots}/hud-${who}.png` });
+      if (touch) {
+        // celular em pe: os desenhos cabem inteiros na vaga estreita e nenhum rotulo do equipamento escapa
+        await p.evaluate(() => { document.getElementById('pausa').click(); document.getElementById('pausaBolsa').click(); }); await until(p, () => VORTEX.info().screen === 'bolsa'); await wait(300);
+        const tight = await p.evaluate(() => [[...document.querySelectorAll('#mochilaBarra canvas')].filter(c => c.clientWidth !== c.clientHeight && getComputedStyle(c).objectFit !== 'contain').length, [...document.querySelectorAll('#equipo .vaga')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)]);
+        ok('mochila em pe: nada espremido nem cortado', !tight[0] && !tight[1].length, tight); await p.evaluate(() => document.getElementById('fecha').click());
+        // deitado: os pontos livres aparecem na aba, e os avisos seguidos nao tomam o painel
+        await p.setViewportSize({ width: 640, height: 360 }); await say(p, '/xp 200'); await until(p, () => document.querySelectorAll('#recados>*').length > 2);
+        const few = await p.evaluate(() => [...document.querySelectorAll('#recados>*')].filter(e => e.checkVisibility()).length); ok('deitado: no maximo dois avisos', few > 0 && few < 3, few);
+        await p.evaluate(() => { document.getElementById('pausa').click(); }); await wait(300); await p.evaluate(() => document.getElementById('pausaDiario').click()); await wait(500);
+        const tab = await p.evaluate(() => { const b = document.querySelector('#diario [data-aba="0"]'); return [b.dataset.pontos, getComputedStyle(b, '::after').content, document.getElementById('diarioTopo').checkVisibility()]; });
+        ok('deitado: a aba diz os pontos livres', /\(\d+\)/.test(tab[0]) && tab[1] !== 'none' && !tab[2], tab);
+      }
       ok(`${who}: sem erros`, !p.bad.length, p.bad);
       await p.context().close();
     }

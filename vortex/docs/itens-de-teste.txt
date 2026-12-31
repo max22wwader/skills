@@ -93,3 +93,4 @@
 94 Nada se gasta à toa e a lava queima na fornalha
 95 Acontecimentos da noite: só anuncia o que acontece
 96 Volta para casa e bicho satisfeito
+97 Nome de região não cobre a seta no mapa

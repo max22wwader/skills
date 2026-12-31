@@ -117,6 +117,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 94 | Nada se gasta à toa e a lava queima na fornalha | 21 | 21 | 0 | 0 |
 | 95 | Acontecimentos da noite: só anuncia o que acontece | 14 | 14 | 0 | 0 |
 | 96 | Volta para casa e bicho satisfeito | 18 | 18 | 0 | 0 |
+| 97 | Nome de região não cobre a seta no mapa | 12 | 12 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -173,6 +174,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | ProtocolTest | 1 | 1 | 0 | 0 |
 | RandomTest | 10 | 10 | 0 | 0 |
 | ReachTest | 21 | 21 | 0 | 0 |
+| RegionNameTest | 12 | 12 | 0 | 0 |
 | RoamTest | 18 | 18 | 0 | 0 |
 | ScreenTest | 45 | 45 | 0 | 0 |
 | SharedTest | 24 | 24 | 0 | 0 |
@@ -187,7 +189,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3236** | **3236** | **0** | **0** |
+| **Total** | **3248** | **3248** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

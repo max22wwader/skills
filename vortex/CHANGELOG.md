@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.20
+- **Mapa:** o nome da região não cobre mais a seta de quem joga (computador e navegador).
+- **Celular:** na mochila em pé, os itens não aparecem mais espremidos; com o aparelho deitado, a aba Habilidades mostra os pontos livres e no máximo dois avisos aparecem de cada vez.
+
 ## 0.25.19
 - **Tela limpa em janela pequena e no celular (navegador):** a barra de vida do chefe procura o espaço livre e não fica mais por baixo da missão nem por cima do mapa, da bússola e dos botões. O aviso de item apanhado não escreve mais sobre a conversa nem tapa a barra de itens, e a conversa não passa mais por cima da missão ou da mira.
 

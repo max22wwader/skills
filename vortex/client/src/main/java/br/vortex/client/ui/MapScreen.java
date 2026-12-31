@@ -120,7 +120,7 @@ public final class MapScreen extends Screen {
         if (names) for (WorldMap.Region r : map().regions(dim, cx - vw / 2 * step, cz - vh / 2 * step, cx + vw / 2 * step, cz + vh / 2 * step, WorldMap.fits(step))) {
             float x = sx(r.x(), vw, step), y = sy(r.z(), vh, step), half = u.width(r.biome().nome, 11) / 2 + 4;
             if (half * 2 > vw) continue;
-            float tx = Math.clamp(x, half, vw - half), ty = Math.clamp(y - 6, 4, vh - 16);
+            float tx = Math.clamp(x, half, vw - half), ty = clear(tx, Math.clamp(y - 6, 4, vh - 16), half, sx(s.me.x, vw, step), sy(s.me.z, vh, step), vh);
             // o maior vem primeiro; quem encosta nele fica sem nome
             if (taken.stream().anyMatch(q -> Math.abs(q[0] - tx) < q[2] + half && Math.abs(q[1] - ty) < 14)) continue;
             taken.add(new float[]{tx, ty, half});
@@ -207,6 +207,12 @@ public final class MapScreen extends Screen {
     private static float rest(double v) { return (float) (v - Math.floor(v / 32) * 32); }
 
     /** Onde uma coordenada do mundo cai na tela. */
+    /** Altura do nome de regiao fora da seta de quem joga, do lado em que o nome ja estava. */
+    static float clear(float x, float y, float half, float hx, float hy, float vh) {
+        if (Math.abs(x - hx) >= half + 6 || y >= hy + 8 || y <= hy - 20) return y;
+        return y + 6 <= hy && hy >= 24 || hy + 8 > vh - 16 ? hy - 20 : hy + 8;
+    }
+
     private float sx(double x, float vw, double step) { return (float) ((x - cx) / step) + vw / 2; }
     private float sy(double z, float vh, double step) { return (float) ((z - cz) / step) + vh / 2; }
 
