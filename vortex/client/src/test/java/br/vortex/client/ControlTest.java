@@ -383,6 +383,77 @@ class ControlTest extends Stage {
         assertNull(on(() -> p.canoe));
     }
 
+    /** Enche em agua rasa; em pe bebe, agachado derrama. Segurar o botao nao enche e derrama sem parar. */
+    @Test
+    void t90_cabacaEncheDerramaEBebe() throws Exception {
+        int use = in.binds.get(Action.USAR)[0], sneak = in.binds.get(Action.AGACHAR)[0];
+        on(() -> {
+            p.world.set(8, 98, 9, Blocks.PEDRA);
+            p.world.set(8, 99, 9, Blocks.AGUA);
+            p.inv.slots[0] = ItemStack.of("cabaca", 1);
+            p.water = 5;
+            p.invDirty = true;
+            return 0;
+        });
+        java.util.function.Supplier<String> held = () -> g.session.held() == null ? "" : g.session.held().item().key;
+        until(60, () -> held.get().equals("cabaca") && g.session.world.block(8, 99, 9) == Blocks.AGUA, "cabaca na mao");
+        g.session.me.pitch = 58;
+        frames(3);
+        hold(use, 15);
+        frames(6);
+        assertEquals("cabaca_agua", held.get());
+        assertEquals(Blocks.AR, on(() -> p.world.block(8, 99, 9)));
+        in.set(sneak, true);
+        frames(4);
+        hold(use, 15);
+        frames(6);
+        assertEquals("cabaca", held.get());
+        assertEquals(Blocks.AGUA, on(() -> p.world.block(8, 99, 9)));
+        in.set(sneak, false);
+        frames(6);
+        tap(use);
+        until(40, () -> held.get().equals("cabaca_agua"), "encher de novo");
+        hold(use, 32);
+        until(40, () -> held.get().equals("cabaca"), "beber");
+        assertTrue(on(() -> p.water) > 10);
+        assertEquals(Blocks.AR, on(() -> p.world.block(8, 99, 9)));
+        on(() -> p.world.set(8, 99, 9, Blocks.PEDRA));
+    }
+
+    /** Segurar o botao vale um uso so. */
+    @Test
+    void t90_segurarNaoRepetePortaNemArmadura() throws Exception {
+        int use = in.binds.get(Action.USAR)[0];
+        on(() -> {
+            p.world.set(8, 100, 10, Blocks.state(Blocks.PORTA, 0));
+            p.world.set(8, 101, 10, Blocks.state(Blocks.PORTA, 8));
+            return 0;
+        });
+        until(60, () -> g.session.world.block(8, 101, 10) == Blocks.PORTA, "porta");
+        frames(3);
+        hold(use, 14);
+        frames(6);
+        assertEquals(4, on(() -> Blocks.meta(p.world.get(8, 100, 10))) & 4, "abriu uma vez");
+        on(() -> {
+            p.world.set(8, 101, 10, Blocks.AR);
+            p.world.set(8, 100, 10, Blocks.AR);
+            p.inv.slots[0] = ItemStack.of("peitoral_ferro", 1);
+            p.inv.slots[br.vortex.item.Inventory.ARMOR + ItemStack.of("peitoral_ferro", 1).item().slot] = ItemStack.of("peitoral_couro", 1);
+            p.invDirty = true;
+            return 0;
+        });
+        until(60, () -> g.session.held() != null, "peitoral na mao");
+        g.session.me.pitch = 58;
+        frames(3);
+        hold(use, 9);
+        frames(6);
+        assertEquals("peitoral_couro", on(() -> p.inv.held().item().key), "trocou uma vez");
+        on(() -> {
+            java.util.Arrays.fill(p.inv.slots, null);
+            return 0;
+        });
+    }
+
     @Test
     void t41_coiceDoArcoVoltaSozinho() throws Exception {
         on(() -> {

@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.25.11
+- **Cabaça:** agachado, a água agora é derramada no chão. Antes só dava para beber, embora a descrição prometesse as duas coisas.
+- **Cabaça:** enche em água rasa. Antes, se a mira alcançava o fundo, nada acontecia. Também não enche mais através de vidro ou laje.
+- **Botão de usar:** segurar vale um uso só. A porta não bate mais sem parar, e a armadura não volta para a mão.
+
 ## 0.25.10
 **Onça, pantera e lobo-guará mansos:**
 - De mão vazia, toque no seu bicho para ele esperar no lugar; toque de novo para ele voltar a seguir.

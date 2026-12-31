@@ -110,6 +110,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 87 | Missão feita antes da vez não precisa ser repetida | 25 | 25 | 0 | 0 |
 | 88 | Expulsar, banir e perdoar em mundo aberto na rede | 16 | 16 | 0 | 0 |
 | 89 | Bicho manso: cria, espera, segue e viaja | 11 | 11 | 0 | 0 |
+| 90 | Cabaça: encher em água rasa e derramar | 14 | 14 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -121,7 +122,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | CampTest | 27 | 27 | 0 | 0 |
 | CanoeTest | 21 | 21 | 0 | 0 |
 | CineTest | 12 | 12 | 0 | 0 |
-| ControlTest | 36 | 36 | 0 | 0 |
+| ControlTest | 38 | 38 | 0 | 0 |
 | CopiesTest | 22 | 22 | 0 | 0 |
 | CopyScreenTest | 1 | 1 | 0 | 0 |
 | DedicatedTest | 10 | 10 | 0 | 0 |
@@ -132,6 +133,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | FigureTest | 34 | 34 | 0 | 0 |
 | FuzzTest | 30 | 30 | 0 | 0 |
 | GainsTest | 11 | 11 | 0 | 0 |
+| GourdTest | 12 | 12 | 0 | 0 |
 | GridTest | 385 | 385 | 0 | 0 |
 | HollowTest | 12 | 12 | 0 | 0 |
 | HostTest | 54 | 54 | 0 | 0 |
@@ -173,7 +175,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3117** | **3117** | **0** | **0** |
+| **Total** | **3131** | **3131** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

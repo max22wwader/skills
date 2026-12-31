@@ -238,7 +238,9 @@ public final class Actions {
         ServerWorld w = p.world;
         int nx = x + m.nx(), ny = y + m.ny(), nz = z + m.nz();
         if (it.key.equals("cabaca")) {
-            scoop(p, x, y, z);
+            // em agua rasa a mira passa por ela e para no fundo
+            World.Hit f = fluidRay(p);
+            if (!scoop(p, x, y, z) && f != null) scoop(p, f.x(), f.y(), f.z());
             return;
         }
         if (!w.block(nx, ny, nz).replaceable || ny >= World.H) return;
@@ -586,10 +588,11 @@ public final class Actions {
 
     private static World.Hit fluidRay(ServerPlayer p) {
         double a = Math.toRadians(p.yaw), b = Math.toRadians(p.pitch), dx = -Math.sin(a) * Math.cos(b), dy = -Math.sin(b), dz = Math.cos(a) * Math.cos(b);
-        for (double t = 0; t < 5; t += .1) {
+        World.Hit wall = p.world.raycast(p.x, p.y + 1.62, p.z, dx, dy, dz, 5, true);
+        double max = wall == null ? 5 : wall.dist();
+        for (double t = 0; t < max; t += .1) {
             int x = MathX.floor(p.x + dx * t), y = MathX.floor(p.y + 1.62 + dy * t), z = MathX.floor(p.z + dz * t), s = p.world.get(x, y, z);
             if (Blocks.of(s).fluid() && Blocks.meta(s) == 0) return new World.Hit(x, y, z, 0, 1, 0, t);
-            if (Blocks.of(s).opaque) return null;
         }
         return null;
     }

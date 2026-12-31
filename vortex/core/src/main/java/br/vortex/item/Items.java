@@ -115,7 +115,7 @@ public final class Items {
         item("ovelha_assada", "Carneiro na Brasa").food(8, 0);
 
         item("cabaca", "Cabaça").kind(Kind.ESPECIAL).stack(1).desc("Recolhe água ou lava.");
-        item("cabaca_agua", "Cabaça com Água").kind(Kind.BEBIDA).stack(1).desc("Beba ou derrame.").water = 9;
+        item("cabaca_agua", "Cabaça com Água").kind(Kind.BEBIDA).stack(1).desc("Beba, ou agachado derrame.").water = 9;
         item("cabaca_lava", "Cabaça com Lava").kind(Kind.ESPECIAL).stack(1).light(14, 7, 2).fuel(40);
         item("cafe_coado", "Café Coado").kind(Kind.BEBIDA).stack(8).effect("velocidade:90:1").water = 4;
         item("caldo_cana", "Caldo de Cana").kind(Kind.BEBIDA).stack(8).effect("velocidade:30:1").water = 7;

@@ -74,5 +74,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Missão feita antes da vez conta (0.25.8)
 - [x] Dono do mundo protegido; perdoar e lista de banidos (0.25.9)
 - [x] Bichos mansos: cria, espera, viagem (0.25.10)
+- [x] Cabaça derrama e enche em água rasa; segurar usar não repete (0.25.11)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

@@ -854,7 +854,7 @@ public final class Session {
             useCooldown = 6;
             return;
         }
-        boolean usable = aimUsable() != null, food = h != null && consumes(h) && !plants(h);
+        boolean usable = aimUsable() != null, food = h != null && consumes(h) && !plants(h) && !pours(h);
         if (food && !usable) {
             if (stats.food() >= 20 && h.item().kind == Item.Kind.COMIDA && h.item().water == 0 && h.item().effect == null && !creative()) return;
             eat += 1 / 26.0;
@@ -869,7 +869,7 @@ public final class Session {
             return;
         }
         eat = 0;
-        if (useCooldown > 0 && !c.useHit) return;
+        if ((useCooldown > 0 || once(h)) && !c.useHit) return;
         if (aim != null && aimEntity == null) {
             double hy = me.y + me.eye + me.look()[1] * aim.dist() - aim.y();
             conn.send(new Packets.UseBlock(aim.x(), aim.y(), aim.z(), aim.nx(), aim.ny(), aim.nz(), (float) hy));
@@ -885,6 +885,16 @@ public final class Session {
             useCooldown = Math.max(6, h.item().kind == Item.Kind.MAGIA ? h.item().cooldown : 6);
         }
     }
+
+    /** Um uso por aperto: segurando, a porta bateria, a armadura voltaria e a cabaca encheria e derramaria sem parar. */
+    private boolean once(ItemStack h) {
+        Block b = aimUsable();
+        if (b != null) return b.usable;
+        return h != null && (h.item().kind == Item.Kind.ESPECIAL || h.item().kind == Item.Kind.ARMADURA || h.item().key.equals("cabaca_agua"));
+    }
+
+    /** Agachado, a agua da cabaca vai para o chao em vez da boca. */
+    private boolean pours(ItemStack h) { return me.sneaking && aim != null && aimEntity == null && h.item().key.equals("cabaca_agua"); }
 
     /** Sementes comestiveis viram plantio quando se mira terra arada. */
     private boolean plants(ItemStack h) {

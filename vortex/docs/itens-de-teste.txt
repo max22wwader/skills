@@ -86,3 +86,4 @@
 87 Missão feita antes da vez não precisa ser repetida
 88 Expulsar, banir e perdoar em mundo aberto na rede
 89 Bicho manso: cria, espera, segue e viaja
+90 Cabaça: encher em água rasa e derramar
