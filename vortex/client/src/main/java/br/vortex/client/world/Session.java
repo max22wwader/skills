@@ -544,7 +544,7 @@ public final class Session {
         double dx = a[i * 3] - a[m.here() * 3], dz = a[i * 3 + 2] - a[m.here() * 3 + 2];
         // norte = -Z, leste = +X
         String[] n = {"norte", "nordeste", "leste", "sudeste", "sul", "sudoeste", "oeste", "noroeste"};
-        return Math.round(Math.hypot(dx, dz)) + " blocos, " + n[Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(dx, -dz)) / 45), 8)];
+        return MathX.blocks(Math.hypot(dx, dz)) + ", " + n[Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(dx, -dz)) / 45), 8)];
     }
 
     /** Os outros marcos, do mais perto ao mais longe. */

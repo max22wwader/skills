@@ -118,6 +118,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 95 | Acontecimentos da noite: só anuncia o que acontece | 14 | 14 | 0 | 0 |
 | 96 | Volta para casa e bicho satisfeito | 18 | 18 | 0 | 0 |
 | 97 | Nome de região não cobre a seta no mapa | 12 | 12 | 0 | 0 |
+| 98 | Mérito da cria e distância por extenso | 12 | 12 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -132,6 +133,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | ControlTest | 38 | 38 | 0 | 0 |
 | CopiesTest | 22 | 22 | 0 | 0 |
 | CopyScreenTest | 1 | 1 | 0 | 0 |
+| CradleTest | 12 | 12 | 0 | 0 |
 | CreditTest | 14 | 14 | 0 | 0 |
 | DedicatedTest | 10 | 10 | 0 | 0 |
 | DetailTest | 12 | 12 | 0 | 0 |
@@ -189,7 +191,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3248** | **3248** | **0** | **0** |
+| **Total** | **3260** | **3260** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

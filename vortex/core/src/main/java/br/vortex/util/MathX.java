@@ -52,4 +52,7 @@ public final class MathX {
     public static int keyZ(long k) {
         return (int) k;
     }
+
+    /** Distancia por extenso: "1 bloco", "2 blocos". */
+    public static String blocks(double d) { return Math.round(d) + (Math.round(d) == 1 ? " bloco" : " blocos"); }
 }

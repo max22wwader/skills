@@ -27,6 +27,8 @@ public final class Mob extends Living {
     public Living target;
     public boolean persistent;
     public int growTicks, loveTicks, breedCooldown;
+    /** Quem deu a comida que o deixou querendo par: o merito da cria e dessa pessoa. */
+    private String fedBy;
     public String owner;
     /** Fome do predador: 0 = pronto para cacar. */
     public int satiety;
@@ -380,8 +382,7 @@ public final class Mob extends Living {
         stateVersion++;
         b.stateVersion++;
         world.fx(Fx.CORACAO, x, y + h, z, 0);
-        ServerPlayer p = nearest(16);
-        if (p != null) p.bred(type);
+        for (ServerPlayer p : world.players()) if (p.name.equals(fedBy) || p.name.equals(b.fedBy)) p.bred(type);
         return true;
     }
 
@@ -661,6 +662,7 @@ public final class Mob extends Living {
         if (baby()) growTicks = Math.max(1, growTicks - 1200);
         else if (breedCooldown == 0) {
             loveTicks = 600;
+            fedBy = p.name;
             world.fx(Fx.CORACAO, x, y + h, z, 0);
         }
         stateVersion++;

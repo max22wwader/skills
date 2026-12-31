@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.22
+- **Criação em grupo:** o mérito do filhote (experiência, missão e conquista) vai para quem alimentou os pais; se foram duas pessoas, as duas ganham. Antes ia para quem estivesse mais perto na hora.
+- **Texto:** o marco de viagem e o comando /localizar escrevem "1 bloco" no singular.
+
 ## 0.25.21
 - **Menu em tela pequena (navegador):** Conquistas e Como jogar cabem inteiras, com o botão Voltar sempre à vista.
 - **Fornalha (navegador):** aberta logo depois da bancada, mostrava a explicação da bancada e mandava usar uma grade que ela não tem. Agora explica a própria fornalha.

@@ -51,7 +51,7 @@ final class Commands {
                 case "localizar" -> {
                     Sites t = p.world.sites();
                     Sites.Site f = t.nearest(a[1], MathX.floor(p.x), MathX.floor(p.z), 4);
-                    p.message(f == null ? t.has(a[1]) ? "Nada desse tipo por perto." : s.world(1 - p.world.dim).sites().has(a[1]) ? "Isso só existe " + (p.world.dim == 0 ? "no Braseiro." : "fora do Braseiro.") : "Não conheço \"" + a[1] + "\". Veja a lista em /ajuda." : a[1] + " em " + f.x() + ", " + f.y() + ", " + f.z() + " (" + (int) Math.hypot(f.x() - p.x, f.z() - p.z) + " blocos)", OK);
+                    p.message(f == null ? t.has(a[1]) ? "Nada desse tipo por perto." : s.world(1 - p.world.dim).sites().has(a[1]) ? "Isso só existe " + (p.world.dim == 0 ? "no Braseiro." : "fora do Braseiro.") : "Não conheço \"" + a[1] + "\". Veja a lista em /ajuda." : a[1] + " em " + f.x() + ", " + f.y() + ", " + f.z() + " (" + MathX.blocks(Math.hypot(f.x() - p.x, f.z() - p.z)) + ")", OK);
                     return;
                 }
                 default -> { }

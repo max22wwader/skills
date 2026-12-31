@@ -386,12 +386,13 @@ const parts = {
           VORTEX.look(Math.atan2(-dx, dz) * 180 / Math.PI, -Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI);
           return e.d;
         });
-        if (d > 2.4) await p.keyboard.down('KeyW'); else await p.keyboard.up('KeyW');
+        // ela pode ter parado um degrau acima: anda pulando
+        if (d > 2.4) { await p.keyboard.down('KeyW'); await p.keyboard.down('Space'); } else { await p.keyboard.up('KeyW'); await p.keyboard.up('Space'); }
         // um segundo toque antes da resposta desfaria a ordem
-        if (d < 3.6) { await p.keyboard.up('KeyW'); await p.mouse.click(480, 270, { button: 'right', delay: 70 }); await until(p, t => DITO.includes(t), t, 1500); }
+        if (d < 3.6) { await p.keyboard.up('KeyW'); await p.keyboard.up('Space'); await p.mouse.click(480, 270, { button: 'right', delay: 70 }); await until(p, t => DITO.includes(t), t, 1500); }
         await wait(150);
       }
-      await p.keyboard.up('KeyW');
+      await p.keyboard.up('KeyW'); await p.keyboard.up('Space');
       return heard(t);
     };
     await say(p, '/invocar onca');
@@ -403,7 +404,7 @@ const parts = {
     await wait(4000);
     const c = await spot();
     ok('e nao sai do lugar', Math.hypot(a[0] - c[0], a[1] - c[1]) < 1, [a, c]);
-    ok('outro toque e ela segue', await touch(60, 'volta a seguir você'));
+    ok('outro toque e ela segue', await touch(60, 'volta a seguir você'), await p.evaluate(() => { const i = VORTEX.info(); return [i.pos, i.life, i.screen, !!document.pointerLockElement, i.state.alvo, i.beings.filter(e => e.d < 20), i.bar.map(s => s && s.k), DITO.slice(-300)]; }));
     await p.screenshot({ path: shots + '/manso.png' });
     ok('sem erros', !p.bad.length && (await info(p)).err === 0, p.bad);
   },

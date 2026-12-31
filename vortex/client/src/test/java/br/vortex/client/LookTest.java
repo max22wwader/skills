@@ -86,7 +86,7 @@ class LookTest extends Stage {
         card(1, 12);
         assertEquals(1, g.wardrobe.look().get(Slot.CHAPEU));
         until(60, () -> g.server.player("Ana").look.get(Slot.CHAPEU) == 1, "servidor recebe a aparencia");
-        assertEquals(g.wardrobe.look(), g.session.self.look);
+        until(60, () -> g.wardrobe.look().equals(g.session.self.look), "e devolve a quem joga");
     }
 
     @Test
