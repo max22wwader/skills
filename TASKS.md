@@ -84,5 +84,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Chefe e vigia voltam para casa, bicho satisfeito e Capim Dourado (0.25.18)
 - [x] HUD do navegador sem sobreposição em 12 tamanhos de tela (0.25.19)
 - [x] Mapa com a seta sempre visível e painéis do celular revistos (0.25.20)
+- [x] Folhas do menu e texto das oficinas revistos no navegador (0.25.21)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

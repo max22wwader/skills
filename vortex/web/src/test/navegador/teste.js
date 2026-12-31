@@ -286,6 +286,21 @@ const parts = {
       await p.context().close();
     }
   },
+  /** Folhas do menu inteiras na tela, com o botao Voltar sempre a vista, e cada oficina com o seu texto. */
+  async folhas(b) {
+    const p = await open(b, { q: 0, r: 2 });
+    for (const big of [false, true]) for (const [w, h] of [[568, 320], [640, 360], [740, 480], [360, 640], [390, 780], [960, 540]]) {
+      await p.setViewportSize({ width: w, height: h }); await p.evaluate(b => document.documentElement.classList.toggle('textoGrande', b), big);
+      for (const n of ['mundos', 'feitos', 'ajuda']) {
+        await p.evaluate(n => document.querySelector(`#inicio [data-vai="${n}"]`).click(), n); await wait(250);
+        const r = await p.evaluate(n => { const f = document.getElementById(n), a = f.getBoundingClientRect(), v = f.querySelector('[data-vai="inicio"]').getBoundingClientRect(); return [a.left, a.right, a.bottom, v.top, v.bottom, innerWidth, innerHeight].map(Math.round); }, n);
+        ok(`${n} ${w}x${h}${big ? ' texto maior' : ''}: inteira e com Voltar`, r[0] >= 0 && r[1] <= r[5] && r[4] <= Math.min(r[2], r[6]) + 1 && r[3] > 0, r);
+        await p.evaluate(n => document.querySelector(`#${n} [data-vai="inicio"]`).click(), n);
+      }
+      if (w === 568) { await p.evaluate(() => document.querySelector('#inicio [data-vai="feitos"]').click()); await wait(200); await p.screenshot({ path: `${shots}/folha-feitos${big ? '-maior' : ''}.png` }); await p.evaluate(() => document.querySelector('#feitos [data-vai="inicio"]').click()); }
+    }
+    ok('sem erros', !p.bad.length, p.bad);
+  },
   /** A vida do chefe nunca fica por baixo da missao nem por cima de bussola, mapa e botoes. */
   async chefe(b) {
     for (const touch of [false, true]) {
@@ -840,7 +855,7 @@ const parts = {
       for (let a = 0; a < 360; a += 45) {
         await p.evaluate(a => VORTEX.look(a, 50), a); await wait(250);
         // mirar outra oficina a abriria
-        if (await p.evaluate(() => { const a = VORTEX.info().aim; return !a || /bancada|bau|forja|marco/.test(VORTEX.at(a[0], a[1], a[2])); })) continue;
+        if (await p.evaluate(() => { const a = VORTEX.info().aim; return !a || /bancada|bau|forja|marco|fornalha/.test(VORTEX.at(a[0], a[1], a[2])); })) continue;
         await p.mouse.click(480, 270, { button: 'right', delay: 70 });
         if (await until(p, k => { const a = VORTEX.info().aim; return a && VORTEX.at(a[0], a[1], a[2]) === k; }, k, 1200)) break;
       }
@@ -854,6 +869,8 @@ const parts = {
     await craft(p, mk);
     ok('faz item de bancada: ' + mk, await has(p, mk));
     await p.screenshot({ path: shots + '/bancada.png' });
+    await p.keyboard.press('Escape'); await grab(p);
+    ok('fornalha vinda da bancada explica a fornalha', await use('fornalha', 2) && /assar ou queimar/.test(await p.textContent('#receita')), await p.textContent('#receita'));
     await p.keyboard.press('Escape'); await grab(p);
     ok('abre o bau', await use('bau', 0));
     const s = await cell(p, 'tabua_ipe');

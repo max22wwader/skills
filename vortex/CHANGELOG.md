@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.25.21
+- **Menu em tela pequena (navegador):** Conquistas e Como jogar cabem inteiras, com o botão Voltar sempre à vista.
+- **Fornalha (navegador):** aberta logo depois da bancada, mostrava a explicação da bancada e mandava usar uma grade que ela não tem. Agora explica a própria fornalha.
+- **Avisos:** no máximo dois de cada vez em qualquer tela pequena.
+
 ## 0.25.20
 - **Mapa:** o nome da região não cobre mais a seta de quem joga (computador e navegador).
 - **Celular:** na mochila em pé, os itens não aparecem mais espremidos; com o aparelho deitado, a aba Habilidades mostra os pontos livres e no máximo dois avisos aparecem de cada vez.

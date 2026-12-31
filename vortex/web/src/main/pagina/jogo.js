@@ -1130,12 +1130,12 @@ function recipes(g) {
 const giveBack = () => { const b = el('button'); b.id = 'limpa'; b.textContent = 'Devolver'; b.title = 'Devolve à mochila o que está na grade'; b.onclick = () => { V.arrange(-1, 0); send(); play('item', .5); }; return b; };
 function detail() {
   const d = $('receita'), r = C.receitas.find(r => r.id === recipe);
-  if (!stale(d, r ? JSON.stringify([r.id, screen.k, I.nivel >= r.nv, I.modo, r.e.map(s => count(s[0])), knows(r), B.grade.some(Boolean)]) : 'nada' + B.grade.some(Boolean))) return;
+  if (!stale(d, r ? JSON.stringify([r.id, screen.k, I.nivel >= r.nv, I.modo, r.e.map(s => count(s[0])), knows(r), B.grade.some(Boolean)]) : 'nada' + screen.k + B.grade.some(Boolean))) return;
   if (!r) { const p = el('p'); p.textContent = B.grade.some(Boolean) ? touch ? 'Toque no resultado para pegar. Mover rápido pega tudo.' : 'Clique no resultado para pegar. Shift pega tudo.' : STATIONS[screen.k] === 'fornalha' ? 'Escolha o que assar ou queimar. Gasta lenha ou turfa.' : 'Arraste os materiais para a grade ou escolha uma receita abaixo. Apagada: falta material, nível ou oficina.'; d.append(p); if (B.grade.some(Boolean)) { const w = el('div', 'linha'); w.append(giveBack()); d.append(w); } return; }
   if (!knows(r)) {
     const h = el('strong'), p = el('p');
     h.textContent = 'Receita por descobrir';
-    p.textContent = 'Leva: ' + r.e.map(s => met(s[0]) ? items[s[0]].n : '???').join(', ') + '. Ache o que falta para aprender, ou acerte o desenho na grade.';
+    p.textContent = 'Leva: ' + r.e.map(s => met(s[0]) ? items[s[0]].n : '???').join(', ') + '. Ache o que falta para aprender' + (STATIONS[screen.k] === 'fornalha' ? '.' : ', ou acerte o desenho na grade.');
     d.append(h, p); return;
   }
   const h = el('strong'), l = el('div', 'custo');
