@@ -90,5 +90,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Nascimento longe de todos e ajudantes de chefe livres (0.25.24)
 - [x] Nome de região longe dos marcos e janela mínima (0.25.25)
 - [x] Abertura de mundos com arquivos editados, nomes reservados e acentos (0.25.26)
+- [x] Dono do mundo sempre entra; zona morta em 0% (0.25.27)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

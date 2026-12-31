@@ -6,11 +6,10 @@ import br.vortex.client.render.Quality;
 import br.vortex.net.Identity;
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
-import java.nio.file.AtomicMoveNotSupportedException;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Properties;
 
 /** Preferencias do jogador, guardadas em opcoes.properties. */
@@ -69,7 +68,7 @@ public final class Settings {
     /** Le o arquivo; valores ausentes ou estragados ficam no padrao. */
     public Settings load(Input in) {
         Properties p = new Properties();
-        if (Files.exists(file)) try (Reader r = Files.newBufferedReader(file)) {
+        if (Files.exists(file)) try (Reader r = br.vortex.server.ServerConfig.text(file)) {
             p.load(r);
         } catch (IOException | IllegalArgumentException e) {
             System.err.println("opcoes.properties ilegível, usando o padrão: " + e.getMessage());
@@ -160,16 +159,9 @@ public final class Settings {
             p.setProperty("controle." + a.name(), "" + b[1]);
         });
         try {
-            Files.createDirectories(file.getParent());
-            Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-            try (Writer w = Files.newBufferedWriter(tmp)) {
-                p.store(w, "Opcoes de VORTEX");
-            }
-            try {
-                Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
-            }
+            StringWriter w = new StringWriter();
+            p.store(w, "Opcoes de VORTEX");
+            br.vortex.save.SaveStore.replace(file, w.toString().getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             System.err.println("Não foi possível guardar as opções: " + e.getMessage());
         }

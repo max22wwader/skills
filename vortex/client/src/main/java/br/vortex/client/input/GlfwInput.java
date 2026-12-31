@@ -36,7 +36,11 @@ public final class GlfwInput implements InputBackend {
             my = y;
         });
         glfwSetDropCallback(w.handle, (h, n, names) -> {
-            for (int i = 0; i < n; i++) files.add(java.nio.file.Path.of(org.lwjgl.glfw.GLFWDropCallback.getName(names, i)));
+            for (int i = 0; i < n; i++) try {
+                files.add(java.nio.file.Path.of(org.lwjgl.glfw.GLFWDropCallback.getName(names, i)));
+            } catch (java.nio.file.InvalidPathException e) {
+                System.err.println("Arquivo solto com nome que este sistema não aceita: " + e.getMessage());
+            }
         });
         glfwSetWindowFocusCallback(w.handle, (h, on) -> {
             // sem foco nenhuma tecla pode ficar presa

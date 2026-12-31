@@ -37,7 +37,7 @@ import java.util.concurrent.CompletableFuture;
 
 /** Liga janela, entrada, sessao, desenho e telas. Um quadro por chamada de frame(). */
 public final class Game {
-    public static final String VERSION = "0.25.26";
+    public static final String VERSION = "0.25.27";
     private static final double STEP = 1 / 20.0;
 
     public final Path home;
@@ -164,11 +164,8 @@ public final class Game {
         }
         if (kept == wardrobe.version) return;
         kept = wardrobe.version;
-        Path f = wardrobeFile(), tmp = f.resolveSibling("aparencias.tmp");
         try {
-            Files.createDirectories(home);
-            Files.writeString(tmp, wardrobe.text());
-            Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            br.vortex.save.SaveStore.replace(wardrobeFile(), wardrobe.text().getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } catch (IOException e) {
             System.err.println("As aparências não foram guardadas: " + e.getMessage());
         }

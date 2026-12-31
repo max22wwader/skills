@@ -114,7 +114,7 @@ public final class Input {
     /** Zona morta radial com resposta reescalada: sem salto na borda. */
     public double[] stick(int s) {
         double x = axes[s * 2], y = axes[s * 2 + 1], d = Math.hypot(x, y);
-        if (d < deadZone) return new double[]{0, 0};
+        if (d == 0 || d < deadZone) return new double[]{0, 0};
         double k = Math.min(1, (d - deadZone) / (1 - deadZone)) / d;
         return new double[]{x * k, y * k};
     }

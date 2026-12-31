@@ -78,6 +78,21 @@ class InputTest {
         assertEquals(-s[1], m[1], 1e-6);
     }
 
+    /** Zona morta em 0% e uma opcao da tela; com o analogico parado, ou sem controle, tudo continua parado. */
+    @ParameterizedTest(name = "{displayName} {0}")
+    @ValueSource(doubles = {0, .02, .6})
+    void t34_zonaMortaNoLimite(double zone) {
+        in.deadZone = zone;
+        for (float x : new float[]{0, 0, 1, -1, 0}) {
+            in.axes[0] = in.axes[2] = x;
+            double[] m = in.move(), l = in.look(.016);
+            assertEquals(x, m[0], 1e-6);
+            assertEquals(0, m[1], 1e-6);
+            assertEquals(Math.signum(x), Math.signum(l[0]), 1e-6);
+            assertEquals(0, l[1], 1e-6);
+        }
+    }
+
     @Test
     void t33_t34_sensibilidadeEInversao() {
         for (double sens : new double[]{.1, .5, 1, 2, 5}) for (int inv = 0; inv < 4; inv++) {
@@ -141,6 +156,20 @@ class InputTest {
             assertEquals(s.identity.save(), q.identity.save());
             assertArrayEquals(in.binds.get(Action.PULAR), other.binds.get(Action.PULAR));
         }
+    }
+
+    /** Salvar o arquivo de opcoes na codificacao antiga do Windows nao pode trocar a chave de quem joga. */
+    @ParameterizedTest(name = "{displayName} {0}")
+    @ValueSource(strings = {"UTF-8", "ISO-8859-1"})
+    void t101_opcoesEditadasGuardamAChave(String c, @TempDir Path d) throws Exception {
+        Settings s = new Settings(d).load(in);
+        s.name = "José";
+        s.save(in);
+        Path f = d.resolve("opcoes.properties");
+        Files.write(f, Files.readString(f).getBytes(java.nio.charset.Charset.forName(c)));
+        Settings q = new Settings(d).load(in);
+        assertEquals("José", q.name);
+        assertEquals(s.identity.save(), q.identity.save());
     }
 
     @ParameterizedTest

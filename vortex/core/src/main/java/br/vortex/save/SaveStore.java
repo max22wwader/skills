@@ -89,6 +89,18 @@ public final class SaveStore implements Vault, AutoCloseable {
         }
     }
 
+    /** Troca o conteudo inteiro de um arquivo. Vai ao disco antes da troca: uma queda de energia deixa o antigo ou o novo, nunca um vazio. */
+    public static void replace(Path f, byte[] b) throws IOException {
+        Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
+        Files.createDirectories(f.toAbsolutePath().getParent());
+        ByteBuffer buf = ByteBuffer.wrap(b);
+        try (FileChannel c = FileChannel.open(tmp, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+            while (buf.hasRemaining()) c.write(buf);
+            c.force(false);
+        }
+        swap(tmp, f);
+    }
+
     @Override
     public void rules(ServerConfig c) throws IOException { c.save(dir); }
 

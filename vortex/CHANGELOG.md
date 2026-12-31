@@ -1,5 +1,11 @@
 # Mudanças
 
+## 0.25.27
+- **Seu personagem é seu:** se o arquivo de opções fosse apagado, ou o mundo fosse levado para outro computador, o dono era barrado no próprio mundo ("Esse nome pertence a outro jogador"). Agora quem abre o mundo entra com o seu personagem; os dos convidados continuam protegidos.
+- **Zona morta do analógico em 0%:** a opção travava o movimento e a câmera, mesmo sem controle ligado.
+- **Opções editadas à mão:** salvar `opcoes.properties` na codificação antiga do Windows apagava as opções e a chave do jogador.
+- **Queda de energia:** opções e aparências são confirmadas no disco antes de substituir as antigas.
+
 ## 0.25.26
 - **Servidor Linux:** onde o sistema não aceita acento em nome de arquivo, entrar com um nome como "José" derrubava o servidor. Não derruba mais, e o personagem é guardado.
 - **Regras editadas à mão:** `regras.properties` e `drops.properties` salvos na codificação antiga do Windows (ANSI) impediam o mundo de abrir. Agora abrem.

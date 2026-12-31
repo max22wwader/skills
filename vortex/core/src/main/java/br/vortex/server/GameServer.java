@@ -287,7 +287,7 @@ public final class GameServer {
     boolean known(String name) { return name.matches("[\\p{L}\\p{N}_-]{2,16}") && store.read(fileOf(name)) != null; }
 
     private void savePlayer(ServerPlayer p) {
-        store.writeLater(fileOf(p.name), p.save().put("chave", p.tokenHash));
+        store.writeLater(fileOf(p.name), p.save().put("chave", p.tokenHash).put("anfitriao", p.local));
     }
 
     /** Congela o mundo enquanto o unico jogador esta no menu de pausa. */
@@ -367,7 +367,8 @@ public final class GameServer {
             return;
         }
         Tag t = store.read(fileOf(name));
-        if (t != null && !t.s("chave", th).equals(th)) {
+        // quem abriu a pasta do mundo e dono do proprio personagem mesmo com chave nova; os dos convidados continuam deles
+        if (t != null && !t.s("chave", th).equals(th) && !(local && t.b("anfitriao", true))) {
             refuse(c, "Esse nome pertence a outro jogador deste mundo.");
             return;
         }

@@ -1,18 +1,16 @@
 package br.vortex.server;
 
 import br.vortex.item.Items;
+import br.vortex.save.SaveStore;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.StringReader;
-import java.io.Writer;
+import java.io.StringWriter;
 import java.nio.ByteBuffer;
-import java.nio.channels.Channels;
-import java.nio.channels.FileChannel;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -100,16 +98,9 @@ public final class ServerConfig {
         p.setProperty("renascimento.descanso", String.valueOf(reviveRest));
         p.setProperty("operadores", String.join(",", ops));
         p.setProperty("banidos", String.join(",", banned));
-        Files.createDirectories(dir);
-        Path t = dir.resolve("regras.properties.tmp");
-        try (FileChannel k = FileChannel.open(t, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
-            Writer w = Channels.newWriter(k, StandardCharsets.UTF_8);
-            p.store(w, "Regras deste mundo de Vortex");
-            w.flush();
-            // no disco antes da troca: uma queda de energia nao pode deixar as regras vazias
-            k.force(false);
-        }
-        Files.move(t, dir.resolve("regras.properties"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        StringWriter w = new StringWriter();
+        p.store(w, "Regras deste mundo de Vortex");
+        SaveStore.replace(dir.resolve("regras.properties"), w.toString().getBytes(StandardCharsets.UTF_8));
     }
 
     private static List<String> split(String s) {

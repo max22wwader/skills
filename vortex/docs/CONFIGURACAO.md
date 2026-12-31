@@ -30,7 +30,7 @@ O arquivo padrão completo está em `core/src/main/resources/drops.properties`.
 Os dois arquivos podem ser salvos em UTF-8 ou na codificação antiga do Windows (ANSI). Se uma linha de `drops.properties` estiver errada, o mundo não abre e o aviso diz qual é; corrigida a linha, é só abrir de novo.
 
 ## `opcoes.properties`
-Gravado pelo jogo na pasta de dados. Se for apagado, volta ao padrão. Contém a `chave`, o segredo que identifica você nos servidores: não a compartilhe. Para jogar com o mesmo personagem em outro computador, leve este arquivo.
+Gravado pelo jogo na pasta de dados. Se for apagado, volta ao padrão. Contém a `chave`, o segredo que identifica você nos servidores: não a compartilhe. Sem ela, seus próprios mundos continuam abrindo com o seu personagem, mas os servidores dos outros não reconhecem mais você. Para jogar com o mesmo personagem em outro computador, leve este arquivo.
 
 Efeitos de vídeo, também no menu Opções > Vídeo:
 
