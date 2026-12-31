@@ -1,6 +1,6 @@
 # Segurança do Aetherion Soulknight para Windows
 
-Auditoria da versão 1.1.1, válida também para a 1.1.2 (só o jogo mudou), a 1.1.3 (mais o executável único), a 1.1.4, a 1.2.0 e a 1.2.1 (só o jogo mudou). Testes aprovados não provam ausência de malware: mostram apenas o que está descrito aqui.
+Auditoria da versão 1.1.1, válida também para a 1.1.2 (só o jogo mudou), a 1.1.3 (mais o executável único), a 1.1.4, a 1.2.0 e a 1.2.1 (só o jogo mudou) e a 1.2.2 (mais a importação de save, que só lê o arquivo escolhido na janela do Windows). Testes aprovados não provam ausência de malware: mostram apenas o que está descrito aqui.
 
 ## Problemas encontrados e corrigidos
 

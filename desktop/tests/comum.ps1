@@ -25,6 +25,16 @@ if (Test-Path $mp) {
 } else { Write-Host '   Defender: ausente, varredura NAO executada' }
 }
 
+# a leitura pode falhar por instantes (suspeita: Defender se atualizando) e antes o erro era ignorado: repete por ate 1 minuto. Sem resposta, o texto do erro entra na comparacao e reprova
+function LerDefender {
+  $e = ''; for ($i = 0; $i -lt 20; $i++) {
+    try { $m = Get-MpPreference -EA Stop; if ($m) { if ($i) { Write-Host "   Defender respondeu na tentativa $($i + 1): $e" }; return "pastas=[$($m.ExclusionPath -join ',')] processos=[$($m.ExclusionProcess -join ',')] extensoes=[$($m.ExclusionExtension -join ',')] tempo real desligado=$($m.DisableRealtimeMonitoring)" }; $e = 'resposta vazia' } catch { $e = "$_" }
+    Start-Sleep 3
+  }
+  return "sem leitura em $(Get-Date -Format o): $e"
+}
+# compara e, se mudou, mostra os dois valores
+function Igual($k, $a, $d) { if ($a -ne $d) { Write-Host "   antes:  $a"; Write-Host "   depois: $d" }; Ok ($a -eq $d) "sem alteracao em: $k" }
 # o que um programa indesejado mexeria: comparado antes e depois
 function Sistema {
   $r = [ordered]@{}
@@ -32,7 +42,7 @@ function Sistema {
   $r['tarefas agendadas'] = (Get-ScheduledTask | Where-Object { $_.TaskName -match 'aeth' -or ($_.Actions.Execute -join '') -match 'aeth' } | ForEach-Object { $_.TaskName }) -join ';'
   $r['inicio automatico'] = (Get-CimInstance Win32_StartupCommand | ForEach-Object { $_.Command } | Sort-Object) -join ';'
   $r['regras de firewall'] = (Get-NetFirewallApplicationFilter -EA SilentlyContinue | Where-Object { $_.Program -match 'aeth' } | ForEach-Object { $_.Program }) -join ';'
-  $m = Get-MpPreference -EA SilentlyContinue; $r['configuracao do Defender'] = "$($m.ExclusionPath) $($m.ExclusionProcess) $($m.ExclusionExtension) $($m.DisableRealtimeMonitoring)"
+  $r['configuracao do Defender'] = LerDefender
   $r['SmartScreen'] = "$((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' -EA SilentlyContinue).SmartScreenEnabled) $((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AppHost' -EA SilentlyContinue).EnableWebContentEvaluation)"
   return $r
 }

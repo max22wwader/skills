@@ -65,6 +65,10 @@ const vigia = setTimeout(() => { console.error('tempo esgotado'); process.exit(1
 
   await ev(() => desktop.definir({ teclas: { KeyG: 'KeyU' } }).then(c => { DK.cfg = c; }));
   await tecla('g'); A.equal(await ev(() => G.modal), null); await tecla('u'); A.equal(await ev(() => G.modal), 'grim'); await tecla('Escape'); ok('remapeamento de teclas');
+  const dicas = await ev(async () => { const antes = DK.cfg.teclas, usa = async t => { DK.cfg = await desktop.definir({ teclas: t }); };
+    await usa({}); const a = DK.dica('E: MINERAR'); await usa({ KeyE: 'KeyH', KeyH: 'KeyE', ShiftLeft: 'KeyO', KeyO: 'ShiftLeft', KeyZ: 'KeyK', KeyK: 'KeyZ' });
+    const r = [a, ...['E: MINERAR', 'SHIFT', 'Z:3', '20 EN (V)', 'NIVEL 3'].map(DK.dica)]; await usa(antes); return r; });
+  A.deepEqual(dicas, ['E: MINERAR', 'H: MINERAR', 'O', 'K:3', '20 EN (V)', 'NIVEL 3']); ok('dicas mostram as teclas escolhidas');
 
   await ev(() => { window.pg = { index: 0, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; navigator.getGamepads = () => [pg]; document.hasFocus = () => true; const e = new Event('gamepadconnected'); e.gamepad = pg; dispatchEvent(e); P.x = 368; P.y = 238; });
   await ev(() => { pg.axes[0] = -1; }); x0 = await ev(() => P.x); await dorme(600); await ev(() => { pg.axes[0] = 0; }); A.ok(await ev(x => P.x < x - 5, x0)); await dorme(150);
@@ -110,7 +114,7 @@ const vigia = setTimeout(() => { console.error('tempo esgotado'); process.exit(1
   const cdp = await p.context().newCDPSession(p), cru = async x => (await cdp.send('Runtime.evaluate', { expression: x, returnByValue: true })).result.value;
   await cru("setTimeout(() => { location.href = 'https://example.com/'; }, 0); 1"); await dorme(1500);
   at.navegar = await cru("typeof G + ' ' + location.href") === 'object jogo://app/index.html' ? 'bloqueado' : 'saiu do jogo'; console.log('  ', JSON.stringify(at));
-  A.equal(at.api, 'aoEncerrar,aoFoco,definir,encerrado,estado,gravarSave,lerSave,pasta,sair'); delete at.api;
+  A.equal(at.api, 'aoEncerrar,aoFoco,definir,encerrado,estado,gravarSave,importarSave,lerSave,pasta,recarregar,sair'); delete at.api;
   for (const k in at) A.equal(at[k], 'bloqueado', 'ataque passou: ' + k); 
   ok('ataques bloqueados: ' + Object.keys(at).join(', '));
 

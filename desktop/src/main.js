@@ -125,6 +125,19 @@ function ligarIpc() {
   ipcMain.on('estado', e => { e.returnValue = doJogo(e) ? estado() : null; });
   ipcMain.on('save:ler', e => { e.returnValue = doJogo(e) ? C.lerSave(ARQ.save) || (LOJA ? C.saveMaisNovo([COPIA, path.join(app.getPath('appData'), 'Aetherion', 'saves', 'save.json')]) : null) : null; });
   ipcMain.on('save:gravar', (e, t) => { if (doJogo(e)) try { if (!C.gravarSave(ARQ.save, t)) registrar('save recusado (formato invalido)'); else if (COPIA) C.gravarSave(COPIA, t); } catch (x) { registrar('save', x); } });
+  // so le o arquivo que o jogador escolher na janela do sistema
+  ipcMain.handle('save:importar', async (e, atual) => {
+    if (!doJogo(e)) return null;
+    const r = await dialog.showOpenDialog(win, { title: 'Escolha o arquivo de save', filters: [{ name: 'Save do Aetherion', extensions: ['json'] }], properties: ['openFile'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    const t = C.lerTexto(r.filePaths[0]);
+    if (!C.saveValido(t)) { await dialog.showMessageBox(win, { type: 'error', title: NOME, message: 'Este arquivo não é um save do Aetherion.' }); return null; }
+    const q = await dialog.showMessageBox(win, { type: 'warning', title: NOME, message: 'Trocar o progresso atual pelo do arquivo?', detail: 'O progresso atual fica guardado na pasta de saves, em "antes-de-importar.json".', buttons: ['Trocar', 'Cancelar'], defaultId: 1, cancelId: 1 });
+    if (q.response !== 0) return null;
+    try { if (C.saveValido(atual)) C.gravarAtomico(path.join(path.dirname(COPIA || ARQ.save), 'antes-de-importar.json'), atual); } catch (x) { registrar('importar', x); return null; }
+    return t;
+  });
+  ipcMain.on('recarregar', e => { if (doJogo(e)) view.webContents.reload(); });
   ipcMain.handle('definir', (e, p) => doJogo(e) ? definir(p) : null);
   ipcMain.on('sair', e => { if (doJogo(e)) sair(); });
   ipcMain.on('pasta', e => { if (doJogo(e)) { const d = path.dirname(COPIA || ARQ.save); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); } });

@@ -46,6 +46,22 @@
     for (const a in t) if (t[a] === a) delete t[a];
     muda({ teclas: t });
   };
+  // dicas do jogo com as teclas que o jogador escolheu; sem remapeamento o texto passa direto
+  const curta = a => nomeTecla(teclaDe(a)).replace(/ [ED]$/, ''), letra = l => curta('Key' + l);
+  const dica = s => {
+    if (pn.on || !Object.keys(DK.cfg.teclas).length || typeof s !== 'string') return s;
+    if (s === 'SHIFT') return curta('ShiftLeft'); if (/^[FR]$/.test(s)) return letra(s);
+    if (s.startsWith('WASD/SETAS MOVER')) return ['W', 'A', 'S', 'D'].map(letra).join('') + '/SETAS MOVER  ' + letra('J') + '/ESPACO ATACAR  ' + curta('ShiftLeft') + ' ESQUIVA';
+    if (s.includes('  Z/X POCOES  TAB BOLSA')) return s.replace(/^F /, letra('F') + ' ').replace('  R ', '  ' + letra('R') + ' ').replace('  Q TROCAR  Z/X POCOES  TAB BOLSA', '  ' + letra('Q') + ' TROCAR  ' + letra('Z') + '/' + letra('X') + ' POCOES  ' + curta('Tab') + ' BOLSA');
+    return s.replace(/(^|\s)([EZXCVQM]):/g, (m, e, l) => e + letra(l) + ':').replace(/\(([VUFR])\)/g, (m, l) => '(' + letra(l) + ')').replace('APERTE E PARA', 'APERTE ' + letra('E') + ' PARA');
+  };
+  DK.dica = dica; const tx0 = txt, tO0 = txtO; txt = (s, ...r) => tx0(dica(s), ...r); txtO = (s, ...r) => tO0(dica(s), ...r);
+  // save da versao do navegador (botao BAIXAR SAVE na pausa): o progresso atual fica guardado na pasta de saves
+  const importa = async () => {
+    const t = await desktop.importarSave(SAVE._t ? JSON.stringify(SAVE) : ''); if (!t) return;
+    const n = JSON.parse(t); for (const k in SAVE) delete SAVE[k]; Object.assign(SAVE, n); SAVE._t = ultimo = Date.now();
+    localStorage.setItem(SKEY, JSON.stringify(SAVE)); await saveDbPut(JSON.parse(JSON.stringify(SAVE))); SAVE_READY = false; desktop.gravarSave(JSON.stringify(SAVE)); desktop.recarregar();
+  };
   const captura = a => { pn.espera = a; DK.captura = c => { DK.captura = null; pn.espera = null; if (c === 'Escape') return; if (RESERVADAS.test(c) || !/^[A-Za-z0-9]{1,24}$/.test(c)) { sfx('hurt'); return; } remapeia(a, c); sfx('ui'); }; };
   const simNao = v => v ? 'SIM' : 'NAO';
   const linhas = () => {
@@ -85,7 +101,7 @@
         if (l.off) { txt('SO NO MODO JANELA', bx + 82, ry + 5, '#6b6470', 1, 'c'); return; }
         btn(bx, ry, 16, 14, '<', () => { pn.sel = i; l.ir(-1); }); btn(bx + 148, ry, 16, 14, '>', () => { pn.sel = i; l.ir(1); }); txt(l.val, bx + 82, ry + 5, '#fff', 1, 'c');
       });
-      btn(x + 14, y + 200, 110, 16, 'PASTA DE SAVES', () => desktop.pasta()); btn(x + 132, y + 200, 110, 16, 'AUDIO', () => { fecha(); G.audioMenu = true; });
+      btn(x + 14, y + 200, 110, 16, 'PASTA DE SAVES', () => desktop.pasta()); btn(x + 132, y + 200, 110, 16, 'AUDIO', () => { fecha(); G.audioMenu = true; }); btn(x + 250, y + 200, 116, 16, 'IMPORTAR SAVE', importa);
       txt('F11: TELA CHEIA   F10: OPCOES   VERSAO ' + DK.cfg.versao + ' - ' + BUILD.slice(0, 7), x + w / 2, y + 226, '#8F7440', 1, 'c');
     } else {
       ACOES.forEach(([a, rot], i) => {

@@ -88,7 +88,7 @@ No Xcode:
 | AAB de release | Compilado, **não assinado** |
 | Teste de fumaça no navegador (Chromium) | Passou: canvas, save e menu sem erro de JavaScript |
 | Projeto iOS | Gerado; **não compilado** (exige Xcode e Mac) |
-| Ícone e splash | Ainda são os padrões do Capacitor. Falta a arte definitiva |
+| Ícone e splash | Arte do jogo, gerada por `scripts/icones.py` |
 | Teste em aparelho real | Pendente: toque, áudio e save dentro do WebView |
 | Assinatura para Play Store e App Store | Pendente (sua conta e chave) |
 

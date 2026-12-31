@@ -99,7 +99,7 @@ try {
     if ($k -eq 'inicio automatico') { # o proprio Windows cria entradas no primeiro uso: mostra todas e reprova as que levem ao jogo ou ao instalador
       $novas = @(($dep[$k] -split ';') | Where-Object { $_ -and ($antesS[$k] -split ';') -notcontains $_ }); foreach ($x in $novas) { Write-Host "   nova entrada de inicio automatico: $x" }
       Ok (-not ($novas -match 'aeth|so-o-exe|anterior\.exe|\\Temp\\')) 'o jogo nao se registra no inicio automatico'
-    } else { Ok ($antesS[$k] -eq $dep[$k]) "sem alteracao em: $k" }
+    } else { Igual $k $antesS[$k] $dep[$k] }
   }
 
   # arquivos do jogo adulterados depois de instalados

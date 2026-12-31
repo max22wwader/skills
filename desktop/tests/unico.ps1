@@ -67,7 +67,7 @@ try {
   Ok ($h -eq (Get-FileHash $jogo).Hash) 'o arquivo do jogo nao se altera'
 
   $dep = Sistema; foreach ($k in $antesS.Keys) {
-    if ($k -eq 'inicio automatico') { Ok (-not (($dep[$k] -split ';') -match 'aeth')) 'nao se registra no inicio automatico' } else { Ok ($antesS[$k] -eq $dep[$k]) "sem alteracao em: $k" }
+    if ($k -eq 'inicio automatico') { Ok (-not (($dep[$k] -split ';') -match 'aeth')) 'nao se registra no inicio automatico' } else { Igual $k $antesS[$k] $dep[$k] }
   }
   Ok (-not (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -EA SilentlyContinue | Where-Object { $_.DisplayName -like "$N*" })) 'nao instala nada'
 

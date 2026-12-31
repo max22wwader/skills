@@ -12,5 +12,6 @@ Instruções para o jogador: `LEIA-ME.txt`.
 - `build/unico.nsi`: executável único. Extrai o jogo em `%TEMP%\Aetherion-Soulknight-Jogo`, abre e apaga ao fechar; mostra a janela existente se o jogo já estiver aberto.
 - Nova versão: mude `version` em `package.json` e no `package-lock.json`. O workflow **Desktop Windows** compila e testa cada PR. Com o merge na `main`, repete os testes e publica a Release sozinho (`scripts/versao.sh` e `scripts/publicar.sh`). Sem mudança de versão, nada é publicado.
 - O pacote sempre é montado de `web2d/` na hora. O código após a versão, nas opções (F10), é a impressão digital do jogo, conferida pelos testes.
+- Importar save: painel F10, botão IMPORTAR SAVE (arquivo baixado em BAIXAR SAVE, na pausa da versão do navegador). O progresso anterior vai para `antes-de-importar.json`.
 - Microsoft Store: `npm run loja` (no Windows, depois do `dist`) gera o pacote; textos, imagens e pendências em `loja/`. A Loja apaga os dados do app ao desinstalar, por isso essa versão mantém uma cópia do save em Documentos.
 - Segurança, assinatura digital e auditoria: `SEGURANCA.md`.
