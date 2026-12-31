@@ -74,6 +74,8 @@ final class Commands {
                         case "noite" -> 15000;
                         default -> Math.floorMod(whole(a[1]), GameServer.DAY);
                     };
+                    // os acontecimentos sao da noite: acabam com ela
+                    if (s.event != WorldEvent.NENHUM && !s.world(0).night()) s.setEvent(WorldEvent.NENHUM);
                 }
                 case "clima" -> s.setWeather(switch (a[1].toLowerCase(Locale.ROOT)) {
                     case "limpo", "sol" -> 0;
@@ -108,7 +110,9 @@ final class Commands {
                 }
                 // muda de mundo fora do ciclo dos jogadores
                 case "dimensao" -> s.run(() -> s.travel(p));
-                case "evento" -> s.startEvent(WorldEvent.values()[MathX.clamp(whole(a[1]), 0, WorldEvent.values().length - 1)]);
+                case "evento" -> {
+                    if (!s.startEvent(WorldEvent.values()[MathX.clamp(whole(a[1]), 0, WorldEvent.values().length - 1)])) throw new IllegalArgumentException("isso não pode acontecer aqui agora");
+                }
                 case "xp" -> p.gainXp(MathX.clamp(whole(a[1]), 0, 1_000_000));
                 case "dificuldade" -> {
                     s.config.difficulty = MathX.clamp(whole(a[1]), 0, 3);

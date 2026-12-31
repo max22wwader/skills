@@ -554,12 +554,12 @@ public final class GameServer {
         for (ServerPlayer p : players.values()) env(p);
     }
 
-    public void setEvent(WorldEvent e) {
+    public void setEvent(WorldEvent e) { setEvent(e, players()); }
+
+    private void setEvent(WorldEvent e, java.util.Collection<ServerPlayer> told) {
         event = e;
-        for (ServerPlayer p : players.values()) {
-            env(p);
-            if (e != WorldEvent.NENHUM) p.toast(6, e.nome, e.desc, null);
-        }
+        for (ServerPlayer p : players.values()) env(p);
+        if (e != WorldEvent.NENHUM) for (ServerPlayer p : told) p.toast(6, e.nome, e.desc, null);
     }
 
     private void dusk() {
@@ -570,21 +570,52 @@ public final class GameServer {
         if (e != WorldEvent.NENHUM) startEvent(e);
     }
 
-    public void startEvent(WorldEvent e) {
+    /** Comeca so o que pode cumprir o que anuncia. Devolve se comecou. */
+    public boolean startEvent(WorldEvent e) {
+        // no pacifico nao ha bicho do escuro
+        if (config.difficulty == 0 && (e == WorldEvent.LUA_BRASA || e == WorldEvent.ENXAME)) return false;
+        if (e == WorldEvent.CARAVANA) return caravan();
         setEvent(e);
+        if (e == WorldEvent.ENXAME) for (ServerPlayer p : worlds[0].players()) for (int i = 0; i < 6 && p.alive(); i++) {
+            int[] s = around(p, 18);
+            if (s == null) continue;
+            // no mar elas chegam rentes a agua
+            Mob m = worlds[0].spawner.place(EntityType.MARIPOSA_LUME, s[0] + .5, (s[1] < 0 ? br.vortex.world.World.SEA : s[1]) + 3, s[2] + .5);
+            if (m != null) m.target = p;
+        }
+        return true;
+    }
+
+    /** Um mascate por grupo de jogadores, e o aviso so chega a quem tem um por perto. */
+    private boolean caravan() {
+        List<Mob> l = new ArrayList<>();
         for (ServerPlayer p : worlds[0].players()) {
-            if (!p.alive()) continue;
-            int n = e == WorldEvent.CARAVANA ? 1 : e == WorldEvent.ENXAME && config.difficulty > 0 ? 6 : 0;
-            for (int i = 0; i < n; i++) {
-                double a = worlds[0].rng.nextDouble() * 6.28, d = e == WorldEvent.CARAVANA ? 9 : 18;
-                int x = MathX.floor(p.x + Math.cos(a) * d), z = MathX.floor(p.z + Math.sin(a) * d);
-                int y = worlds[0].loaded(x, z) ? worlds[0].ground(x, z) : -1;
-                if (y < 0) continue;
-                Mob m = worlds[0].spawner.place(e == WorldEvent.CARAVANA ? EntityType.NPC_MASCATE : EntityType.MARIPOSA_LUME, x + .5, y + (e == WorldEvent.ENXAME ? 3 : 0), z + .5);
-                if (m != null && e == WorldEvent.CARAVANA) m.persistent = false;
-                if (m != null && e == WorldEvent.ENXAME) m.target = p;
+            if (!p.alive() || p.spectator() || near(l, p)) continue;
+            for (int i = 0; i < 40; i++) {
+                int[] s = around(p, 7 + i / 2);
+                if (s == null || s[1] < 0) continue;
+                Mob m = worlds[0].spawner.place(EntityType.NPC_MASCATE, s[0] + .5, s[1], s[2] + .5);
+                if (m == null) continue;
+                m.persistent = false;
+                l.add(m);
+                break;
             }
         }
+        if (l.isEmpty()) return false;
+        setEvent(WorldEvent.CARAVANA, worlds[0].players().stream().filter(p -> near(l, p)).toList());
+        return true;
+    }
+
+    private static boolean near(List<Mob> l, ServerPlayer p) {
+        for (Mob m : l) if (Math.hypot(m.x - p.x, m.z - p.z) < 40) return true;
+        return false;
+    }
+
+    /** Coluna sorteada em volta do jogador e o chao dela (-1 na agua); null se nao esta carregada. */
+    private int[] around(ServerPlayer p, double d) {
+        double a = worlds[0].rng.nextDouble() * Math.PI * 2;
+        int x = MathX.floor(p.x + Math.cos(a) * d), z = MathX.floor(p.z + Math.sin(a) * d);
+        return worlds[0].loaded(x, z) ? new int[]{x, worlds[0].ground(x, z), z} : null;
     }
 
     /** Cochilo de dia: chega ate a beira do anoitecer, que acontece logo depois do jeito de sempre. */

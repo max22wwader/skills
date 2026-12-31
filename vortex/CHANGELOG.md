@@ -1,5 +1,11 @@
 # Mudanças
 
+## 0.25.17
+- **Caravana do Mascate:** o aviso só aparece para quem tem um mascate por perto. O jogo procura melhor um lugar para ele, e quem joga junto divide o mesmo mascate.
+- **Enxame de Mariposas:** agora chega também a quem está no mar.
+- **Modo Pacífico:** não anuncia mais Lua de Brasa nem Enxame, porque nele não há bichos do escuro.
+- **/hora:** amanhecer por comando encerra o acontecimento da noite. Antes, ele seguia o dia inteiro.
+
 ## 0.25.16
 - **Cabaça com Lava:** agora queima na fornalha, como a descrição já prometia. Rende 40 fornadas, só entra quando não há outro combustível, e a cabaça volta vazia.
 - **Sem desperdício:** atadura com a vida cheia, água sem sede e fruta de barriga cheia não se gastam mais. O que dá efeito continua valendo a qualquer hora.
