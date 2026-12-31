@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.25.18
+- **De volta para casa:** chefe e vigia de mina ou ruína que perseguem alguém para longe voltam para onde moram. Antes, podiam ficar parados no lugar em que perderam o rastro.
+- **Bicho satisfeito:** quem já comeu não gasta mais a sua comida; o jogo avisa que ele está de barriga cheia. Filhote, bicho machucado e ovelha tosquiada continuam comendo.
+- **Capim Dourado:** a foice o colhe inteiro. Vaca e ovelha já o comiam, mas não havia como obtê-lo.
+
 ## 0.25.17
 - **Caravana do Mascate:** o aviso só aparece para quem tem um mascate por perto. O jogo procura melhor um lugar para ele, e quem joga junto divide o mesmo mascate.
 - **Enxame de Mariposas:** agora chega também a quem está no mar.

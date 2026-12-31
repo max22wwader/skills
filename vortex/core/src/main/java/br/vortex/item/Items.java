@@ -40,6 +40,7 @@ public final class Items {
         get("fogueira").desc("Descansar perto dela recupera devagar vida e fome. A chuva apaga a que fica a céu aberto.");
         get("altar").desc("Agachado, use nele uma oferenda da mão: arruda, café, essência do breu ou pó de lume. Atende um pedido por dia.");
         get("samambaia").desc("Só sai inteira com a foice; sem ela, às vezes rende fibra.");
+        get("capim_dourado").desc("Só sai inteiro com a foice. Vaca e ovelha adoram.");
         get("arruda").desc("Seis no Altar de Rezas dão Proteção.");
         get("tocha_ritual").desc("Quem a carrega pode ser devolvido da morte. A chama se apaga.").revive(.35, 80).stack(4);
 

@@ -673,7 +673,7 @@ public final class ServerWorld extends World {
             if (n > 0) l.add(ItemStack.of(k, n));
         }
         if (b.bonus != null && rng.nextDouble() < b.bonusChance) l.add(ItemStack.of(b.bonus, 1));
-        if ((b.mat == Mat.FOLHA && b.key.startsWith("folha") || b == Blocks.SAMAMBAIA) && tool != null && tool.item().tool == br.vortex.world.ToolType.FOICE) l.add(ItemStack.of(b.key, 1));
+        if ((b.mat == Mat.FOLHA && b.key.startsWith("folha") || b == Blocks.SAMAMBAIA || b == Blocks.CAPIM_DOURADO) && tool != null && tool.item().tool == br.vortex.world.ToolType.FOICE) l.add(ItemStack.of(b.key, 1));
         return l;
     }
 

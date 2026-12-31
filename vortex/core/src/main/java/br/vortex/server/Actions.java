@@ -637,7 +637,8 @@ public final class Actions {
             } else if (p.inv.held() != null && p.inv.held().item().tool == ToolType.FOICE && m.shear()) {
                 p.wearHeld(1);
                 p.journal.count(Stat.TOSQUIAS, 1);
-            } else if (p.inv.held() != null && m.feed(p, p.inv.held())) p.spendHeld(1);
+            } else if (m.sated(p.inv.held())) p.message(m.type.nome + (m.loveTicks > 0 ? " já comeu e procura um par." : " está de barriga cheia."), 0xe8d9a0);
+            else if (p.inv.held() != null && m.feed(p, p.inv.held())) p.spendHeld(1);
             else if (p.inv.held() == null && m.command(p)) return;
             else useItem(p);
         }

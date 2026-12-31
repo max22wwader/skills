@@ -416,6 +416,11 @@ public final class Mob extends Living {
         idle -= 5;
         if (idle > 0) return;
         idle = 40 + r.nextInt(140);
+        // longe demais, nenhum passo sorteado cairia perto de casa: volta direto
+        if (hasHome && owner == null && Math.hypot(x - homeX, z - homeZ) > 14) {
+            go(homeX, homeY, homeZ, .9);
+            return;
+        }
         for (int t = 0; t < 6; t++) {
             double nx = x + r.nextInt(radius * 2 + 1) - radius, nz = z + r.nextInt(radius * 2 + 1) - radius, ny = y;
             if (hasHome && Math.hypot(nx - homeX, nz - homeZ) > 14) continue;
@@ -626,6 +631,12 @@ public final class Mob extends Living {
         return c == null ? s : new ItemStack(c, s.count());
     }
 
+    /** Adulto sao, ja alimentado e com a la inteira: a comida nao mudaria nada. */
+    public boolean sated(ItemStack s) {
+        if (!likes(s) || type.cat != Cat.ANIMAL || baby() || hp < maxHp || shorn > 0) return false;
+        return (type.temper != Temper.PREDADOR || type == EntityType.JACARE || owner != null) && (loveTicks > 0 || breedCooldown > 0);
+    }
+
     /** Alimentar cura, acasala e, com insistencia, amansa predadores. */
     public boolean feed(ServerPlayer p, ItemStack s) {
         if (!likes(s) || type.cat != Cat.ANIMAL) return false;
@@ -638,6 +649,8 @@ public final class Mob extends Living {
             lastAttacker = null;
             if (++feeds >= 3) {
                 owner = p.name;
+                // a casa agora e com o dono
+                hasHome = false;
                 world.fx(Fx.CORACAO, x, y + h, z, 0);
                 p.message(type.nome + " agora anda com você. De mão vazia, peça para esperar ou seguir.", 0x9be08a);
                 stateVersion++;
