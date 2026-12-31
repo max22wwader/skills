@@ -81,14 +81,21 @@ class LeaveTest extends Stage {
 
     @Test
     void t102_sairPelaTelaDeQueda() throws Exception {
-        g.open(new Play.Death());
-        g.session.dead = true;
+        on(() -> {
+            p.mode = br.vortex.server.GameMode.SOBREVIVENCIA;
+            p.invuln = 0;
+            return p.hurt(br.vortex.combat.DamageType.VAZIO, 1000, null, 0);
+        });
+        until(600, () -> g.screen instanceof Play.Death, "tela de queda");
+        // a tela abre os botoes aos poucos
         frames(25);
         assertInstanceOf(Play.Death.class, g.screen);
         click(g.ui.w / 2, g.ui.h * .62f + 40);
         assertInstanceOf(Menus.Main.class, g.screen);
         back();
+        frames(20);
         assertFalse(g.session.dead);
+        assertTrue(p.alive(), "volta de pe");
     }
 
     @ParameterizedTest(name = "{displayName} {0}")
