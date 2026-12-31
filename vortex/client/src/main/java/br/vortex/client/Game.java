@@ -37,7 +37,7 @@ import java.util.concurrent.CompletableFuture;
 
 /** Liga janela, entrada, sessao, desenho e telas. Um quadro por chamada de frame(). */
 public final class Game {
-    public static final String VERSION = "0.25.28";
+    public static final String VERSION = "0.25.29";
     private static final double STEP = 1 / 20.0;
 
     public final Path home;
@@ -85,6 +85,8 @@ public final class Game {
     private double retryIn;
     private CompletableFuture<Connection> dialing;
     private CompletableFuture<GameServer> booting;
+    /** Mundo cuja abertura foi cancelada, ainda fechando: a proxima abertura espera por ele. */
+    private CompletableFuture<?> closing = CompletableFuture.completedFuture(null);
     public String status = "";
 
     public Game(Path home, Window w, Input in, Settings s, Sounds sounds, Mixer mixer, AutoCloseable audio) {
@@ -207,7 +209,7 @@ public final class Game {
         mapDir = br.vortex.save.SaveStore.at(dir, "mapa-" + playerName().toLowerCase(java.util.Locale.ROOT));
         status = "Abrindo o mundo…";
         open(new Menus.Wait());
-        booting = CompletableFuture.supplyAsync(() -> {
+        booting = closing.thenApplyAsync(x -> {
             try {
                 ServerConfig c = ServerConfig.load(dir);
                 GameServer s = new GameServer(c, dir);
@@ -278,7 +280,10 @@ public final class Game {
         unmap();
         CompletableFuture<GameServer> b = booting;
         booting = null;
-        if (b != null) b.thenAccept(GameServer::stop);
+        if (b != null) closing = b.handle((s, e) -> {
+            if (s != null) s.stop();
+            return null;
+        });
         if (server != null) server.stop();
         server = null;
         scene.forget();
@@ -565,11 +570,19 @@ public final class Game {
 
     /** Encerra tudo, salvando o mundo. */
     public void shutdown() {
+        try {
+            if (screen != null) screen.closed();
+        } catch (RuntimeException e) {
+            // depois de um erro de desenho, salvar o mundo vem antes
+            System.err.println("A tela não fechou direito: " + e);
+        }
+        screen = null;
         settings.save(in);
         if (panorama != null) panorama.stop();
         if (session != null) session.conn.close("Saída do jogador.");
         unmap();
-        if (booting != null) booting.thenAccept(GameServer::stop).join();
+        if (booting != null) leave();
+        closing.join();
         if (server != null) server.stop();
         dress();
         showcase.close();

@@ -92,5 +92,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Abertura de mundos com arquivos editados, nomes reservados e acentos (0.25.26)
 - [x] Dono do mundo sempre entra; zona morta em 0% (0.25.27)
 - [x] Sair, trocar a qualidade e cancelar a reconexão sem derrubar o jogo; macaco no computador (0.25.28)
+- [x] Cancelar e reabrir um mundo; marco guardado ao fechar; partidas ao acaso no computador (0.25.29)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

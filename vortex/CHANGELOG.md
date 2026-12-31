@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.25.29
+- **Cancelar a abertura de um mundo (computador):** abri-lo de novo logo em seguida dava "O mundo não abriu". Agora a nova abertura espera a anterior terminar.
+- **Fechar a janela com o mapa aberto (computador):** o nome do marco que estava sendo escrito é guardado.
+- **Testes:** partidas ao acaso no computador (andar, minerar, lutar, trocar de mundo, clima e criaturas), menus com texto qualquer e janela minimizada em todos os níveis gráficos.
+
 ## 0.25.28
 - **Salvar e sair (computador):** o botão da pausa e o da tela de queda fechavam o jogo com uma mensagem de erro, em vez de voltar ao menu. O mundo já estava salvo.
 - **Qualidade de vídeo (computador):** trocar o nível gráfico, ou ligar um efeito, dentro da partida derrubava o jogo. A escolha agora vale ao fechar as opções.

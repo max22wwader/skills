@@ -115,6 +115,24 @@ class LeaveTest extends Stage {
         assertNull(far.player("Ana"));
     }
 
+    /** Desistir de abrir um mundo e abrir o mesmo de novo logo em seguida. */
+    @ParameterizedTest(name = "{displayName} {0}")
+    @ValueSource(ints = {0, 1, 2, 5, 12})
+    void t102_cancelarAAberturaEAbrirDeNovo(int wait) throws Exception {
+        g.leave();
+        for (int i = 0; i < 4; i++) {
+            g.play(g.worlds.list().get(0).dir());
+            frames(wait);
+            g.leave();
+        }
+        g.play(g.worlds.list().get(0).dir());
+        for (int i = 0; i < 900 && !(g.session != null && g.session.spawned && g.screen == null); i++) {
+            assertFalse(g.screen instanceof Menus.Problem, "o mundo nao abriu");
+            frames(1);
+        }
+        p = g.server.player("Ana");
+    }
+
     /** Com cada tela aberta, inclusive o mapa no meio da edicao de um marco. */
     @ParameterizedTest(name = "{displayName} {0}")
     @ValueSource(strings = {"mapa", "mochila", "opcoes", "conversa", "personagem"})

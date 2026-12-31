@@ -45,6 +45,22 @@ class VideoTest extends Stage {
         if (preset > 1) assertTrue(diff(i, shot()) > .02, "o nivel nao muda a imagem");
     }
 
+    /** Janela minimizada no Windows tem 0 x 0 pixels: o quadro sai em 1 x 1, em qualquer nivel, e depois volta. */
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2, 3})
+    void t35_janelaMinimizada(int preset) throws Exception {
+        g.settings.quality.preset(preset).view = 3;
+        g.applyVideo();
+        for (int[] k : new int[][]{{1, 1}, {1, 200}, {300, 1}, {W, H}}) {
+            g.scene.render(g.session, g.settings, 1, .05, k[0], k[1]);
+            assertEquals(0, Gpu.error(), k[0] + " x " + k[1]);
+        }
+        frames(2);
+        assertTrue(light(shot()) > 4);
+        g.settings.quality.preset(0).view = 3;
+        g.applyVideo();
+    }
+
     /** Mexer nas opcoes com a partida ao fundo: a escolha so chega ao desenho quando a tela fecha. */
     @ParameterizedTest
     @CsvSource({"0,1", "0,2", "0,3", "1,0", "1,2", "1,3", "2,0", "2,1", "2,3", "3,0", "3,2"})
