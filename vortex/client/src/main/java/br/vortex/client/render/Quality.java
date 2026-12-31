@@ -28,6 +28,14 @@ public final class Quality {
     /** Resolucao interna em porcento. */
     public int scale = 100;
 
+    /** Copia solta: o desenho usa a sua ate que os recursos da nova escolha estejam prontos. */
+    public Quality copy() {
+        Quality q = new Quality();
+        q.set(view, shadow, water, clouds, bloom, rays, sway, lush, fxaa, lights, particles, scale, materials, indirect, volume, blur);
+        q.preset = preset;
+        return q;
+    }
+
     public Quality preset(int p) {
         preset = p;
         switch (p) {

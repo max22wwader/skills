@@ -351,6 +351,9 @@ public final class Ui {
         return hover(x, y, w, h);
     }
 
+    /** Meio de cada botao, fresta e campo do ultimo quadro, em unidades da interface. */
+    public List<float[]> targets() { return focus.stream().map(r -> new float[]{r.x + r.w / 2, r.y + r.h / 2}).toList(); }
+
     public boolean button(String s, float x, float y, float w, float h) { return button(s, x, y, w, h, true, false); }
 
     public boolean button(String s, float x, float y, float w, float h, boolean on, boolean selected) {

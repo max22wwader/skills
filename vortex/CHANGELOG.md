@@ -1,5 +1,13 @@
 # Mudanças
 
+## 0.25.28
+- **Salvar e sair (computador):** o botão da pausa e o da tela de queda fechavam o jogo com uma mensagem de erro, em vez de voltar ao menu. O mundo já estava salvo.
+- **Qualidade de vídeo (computador):** trocar o nível gráfico, ou ligar um efeito, dentro da partida derrubava o jogo. A escolha agora vale ao fechar as opções.
+- **Reconexão cancelada:** desistir de reconectar não parava as tentativas, e a última derrubava o mundo aberto depois.
+- **Mapa aberto na queda da conexão:** com um marco em edição, o jogo parava com erro; agora o marco é guardado.
+- **Atalho de pausa:** o do teclado não pode mais ficar vazio.
+- **Testes:** cliques e teclas ao acaso em todas as telas da versão de computador.
+
 ## 0.25.27
 - **Seu personagem é seu:** se o arquivo de opções fosse apagado, ou o mundo fosse levado para outro computador, o dono era barrado no próprio mundo ("Esse nome pertence a outro jogador"). Agora quem abre o mundo entra com o seu personagem; os dos convidados continuam protegidos.
 - **Zona morta do analógico em 0%:** a opção travava o movimento e a câmera, mesmo sem controle ligado.

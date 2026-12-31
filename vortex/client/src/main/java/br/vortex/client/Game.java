@@ -37,7 +37,7 @@ import java.util.concurrent.CompletableFuture;
 
 /** Liga janela, entrada, sessao, desenho e telas. Um quadro por chamada de frame(). */
 public final class Game {
-    public static final String VERSION = "0.25.27";
+    public static final String VERSION = "0.25.28";
     private static final double STEP = 1 / 20.0;
 
     public final Path home;
@@ -266,8 +266,12 @@ public final class Game {
     }
 
     public void leave() {
+        // a tela guarda o que tem enquanto a partida ainda existe
+        open(null);
         if (dialing != null) dialing.thenAccept(c -> c.close("Desistência."));
         dialing = null;
+        tries = 0;
+        retryIn = 0;
         host = null;
         if (session != null) session.conn.close("Saída do jogador.");
         session = null;
@@ -334,6 +338,7 @@ public final class Game {
             boolean played = session.spawned;
             if (online() && played) {
                 // queda no meio do jogo: a chave local devolve o mesmo personagem
+                open(null);
                 session = null;
                 tries = 1;
                 retryIn = .5;
@@ -429,7 +434,8 @@ public final class Game {
         if (screen != null) {
             if (screen.dim() > 0) ui.gradient(0, 0, ui.w, ui.h, Ui.alpha(Ui.PRETO, screen.dim() * .8), Ui.alpha(Ui.PRETO, screen.dim() * 1.15));
             screen.draw(ui);
-            if (s != null && s.spawned && !hideHud && !s.cine.holds()) hud.over(ui);
+            // o botao da tela pode ter encerrado a partida
+            if (s != null && s == session && s.spawned && !hideHud && !s.cine.holds()) hud.over(ui);
         }
         ui.end();
         frameMs += ((System.nanoTime() - t0) / 1e6 - frameMs) * .05;

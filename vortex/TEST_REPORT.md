@@ -56,7 +56,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 32 | Conflitos entre jogadores | 39 | 39 | 0 | 0 |
 | 33 | Teclado e mouse | 64 | 64 | 0 | 0 |
 | 34 | Controle | 53 | 53 | 0 | 0 |
-| 35 | Qualidade gráfica | 34 | 34 | 0 | 0 |
+| 35 | Qualidade gráfica | 45 | 45 | 0 | 0 |
 | 36 | Computadores fracos | 21 | 21 | 0 | 0 |
 | 37 | Mundo grande | 10 | 10 | 0 | 0 |
 | 38 | Fechamento inesperado | 14 | 14 | 0 | 0 |
@@ -122,6 +122,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 99 | Colheita com qualquer coisa na mão | 15 | 15 | 0 | 0 |
 | 100 | Ajudantes de chefe e nascimento longe de todos | 11 | 11 | 0 | 0 |
 | 101 | Abrir mundo com arquivos editados, reservados ou de outra versão | 34 | 34 | 0 | 0 |
+| 102 | Sair da partida e desistir de reconectar | 19 | 19 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -158,6 +159,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | JoinsTest | 22 | 22 | 0 | 0 |
 | LairTest | 11 | 11 | 0 | 0 |
 | LanguageTest | 12 | 12 | 0 | 0 |
+| LeaveTest | 16 | 16 | 0 | 0 |
 | LedgerTest | 24 | 24 | 0 | 0 |
 | LifeTest | 275 | 275 | 0 | 0 |
 | LightTest | 4 | 4 | 0 | 0 |
@@ -167,6 +169,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | MarkTest | 20 | 20 | 0 | 0 |
 | MaterialsTest | 9 | 9 | 0 | 0 |
 | MatesTest | 48 | 48 | 0 | 0 |
+| MonkeyTest | 3 | 3 | 0 | 0 |
 | NeighborTest | 16 | 16 | 0 | 0 |
 | NetTest | 88 | 88 | 0 | 0 |
 | OpenTest | 31 | 31 | 0 | 0 |
@@ -192,12 +195,12 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | SolidsTest | 431 | 431 | 0 | 0 |
 | TimberTest | 13 | 13 | 0 | 0 |
 | TreefallTest | 9 | 9 | 0 | 0 |
-| VideoTest | 42 | 42 | 0 | 0 |
+| VideoTest | 53 | 53 | 0 | 0 |
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3332** | **3332** | **0** | **0** |
+| **Total** | **3362** | **3362** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

@@ -45,6 +45,26 @@ class VideoTest extends Stage {
         if (preset > 1) assertTrue(diff(i, shot()) > .02, "o nivel nao muda a imagem");
     }
 
+    /** Mexer nas opcoes com a partida ao fundo: a escolha so chega ao desenho quando a tela fecha. */
+    @ParameterizedTest
+    @CsvSource({"0,1", "0,2", "0,3", "1,0", "1,2", "1,3", "2,0", "2,1", "2,3", "3,0", "3,2"})
+    void t35_trocaDeNivelComAsOpcoesAbertas(int from, int to) throws Exception {
+        g.settings.quality.preset(from).view = 3;
+        g.applyVideo();
+        frames(2);
+        g.open(new br.vortex.client.ui.Menus.Options(new Play.Pause()));
+        frames(1);
+        g.settings.quality.preset(to).view = 3;
+        frames(3);
+        g.screen.back();
+        assertInstanceOf(Play.Pause.class, g.screen);
+        frames(2);
+        assertEquals(0, Gpu.error());
+        assertTrue(Files.readString(home.resolve("opcoes.properties")).contains("sombras=" + g.settings.quality.shadow), "gravou");
+        g.settings.quality.preset(0).view = 3;
+        g.applyVideo();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"sombras", "agua", "nuvens", "brilho", "raios", "vento", "copas", "suavizar", "luzes", "escala"})
     void t35_t36_cadaEfeitoDesligaSozinho(String k) throws Exception {

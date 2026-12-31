@@ -401,10 +401,11 @@ public final class Menus {
         public boolean pauses() { return true; }
 
         @Override
-        public void back() {
-            g.applyVideo();
-            g.open(from);
-        }
+        public void back() { g.open(from); }
+
+        /** Vale tambem quando outra tela toma o lugar desta: cair, perder a conexao. */
+        @Override
+        public void closed() { g.applyVideo(); }
 
         @Override
         public void draw(Ui u) {
@@ -478,7 +479,6 @@ public final class Menus {
                 s.mapRound = u.toggle("Minimapa redondo", s.mapRound, x + 14, t + 4 * p, half, 18);
                 s.mapTurn = u.toggle("Minimapa gira com o olhar", s.mapTurn, r, t + 4 * p, half, 18);
                 if (u.button("Organizar a tela: mover, aumentar ou esconder cada parte", x + 14, t + 5 * p + 3, w - 28, 19)) {
-                    g.applyVideo();
                     g.open(new LayoutEditor(from));
                     return;
                 }
@@ -529,7 +529,8 @@ public final class Menus {
         }
 
         private void set(int c) {
-            g.in.binds.get(waitAction)[waitCol] = c;
+            // sem tecla de pausa nao haveria como sair da partida pelo teclado
+            if (c != 0 || waitAction != Action.PAUSA || waitCol != 0) g.in.binds.get(waitAction)[waitCol] = c;
             waitAction = null;
         }
     }
