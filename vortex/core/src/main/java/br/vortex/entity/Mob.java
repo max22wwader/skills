@@ -14,6 +14,7 @@ import br.vortex.net.Packets;
 import br.vortex.save.Tag;
 import br.vortex.server.ServerPlayer;
 import br.vortex.server.ServerWorld;
+import br.vortex.server.WorldEvent;
 import br.vortex.util.MathX;
 import br.vortex.world.Block;
 import br.vortex.world.BlockView;
@@ -431,8 +432,8 @@ public final class Mob extends Living {
         double d = Math.sqrt(dist2(t)), reach = (w + t.w) / 2 + (type.cat == Cat.CHEFE ? 1.7 : .95);
         boolean see = (age + id) % 4 != 0 || canSee(t);
         face(t.x, t.z, 25);
-        // o Vulto recua da luz na mao, ate perder a paciencia
-        if (type == EntityType.VULTO && t instanceof ServerPlayer p && p.handLight() >= 11 && provoked == 0 && d < 9) {
+        // o Vulto recua da luz na mao, ate perder a paciencia; na Lua de Brasa ninguem do escuro tem medo
+        if (type == EntityType.VULTO && world.server.event != WorldEvent.LUA_BRASA && t instanceof ServerPlayer p && p.handLight() >= 11 && provoked == 0 && d < 9) {
             if (d < 6) flee(t);
             else moving = false;
             if (r.nextInt(300) == 0) provoked = 300;

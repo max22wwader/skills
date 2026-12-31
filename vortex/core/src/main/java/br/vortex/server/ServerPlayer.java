@@ -738,18 +738,42 @@ public final class ServerPlayer extends Living {
 
     public Quest quest() { return questIndex < Quest.MAIN.size() ? Quest.MAIN.get(questIndex) : null; }
 
+    /** O que ja foi feito de cada missao que ainda nao chegou a vez, para ninguem ter de repetir. */
+    public final int[] ahead = new int[Quest.MAIN.size()];
+
     public void goal(Quest.Goal g, String key, int n) {
+        if (!creative()) for (int i = questIndex + 1; i < ahead.length; i++) if (Quest.MAIN.get(i).counts(g, key)) ahead[i] = Math.min(Quest.MAIN.get(i).amount(), ahead[i] + n);
         Quest q = quest();
-        if (q == null || q.goal() != g || !q.matches(key)) return;
+        if (q == null || !q.counts(g, key)) return;
         questProgress += n;
-        if (questProgress >= q.amount()) {
+        settle();
+        sendQuests();
+    }
+
+    /** Da por cumprida a missao da vez e as seguintes que ja estavam feitas. */
+    void settle() {
+        for (Quest q = quest(); q != null && (questProgress = Math.max(questProgress, ahead[questIndex])) >= q.amount(); q = quest()) {
             questIndex++;
             questProgress = 0;
             toast(4, "Missão cumprida: " + q.title(), "+" + q.xp() + " de experiência", q.reward().length > 0 ? q.reward()[0].item() : null);
             for (ItemStack s : q.reward()) give(s);
             gainXp(q.xp());
         }
-        sendQuests();
+    }
+
+    /** Mundo de antes desta conta: aproveita o que o diario ja sabia. */
+    private void recall() {
+        for (int i = 0; i < ahead.length; i++) {
+            Stat s = switch (Quest.MAIN.get(i).key()) {
+                case "monstro" -> Stat.MONSTROS;
+                case "criacao" -> Stat.CRIAS;
+                case "guardiao" -> Stat.GUARDIAO;
+                case "braseiro" -> Stat.BRASEIRO;
+                case "senhor" -> Stat.SENHOR;
+                default -> null;
+            };
+            if (s != null) ahead[i] = Math.min(Quest.MAIN.get(i).amount(), counts[s.ordinal()]);
+        }
     }
 
     /** Encomenda em andamento (indice em Errand.ALL, ou -1), criaturas ja vencidas por ela e total entregue. */
@@ -855,7 +879,7 @@ public final class ServerPlayer extends Living {
             sendQuests();
         }
         gainXp(m.type.cat == EntityType.Cat.CHEFE ? 250 : m.type.monster() ? 6 + Math.round(m.maxHp / 4) : 3);
-        if (m.type.monster()) goal(Quest.Goal.DERROTAR, quest() != null && quest().target().equals("monstro") ? "monstro" : m.type.key, 1);
+        if (m.type.monster()) goal(Quest.Goal.DERROTAR, m.type.key, 1);
         journal.killed(m);
     }
 
@@ -997,7 +1021,7 @@ public final class ServerPlayer extends Living {
     @Override
     public Tag save() {
         Tag t = super.save().put("formato", br.vortex.save.Migration.VERSION).put("dim", world.dim).put("pitch", pitch).put("nome", name).put("modo", mode.ordinal()).put("food", food).put("water", water).put("stamina", stamina).put("temp", temp)
-                .put("xp", xp).put("nivel", level).put("pontos", points).put("hab", skills.clone()).put("missao", questIndex).put("missaoN", questProgress)
+                .put("xp", xp).put("nivel", level).put("pontos", points).put("hab", skills.clone()).put("missao", questIndex).put("missaoN", questProgress).put("missaoAdiante", ahead.clone())
                 .put("encomenda", errand < 0 ? "" : Errand.ALL.get(errand).key()).put("encomendaN", errandDone).put("favores", favors).put("favoresHoje", favorsToday).put("favoresDia", favorDay).put("bencaoDia", blessDay).put("sel", inv.selected).put("itens", Tag.items(inv)).put("morto", dead);
         if (warmDay >= 0) t.put("fogoDia", warmDay).put("fogoFome", warmFood);
         if (cursor != null) t.put("cursor", Tag.stack(cursor));
@@ -1060,6 +1084,9 @@ public final class ServerPlayer extends Living {
         Look l = Look.parse(t.s("aparencia", null));
         if (l != null) look = l;
         journal.load(t, seen);
+        int[] done = t.ints("missaoAdiante");
+        if (done.length == 0) recall();
+        else System.arraycopy(done, 0, ahead, 0, Math.min(done.length, ahead.length));
         int[] b = t.ints("cama");
         if (b.length == 4) bed = new double[]{b[0], b[1] + .5, b[2], b[3] + .5};
         for (int i = 0; i < 2; i++) gates[i] = t.ints("portal" + i).length == 3 ? t.ints("portal" + i) : null;

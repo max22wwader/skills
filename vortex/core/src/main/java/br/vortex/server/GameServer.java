@@ -387,6 +387,7 @@ public final class GameServer {
         env(p);
         p.sendInv();
         p.sendStats();
+        p.settle();
         p.sendQuests();
         p.journal.send();
         p.send(p.looks());

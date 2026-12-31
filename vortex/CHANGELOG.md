@@ -1,5 +1,12 @@
 # Mudanças
 
+## 0.25.8
+**Missões:**
+- O que você fez antes de a missão aparecer agora conta. Antes era preciso erguer outro Altar ou vencer o chefe de novo.
+- Em mundos antigos, valem os monstros e chefes vencidos, as crias e a ida ao Braseiro, que o diário já guardava. O que foi fabricado antes desta versão não estava anotado.
+
+**Lua de Brasa:** o Vulto perde o medo da luz na mão, como o aviso do evento dizia.
+
 ## 0.25.7
 **Bichos e monstros:**
 - Porta aberta deixa passar quem cabe num bloco. Antes vaca, ovelha, onça e quase todo monstro ficavam presos no vão, mesmo com a porta aberta. **Feche a porta à noite.**

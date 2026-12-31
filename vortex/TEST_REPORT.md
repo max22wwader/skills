@@ -107,9 +107,11 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 84 | Números em português em qualquer idioma do sistema | 12 | 12 | 0 | 0 |
 | 85 | Todo item pode ser obtido e serve para alguma coisa | 21 | 21 | 0 | 0 |
 | 86 | O que as dicas contam sobre os bichos é verdade | 28 | 28 | 0 | 0 |
+| 87 | Missão feita antes da vez não precisa ser repetida | 25 | 25 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
+| AheadTest | 25 | 25 | 0 | 0 |
 | BackTest | 15 | 15 | 0 | 0 |
 | BraseiroTest | 19 | 19 | 0 | 0 |
 | BuoyTest | 29 | 29 | 0 | 0 |
@@ -167,7 +169,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3065** | **3065** | **0** | **0** |
+| **Total** | **3090** | **3090** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

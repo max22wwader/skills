@@ -429,6 +429,7 @@ class LifeTest {
     void t22_missoesAvancam() {
         b.p.questIndex = 0;
         b.p.questProgress = 0;
+        java.util.Arrays.fill(b.p.ahead, 0);
         for (int i = 0; i < Quest.MAIN.size(); i++) {
             Quest q = b.p.quest();
             String k = q.target().isEmpty() ? "" : q.target().split("[|,]")[0];

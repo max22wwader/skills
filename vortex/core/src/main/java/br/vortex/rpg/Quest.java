@@ -33,6 +33,9 @@ public record Quest(String key, String title, String text, Goal goal, String tar
         return target.isEmpty() || (target.endsWith("*") ? k.startsWith(target.substring(0, target.length() - 1)) : target.equals(k));
     }
 
+    /** O feito conta para esta missao? "monstro" aceita qualquer um deles. */
+    public boolean counts(Goal g, String k) { return g == goal && (matches(k) || g == Goal.DERROTAR && target.equals("monstro")); }
+
     public static final List<Quest> MAIN = List.of(
             q("tronco", "Mão na Madeira", "Derrube árvores e junte 4 troncos.", Goal.COLETAR, "tronco_*", 4, 10, "manga", 3),
             q("bancada", "Ofício", "Faça uma Bancada de Ofício e coloque no chão.", Goal.FABRICAR, "bancada", 1, 10, "atadura", 2),
