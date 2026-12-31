@@ -16,7 +16,11 @@ import java.nio.file.Path;
 public final class Main {
     private Main() {}
 
+    /** O jogo so fala portugues: virgula e algarismos nao dependem do idioma do sistema. */
+    public static void portuguese() { java.util.Locale.setDefault(java.util.Locale.of("pt", "BR")); }
+
     public static void main(String[] args) {
+        portuguese();
         Path home = Settings.home();
         Window w = null;
         try {

@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.25.5
+- Navegador: uma opção guardada estragada, ou de outra versão, não impede mais o jogo de carregar; só ela volta ao padrão.
+- Computador: números sempre em português ("1,5 km"), mesmo com o sistema em outro idioma.
+- A proteção contra o mesmo mundo em duas abas foi conferida também no Firefox.
+
 ## 0.25.4
 **Proteção dos mundos:**
 - Navegador: se o mundo não puder ser lido na hora de abrir, o jogo avisa e não mexe nele. Antes abria um mundo vazio com a mesma semente e gravava por cima.

@@ -104,6 +104,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 81 | Cópias de mundos entre navegador e computador | 31 | 31 | 0 | 0 |
 | 82 | Comandos: mensagens, clima por nome e dificuldade gravada | 21 | 21 | 0 | 0 |
 | 83 | Disco que recusa gravar ou ler por um tempo | 12 | 12 | 0 | 0 |
+| 84 | Números em português em qualquer idioma do sistema | 12 | 12 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -131,6 +132,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | InfiniteWorldTest | 147 | 147 | 0 | 0 |
 | InputTest | 268 | 268 | 0 | 0 |
 | JoinsTest | 22 | 22 | 0 | 0 |
+| LanguageTest | 12 | 12 | 0 | 0 |
 | LedgerTest | 24 | 24 | 0 | 0 |
 | LifeTest | 275 | 275 | 0 | 0 |
 | LightTest | 4 | 4 | 0 | 0 |
@@ -161,7 +163,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **2941** | **2941** | **0** | **0** |
+| **Total** | **2953** | **2953** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

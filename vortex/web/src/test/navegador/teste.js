@@ -358,6 +358,10 @@ const parts = {
     if (await o.isVisible('#menu')) { await o.click('.mundo .perigo'); await o.click('.mundo .perigo'); await wait(1500); } ok('nem e apagado enquanto alguem joga', await o.locator('.mundo').count() === 1);
     await p.close(); p = o; if (await o.isVisible('#menu')) await enter(o); ok('fechada a outra aba, abre', await ready(o) && await bag(10), (await info(o)).bar); await o.close();
 
+    // opcoes guardadas estragadas ou de outra versao: a pagina abre, as boas ficam
+    p = await load(); const kept = []; for (const t of ['{"q":9,"vol":33}', '{"keys":{"KeyW":7},"vol":33}', '{"q":null,"r":"x","hud":9999,"vol":33}', '{"px":1.5,"mapa":-1,"calmo":true,"vol":33}']) { await p.evaluate(t => localStorage.setItem('vortex.cfg', t), t); await p.reload(); kept.push(await until(p, () => window.VORTEX, null, 20000) && await p.evaluate(() => +document.getElementById('volume').value)); }
+    ok('opcoes estragadas nao impedem de abrir', kept.every(v => v === 33), kept); ok('e as validas continuam', await p.evaluate(() => document.getElementById('c_px').value === '1.5' && document.getElementById('c_mapa').value === '-1')); await p.close();
+
     p = await load('?semBanco'); await p.click('#abreMundos'); ok('navegador que nao guarda avisa', await said(p, 'não está deixando guardar'));
     await p.click('#abreMundos').catch(() => { }); await c.close();
   },

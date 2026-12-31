@@ -20,6 +20,10 @@ const open = async ({ port = 4600 + Math.random() * 900 | 0, w = 960, h = 600, c
     move: async (x, y) => o.act([{ type: 'pointer', id: 'm', parameters: { pointerType: 'mouse' }, actions: [{ type: 'pointerMove', x, y, duration: 100 }] }]),
     shot: async f => fs.writeFileSync(f, Buffer.from(await call('GET', b + '/screenshot'), 'base64')),
     go: u => call('POST', b + '/url', { url: u }), reload: () => call('POST', b + '/refresh', {}),
+    tab: () => call('GET', b + '/window'),
+    newTab: async () => { const h = (await call('POST', b + '/window/new', { type: 'tab' })).handle; await call('POST', b + '/window', { handle: h }); return h; },
+    /** Fecha a aba atual e volta para a outra. */
+    to: async h => { await call('DELETE', b + '/window'); await call('POST', b + '/window', { handle: h }); },
     close: async () => { await call('DELETE', b).catch(() => { }); g.kill(); } };
   await call('POST', b + '/timeouts', { script: 120000, pageLoad: 60000 });
   await o.go('file://' + path.resolve(page));
@@ -58,5 +62,13 @@ const ok = (n, c, d) => { if (!c) f++; console.log((c ? 'ok    ' : 'FALHA ') + n
     await step('copia', async () => { await p.click('#abreMundos'); await wait(300); for (const n of fs.readdirSync(down)) fs.unlinkSync(down + '/' + n); await p.click('.mundo .lado button'); let l = []; for (let i = 0; i < 50 && !(l = fs.readdirSync(down).filter(n => n.endsWith('.zip'))).length; i++) await wait(200); ok('guarda copia', l.length === 1 && fs.statSync(down + '/' + l[0]).size > 20000, l); await p.shot(shots + '/firefox-mundos.png');
       await p.ev(() => document.getElementById('arquivoCopia').hidden = false); await p.fill('#arquivoCopia', down + '/' + l[0]); ok('abre copia', await p.until(() => /trazido/.test(document.getElementById('copiaDiz').textContent), null, 15000), await p.ev(() => document.getElementById('copiaDiz').textContent)); });
     await step('recarregar', async () => { await p.reload(); await p.until(() => window.VORTEX && document.querySelector('.mundo .abre')); await p.click('#abreMundos'); await p.click('.mundo:last-child .abre'); await p.until(() => VORTEX.info().open, null, 60000); await wait(2500); const i = await info(); ok('mundo volta depois de recarregar', JSON.stringify(i.bag) === JSON.stringify(was.bag) && Math.hypot(i.pos[0] - was.pos[0], i.pos[2] - was.pos[2]) < 1, [i.bag, was.bag, i.pos, was.pos]); });
+    await step('duas abas', async () => {
+      const first = await p.tab(); await p.newTab(); await p.go('file://' + path.resolve(page)); await p.until(() => window.VORTEX && document.querySelector('.mundo .abre'));
+      // a primeira aba esta com o ultimo mundo da lista aberto
+      const n = await p.ev(() => document.querySelectorAll('.mundo').length);
+      const names = await p.ev(() => navigator.locks.query().then(l => l.held.map(h => h.name))).catch(e => String(e)); ok('a trava aparece nas duas abas', names.length === 1, names);
+      let refused = 0; for (let i = 0; i < n; i++) { await p.reload(); await p.until(() => window.VORTEX && document.querySelector('.mundo .abre')); await p.ev(i => { document.getElementById('abreMundos').click(); document.querySelectorAll('.mundo .abre')[i].click(); }, i); if (await p.until(() => /outra aba/.test(document.getElementById('copiaDiz').textContent), null, 6000)) refused++; }
+      ok('o mundo aberto numa aba e recusado na outra, e so ele', refused === 1, [refused, n]); await p.to(first);
+    });
     ok('sem erros', !(await p.bad()).length, await p.bad());
   } catch (e) { ok('parou', false, e.message); } await p.close(); console.log(f, 'falhas'); process.exitCode = f ? 1 : 0; })();

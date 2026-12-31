@@ -167,8 +167,26 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 // ---------- configuracoes
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('vortex.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('vortex.' + k, JSON.stringify(v)); } catch { } } };
 const BASE = { q: touch ? 0 : 1, r: touch ? 5 : 8, sens: 11, vol: 70, mapa: 1, nit: 1, mus: 55, fov: 75, bri: 50, px: 0, bob: 1, shake: 1, inv: 0, vib: 1, cam: 0, hud: 100, dedo: 85, bus: 1, mis: 1, med: 1, mira: 1, avi: 1, dano: 1, fps: 0, diag: 0, forte: 0, texto: 0, calmo: matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 0, pulo: touch ? 1 : 0, keys: {} };
-const cfg = Object.assign({}, BASE, store.get('cfg', {}));
-cfg.keys = { ...cfg.keys };
+// [chave, id, texto, tipo, extras]; tudo aqui age na hora
+const PAGES = {
+  Controles: [['sens', 'sens', 'Sensibilidade', 2, 30], ['inv', 'c_inv', 'Inverter olhar para cima e para baixo'], ['pulo', 'c_pulo', 'Subir degraus sozinho'], ['vib', 'c_vib', 'Vibrar ao levar dano (celular e controle)'], ['dedo', 'c_dedo', 'Opacidade dos botões de toque', 25, 100, '%'], 'teclas'],
+  Tela: [['hud', 'c_hud', 'Tamanho do painel de jogo', 70, 140, '%'], ['bus', 'c_bus', 'Bússola'], ['mapa', 'c_mapa', 'Minimapa', { '-1': 'Escondido', 0: 'Perto', 1: 'Médio', 2: 'Longe' }], ['mis', 'c_mis', 'Missão e encomenda'], ['med', 'c_med', 'Vida, fome, sede e fôlego'], ['mira', 'c_mira', 'Mira'], ['avi', 'c_avi', 'Avisos e itens apanhados'], ['dano', 'c_dano', 'Vermelho ao levar dano'], ['fps', 'c_fps', 'Quadros por segundo'], ['diag', 'c_diag', 'Painel de diagnóstico']],
+  Vídeo: [['q', 'qualidade', 'Qualidade', { 0: 'Leve', 1: 'Média', 2: 'Alta' }], ['r', 'alcance', 'Alcance', 3, 14], ['fov', 'c_fov', 'Campo de visão', 60, 105, '°'], ['cam', 'c_cam', 'Câmera', { 0: 'Pelos olhos', 1: 'Atrás do personagem', 2: 'De frente' }], ['bri', 'c_bri', 'Claridade no escuro', 0, 100, '%'], ['px', 'c_px', 'Resolução', { 0: 'Conforme a qualidade', 1: '1×', 1.5: '1,5×', 2: '2×' }], ['nit', 'nitidez', 'Baixar a nitidez quando o jogo ficar lento'], ['bob', 'c_bob', 'Balanço ao andar'], ['shake', 'c_shake', 'Tremor em golpes e explosões']],
+  Som: [['vol', 'volume', 'Volume geral', 0, 100, '%'], ['mus', 'musica', 'Música', 0, 100, '%']],
+  Acessibilidade: [['forte', 'c_forte', 'Contraste alto'], ['texto', 'c_texto', 'Texto maior'], ['calmo', 'c_calmo', 'Interface sem animações']]
+};
+/** Opcao guardada que falta, sobra ou esta fora do limite vale o padrao: nada guardado pode impedir a pagina de abrir. */
+function readCfg() {
+  const had = store.get('cfg', {}), c = { ...BASE, keys: {} };
+  for (const l of Object.values(PAGES)) for (const [k, , , kind, max] of l) {
+    const v = had[k];
+    if (!(k in BASE) || typeof v !== 'number' && typeof v !== 'boolean') continue;
+    c[k] = kind === undefined ? +!!v : typeof kind === 'number' ? Math.round(clamp(v, kind, max)) : String(v) in kind ? v : BASE[k];
+  }
+  for (const [k, v] of Object.entries(had.keys || {})) if (typeof v === 'string' && v.length < 24) c.keys[k] = v;
+  return c;
+}
+const cfg = readCfg();
 
 let S = {}, T = {}, sizeKey = '', matsOn = false;
 const QUALITY = [{ scale: .75, shadow: 0, water: 1, clouds: 1, bloom: 0, pbr: 0, lights: 4, bits: 1 }, { scale: 1, shadow: 1024, water: 1, clouds: 2, bloom: 1, pbr: 0, lights: 10, bits: 2 }, { scale: 1, shadow: 2048, water: 2, clouds: 2, bloom: 1, pbr: 1, lights: 16, bits: 2 }];
@@ -897,14 +915,6 @@ addEventListener('keydown', e => {
 }, true);
 
 // ---------- configuracoes
-// [chave, id, texto, tipo, extras]; tudo aqui age na hora
-const PAGES = {
-  Controles: [['sens', 'sens', 'Sensibilidade', 2, 30], ['inv', 'c_inv', 'Inverter olhar para cima e para baixo'], ['pulo', 'c_pulo', 'Subir degraus sozinho'], ['vib', 'c_vib', 'Vibrar ao levar dano (celular e controle)'], ['dedo', 'c_dedo', 'Opacidade dos botões de toque', 25, 100, '%'], 'teclas'],
-  Tela: [['hud', 'c_hud', 'Tamanho do painel de jogo', 70, 140, '%'], ['bus', 'c_bus', 'Bússola'], ['mapa', 'c_mapa', 'Minimapa', { '-1': 'Escondido', 0: 'Perto', 1: 'Médio', 2: 'Longe' }], ['mis', 'c_mis', 'Missão e encomenda'], ['med', 'c_med', 'Vida, fome, sede e fôlego'], ['mira', 'c_mira', 'Mira'], ['avi', 'c_avi', 'Avisos e itens apanhados'], ['dano', 'c_dano', 'Vermelho ao levar dano'], ['fps', 'c_fps', 'Quadros por segundo'], ['diag', 'c_diag', 'Painel de diagnóstico']],
-  Vídeo: [['q', 'qualidade', 'Qualidade', { 0: 'Leve', 1: 'Média', 2: 'Alta' }], ['r', 'alcance', 'Alcance', 3, 14], ['fov', 'c_fov', 'Campo de visão', 60, 105, '°'], ['cam', 'c_cam', 'Câmera', { 0: 'Pelos olhos', 1: 'Atrás do personagem', 2: 'De frente' }], ['bri', 'c_bri', 'Claridade no escuro', 0, 100, '%'], ['px', 'c_px', 'Resolução', { 0: 'Conforme a qualidade', 1: '1×', 1.5: '1,5×', 2: '2×' }], ['nit', 'nitidez', 'Baixar a nitidez quando o jogo ficar lento'], ['bob', 'c_bob', 'Balanço ao andar'], ['shake', 'c_shake', 'Tremor em golpes e explosões']],
-  Som: [['vol', 'volume', 'Volume geral', 0, 100, '%'], ['mus', 'musica', 'Música', 0, 100, '%']],
-  Acessibilidade: [['forte', 'c_forte', 'Contraste alto'], ['texto', 'c_texto', 'Texto maior'], ['calmo', 'c_calmo', 'Interface sem animações']]
-};
 const NEXT = { sens() { }, vol() { volume(); }, mus() { if (music.src && cfg.mus) music.gain.gain.setTargetAtTime(musicLevel(), ac.currentTime, .1); }, q() { Object.assign(crisp, { k: 1, was: 0, rest: 3, hold: 12 }); applyQuality(); }, nit() { Object.assign(crisp, { k: 1, was: 0, rest: 3, hold: 12 }); }, r() { if (W) { prefer(); send(); worker.postMessage({ t: 'vista', r: cfg.r }); } }, mapa() { miniAt = 0; }, pulo() { prefer(); } };
 function look3() { V.camera(cfg.cam); document.body.classList.toggle('vista', cfg.cam > 0); }
 /** Leva as escolhas a pagina e ao nucleo. */

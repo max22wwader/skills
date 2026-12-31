@@ -15,6 +15,7 @@ public final class DedicatedServer {
     private DedicatedServer() {}
 
     public static void main(String[] a) throws IOException {
+        java.util.Locale.setDefault(java.util.Locale.of("pt", "BR"));
         Path dir = Path.of(a.length > 0 ? a[0] : "mundo-servidor");
         int port = a.length > 1 ? Integer.parseInt(a[1]) : Packets.PORT;
         ServerConfig c = ServerConfig.load(dir);
