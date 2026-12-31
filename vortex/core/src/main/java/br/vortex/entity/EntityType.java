@@ -37,7 +37,7 @@ public enum EntityType {
     OVELHA("Ovelha", ANIMAL, CHAO, PASSIVO, .8, 1.05, 12, .11, 0, "capim_dourado", "espiga_milho", "cana_colmo"),
 
     TOCO_VIVO("Toco-Vivo", MONSTRO, CHAO, HOSTIL, .8, 1.5, 22, .13, 4),
-    VULTO("Vulto da Mata", MONSTRO, CHAO, HOSTIL, .6, 2, 18, .2, 5),
+    VULTO("Vulto da Mata", MONSTRO, CHAO, HOSTIL, .6, 1.95, 18, .2, 5),
     ESPINHACO("Espinhaço", MONSTRO, CHAO, HOSTIL, .9, .9, 18, .14, 3),
     LAMACENTO("Lamacento", MONSTRO, CHAO, HOSTIL, 1, .9, 24, .11, 4),
     MARIPOSA_LUME("Mariposa-Lume", MONSTRO, VOO, HOSTIL, .7, .6, 12, .18, 3),

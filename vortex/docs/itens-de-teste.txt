@@ -82,3 +82,4 @@
 83 Disco que recusa gravar ou ler por um tempo
 84 Números em português em qualquer idioma do sistema
 85 Todo item pode ser obtido e serve para alguma coisa
+86 O que as dicas contam sobre os bichos é verdade

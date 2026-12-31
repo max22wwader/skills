@@ -140,6 +140,12 @@ public final class ServerPlayer extends Living {
         return m;
     }
 
+    /** Leva fogo aberto na mao? */
+    public boolean torch() {
+        for (ItemStack s : new ItemStack[]{inv.held(), inv.offhand()}) if (s != null && s.item().key.startsWith("tocha")) return true;
+        return false;
+    }
+
     void recompute() {
         float old = maxHp;
         maxHp = 20 + 2 * skill(Skill.VIGOR);

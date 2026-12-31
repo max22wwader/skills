@@ -106,6 +106,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 83 | Disco que recusa gravar ou ler por um tempo | 12 | 12 | 0 | 0 |
 | 84 | Números em português em qualquer idioma do sistema | 12 | 12 | 0 | 0 |
 | 85 | Todo item pode ser obtido e serve para alguma coisa | 21 | 21 | 0 | 0 |
+| 86 | O que as dicas contam sobre os bichos é verdade | 28 | 28 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -150,6 +151,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | ParityTest | 11 | 11 | 0 | 0 |
 | PhysicsTest | 25 | 25 | 0 | 0 |
 | PlayTest | 350 | 350 | 0 | 0 |
+| PromiseTest | 28 | 28 | 0 | 0 |
 | ProtocolTest | 1 | 1 | 0 | 0 |
 | RandomTest | 10 | 10 | 0 | 0 |
 | ReachTest | 21 | 21 | 0 | 0 |
@@ -165,7 +167,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3037** | **3037** | **0** | **0** |
+| **Total** | **3065** | **3065** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

@@ -1,5 +1,12 @@
 # Mudanças
 
+## 0.25.7
+**Bichos e monstros:**
+- Porta aberta deixa passar quem cabe num bloco. Antes vaca, ovelha, onça e quase todo monstro ficavam presos no vão, mesmo com a porta aberta. **Feche a porta à noite.**
+- Tocha na mão e fogueira acesa afastam onça, pantera, lobo-guará e jacaré que não foram provocados. A dica já dizia isso, mas não era verdade.
+- As feras procuram presa humana mais longe do entardecer ao fim da noite.
+- A Mariposa-Lume percebe de mais longe quem leva luz na mão.
+
 ## 0.25.6
 **Itens e receitas:**
 - A foice colhe a samambaia inteira. Antes ela só vinha uma vez, como prêmio de conquista, e Lume Verde e Pedra com Musgo dependiam dela.

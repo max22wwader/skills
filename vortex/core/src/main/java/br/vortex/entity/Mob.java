@@ -16,6 +16,7 @@ import br.vortex.server.ServerPlayer;
 import br.vortex.server.ServerWorld;
 import br.vortex.util.MathX;
 import br.vortex.world.Block;
+import br.vortex.world.BlockView;
 import br.vortex.world.Blocks;
 import java.util.Deque;
 import java.util.SplittableRandom;
@@ -185,17 +186,18 @@ public final class Mob extends Living {
             fleeTicks = 120;
             target = null;
         }
+        if (target instanceof ServerPlayer p && awed(p)) scare(p);
         if (fleeTicks > 0 && fear != null) {
             flee(fear);
             return;
         }
         if (target != null) return;
         if (type.temper == Temper.HOSTIL) {
-            if (world.server.config.difficulty > 0) target = seekPlayer(type.cat == Cat.CHEFE ? 28 : world.night() ? 22 : 16);
+            if (world.server.config.difficulty > 0) target = seekPlayer(type.cat == Cat.CHEFE ? 28 : (world.night() ? 22 : 16) + (type == EntityType.MARIPOSA_LUME && bright() ? 12 : 0));
             if (target != null) world.track(this, new Packets.Event(id, Fx.E_VOZ));
         } else if (type.temper == Temper.PREDADOR && !baby()) {
-            ServerPlayer p = seekPlayer(8);
-            if (p != null && world.server.config.difficulty > 0 && !holdsFood(p) && r.nextInt(6) == 0) target = p;
+            ServerPlayer p = seekPlayer(world.dusk() ? 12 : 8);
+            if (p != null && world.server.config.difficulty > 0 && !holdsFood(p) && !awed(p) && r.nextInt(6) == 0) target = p;
             else if (satiety == 0) target = seekPrey();
         }
         if (target != null) return;
@@ -289,6 +291,15 @@ public final class Mob extends Living {
         if (p == null || !p.vulnerable() || p.resting()) return null;
         if (p.sneaking() && dist2(p) > max * max / 6) return null;
         return dist2(p) < 9 || canSee(p) ? p : null;
+    }
+
+    /** Fera que nao foi provocada respeita tocha na mao e fogueira acesa. */
+    private boolean awed(ServerPlayer p) { return type.temper == Temper.PREDADOR && provoked == 0 && (p.torch() || world.byFire(p)); }
+
+    /** Quem esta mais perto leva luz na mao? */
+    private boolean bright() {
+        ServerPlayer p = nearest(34);
+        return p != null && p.handLight() >= 11;
     }
 
     private Living seekPrey() {
@@ -628,6 +639,13 @@ public final class Mob extends Living {
     private void face(double tx, double tz, float max) {
         float want = (float) Math.toDegrees(Math.atan2(-(tx - x), tz - z));
         yaw = MathX.wrap(yaw + MathX.clamp(MathX.wrap(want - yaw), -max, max));
+    }
+
+    /** A folha da porta aberta ocupa parte do vao: sem isto, vaca e onca nao passam por porta nenhuma. */
+    @Override
+    protected float[][] solid(BlockView v, int bx, int by, int bz) {
+        float[][] c = super.solid(v, bx, by, bz);
+        return c.length == 1 && c != Block.FULL && v.block(bx, by, bz) == Blocks.PORTA && (Blocks.meta(v.get(bx, by, bz)) & 4) != 0 ? Block.NONE : c;
     }
 
     private void locomote() {

@@ -70,5 +70,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Falhas de disco e de banco, duas abas no mesmo mundo (0.25.4)
 - [x] Opções estragadas e sistema em outro idioma (0.25.5)
 - [x] Todo item pode ser obtido e serve para algo; samambaia, escama e madeiras (0.25.6)
+- [x] O que as dicas dizem dos bichos é verdade; porta aberta deixa passar (0.25.7)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

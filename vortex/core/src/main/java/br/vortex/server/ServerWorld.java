@@ -108,6 +108,9 @@ public final class ServerWorld extends World {
         return d;
     }
 
+    /** Do entardecer ao fim da noite, quando as feras procuram mais longe. */
+    public boolean dusk() { return dim == 0 && Math.floorMod(server.time, GameServer.DAY) > 11000 && Math.floorMod(server.time, GameServer.DAY) < 23200; }
+
     public boolean night() {
         long t = Math.floorMod(server.time, GameServer.DAY);
         return dim == 0 && t > 13000 && t < 23200;
@@ -337,6 +340,12 @@ public final class ServerWorld extends World {
     /** Fogueiras carregadas, acesas ou nao, para nao procurar bloco a bloco. */
     private final Map<Long, int[]> fires = new java.util.LinkedHashMap<>();
 
+    /** As acesas, vistas uma vez por segundo. */
+    private List<int[]> lit = List.of();
+
+    /** Esta junto de uma fogueira acesa? */
+    public boolean byFire(Entity e) { return heated(e, lit); }
+
     private static boolean campfire(Block b) { return b == Blocks.FOGUEIRA || b == Blocks.FOGUEIRA_APAGADA; }
 
     private void embers(Chunk c) {
@@ -355,11 +364,12 @@ public final class ServerWorld extends World {
     /** Uma vez por segundo: chuva apaga, morador reacende no tempo seco e quem descansa se aquece. */
     private void camp() {
         if (fires.isEmpty()) {
+            lit = List.of();
             for (ServerPlayer p : players()) p.warm(false);
             return;
         }
         // copia: trocar o bloco mexe no mapa
-        List<int[]> lit = new ArrayList<>();
+        lit = new ArrayList<>();
         for (int[] f : new ArrayList<>(fires.values())) {
             int x = f[0], y = f[1], z = f[2];
             boolean on = block(x, y, z) == Blocks.FOGUEIRA, turn = Math.floorMod(ticks / 20 + x + z, 4) == 0;

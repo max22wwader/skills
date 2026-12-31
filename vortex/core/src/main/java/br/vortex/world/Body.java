@@ -30,6 +30,9 @@ public class Body {
         return Math.abs(x - o.x) < r && Math.abs(z - o.z) < r && y < o.y + o.h + grow && o.y < y + h + grow;
     }
 
+    /** O que segura este corpo no bloco dado. */
+    protected float[][] solid(BlockView v, int bx, int by, int bz) { return v.collision(bx, by, bz); }
+
     /** O bloco com as caixas dadas ocuparia o espaco do corpo? */
     public boolean intersects(int bx, int by, int bz, float[][] boxes) {
         double r = w / 2 - 1e-4;
@@ -43,7 +46,7 @@ public class Body {
         for (int by = MathX.floor(y); by <= MathX.floor(y + h - 1e-4); by++)
             for (int bz = MathX.floor(z - r); bz <= MathX.floor(z + r); bz++)
                 for (int bx = MathX.floor(x - r); bx <= MathX.floor(x + r); bx++)
-                    if (intersects(bx, by, bz, v.collision(bx, by, bz))) return true;
+                    if (intersects(bx, by, bz, solid(v, bx, by, bz))) return true;
         return false;
     }
 
@@ -106,7 +109,7 @@ public class Body {
         for (int by = MathX.floor(axis == 1 ? y0 + down : y0) - 1, ty = MathX.floor(axis == 1 ? y1 + up : y1); by <= ty; by++)
             for (int bz = fz; bz <= tz; bz++)
                 for (int bx = fx; bx <= tx; bx++)
-                    for (float[] c : v.collision(bx, by, bz)) {
+                    for (float[] c : solid(v, bx, by, bz)) {
                         if (axis != 0 && (x1 <= bx + c[0] + e || x0 >= bx + c[3] - e) || axis != 1 && (y1 <= by + c[1] + e || y0 >= by + c[4] - e)
                                 || axis != 2 && (z1 <= bz + c[2] + e || z0 >= bz + c[5] - e)) continue;
                         int o = axis == 0 ? bx : axis == 1 ? by : bz;
