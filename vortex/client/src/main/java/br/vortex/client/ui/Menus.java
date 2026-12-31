@@ -330,7 +330,7 @@ public final class Menus {
         private double since = -1;
         private static final String[] TIPS = {"Agachado, use uma oferenda no Altar de Rezas: arruda, café, essência do breu ou pó de lume viram bênção, uma por dia.", "Segure uma lanterna, lamparina ou tocha: a luz acompanha a sua mão.", "Agache com o machado para derrubar a árvore inteira.", "O Totem do Bebê de Batata acorda quando você cairia.",
             "Alimente dois bichos da mesma espécie para ver a cria nascer.", "Onças caçam mais longe ao entardecer. Tocha na mão, fogueira acesa e berrante afastam.", "O Redemoinho leva ao Submundo do Braseiro. Leve água e Frescor.", "Escudo erguido segura golpes de frente, mas gasta fôlego.",
-            "Aldeias trocam moedas por mantimentos. O Mascate aparece nas noites de caravana."};
+            "Aldeias trocam moedas por mantimentos. O Mascate aparece nas noites de caravana.", "Bicho manso: de mão vazia, toque nele para esperar ou voltar a seguir."};
 
         @Override
         public double dim() { return .6; }

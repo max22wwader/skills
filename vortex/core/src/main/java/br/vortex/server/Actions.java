@@ -635,6 +635,7 @@ public final class Actions {
                 p.wearHeld(1);
                 p.journal.count(Stat.TOSQUIAS, 1);
             } else if (p.inv.held() != null && m.feed(p, p.inv.held())) p.spendHeld(1);
+            else if (p.inv.held() == null && m.command(p)) return;
             else useItem(p);
         }
     }

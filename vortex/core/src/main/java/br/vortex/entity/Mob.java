@@ -37,6 +37,8 @@ public final class Mob extends Living {
     /** Ticks ate o proximo ovo. */
     public int layIn;
     private int grazing;
+    /** Bicho manso a quem o dono pediu para esperar. */
+    private boolean stays;
     private int attackCd, skillCd = 60, fleeTicks, idle, feeds, phase, stuckTicks, provoked;
     private Entity fear;
     private double gx, gy, gz;
@@ -256,22 +258,38 @@ public final class Mob extends Living {
 
     private void thinkTame() {
         ServerPlayer p = world.server.player(owner);
-        if (p == null || p.world != world || !p.alive()) {
-            target = null;
-            wander(4);
-            return;
-        }
-        Living foe = p.lastVictim != null && p.lastVictim.alive() && p.lastVictim != this ? p.lastVictim : p.sinceHurt < 100 ? p.lastAttacker : null;
+        boolean here = p != null && p.world == world && p.alive();
+        Living foe = !here || stays ? null : p.lastVictim != null && p.lastVictim.alive() && p.lastVictim != this ? p.lastVictim : p.sinceHurt < 100 ? p.lastAttacker : null;
+        // sozinho ou de guarda, so revida
+        if (foe == null && sinceHurt < 100) foe = lastAttacker;
         if (foe instanceof Mob m && (owner.equals(m.owner) || m.type.cat == Cat.NPC)) foe = null;
-        if (foe instanceof ServerPlayer) foe = null;
-        if (foe != null && foe.alive() && dist2(foe) < 16 * 16) target = foe;
-        else target = null;
-        double d = dist2(p);
-        if (target == null) {
-            if (d > 30 * 30) pos(p.x, p.y, p.z);
-            else if (d > 16) go(p.x, p.y, p.z, 1.4);
+        if (foe instanceof ServerPlayer || baby()) foe = null;
+        target = foe != null && foe.alive() && dist2(foe) < 16 * 16 ? foe : null;
+        if (target != null || loveTicks > 0 && mate()) return;
+        if (stays) moving = false;
+        else if (!here) wander(4);
+        else {
+            double d = dist2(p);
+            // ao lado do dono no ar ou na canoa, o bicho cairia
+            if (d > 30 * 30 && p.onGround && p.canoe == null) {
+                pos(p.x, p.y, p.z);
+                resetFall();
+            } else if (d > 16) go(p.x, p.y, p.z, 1.4);
             else wander(3);
         }
+    }
+
+    /** Bicho que acompanha esta pessoa e esta perto dela? */
+    public boolean trails(ServerPlayer p) { return alive() && !stays && p.name.equals(owner) && dist2(p) < 32 * 32; }
+
+    /** O dono pede, de mao vazia: ficar aqui ou voltar a seguir. */
+    public boolean command(ServerPlayer p) {
+        if (owner == null || !p.name.equals(owner)) return false;
+        stays = !stays;
+        moving = false;
+        p.message(type.nome + (stays ? " vai esperar aqui." : " volta a seguir você."), 0x9be08a);
+        world.track(this, new Packets.Event(id, Fx.E_VOZ));
+        return true;
     }
 
     private ServerPlayer nearest(double max) {
@@ -348,6 +366,7 @@ public final class Mob extends Living {
         c.makeBaby();
         c.pos((x + b.x) / 2, Math.max(y, b.y), (z + b.z) / 2);
         c.persistent = true;
+        c.owner = owner != null ? owner : b.owner;
         world.spawn(c);
         loveTicks = b.loveTicks = 0;
         breedCooldown = b.breedCooldown = 20 * 180;
@@ -610,7 +629,7 @@ public final class Mob extends Living {
             if (++feeds >= 3) {
                 owner = p.name;
                 world.fx(Fx.CORACAO, x, y + h, z, 0);
-                p.message(type.nome + " agora anda com você.", 0x9be08a);
+                p.message(type.nome + " agora anda com você. De mão vazia, peça para esperar ou seguir.", 0x9be08a);
                 stateVersion++;
             }
             return true;
@@ -853,6 +872,8 @@ public final class Mob extends Living {
     @Override
     public Tag save() {
         Tag t = super.save().put("max", maxHp).put("cresce", growTicks).put("cio", breedCooldown).put("dono", owner);
+        if (stays) t.put("fica", true);
+        if (owner == null && feeds > 0) t.put("comidas", feeds);
         if (shorn > 0) t.put("tosquiada", shorn);
         if (type == EntityType.GALINHA) t.put("ovo", layIn);
         if (hasHome) t.put("hx", homeX).put("hy", homeY).put("hz", homeZ);
@@ -871,6 +892,8 @@ public final class Mob extends Living {
         shorn = type == EntityType.OVELHA ? MathX.clamp(t.i("tosquiada", 0), 0, 4) : 0;
         layIn = MathX.clamp(t.i("ovo", layIn), 1, 14400);
         owner = t.s("dono", null);
+        stays = t.b("fica", false);
+        feeds = t.i("comidas", 0);
         if (t.has("hx")) home(t.d("hx", x), t.d("hy", y), t.d("hz", z));
         persistent = true;
     }

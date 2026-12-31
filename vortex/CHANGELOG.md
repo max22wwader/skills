@@ -1,5 +1,13 @@
 # Mudanças
 
+## 0.25.10
+**Onça, pantera e lobo-guará mansos:**
+- De mão vazia, toque no seu bicho para ele esperar no lugar; toque de novo para ele voltar a seguir.
+- Dois da mesma espécie, alimentados, têm cria, que já nasce mansa. Antes a comida era gasta e nada acontecia.
+- Não são mais levados até você no ar, de onde caíam. Numa viagem longa pelos marcos, quem está perto e segue você vai junto.
+- Sozinhos ou esperando, revidam quando um monstro os ataca.
+- A comida já dada a um bicho ainda bravo não se perde ao sair do mundo.
+
 ## 0.25.9
 **Mundo aberto na rede:**
 - Convidado com `/op` não consegue mais expulsar, banir ou rebaixar quem abriu o mundo. Antes conseguia, e o dono banido não entrava no próprio mundo.

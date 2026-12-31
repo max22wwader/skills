@@ -294,6 +294,51 @@ const parts = {
     await p.click('#renasce'); ok('renasce limpo', await until(p, () => VORTEX.info().life === 20 && VORTEX.cine()[0] === 0 && !document.body.classList.contains('cena')));
     ok('sem erros', !p.bad.length && (await info(p)).err === 0, p.bad);
   },
+  /** Amansa uma onca e, de mao vazia, pede para esperar e para seguir. */
+  async manso(b) {
+    const p = await open(b, { q: 0, r: 4 });
+    await create(p, '42', 'explorar');
+    await grab(p); await platform(p);
+    const q = (await info(p)).pos;
+    await go(p, q[0], 90, q[2]);
+    await p.evaluate(() => VORTEX.V.fly(false));
+    await until(p, () => VORTEX.info().pos[5] === 1);
+    await say(p, '/modo 0', '/dar carne_boi 8');
+    await has(p, 'carne_boi');
+    // a conversa some da tela: guarda tudo o que passar por ela
+    await p.evaluate(() => { window.DITO = ''; new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) DITO += n.textContent + '\n'; }).observe(document.getElementById('conversa'), { childList: true }); });
+    const heard = t => p.evaluate(t => DITO.includes(t), t);
+    const touch = async (times, t) => {
+      for (let i = 0; i < times && !await heard(t); i++) {
+        const d = await p.evaluate(() => {
+          const i = VORTEX.info(), e = i.beings.filter(e => e.k === 'onca' && !e.dead).sort((a, b) => a.d - b.d)[0];
+          if (!e) return 99;
+          const dx = e.x - i.pos[0], dy = e.y + .6 - i.pos[1] - 1.6, dz = e.z - i.pos[2];
+          VORTEX.look(Math.atan2(-dx, dz) * 180 / Math.PI, -Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI);
+          return e.d;
+        });
+        if (d > 2.4) await p.keyboard.down('KeyW'); else await p.keyboard.up('KeyW');
+        // um segundo toque antes da resposta desfaria a ordem
+        if (d < 3.6) { await p.keyboard.up('KeyW'); await p.mouse.click(480, 270, { button: 'right', delay: 70 }); await until(p, t => DITO.includes(t), t, 1500); }
+        await wait(150);
+      }
+      await p.keyboard.up('KeyW');
+      return heard(t);
+    };
+    await say(p, '/invocar onca');
+    await wield(p, 'carne_boi');
+    ok('comida amansa a onca', await touch(80, 'agora anda com você'));
+    await p.evaluate(() => VORTEX.V.select(VORTEX.info().bar.findIndex(s => !s))); await wait(300);
+    ok('de mao vazia ela espera', await touch(60, 'vai esperar aqui'));
+    const spot = () => p.evaluate(() => { const e = VORTEX.info().beings.find(e => e.k === 'onca'); return [e.x, e.z]; }), a = await spot();
+    await wait(4000);
+    const c = await spot();
+    ok('e nao sai do lugar', Math.hypot(a[0] - c[0], a[1] - c[1]) < 1, [a, c]);
+    ok('outro toque e ela segue', await touch(60, 'volta a seguir você'));
+    await p.screenshot({ path: shots + '/manso.png' });
+    ok('sem erros', !p.bad.length && (await info(p)).err === 0, p.bad);
+  },
+
   async queda(b) {
     // a placa some no meio do jogo e a aba morre no meio de uma gravacao: nada do que foi gravado se perde
     const p = await open(b, { q: 0, r: 3 });

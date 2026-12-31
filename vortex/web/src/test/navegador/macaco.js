@@ -35,7 +35,17 @@ const rnd = n => { r = Math.imul(r ^ r >>> 15, 2246822519) + 1 >>> 0; return (r 
     else if (k === 18) { log.push('foco'); await p.evaluate(() => window.dispatchEvent(new Event('blur'))); }
     else { log.push('volta'); if (on.size) await lift(); await p.evaluate(() => { for (const q of ['fechaDiario', 'mapaFecha', 'roupaPronto', 'fecha', 'fechaConfig', 'falaSai', 'volta', 'renasce']) { const e = document.getElementById(q); if (e && e.checkVisibility()) { e.click(); break; } } }); }
   };
+  // um toque ao acaso pode acertar Sair: isso e certo, e continuar o mundo tambem se testa. Aviso de queda nao e
+  const back = async () => {
+    if (await p.evaluate(() => VORTEX.info().open)) return;
+    await wait(500);
+    const why = await p.evaluate(() => document.getElementById('falha').textContent); if (why) fail('o mundo caiu: ' + why);
+    log.push('saiu e continua'); if (on.size) await lift();
+    await p.evaluate(() => { document.querySelector('.folha:not(#inicio) [data-vai="inicio"]')?.click(); document.getElementById('joga').click(); });
+    await p.waitForFunction(() => VORTEX.info().open, null, { timeout: 60000 });
+  };
   while (Date.now() < end) {
+    await back();
     const k = finger ? (await byHand(), 99) : rnd(20);
     if (k === 99); else if (k < 8) { const q = pick(keys); log.push(q); if (rnd(3)) await p.keyboard.press(q, { delay: rnd(90) }); else if (down.has(q)) { down.delete(q); await p.keyboard.up(q); } else if (q !== 'Tab') { down.add(q); await p.keyboard.down(q); } }
     else if (k < 13) { const x = rnd(960), y = rnd(540), o = { button: rnd(3) ? 'left' : 'right', delay: rnd(300) }; log.push(`clique ${x},${y} ${o.button}`); await p.mouse.click(x, y, o); }
@@ -57,6 +67,7 @@ const rnd = n => { r = Math.imul(r ^ r >>> 15, 2246822519) + 1 >>> 0; return (r 
     await wait(20);
   }
   for (const q of down) await p.keyboard.up(q);
+  await back();
   if (finger) {
     // sem dedo na tela nada pode ficar apertado nem o personagem seguir andando
     if (on.size) await lift();

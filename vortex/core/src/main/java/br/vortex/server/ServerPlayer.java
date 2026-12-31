@@ -214,6 +214,12 @@ public final class ServerPlayer extends Living {
             chest = null;
             packOpen = false;
             at = null;
+        } else if (dist2(nx, ny, nz) > 30 * 30 && Blocks.of(w.get(MathX.floor(nx), MathX.floor(ny - .5), MathX.floor(nz))).solid) {
+            // numa viagem longa o pedaco de onde ele saiu descarrega antes de o bicho perceber
+            for (Entity e : w.entities()) if (e instanceof Mob m && m.trails(this)) {
+                m.pos(nx, ny, nz);
+                m.resetFall();
+            }
         }
         pos(nx, ny, nz);
         resetFall();
