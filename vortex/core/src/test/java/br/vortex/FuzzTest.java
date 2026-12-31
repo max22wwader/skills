@@ -98,6 +98,9 @@ class FuzzTest {
         s.strict = true;
         a.p.world.spawn(broken(a));
         assertThrows(IllegalStateException.class, s::tick, "nos testes o erro aparece");
+        // sem fechar, o disco ainda grava quando a pasta do teste e apagada, e o Windows nao deixa
+        s.strict = false;
+        s.stop();
     }
 
     @Test
