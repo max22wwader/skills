@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.25
+- **Mapa grande:** o nome da região desvia dos marcos e dos nomes deles, no computador e no navegador.
+- **Janela:** a janela do computador não pode mais ser reduzida abaixo de 640×360, tamanho em que as telas deixariam de caber.
+
 ## 0.25.24
 - **Em grupo:** criaturas não aparecem mais do nada ao lado de um companheiro que está um pouco longe de você; a distância mínima vale para todos.
 - **Chefes:** os ajudantes não nascem mais dentro da parede em salão apertado, e reabrir o mundo no meio da luta não os chama outra vez.

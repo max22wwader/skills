@@ -88,5 +88,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Mérito da cria para quem alimentou (0.25.22)
 - [x] Colher com qualquer coisa na mão (0.25.23)
 - [x] Nascimento longe de todos e ajudantes de chefe livres (0.25.24)
+- [x] Nome de região longe dos marcos e janela mínima (0.25.25)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

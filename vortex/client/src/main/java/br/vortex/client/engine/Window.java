@@ -39,6 +39,9 @@ public final class Window {
         h = b[0];
     }
 
+    /** Menor tamanho a que a janela pode ser arrastada. */
+    public void least(int width, int height) { glfwSetWindowSizeLimits(handle, width, height, GLFW_DONT_CARE, GLFW_DONT_CARE); }
+
     public int width() { return Math.max(1, w); }
     public int height() { return Math.max(1, h); }
 

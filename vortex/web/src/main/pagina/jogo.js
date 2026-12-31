@@ -1417,7 +1417,11 @@ function drawChart(now) {
   g.textAlign = 'center';
   if (regionNames) {
     g.font = '800 15px "Chakra Petch",system-ui'; g.lineWidth = 4; g.lineJoin = 'round';
-    const taken = [], [hx, hy] = at(P[0], P[2]);
+    const taken = [], [hx, hy] = at(P[0], P[2]), busy = [[hx - 9, hy - 9, hx + 9, hy + 9]];
+    // o que o nome de uma regiao nao pode cobrir: a seta e os marcos com seus nomes
+    g.save(); g.font = '600 13px "Chakra Petch",system-ui';
+    for (const m of marks) if (m.dim === I.dim) { const [x, y] = at(m.x + .5, m.z + .5), e = s <= 2 ? Math.max(9, g.measureText(m.n).width / 2 + 3) : 9; busy.push([x - e, y - 9, x + e, y + (s <= 2 ? 25 : 9)]); }
+    g.restore();
     for (const [n, x, z] of JSON.parse(V.regions(view.x - w / 2 * s, view.z - h / 2 * s, view.x + w / 2 * s, view.z + h / 2 * s, s * .8))) {
       const [a, b] = at(x, z), t = n.toUpperCase(), half = g.measureText(t).width / 2 + 6;
       if (half * 2 > w) continue;
@@ -1425,6 +1429,11 @@ function drawChart(now) {
       let Y = clamp(b, 22, h - 10);
       // o nome sai de cima da seta de quem joga, para o lado em que ja estava
       if (Math.abs(X - hx) < half + 9 && Y > hy - 16 && Y < hy + 26) Y = Y < hy + 5 && hy > 38 || hy + 26 > h - 10 ? hy - 16 : hy + 26;
+      // e tambem dos marcos: a altura livre mais perto; se nao houver, fica
+      seek: for (let d = 0; d <= 72; d += 4) for (const T of [Y - d, Y + d]) {
+        if (d && (T < 22 || T > h - 10) || busy.some(q => X + half > q[0] && X - half < q[2] && T + 3 > q[1] && T - 13 < q[3])) continue;
+        Y = T; break seek;
+      }
       // o maior vem primeiro; quem encosta nele fica sem nome
       if (taken.some(q => Math.abs(q[0] - X) < q[2] + half && Math.abs(q[1] - Y) < 20)) continue;
       taken.push([X, Y, half]);

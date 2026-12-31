@@ -616,6 +616,21 @@ const parts = {
     ok('nomes das regioes ligam e desligam', names.length && names[0] !== names[1] && names[0] === names[2], names);
     await p.click('#mapaMarca'); await p.fill('#marcoNome', 'Casa; da Vó'); await p.click('#marco button.forte');
     ok('marco criado com nome limpo', await until(p, () => VORTEX.map().marks.length === 1 && VORTEX.map().marks[0].n === 'Casa  da Vó'), await p.evaluate(() => VORTEX.map().marks));
+    // nenhum nome de regiao em cima da seta ou de um marco, com o mapa em varios lugares
+    const covered = await p.evaluate(async () => {
+      const F = CanvasRenderingContext2D.prototype.fillText, l = [], bad = []; let n = 0;
+      CanvasRenderingContext2D.prototype.fillText = function (t, x, y) { if (this.canvas.id === 'carta2') l.push([/^800/.test(this.font), t, x, y, this.measureText(t).width / 2]); return F.apply(this, arguments); };
+      const c = document.getElementById('carta2'), r = c.getBoundingClientRect(), drag = (type, x, y) => c.dispatchEvent(new PointerEvent(type, { pointerId: 1, isPrimary: true, bubbles: true, button: 0, buttons: 1, clientX: r.x + x, clientY: r.y + y }));
+      for (let k = 0; k < 24; k++) {
+        l.length = 0; document.getElementById('mapaNomes').click(); l.length = 0; document.getElementById('mapaNomes').click();
+        const R = l.filter(q => q[0]), M = l.filter(q => !q[0]); n += R.length && M.length;
+        for (const a of R) for (const b of M) if (Math.abs(a[2] - b[2]) < a[4] + b[4] && a[3] + 3 > b[3] - 12 && a[3] - 12 < b[3] + 3) bad.push([a[1], a[3], b[1], b[3]]);
+        const x = r.width / 2, y = r.height / 2; drag('pointerdown', x, y); drag('pointermove', x + (k % 6 - 3) * 9, y + (k % 2 ? 23 : -17)); drag('pointerup', x + (k % 6 - 3) * 9, y + (k % 2 ? 23 : -17)); await new Promise(f => setTimeout(f, 30));
+      }
+      CanvasRenderingContext2D.prototype.fillText = F; document.getElementById('mapaEu').click();
+      return { n, bad: bad.slice(0, 4) };
+    });
+    ok('nome de regiao nao cobre nome de marco', covered.n > 0 && !covered.bad.length, covered);
     await p.mouse.click(300, 200, { button: 'right' }); await wait(200);
     ok('botao direito marca o lugar', await p.evaluate(() => VORTEX.map().marks.length) === 2);
     await p.locator('#marcoCores button').nth(4).click();

@@ -9,6 +9,7 @@ import br.vortex.client.world.Session;
 import br.vortex.entity.EntityType;
 import br.vortex.net.Packets;
 import br.vortex.util.MathX;
+import java.util.ArrayList;
 import java.util.List;
 
 /** Mapa do mundo visitado, com marcos. Arrasta com o mouse, aproxima com a roda. */
@@ -117,10 +118,18 @@ public final class MapScreen extends Screen {
         u.chart(new float[]{0, 0, vw, 0, vw, vh, 0, vh}, new float[]{0, 0, tu, 0, tu, tv, 0, tv}, -1);
 
         List<float[]> taken = new java.util.ArrayList<>();
+        // o que o nome de uma regiao nao pode cobrir: a seta e os marcos com seus nomes
+        List<float[]> busy = new ArrayList<>();
+        float ax = sx(s.me.x, vw, step), ay = sy(s.me.z, vh, step);
+        busy.add(new float[]{ax - 6, ay - 6, ax + 6, ay + 6});
+        if (names) for (Mark m : map().marks) if (m.dim == dim) {
+            float x = sx(m.x + .5, vw, step), y = sy(m.z + .5, vh, step), half = step <= 2 ? Math.max(5, u.width(m.name, 7.5f) / 2 + 2) : 5;
+            busy.add(new float[]{x - half, y - 5, x + half, step <= 2 ? y + 14 : y + 5});
+        }
         if (names) for (WorldMap.Region r : map().regions(dim, cx - vw / 2 * step, cz - vh / 2 * step, cx + vw / 2 * step, cz + vh / 2 * step, WorldMap.fits(step))) {
             float x = sx(r.x(), vw, step), y = sy(r.z(), vh, step), half = u.width(r.biome().nome, 11) / 2 + 4;
             if (half * 2 > vw) continue;
-            float tx = Math.clamp(x, half, vw - half), ty = clear(tx, Math.clamp(y - 6, 4, vh - 16), half, sx(s.me.x, vw, step), sy(s.me.z, vh, step), vh);
+            float tx = Math.clamp(x, half, vw - half), ty = dodge(tx, clear(tx, Math.clamp(y - 6, 4, vh - 16), half, ax, ay, vh), half, busy, vh);
             // o maior vem primeiro; quem encosta nele fica sem nome
             if (taken.stream().anyMatch(q -> Math.abs(q[0] - tx) < q[2] + half && Math.abs(q[1] - ty) < 14)) continue;
             taken.add(new float[]{tx, ty, half});
@@ -206,13 +215,23 @@ public final class MapScreen extends Screen {
 
     private static float rest(double v) { return (float) (v - Math.floor(v / 32) * 32); }
 
-    /** Onde uma coordenada do mundo cai na tela. */
+    /** A altura livre mais perto da pedida; se em volta esta tudo tomado, fica onde estava. */
+    static float dodge(float x, float y, float half, List<float[]> busy, float vh) {
+        for (int d = 0; d <= 48; d += 3) for (int side = -1; side <= 1; side += 2) {
+            float t = y + d * side;
+            if (d > 0 && (t < 4 || t > vh - 16)) continue;
+            if (busy.stream().noneMatch(b -> x + half > b[0] && x - half < b[2] && t + 12 > b[1] && t < b[3])) return t;
+        }
+        return y;
+    }
+
     /** Altura do nome de regiao fora da seta de quem joga, do lado em que o nome ja estava. */
     static float clear(float x, float y, float half, float hx, float hy, float vh) {
         if (Math.abs(x - hx) >= half + 6 || y >= hy + 8 || y <= hy - 20) return y;
         return y + 6 <= hy && hy >= 24 || hy + 8 > vh - 16 ? hy - 20 : hy + 8;
     }
 
+    /** Onde uma coordenada do mundo cai na tela. */
     private float sx(double x, float vw, double step) { return (float) ((x - cx) / step) + vw / 2; }
     private float sy(double z, float vh, double step) { return (float) ((z - cz) / step) + vh / 2; }
 

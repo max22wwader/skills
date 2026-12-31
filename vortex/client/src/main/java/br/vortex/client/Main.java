@@ -26,6 +26,8 @@ public final class Main {
         try {
             Files.createDirectories(home);
             w = new Window("VORTEX", 1280, 720, true);
+            // abaixo disto as telas nao cabem
+            w.least(640, 360);
             w.icon(Brand.icon(64), 64);
             Input in = new Input(new GlfwInput(w));
             Settings s = new Settings(home).load(in);
