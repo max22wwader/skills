@@ -7,7 +7,4 @@
 
 ## Problemas conhecidos
 - Instalador sem assinatura digital (aviso do SmartScreen).
-- As dicas de teclas dentro do jogo mostram as teclas originais, mesmo após remapear.
-- Portador: golpe da Espada de Fogo ainda sem a tabela de animação por arma (a espada faz parte do corpo).
-- Regressões `etapa35`, `41`, `44` e `45` esperam regras antigas (taxas de drop, menu e poses) e falham também no PR #41.
-- Progresso feito na versão do navegador não é importado.
+- Tecedor: o andar tem só 2 poses (faltam quadros do autor).

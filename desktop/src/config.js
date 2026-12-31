@@ -103,4 +103,4 @@ function resolverArquivo(raiz, pathname) {
   return alvo.startsWith(path.resolve(raiz) + path.sep) ? alvo : null;
 }
 
-module.exports = { OPCOES, PADRAO, validar, gravarAtomico, lerConfig, saveValido, gravarSave, copiaDiaria, lerSave, saveMaisNovo, tamanhoJanela, resolucoesPara, visivel, resolverArquivo };
+module.exports = { OPCOES, PADRAO, validar, gravarAtomico, lerConfig, saveValido, lerTexto, gravarSave, copiaDiaria, lerSave, saveMaisNovo, tamanhoJanela, resolucoesPara, visivel, resolverArquivo };

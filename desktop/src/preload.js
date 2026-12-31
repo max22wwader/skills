@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('desktop', {
   definir: p => ipcRenderer.invoke('definir', p),
   lerSave: () => ipcRenderer.sendSync('save:ler'),
   gravarSave: t => ipcRenderer.send('save:gravar', t),
+  importarSave: atual => ipcRenderer.invoke('save:importar', atual),
+  recarregar: () => ipcRenderer.send('recarregar'),
   encerrado: () => ipcRenderer.send('encerrado'),
   sair: () => ipcRenderer.send('sair'),
   pasta: () => ipcRenderer.send('pasta'),

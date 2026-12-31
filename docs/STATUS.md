@@ -12,6 +12,8 @@ Atualizar somente após mudanças relevantes.
 ## Problemas
 - Nenhum confirmado.
 
+> Lista histórica. As pendências atuais estão em `TASKS.md`.
+
 ## Pendências
 - Godot: testar `godot/AethelgardDB.gd` dentro de um projeto Godot 4 (só o exportador foi testado).
 - Valores provisórios a confirmar com a lore: alcance por classe de arma, preços de materiais por raridade, parâmetros do sangramento (5s, 10% do golpe/s), tag `dimensional` (BOSS_004/BOSS_005), raridade/qualidade dos itens oficiais.

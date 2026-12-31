@@ -1,5 +1,6 @@
 # Histórico de alterações
 
+- Desktop 1.2.2 e Android 1.2.2: baú aberto fica vazio depois que o ouro sai; dicas do jogo mostram as teclas remapeadas; fruta do mundo aberto com arte (era "ARTE PENDENTE"); nomes das regiões sem "(PLACEHOLDER)"; ícone e abertura próprios no Android e iOS; progresso do navegador pode ser baixado (pausa) e importado no Windows (F10). Dano, drops, itens e saves iguais.
 - Desktop 1.2.1: coleta corrigida. Arma de outra classe ficava no chão sem ser recolhida e sem aviso; agora vai para a bolsa, marcada CLASSE, sem poder ser equipada por quem não é da classe. Pode ser vendida, guardada no baú ou usada ao jogar com o personagem dela. Chances de drop, dano e saves iguais. Teste: `scripts/registro/coleta_teste.js`.
 - Desktop 1.2.0: junta o PR #50 (jogo do APK Android de 30/12): chefes com poderes próprios, história completa, visual novo e arma na mão corrigida. Saves mantidos.
 - Desktop 1.1.4: artes novas do APK Android de 29/12: corpo do Tecedor e do Portador refeitos, recortes do Cavaleiro e do Caminhante corrigidos, luz atrás do Tecedor no menu. Mantém as correções da 1.1.2. Dano, energia e itens iguais.
