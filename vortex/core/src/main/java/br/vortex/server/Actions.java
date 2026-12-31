@@ -549,7 +549,8 @@ public final class Actions {
             case MAGIA -> {
                 if (!p.useReady(it.cooldown) || p.stamina < 10 && !p.creative()) return;
                 p.stamina = Math.max(0, p.stamina - 10);
-                shoot(p, EntityType.LUME, h.damage() * (1 + .07f * p.skill(Skill.PONTARIA)), 1.1, 0);
+                boolean crit = p.world.rng.nextDouble() < .05 + .02 * p.skill(Skill.PONTARIA);
+                shoot(p, EntityType.LUME, h.damage() * (1 + .07f * p.skill(Skill.PONTARIA)) * (crit ? 1.6f : 1), 1.1, 0).crit = crit;
                 w.sound("magia", p.x, p.y + 1.5, p.z, 1, 1.2f);
                 p.wearHeld(1);
             }

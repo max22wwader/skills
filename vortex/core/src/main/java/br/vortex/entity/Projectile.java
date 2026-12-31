@@ -62,7 +62,7 @@ public final class Projectile extends Entity {
         Living victim = null;
         double best = reach;
         for (Entity e : world.entities()) {
-            if (!(e instanceof Living l) || !l.alive() || e == owner && age < 8 || l instanceof ServerPlayer p && p.spectator()) continue;
+            if (!(e instanceof Living l) || !l.alive() || e == owner && age < 8 || l instanceof ServerPlayer p && p.spectator() || spares(l)) continue;
             if (owner instanceof Mob a && l instanceof Mob b && a.type.monster() && b.type.monster()) continue;
             double t = rayBox(l, vx / sp, vy / sp, vz / sp);
             if (t >= 0 && t <= best) {
@@ -97,6 +97,11 @@ public final class Projectile extends Entity {
         vy = vy * drag - (arrow ? .035 : type == EntityType.ESPINHO ? .025 : type == EntityType.BRASA ? .008 : 0);
         vz *= drag;
         aim();
+    }
+
+    /** Como no corpo a corpo, tiro de jogador nao fere morador; e o proprio bicho manso sai da frente. */
+    private boolean spares(Living l) {
+        return owner instanceof ServerPlayer p && !p.creative() && l instanceof Mob m && (m.type.cat == EntityType.Cat.NPC || p.name.equals(m.owner));
     }
 
     /** A flecha solta a fruta madura que encontra e segue viagem. */

@@ -235,6 +235,7 @@ public final class ServerWorld extends World {
 
     void loadState(Tag t) {
         if (t == null) return;
+        vacant.addAll(t.list("vagas"));
         int[] p = t.ints("povoados");
         for (int i = 0; i + 1 < p.length; i += 2) populated.add(MathX.key(p[i], p[i + 1]));
         boolean old = t.i("formato", 1) < Migration.VERSION;
@@ -253,7 +254,7 @@ public final class ServerWorld extends World {
             p[i++] = MathX.keyX(k);
             p[i++] = MathX.keyZ(k);
         }
-        server.store.writeLater("dim" + dim + "/estado.dat", new Tag().put("formato", Migration.VERSION).put("seres", l).put("povoados", p));
+        server.store.writeLater("dim" + dim + "/estado.dat", new Tag().put("formato", Migration.VERSION).put("seres", l).put("vagas", new ArrayList<>(vacant)).put("povoados", p));
         for (Chunk c : chunks()) if (c.modified) saveChunk(c);
     }
 
@@ -363,6 +364,7 @@ public final class ServerWorld extends World {
 
     /** Uma vez por segundo: chuva apaga, morador reacende no tempo seco e quem descansa se aquece. */
     private void camp() {
+        settle();
         if (fires.isEmpty()) {
             lit = List.of();
             for (ServerPlayer p : players()) p.warm(false);
@@ -393,6 +395,37 @@ public final class ServerWorld extends World {
     private static boolean heated(Entity e, List<int[]> lit) {
         for (int[] f : lit) if (e.dist2(f[0] + .5, f[1], f[2] + .5) <= WARM * WARM) return true;
         return false;
+    }
+
+    /** Casas cujo morador morreu, e quando chega o proximo. */
+    private final List<Tag> vacant = new ArrayList<>();
+
+    public void vacate(Mob m) { vacant.add(new Tag().put("t", m.type.key).put("x", m.homeX).put("y", m.homeY).put("z", m.homeZ).put("quando", server.time + GameServer.DAY)); }
+
+    /** De dia, um dia depois, gente nova assume o oficio: a aldeia nao perde as trocas para sempre. */
+    private void settle() {
+        if (vacant.isEmpty() || night()) return;
+        for (int i = vacant.size() - 1; i >= 0; i--) {
+            Tag t = vacant.get(i);
+            long due = t.l("quando", 0);
+            // o relogio pode ter sido atrasado por comando
+            if (due > server.time + GameServer.DAY) t.put("quando", server.time + GameServer.DAY);
+            double x = t.d("x", 0), y = t.d("y", 0), z = t.d("z", 0);
+            if (due > server.time || !loaded(MathX.floor(x), MathX.floor(z))) continue;
+            EntityType k = EntityType.byKey(t.s("t", ""));
+            if (k == null || k.cat != EntityType.Cat.NPC) {
+                vacant.remove(i);
+                continue;
+            }
+            Mob m = new Mob(this, k);
+            m.pos(x, y + .05, z);
+            // casa entulhada: espera abrirem lugar
+            if (m.collides(this) || block(MathX.floor(x), MathX.floor(y), MathX.floor(z)).fluid()) continue;
+            m.home(x, y, z);
+            spawn(m);
+            vacant.remove(i);
+            for (ServerPlayer p : players()) if (p.dist2(m) < 48 * 48) p.message("Chegou gente nova na vizinhança: " + k.nome + ".", 0x8fe3b0);
+        }
     }
 
     /** Ha morador por perto para cuidar do fogo? */

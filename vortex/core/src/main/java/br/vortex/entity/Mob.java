@@ -110,6 +110,7 @@ public final class Mob extends Living {
         if (target != null) fight();
         locomote();
         environment();
+        if (type.cat == Cat.NPC && hp < maxHp && sinceHurt > 200 && age % 80 == 0) heal(1);
         if (age % 20 == 0) {
             if (r.nextInt(type.cat == Cat.CHEFE ? 8 : 14) == 0) world.track(this, new Packets.Event(id, Fx.E_VOZ));
             despawn();
@@ -597,6 +598,7 @@ public final class Mob extends Living {
         dead = true;
         removed = true;
         world.server.died(this);
+        if (type.cat == Cat.NPC && hasHome) world.vacate(this);
         ServerPlayer killer = src instanceof ServerPlayer p ? p : src instanceof Mob m && m.owner != null ? world.server.player(m.owner) : null;
         if (!baby() && (killer != null || src == null || type.cat == Cat.CHEFE)) {
             for (ItemStack s : Loot.roll(type.key, r)) {

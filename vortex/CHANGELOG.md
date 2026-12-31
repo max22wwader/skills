@@ -1,5 +1,13 @@
 # Mudanças
 
+## 0.25.12
+**Aldeias:**
+- Flecha e cajado não ferem mais morador nem o seu próprio bicho manso: passam por eles. O corpo a corpo já não deixava; no modo Criar o tiro continua valendo.
+- Morador ferido se recupera quando fica em paz.
+- Morador morto por monstro, fogo ou queda é substituído no dia seguinte por gente nova do mesmo ofício. Antes a aldeia perdia aquelas trocas e encomendas para sempre. Vale para mortes a partir desta versão.
+
+**Pontaria:** a chance de golpe crítico agora vale também para o Cajado de Lume, como a descrição dizia.
+
 ## 0.25.11
 - **Cabaça:** agachado, a água agora é derramada no chão. Antes só dava para beber, embora a descrição prometesse as duas coisas.
 - **Cabaça:** enche em água rasa. Antes, se a mira alcançava o fundo, nada acontecia. Também não enche mais através de vidro ou laje.
