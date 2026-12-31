@@ -64,7 +64,8 @@ public final class Spawner {
                     // quem mora numa mina ou ruina perto nao esvazia a noite la fora
                     if (m.type.monster()) monsters += m.persistent ? 0 : 1;
                     else if (m.type == PEIXE) fish++;
-                    else if (m.type.cat == Cat.ANIMAL) animals++;
+                    // nem o curral cheio espanta os bichos do mato
+                    else if (m.type.cat == Cat.ANIMAL && !m.persistent && m.owner == null) animals++;
                 }
             if (w.dim == 0) {
                 for (int i = 0; i < 3 && animals < 14; i++) if (animal(p, r)) animals += 2;

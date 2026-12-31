@@ -605,7 +605,9 @@ public final class Mob extends Living {
         removed = true;
         world.server.died(this);
         if (type.cat == Cat.NPC && hasHome) world.vacate(this);
-        ServerPlayer killer = src instanceof ServerPlayer p ? p : src instanceof Mob m && m.owner != null ? world.server.player(m.owner) : null;
+        // empurrado para a lava, o fogo ou o abismo, o merito e de quem bateu por ultimo
+        Entity by = src == null && lastAttacker != null && age - struckAt < 600 ? lastAttacker : src;
+        ServerPlayer killer = by instanceof ServerPlayer p ? p : by instanceof Mob m && m.owner != null ? world.server.player(m.owner) : null;
         if (!baby() && (killer != null || src == null || type.cat == Cat.CHEFE)) {
             for (ItemStack s : Loot.roll(type.key, r)) {
                 if (shorn > 0 && s.item().key.equals("la")) continue;
@@ -614,7 +616,7 @@ public final class Mob extends Living {
             }
         }
         if (killer != null) killer.killed(this);
-        world.server.bossDown(this);
+        world.server.bossDown(this, killer);
     }
 
     private static ItemStack cooked(ItemStack s) {

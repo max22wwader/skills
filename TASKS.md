@@ -77,5 +77,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Cabaça derrama e enche em água rasa; segurar usar não repete (0.25.11)
 - [x] Moradores: tiro não fere, saram e são substituídos (0.25.12)
 - [x] Bicho manso atravessa o portal; altar de chefe lembra o descanso (0.25.13)
+- [x] Vitória por queda, lava ou fogo conta; curral não afasta silvestres (0.25.14)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

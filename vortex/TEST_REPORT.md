@@ -112,6 +112,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 89 | Bicho manso: cria, espera, segue e viaja | 15 | 15 | 0 | 0 |
 | 90 | Cabaça: encher em água rasa e derramar | 14 | 14 | 0 | 0 |
 | 91 | Morador: tiro não fere, sara em paz e é substituído | 16 | 16 | 0 | 0 |
+| 92 | De quem é a vitória sobre bicho e chefe | 14 | 14 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -126,6 +127,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | ControlTest | 38 | 38 | 0 | 0 |
 | CopiesTest | 22 | 22 | 0 | 0 |
 | CopyScreenTest | 1 | 1 | 0 | 0 |
+| CreditTest | 14 | 14 | 0 | 0 |
 | DedicatedTest | 10 | 10 | 0 | 0 |
 | DetailTest | 12 | 12 | 0 | 0 |
 | DiaryTest | 22 | 22 | 0 | 0 |
@@ -177,7 +179,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3151** | **3151** | **0** | **0** |
+| **Total** | **3165** | **3165** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.25.14
+- **Vitória:** chefe ou monstro que cai na lava, no fogo ou de um penhasco depois do seu golpe conta para você: missão, conquista, encomenda e experiência. Antes, contava para ninguém.
+- **Bicho manso:** quando ele dá o golpe final num chefe, a vitória conta uma vez só.
+- **Curral:** ter muitos bichos alimentados não impede mais os silvestres de aparecerem por perto.
+
 ## 0.25.13
 - **Bicho manso no portal:** quem segue você e está perto atravessa junto, na ida e na volta do Braseiro. Quem está esperando fica.
 - **Bicho esperando:** depois de se defender, volta ao lugar em que você o deixou.

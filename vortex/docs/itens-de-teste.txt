@@ -88,3 +88,4 @@
 89 Bicho manso: cria, espera, segue e viaja
 90 Cabaça: encher em água rasa e derramar
 91 Morador: tiro não fere, sara em paz e é substituído
+92 De quem é a vitória sobre bicho e chefe

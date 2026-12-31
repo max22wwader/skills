@@ -77,6 +77,9 @@ public abstract class Living extends Entity {
         if (alive()) hp = Math.min(maxHp, hp + n);
     }
 
+    /** Quando lastAttacker acertou. */
+    protected int struckAt;
+
     protected float resist(DamageType t) { return 1; }
     protected int armor() { return 0; }
 
@@ -106,6 +109,7 @@ public abstract class Living extends Entity {
         if (!status) invuln = INVULN;
         if (src instanceof Living l && l != this) {
             lastAttacker = l;
+            struckAt = age;
             l.lastVictim = this;
         }
         if (src != null && knock > 0) push(x - src.x, z - src.z, knock);

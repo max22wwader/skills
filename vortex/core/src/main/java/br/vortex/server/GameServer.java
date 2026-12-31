@@ -638,12 +638,12 @@ public final class GameServer {
 
     private final Map<String, Long> bossRest = new java.util.HashMap<>();
 
-    public void bossDown(Living l) {
+    public void bossDown(Mob l, ServerPlayer killer) {
         if (l.type.cat != EntityType.Cat.CHEFE) return;
         broadcast(l.type.nome + " caiu.", 0xf2c14e);
         l.world.fx(Fx.ONDA, l.x, l.y, l.z, l.type.ordinal());
         // aliados proximos tambem aprendem com a luta
-        for (ServerPlayer p : l.world.players()) if (p != l.lastAttacker && p.dist2(l) < 40 * 40) p.killed((Mob) l);
+        for (ServerPlayer p : l.world.players()) if (p != killer && p.dist2(l) < 40 * 40) p.killed(l);
     }
 
     /** O deslocamento do outro lado vale quatro vezes aqui: sem lembrar o par, a volta sairia longe da ida. */
