@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.30
+- **Entrar com o mesmo personagem em dois computadores (rede local):** o primeiro recebe o aviso "Você entrou de outro lugar" e para. Antes ele tentava voltar sozinho, e um derrubava o outro.
+- **Motivo da saída (rede local):** com a rede carregada, o aviso de expulsão ou de fim do mundo podia se perder e o jogo ficava tentando reconectar. Agora ele sempre chega antes de a conexão fechar.
+
 ## 0.25.29
 - **Cancelar a abertura de um mundo (computador):** abri-lo de novo logo em seguida dava "O mundo não abriu". Agora a nova abertura espera a anterior terminar.
 - **Fechar a janela com o mapa aberto (computador):** o nome do marco que estava sendo escrito é guardado.

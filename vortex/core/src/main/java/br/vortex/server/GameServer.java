@@ -225,7 +225,7 @@ public final class GameServer {
             Thread.currentThread().interrupt();
         } catch (RuntimeException | Error e) {
             e.printStackTrace();
-            for (ServerPlayer p : players.values()) p.conn.close("O servidor parou por um erro: " + e);
+            for (ServerPlayer p : players.values()) refuse(p.conn, "O servidor parou por um erro: " + e);
         } finally {
             running = false;
             shutdown();
@@ -254,7 +254,8 @@ public final class GameServer {
         if (down) return;
         down = true;
         if (lan != null) lan.close();
-        for (ServerPlayer p : new ArrayList<>(players.values())) {
+        List<ServerPlayer> gone = new ArrayList<>(players.values());
+        for (ServerPlayer p : gone) {
             savePlayer(p);
             refuse(p.conn, "O anfitrião encerrou o mundo. Seu personagem ficou salvo.");
         }
@@ -270,6 +271,9 @@ public final class GameServer {
         } catch (IOException e) {
             log("Falha ao liberar o mundo: " + e.getMessage());
         }
+        // o programa pode acabar logo depois daqui
+        long end = System.nanoTime() + 1_000_000_000L;
+        for (ServerPlayer p : gone) p.conn.settle((end - System.nanoTime()) / 1_000_000);
     }
 
     public void saveAll() {
@@ -359,7 +363,7 @@ public final class GameServer {
                 return;
             }
             // reconexao: a sessao antiga cede lugar
-            old.conn.close("Você entrou de outro lugar.");
+            refuse(old.conn, "Você entrou de outro lugar.");
             leave(old, false);
         }
         if (players.size() >= config.maxPlayers) {

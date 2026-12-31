@@ -146,7 +146,8 @@ public final class Session {
         world = new ClientWorld(0, false);
     }
 
-    public boolean open() { return conn.open(); }
+    /** So cai depois de lido tudo o que chegou: o motivo vem por ultimo. */
+    public boolean open() { return !over; }
     public ItemStack held() { return inv.held(); }
     public int skill(Skill s) { return s.ordinal() < stats.skills().length ? stats.skills()[s.ordinal()] : 0; }
     public boolean creative() { return mode == GameMode.CRIATIVO; }
@@ -161,13 +162,17 @@ public final class Session {
 
     // ---- recepcao
 
+    private boolean over;
+
     /** Processa o que chegou, com teto de tempo para nao travar o quadro. */
     public void receive(double budgetMs) {
         long end = System.nanoTime() + (long) (budgetMs * 1e6);
+        boolean live = conn.open();
         for (Packet p; (p = conn.poll()) != null; ) {
             handle(p);
-            if (System.nanoTime() > end) break;
+            if (System.nanoTime() > end) return;
         }
+        over = !live;
     }
 
     private void newWorld(int dim) {

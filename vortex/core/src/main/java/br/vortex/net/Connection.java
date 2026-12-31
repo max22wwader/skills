@@ -18,6 +18,9 @@ public interface Connection {
 
     void close(String reason);
 
+    /** Depois de fechar, espera ate ms para o que ja foi enviado chegar ao outro lado. */
+    default void settle(long ms) {}
+
     /** Motivo do fechamento, se houver. */
     String reason();
 

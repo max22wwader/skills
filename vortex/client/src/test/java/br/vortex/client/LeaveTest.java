@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import br.vortex.client.ui.Menus;
 import br.vortex.client.ui.Play;
+import br.vortex.net.Packets;
 import br.vortex.server.GameServer;
 import br.vortex.server.ServerConfig;
 import br.vortex.server.ServerPlayer;
@@ -47,6 +48,12 @@ class LeaveTest extends Stage {
 
     /** Entra no mundo de outra pessoa e perde a conexao no meio do jogo. */
     private void drop() throws Exception {
+        visit();
+        g.session.conn.close("queda");
+        until(20, () -> g.session == null && g.screen instanceof Menus.Wait, "esperar para reconectar");
+    }
+
+    private void visit() throws Exception {
         if (far == null) {
             ServerConfig c = new ServerConfig();
             c.seed = 7;
@@ -58,8 +65,6 @@ class LeaveTest extends Stage {
         g.leave();
         g.join("127.0.0.1", port);
         until(900, () -> g.session != null && g.session.spawned && g.screen == null, "entrar no mundo alheio");
-        g.session.conn.close("queda");
-        until(20, () -> g.session == null && g.screen instanceof Menus.Wait, "esperar para reconectar");
     }
 
     @Test
@@ -113,6 +118,29 @@ class LeaveTest extends Stage {
         assertNull(g.screen);
         assertSame(me, g.server.player("Ana"));
         assertNull(far.player("Ana"));
+    }
+
+    /** Expulsao e fim do mundo dizem o motivo; so queda de verdade tenta voltar sozinha. */
+    @ParameterizedTest(name = "{displayName} {0}")
+    @ValueSource(strings = {"expulsar", "outro lugar", "fim"})
+    void t102_motivoDaSaidaApareceNaTela(String how) throws Exception {
+        for (int i = 0; i < 5; i++) {
+            visit();
+            GameServer s = far;
+            if (how.equals("fim")) {
+                s.stop();
+                far = null;
+            } else s.run(() -> {
+                var c = s.player("Ana").conn;
+                c.send(new Packets.Kick(how));
+                c.close(how);
+            });
+            for (int f = 0; f < 200 && g.session != null; f++) frames(1);
+            assertInstanceOf(Menus.Problem.class, g.screen, "vez " + i);
+            frames(10);
+            assertNull(g.session);
+        }
+        back();
     }
 
     /** Desistir de abrir um mundo e abrir o mesmo de novo logo em seguida. */

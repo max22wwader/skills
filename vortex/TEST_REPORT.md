@@ -53,7 +53,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 29 | Sincronização de blocos | 12 | 12 | 0 | 0 |
 | 30 | Sincronização de inventário | 38 | 38 | 0 | 0 |
 | 31 | Reconexão | 16 | 16 | 0 | 0 |
-| 32 | Conflitos entre jogadores | 39 | 39 | 0 | 0 |
+| 32 | Conflitos entre jogadores | 53 | 53 | 0 | 0 |
 | 33 | Teclado e mouse | 64 | 64 | 0 | 0 |
 | 34 | Controle | 53 | 53 | 0 | 0 |
 | 35 | Qualidade gráfica | 49 | 49 | 0 | 0 |
@@ -122,7 +122,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 99 | Colheita com qualquer coisa na mão | 15 | 15 | 0 | 0 |
 | 100 | Ajudantes de chefe e nascimento longe de todos | 11 | 11 | 0 | 0 |
 | 101 | Abrir mundo com arquivos editados, reservados ou de outra versão | 34 | 34 | 0 | 0 |
-| 102 | Sair da partida e desistir de reconectar | 29 | 29 | 0 | 0 |
+| 102 | Sair da partida e desistir de reconectar | 32 | 32 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -150,6 +150,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | FigureTest | 34 | 34 | 0 | 0 |
 | FuzzTest | 30 | 30 | 0 | 0 |
 | GainsTest | 11 | 11 | 0 | 0 |
+| GoodbyeTest | 14 | 14 | 0 | 0 |
 | GourdTest | 12 | 12 | 0 | 0 |
 | GridTest | 385 | 385 | 0 | 0 |
 | HollowTest | 12 | 12 | 0 | 0 |
@@ -160,7 +161,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | JoinsTest | 22 | 22 | 0 | 0 |
 | LairTest | 11 | 11 | 0 | 0 |
 | LanguageTest | 12 | 12 | 0 | 0 |
-| LeaveTest | 21 | 21 | 0 | 0 |
+| LeaveTest | 24 | 24 | 0 | 0 |
 | LedgerTest | 24 | 24 | 0 | 0 |
 | LifeTest | 275 | 275 | 0 | 0 |
 | LightTest | 4 | 4 | 0 | 0 |
@@ -201,7 +202,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3376** | **3376** | **0** | **0** |
+| **Total** | **3393** | **3393** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

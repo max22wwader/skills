@@ -21,14 +21,17 @@ public final class TcpConnection implements Connection {
     private final ConcurrentLinkedQueue<Packet> in = new ConcurrentLinkedQueue<>();
     private final LinkedBlockingQueue<Packet> out = new LinkedBlockingQueue<>();
     private final AtomicReference<String> why = new AtomicReference<>();
+    private final Thread reader, writer;
     private volatile int pending;
 
     public TcpConnection(Socket s) throws IOException {
         socket = s;
         s.setTcpNoDelay(true);
         s.setSoTimeout(30_000);
-        Thread.ofVirtual().name("vortex-leitura").start(this::readLoop);
-        Thread.ofVirtual().name("vortex-escrita").start(this::writeLoop);
+        reader = Thread.ofVirtual().name("vortex-leitura").unstarted(this::readLoop);
+        writer = Thread.ofVirtual().name("vortex-escrita").unstarted(this::writeLoop);
+        reader.start();
+        writer.start();
     }
 
     public static TcpConnection connect(String host, int port) throws IOException {
@@ -52,13 +55,17 @@ public final class TcpConnection implements Connection {
                 if (in.size() > MAX_QUEUE) throw new IOException("excesso de mensagens");
                 in.add(Codec.read(new DataInputStream(new ByteArrayInputStream(b))));
             }
+            // fechar com mensagens por ler derruba a conexao antes de a despedida chegar: escoa ate o outro lado sair
+            byte[] rest = new byte[1 << 14];
+            for (long end = System.nanoTime() + 5_000_000_000L; System.nanoTime() < end && d.read(rest) >= 0; ) { }
         } catch (IOException e) {
             close("Conexão perdida.");
         }
     }
 
     private void writeLoop() {
-        try (DataOutputStream d = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream(), 1 << 16))) {
+        try {
+            DataOutputStream d = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream(), 1 << 16));
             ByteArrayOutputStream b = new ByteArrayOutputStream(1 << 14);
             while (true) {
                 Packet p = out.poll(100, TimeUnit.MILLISECONDS);
@@ -73,6 +80,8 @@ public final class TcpConnection implements Connection {
                 b.writeTo(d);
                 if (out.isEmpty()) d.flush();
             }
+            socket.shutdownOutput();
+            reader.join(2000);
         } catch (IOException e) {
             close("Conexão perdida.");
         } catch (InterruptedException e) {
@@ -100,6 +109,15 @@ public final class TcpConnection implements Connection {
 
     @Override
     public void close(String r) { why.compareAndSet(null, r); }
+
+    @Override
+    public void settle(long ms) {
+        try {
+            if (ms > 0) writer.join(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
 
     @Override
     public String reason() { return why.get(); }
