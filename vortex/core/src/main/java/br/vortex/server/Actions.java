@@ -162,13 +162,13 @@ public final class Actions {
             p.wearHeld(1);
             return;
         }
-        if (b.stages > 0 && Blocks.meta(w.get(x, y, z)) >= b.stages - 1 && (held == null || held.item().tool == ToolType.FOICE || held.item().block != null)) {
+        if (Blocks.ripe(w.get(x, y, z)) && (!p.sneaking() || held == null || held.item().tool == ToolType.FOICE || held.item().block != null)) {
             harvest(p, x, y, z, held != null && held.item().tool == ToolType.FOICE ? 1 : 0);
             return;
         }
         if (held == null) return;
         Item it = held.item();
-        if (it.tool == ToolType.ENXADA && b.mat == br.vortex.world.Mat.TERRA && !b.falls && b != Blocks.TERRA_ARADA && !w.block(x, y + 1, z).solid) {
+        if (it.tool == ToolType.ENXADA && b.mat == br.vortex.world.Mat.TERRA && !b.falls && b != Blocks.TERRA_ARADA && !w.block(x, y + 1, z).solid && !w.block(x, y + 1, z).fluid()) {
             if (w.block(x, y + 1, z) != Blocks.AR) w.breakNaturally(x, y + 1, z);
             w.set(x, y, z, Blocks.TERRA_ARADA);
             w.sound("passo_terra", x, y, z, 1, .8f);

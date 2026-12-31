@@ -410,8 +410,9 @@ final class Guest {
         ClientEntity e = s.aimEntity;
         if (e != null) being(j.key("alvo"), e);
         else if (s.aim != null) {
-            Block b = s.world.block(s.aim.x(), s.aim.y(), s.aim.z());
-            if (b.usable) j.key("alvo").raw("{").put("n", b.name).put("usa", "usar").raw("}");
+            int at = s.world.get(s.aim.x(), s.aim.y(), s.aim.z());
+            Block b = Blocks.of(at);
+            if (b.usable || Session.picks(at)) j.key("alvo").raw("{").put("n", b.name).put("usa", b.usable ? "usar" : "colher").raw("}");
         }
         j.key("chefes").raw("[");
         for (ClientEntity c : s.entities.values()) if (c.type.cat == EntityType.Cat.CHEFE && c.dead == 0 && s.me.dist2(c.x, c.y, c.z) < 3600) being(j.next(), c);

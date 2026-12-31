@@ -1100,6 +1100,7 @@ const parts = {
     // mira de verdade na fruta e colhe
     let hit = false; for (let a = -40; a <= 50 && !hit; a += 5) { await p.evaluate(a => VORTEX.look(VORTEX.look()[0], a), a); await wait(160); hit = await p.evaluate(() => { const a = VORTEX.info().aim; return !!a && VORTEX.at(a[0], a[1], a[2]).startsWith('fruto_'); }); }
     ok('a mira pega a fruta', hit, k);
+    ok('a tela diz que da para colher', await until(p, () => /colher/.test(document.getElementById('alvo').textContent)), await p.textContent('#alvo'));
     const at = await p.evaluate(() => VORTEX.info().aim);
     await grab(p); await p.mouse.click(480, 270, { button: 'right', delay: 60 });
     ok('colher solta a fruta em 3D', await until(p, () => VORTEX.info().beings.some(e => e.k === 'item') || VORTEX.info().bag.vagas.some(v => v && /^(maca|laranja|pera|banana|coco|manga|caju|cacau|acai)$/.test(VORTEX.items[v[0]].k))), at);

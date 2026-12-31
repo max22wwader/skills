@@ -782,10 +782,13 @@ public final class Session {
         return lo <= hi ? lo : -1;
     }
 
+    /** Fruta ou lavoura madura: um toque colhe, com qualquer coisa na mao. */
+    public static boolean picks(int s) { return Blocks.ripe(s) || Fruit.is(Blocks.of(s)) && Fruit.ripe(s); }
+
     private Block aimUsable() {
         if (aim == null || aimEntity != null || me.sneaking) return null;
-        Block b = world.block(aim.x(), aim.y(), aim.z());
-        return b.usable || Fruit.is(b) && Fruit.ripe(world.get(aim.x(), aim.y(), aim.z())) ? b : null;
+        int s = world.get(aim.x(), aim.y(), aim.z());
+        return Blocks.of(s).usable || picks(s) ? Blocks.of(s) : null;
     }
 
     public static boolean consumes(ItemStack s) {

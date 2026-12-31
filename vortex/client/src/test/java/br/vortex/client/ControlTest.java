@@ -490,4 +490,24 @@ class ControlTest extends Stage {
         assertEquals(1, b.quality.indirect);
         assertTrue(b.quality.volume && b.quality.blur);
     }
+
+    /** Item 99: o botao de usar colhe mesmo com a semente na mao e fome. */
+    @ParameterizedTest
+    @ValueSource(strings = {"batata", "espiga_milho"})
+    void t99_colheSegurandoASemente(String hand) throws Exception {
+        on(() -> {
+            p.world.set(8, 100, 10, Blocks.TERRA_ARADA);
+            p.world.set(8, 101, 10, Blocks.state(Blocks.MILHO, Blocks.MILHO.stages - 1));
+            p.inv.slots[0] = ItemStack.of(hand, 1);
+            p.food = 5;
+            p.invDirty = true;
+            return null;
+        });
+        until(100, () -> g.session.held() != null && g.session.stats.food() == 5 && g.session.world.block(8, 101, 10) == Blocks.MILHO, "milho maduro");
+        frames(3);
+        assertTrue(g.session.aim != null && g.session.aim.y() == 101, "mira no pe de milho");
+        tap(Action.USAR.key);
+        until(60, () -> g.session.world.get(8, 101, 10) == Blocks.state(Blocks.MILHO, 0), "colheita");
+        assertEquals(5, g.session.stats.food());
+    }
 }

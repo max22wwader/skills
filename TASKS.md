@@ -86,5 +86,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Mapa com a seta sempre visível e painéis do celular revistos (0.25.20)
 - [x] Folhas do menu e texto das oficinas revistos no navegador (0.25.21)
 - [x] Mérito da cria para quem alimentou (0.25.22)
+- [x] Colher com qualquer coisa na mão (0.25.23)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

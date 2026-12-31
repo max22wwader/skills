@@ -95,3 +95,4 @@
 96 Volta para casa e bicho satisfeito
 97 Nome de região não cobre a seta no mapa
 98 Mérito da cria e distância por extenso
+99 Colheita com qualquer coisa na mão

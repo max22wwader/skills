@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.25.23
+- **Roça:** o pé maduro se colhe com qualquer coisa na mão. Antes, com semente ou comida, o jogador comia o que segurava em vez de colher. Agachado, continua comendo.
+- **Aviso na mira:** lavoura e fruta maduras mostram "colher", no computador e no navegador.
+- **Enxada:** arar o fundo de água rasa não apaga mais a nascente.
+
 ## 0.25.22
 - **Criação em grupo:** o mérito do filhote (experiência, missão e conquista) vai para quem alimentou os pais; se foram duas pessoas, as duas ganham. Antes ia para quem estivesse mais perto na hora.
 - **Texto:** o marco de viagem e o comando /localizar escrevem "1 bloco" no singular.

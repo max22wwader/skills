@@ -277,8 +277,10 @@ public final class Hud {
                 if (e.type.cat != EntityType.Cat.NPC) meter(u, cx - 40, 40, 80, 3.5f, e.hp / Math.max(1, e.maxHp), Ui.BARRO);
                 else u.text("[" + g.in.hint(Action.USAR) + "] conversar", cx, 39, 8, Ui.IPE, 1);
             }
-        } else if (s.aim != null && g.settings.hints && Blocks.of(s.world.get(s.aim.x(), s.aim.y(), s.aim.z())).usable)
-            u.text("[" + g.in.hint(Action.USAR) + "] " + Blocks.of(s.world.get(s.aim.x(), s.aim.y(), s.aim.z())).name, cx, cy + 16, 8, Ui.PAPEL, 1);
+        } else if (s.aim != null && g.settings.hints) {
+            int at = s.world.get(s.aim.x(), s.aim.y(), s.aim.z());
+            if (Blocks.of(at).usable || Session.picks(at)) u.text("[" + g.in.hint(Action.USAR) + "] " + (Session.picks(at) ? "colher " : "") + Blocks.of(at).name, cx, cy + 16, 8, Ui.PAPEL, 1);
+        }
     }
 
     private static void meter(Ui u, float x, float y, float w, float h, double k, int c) {

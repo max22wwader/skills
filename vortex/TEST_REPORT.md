@@ -119,6 +119,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 96 | Volta para casa e bicho satisfeito | 18 | 18 | 0 | 0 |
 | 97 | Nome de região não cobre a seta no mapa | 12 | 12 | 0 | 0 |
 | 98 | Mérito da cria e distância por extenso | 12 | 12 | 0 | 0 |
+| 99 | Colheita com qualquer coisa na mão | 15 | 15 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -130,7 +131,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | CampTest | 27 | 27 | 0 | 0 |
 | CanoeTest | 21 | 21 | 0 | 0 |
 | CineTest | 12 | 12 | 0 | 0 |
-| ControlTest | 38 | 38 | 0 | 0 |
+| ControlTest | 40 | 40 | 0 | 0 |
 | CopiesTest | 22 | 22 | 0 | 0 |
 | CopyScreenTest | 1 | 1 | 0 | 0 |
 | CradleTest | 12 | 12 | 0 | 0 |
@@ -141,6 +142,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | DiskTest | 12 | 12 | 0 | 0 |
 | EventTest | 14 | 14 | 0 | 0 |
 | FeatsTest | 27 | 27 | 0 | 0 |
+| FieldTest | 13 | 13 | 0 | 0 |
 | FigureTest | 34 | 34 | 0 | 0 |
 | FuzzTest | 30 | 30 | 0 | 0 |
 | GainsTest | 11 | 11 | 0 | 0 |
@@ -191,7 +193,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3260** | **3260** | **0** | **0** |
+| **Total** | **3275** | **3275** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

@@ -307,6 +307,8 @@ public final class Blocks {
     public static Block of(int state) { return ARR[state & 1023]; }
     public static int id(int state) { return state & 1023; }
     public static int meta(int state) { return (state >> 10) & 63; }
+    /** Lavoura no ponto de colher. */
+    public static boolean ripe(int state) { return of(state).stages > 0 && meta(state) >= of(state).stages - 1; }
     public static int state(Block b, int meta) { return b.id | (meta & 63) << 10; }
     public static int count() { return ARR.length; }
     public static Block byKey(String k) { return BY_KEY.get(k); }
