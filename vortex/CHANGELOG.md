@@ -1,5 +1,12 @@
 # Mudanças
 
+## 0.25.9
+**Mundo aberto na rede:**
+- Convidado com `/op` não consegue mais expulsar, banir ou rebaixar quem abriu o mundo. Antes conseguia, e o dono banido não entrava no próprio mundo.
+- `/perdoar nome` desfaz um banimento e `/banidos` mostra a lista.
+- `/banir` vale também para quem já saiu, e tira o posto de operador.
+- `/dificuldade` confirma o que mudou.
+
 ## 0.25.8
 **Missões:**
 - O que você fez antes de a missão aparecer agora conta. Antes era preciso erguer outro Altar ou vencer o chefe de novo.

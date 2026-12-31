@@ -272,6 +272,9 @@ public final class GameServer {
 
     private static String fileOf(String name) { return "jogadores/" + name.toLowerCase(java.util.Locale.ROOT) + ".dat"; }
 
+    /** Ja jogou neste mundo? O nome vem digitado: so letras, numeros, _ e - viram arquivo. */
+    boolean known(String name) { return name.matches("[\\p{L}\\p{N}_-]{2,16}") && store.read(fileOf(name)) != null; }
+
     private void savePlayer(ServerPlayer p) {
         store.writeLater(fileOf(p.name), p.save().put("chave", p.tokenHash));
     }
@@ -333,7 +336,8 @@ public final class GameServer {
     /** O nome ja vem conferido; th identifica o dono dele neste mundo. */
     void join(Connection c, String asked, int view, String th) {
         String name = asked.trim();
-        if (config.banned.contains(name.toLowerCase(java.util.Locale.ROOT))) {
+        boolean local = door == null || c instanceof Connection.Local;
+        if (!local && config.banned.contains(name.toLowerCase(java.util.Locale.ROOT))) {
             refuse(c, "Você foi banido deste mundo.");
             return;
         }
@@ -359,7 +363,7 @@ public final class GameServer {
         ServerPlayer p = new ServerPlayer(this, worlds[0], name, c);
         p.tokenHash = th;
         p.view = MathX.clamp(view, 2, config.viewDistance);
-        boolean local = door == null || c instanceof Connection.Local;
+        p.local = local;
         p.op = local || config.ops.contains(name.toLowerCase(java.util.Locale.ROOT));
         ServerWorld w = worlds[0];
         if (t != null) {

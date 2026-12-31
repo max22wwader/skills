@@ -84,3 +84,4 @@
 85 Todo item pode ser obtido e serve para alguma coisa
 86 O que as dicas contam sobre os bichos é verdade
 87 Missão feita antes da vez não precisa ser repetida
+88 Expulsar, banir e perdoar em mundo aberto na rede

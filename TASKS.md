@@ -72,5 +72,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Todo item pode ser obtido e serve para algo; samambaia, escama e madeiras (0.25.6)
 - [x] O que as dicas dizem dos bichos é verdade; porta aberta deixa passar (0.25.7)
 - [x] Missão feita antes da vez conta (0.25.8)
+- [x] Dono do mundo protegido; perdoar e lista de banidos (0.25.9)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

@@ -42,6 +42,8 @@ public final class ServerPlayer extends Living {
     public ItemStack cursor;
     public GameMode mode = GameMode.SOBREVIVENCIA;
     public boolean op, invDirty = true;
+    /** Abriu o mundo neste computador: ninguem o expulsa, bane ou rebaixa. */
+    public boolean local;
     int view = 8;
     final Set<Long> sent = new HashSet<>();
     final Map<Integer, Integer> known = new HashMap<>();

@@ -26,7 +26,7 @@ final class Commands {
             switch (c) {
                 case "ajuda" -> {
                     p.message("/semente  /lista  /sussurro nome texto  /r texto  /localizar aldeia|templo|ruina|poco_breu|farol|acampamento|palafita|mina|engenho|forte", OK);
-                    if (p.op) p.message("/modo 0-3  /hora dia|noite|N  /clima limpo|chuva|tempestade  /tp X Y Z|jogador  /dar item [n]  /invocar ser  /evento 0-4  /dimensao  /xp n  /dificuldade 0-3  /op  /expulsar  /banir  /salvar", OK);
+                    if (p.op) p.message("/modo 0-3  /hora dia|noite|N  /clima limpo|chuva|tempestade  /tp X Y Z|jogador  /dar item [n]  /invocar ser  /evento 0-4  /dimensao  /xp n  /dificuldade 0-3  /op  /expulsar  /banir  /perdoar  /banidos  /salvar", OK);
                     return;
                 }
                 case "semente" -> {
@@ -109,13 +109,15 @@ final class Commands {
                 // muda de mundo fora do ciclo dos jogadores
                 case "dimensao" -> s.run(() -> s.travel(p));
                 case "evento" -> s.startEvent(WorldEvent.values()[MathX.clamp(whole(a[1]), 0, WorldEvent.values().length - 1)]);
-                case "xp" -> p.gainXp(whole(a[1]));
+                case "xp" -> p.gainXp(MathX.clamp(whole(a[1]), 0, 1_000_000));
                 case "dificuldade" -> {
                     s.config.difficulty = MathX.clamp(whole(a[1]), 0, 3);
                     s.store.rules(s.config);
+                    p.message("Dificuldade: " + new String[]{"Pacífico", "Fácil", "Normal", "Difícil"}[s.config.difficulty], OK);
                 }
                 case "op" -> {
                     ServerPlayer q = need(a[1]);
+                    if (q.op) guest(q);
                     q.op = !q.op;
                     String k = q.name.toLowerCase(Locale.ROOT);
                     if (q.op) s.config.ops.add(k);
@@ -124,13 +126,26 @@ final class Commands {
                     q.send(new br.vortex.net.Packets.Mode(q.mode.ordinal(), q.op));
                     p.message(q.name + (q.op ? " agora é operador." : " não é mais operador."), OK);
                 }
-                case "expulsar" -> s.kick(need(a[1]), "Você foi expulso por " + p.name + ".");
+                case "expulsar" -> s.kick(guest(need(a[1])), "Você foi expulso por " + p.name + ".");
+                // vale tambem para quem ja saiu
                 case "banir" -> {
-                    ServerPlayer q = need(a[1]);
-                    s.config.banned.add(q.name.toLowerCase(Locale.ROOT));
+                    ServerPlayer q = s.player(a[1]);
+                    if (q == p) throw new IllegalArgumentException("escolha outra pessoa");
+                    if (q != null) guest(q);
+                    String k = a[1].toLowerCase(Locale.ROOT);
+                    if (q == null && !s.known(k)) throw new IllegalArgumentException("jogador não encontrado: " + a[1]);
+                    s.config.banned.add(k);
+                    s.config.ops.remove(k);
                     s.store.rules(s.config);
-                    s.kick(q, "Você foi banido.");
+                    if (q != null) s.kick(q, "Você foi banido.");
+                    p.message(a[1] + " não entra mais neste mundo. Para desfazer: /perdoar " + a[1], OK);
                 }
+                case "perdoar" -> {
+                    if (!s.config.banned.remove(a[1].toLowerCase(Locale.ROOT))) throw new IllegalArgumentException(a[1] + " não está na lista de banidos");
+                    s.store.rules(s.config);
+                    p.message(a[1] + " já pode voltar.", OK);
+                }
+                case "banidos" -> p.message(s.config.banned.isEmpty() ? "Ninguém foi banido." : "Banidos: " + String.join(", ", s.config.banned), OK);
                 case "salvar" -> {
                     s.saveAll();
                     p.message("Mundo salvo.", OK);
@@ -166,6 +181,12 @@ final class Commands {
         if (!WorldCoords.inside(x, z) || !(Math.abs(y) <= 1000)) throw new IllegalArgumentException("lugar fora do mundo");
         w.requireAround(MathX.floor(x), MathX.floor(z), 1);
         p.teleport(w, x, y, z);
+    }
+
+    /** O dono do mundo nao pode perder o lugar por ordem de um convidado. */
+    private static ServerPlayer guest(ServerPlayer q) {
+        if (q.local) throw new IllegalArgumentException(q.name + " abriu este mundo");
+        return q;
     }
 
     private ServerPlayer need(String n) {
