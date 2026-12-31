@@ -400,23 +400,38 @@ function paint(cell, s, more) {
 }
 
 // ---------- gravacao
-const db = await new Promise(ok => {
+const connect = late => new Promise(ok => {
   try {
-    const r = indexedDB.open('vortex', 1);
+    const r = indexedDB.open('vortex', 1), t = setTimeout(() => { ok(null); r.onsuccess = () => late?.(r.result); }, 6000);
     r.onupgradeneeded = () => { r.result.createObjectStore('mundos', { keyPath: 'id' }); r.result.createObjectStore('chunks'); };
-    r.onsuccess = () => ok(r.result);
-    r.onerror = r.onblocked = () => ok(null);
-    setTimeout(() => ok(null), 4000);
+    r.onsuccess = () => { clearTimeout(t); ok(r.result); };
+    r.onerror = r.onblocked = () => { clearTimeout(t); ok(null); };
   } catch { ok(null); }
 });
+// aparelho lento: se o banco responder depois e nada foi jogado ainda, vale o banco
+let db = await connect(d => { if (!W && !mem.mundos.size) { db = d; listWorlds(); } });
 const mem = { mundos: new Map(), chunks: new Map() };
-const ask = (s, mode, f) => new Promise((ok, no) => { const t = db.transaction(s, mode), r = f(t.objectStore(s)); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); });
+async function ask(s, mode, f) {
+  let t;
+  // o navegador pode fechar o banco sozinho: abre de novo uma vez
+  try { t = db.transaction(s, mode); } catch (e) { const d = e.name === 'InvalidStateError' && await connect(); if (!d) throw e; db = d; t = db.transaction(s, mode); }
+  return new Promise((ok, no) => { const r = f(t.objectStore(s)); t.oncomplete = () => ok(Array.isArray(r) ? r.map(q => q.result) : r.result); t.onerror = t.onabort = () => no(t.error); });
+}
+/** O que o banco ainda nao confirmou, por mundo: vai junto na proxima gravacao e vale na leitura. */
+const owed = new Map();
 const disk = {
   worlds: () => db ? ask('mundos', 'readonly', s => s.getAll()) : Promise.resolve([...mem.mundos.values()]),
   put: w => db ? ask('mundos', 'readwrite', s => s.put(w)) : Promise.resolve(mem.mundos.set(w.id, w)),
-  files(id, l) {
-    if (!db) { for (const [k, b] of l) mem.chunks.set(id + '/' + k, b); return Promise.resolve(); }
-    return ask('chunks', 'readwrite', s => { let r; for (const [k, b] of l) r = s.put(b, id + '/' + k); return r || s.count(); });
+  async files(id, l) {
+    if (!db) { for (const [k, b] of l) mem.chunks.set(id + '/' + k, b); return; }
+    const q = owed.get(id) || new Map();
+    for (const [k, b] of l) q.set(k, b);
+    if (!q.size) return;
+    owed.set(id, q);
+    const all = [...q];
+    await ask('chunks', 'readwrite', s => { let r; for (const [k, b] of all) r = s.put(b, id + '/' + k); return r; });
+    for (const [k, b] of all) if (q.get(k) === b) q.delete(k);
+    if (!q.size && owed.get(id) === q) owed.delete(id);
   },
   /** Depois de convertido, some o formato da versao sem criaturas. */
   async clean(id, l) {
@@ -426,15 +441,27 @@ const disk = {
   async chunks(id) {
     const r = IDBKeyRangeOf(id);
     if (!db) return [...mem.chunks].filter(([k]) => k.startsWith(id + '/')).map(([k, b]) => [k.slice(id.length + 1), b]);
-    const [k, b] = await Promise.all([ask('chunks', 'readonly', s => s.getAllKeys(r)), ask('chunks', 'readonly', s => s.getAll(r))]);
-    return k.map((n, i) => [n.slice(id.length + 1), b[i]]);
+    const [k, b] = await ask('chunks', 'readonly', s => [s.getAllKeys(r), s.getAll(r)]);
+    return [...new Map([...k.map((n, i) => [n.slice(id.length + 1), b[i]]), ...(owed.get(id) || [])])];
   },
   async remove(id) {
+    owed.delete(id);
     if (!db) { mem.mundos.delete(id); for (const k of [...mem.chunks.keys()]) if (k.startsWith(id + '/')) mem.chunks.delete(k); return; }
     await ask('mundos', 'readwrite', s => s.delete(id));
     await ask('chunks', 'readwrite', s => s.delete(IDBKeyRangeOf(id)));
   }
 };
+/** Reserva o mundo para esta aba; null se outra aba esta com ele. Devolve a funcao que solta. */
+async function claim(id) {
+  if (!db || !navigator.locks) return () => { };
+  for (let i = 0; ; i++) {
+    const free = await new Promise(ok => navigator.locks.request('vortex.' + id, { ifAvailable: true }, l => l ? new Promise(done => ok(done)) : ok(null)).catch(() => ok(() => { })));
+    // uma aba que acabou de fechar ou recarregar leva um instante para soltar
+    if (free || i === 6) return free;
+    await new Promise(ok => setTimeout(ok, 250));
+  }
+}
+const elsewhere = w => worldName(w) + ' está aberto em outra aba. Saia dele por lá primeiro.';
 const IDBKeyRangeOf = id => db ? IDBKeyRange.bound(id + '/', id + '0', false, true) : null;
 
 // ---------- som
@@ -565,7 +592,8 @@ onWork = m => {
     const w = W, end = () => { if (m.asked && w.done) w.done(); };
     disk.files(w.id, m.l).then(async () => {
       if (w.old && m.l.length) { const o = w.old; delete w.old; w.v = 2; await disk.put(plain(w)); await disk.clean(w.id, o); }
-    }).catch(() => note('Não foi possível gravar', 'O navegador recusou o espaço em disco.')).then(end);
+    if (refused) { refused = 0; note('Gravação normal de novo', 'O que faltava foi gravado.'); }
+    }).catch(() => { if (performance.now() - refused > 60000 || !refused) { refused = performance.now(); note('Não foi possível gravar', 'O navegador recusou. O jogo tenta de novo sozinho; não feche esta aba.'); } }).then(end);
   } else if (m.t === 'erro') { console.error('oficina', m.m); note('Falha no mundo', m.m); }
 };
 
@@ -579,7 +607,8 @@ function page(n) {
   if (!touch && !PAD.on) $(n).querySelector('input,.abre,button')?.focus?.({ preventScroll: true });
 }
 for (const b of $('menu').querySelectorAll('[data-vai]')) b.onclick = () => { page(b.dataset.vai); };
-let worlds = [];
+let worlds = [], refused = 0;
+addEventListener('beforeunload', e => { if (refused && owed.size && !lost) e.preventDefault(); });
 /** Conquistas somadas de todos os mundos deste navegador. */
 function achievements() {
   menuBoard.draw(null);
@@ -591,6 +620,7 @@ async function listWorlds() {
   for (const w of worlds) if (w.conq) V.wardrobeOld(w.conq);
   worlds.sort((a, b) => b.at - a.at);
   l.innerHTML = '';
+  if (!db) { const p = el('p', 'ruim'); p.textContent = 'Este navegador não está deixando guardar: os mundos somem ao fechar a página. Guarde uma cópia antes de sair.'; l.append(p); }
   if (!worlds.length) { const p = el('p'); p.textContent = 'Nenhum mundo ainda.'; l.append(p); }
   $('jogaOnde').textContent = worlds.length ? 'Continuar em ' + worldName(worlds[0]) : 'Criar o primeiro mundo';
   $('joga').onclick = () => worlds.length ? enter(worlds[0]) : page('criarMundo');
@@ -602,7 +632,7 @@ async function listWorlds() {
     a.onclick = () => enter(w);
     d.textContent = 'Apagar';
     let sure = false;
-    d.onclick = async () => { if (!sure) { sure = true; d.textContent = 'Apagar mesmo?'; return; } await disk.remove(w.id); listWorlds(); };
+    d.onclick = async () => { if (!sure) { sure = true; d.textContent = 'Apagar mesmo?'; return; } const free = await claim(w.id); if (!free) { copySay(elsewhere(w), true); return; } try { await disk.remove(w.id); } catch { copySay('Não foi possível apagar ' + worldName(w) + '. Tente de novo.', true); } free(); listWorlds(); };
     const c = el('button'), side = el('div', 'lado');
     c.textContent = 'Guardar cópia';
     c.onclick = async () => { c.disabled = true; copySay('Guardando a cópia de ' + worldName(w) + '…'); try { await keepCopy(w); copySay('Cópia de ' + worldName(w) + ' entregue ao navegador. Procure em Downloads.'); } catch (e) { copySay(e.message, true); } c.disabled = false; };
@@ -664,7 +694,8 @@ async function unzip(b, step) {
   return out;
 }
 async function keepCopy(w) {
-  const files = await disk.chunks(w.id);
+  const free = await claim(w.id); if (!free) throw Error(elsewhere(w));
+  let files; try { files = await disk.chunks(w.id); } catch { throw Error('Não foi possível ler ' + worldName(w) + ' agora. Tente de novo.'); } finally { free(); }
   if (!files.some(f => f[0] === 'mundo.dat')) throw Error('Entre uma vez neste mundo e saia; depois guarde a cópia.');
   const esc = s => s.replace(/[\\=:#!]/g, '\\$&').replace(/[\r\n]/g, ' ').replace(/^ /, '\\ ');
   const l = [['regras.properties', new TextEncoder().encode(`nome=${esc(w.nome || 'Semente ' + w.seed)}\nsemente=${V.seedNumber(w.seed)}\nmodo=${w.mode === 'criar' ? 1 : 0}\ndificuldade=${w.dif ?? 2}\n${(w.regras || '').split('\n').filter(l => /=/.test(l)).map(l => { const i = l.indexOf('='); return l.slice(0, i) + '=' + esc(l.slice(i + 1)) + '\n'; }).join('')}`)]];
@@ -717,15 +748,33 @@ $('arquivoCopia').onchange = async () => {
 };
 $('modo').onchange = () => $('rotuloDif').classList.toggle('oculto', $('modo').value === 'criar');
 $('novo').onclick = () => enter({ id: 'm' + Date.now().toString(36), v: 2, nome: $('nomeMundo').value.trim() || undefined, seed: $('semente').value.trim() || String(crypto.getRandomValues(new Uint32Array(1))[0]), mode: $('modo').value, dif: +$('dificuldade').value, at: Date.now() });
+let entering = false, release = null;
 async function enter(w) {
-  fillLayers(1e9);
+  if (entering || W) return;
+  entering = true;
   wakeAudio();
+  try { await begin(w); } finally { entering = false; }
+}
+/** Volta ao menu sem ter aberto nada. */
+function giveUp(free, why) {
+  free?.();
+  $('hud').classList.add('oculto'); $('espera').classList.add('oculto'); $('menu').classList.remove('oculto');
+  page('mundos'); listWorlds(); copySay(why, true);
+}
+async function begin(w) {
+  const free = await claim(w.id);
+  if (!free) return giveUp(null, elsewhere(w));
+  fillLayers(1e9);
   $('menu').classList.add('oculto'); page('inicio');
   $('hud').classList.remove('oculto');
   $('espera').classList.remove('oculto');
-  W = w;
-  let files = [], old = null;
-  try { files = await disk.chunks(w.id); } catch { }
+  let files, old = null;
+  try {
+    // outra aba pode ter jogado ou apagado este mundo depois que a lista foi feita
+    if (worlds.includes(w)) { const now = (await disk.worlds()).find(o => o.id === w.id); if (!now) return giveUp(free, worldName(w) + ' já foi apagado.'); w = now; }
+    files = await disk.chunks(w.id);
+  } catch { return giveUp(free, 'Não foi possível ler ' + worldName(w) + ' agora. Nada foi mudado nele: tente de novo.'); }
+  W = w; release = free;
   if (w.v !== 2) {
     // mundo da versao sem criaturas: blocos, posicao e o que se carregava continuam valendo
     const name = s => s && blocks[s.id] ? blocks[s.id].key + ':' + (w.mode === 'criar' ? 64 : s.n) : '';
@@ -786,12 +835,13 @@ async function leave() {
   if (open) await new Promise(ok => { w.done = ok; worker.postMessage({ t: 'fecha' }); setTimeout(ok, 4000); });
   if (P) { V.mapFlush(); await keepMap(w); }
   try { await disk.put(plain(w)); } catch { }
-  playing = open = paused = false; W = null;
+  playing = open = paused = false; W = null; release?.(); release = null;
   if (screen) close(true);
   for (const i of ['pausado', 'morte', 'hud']) $(i).classList.add('oculto');
   $('recados').textContent = '';
   $('menu').classList.remove('oculto');
   listWorlds();
+  if (owed.has(w.id)) { page('mundos'); copySay('As últimas mudanças de ' + worldName(w) + ' não foram gravadas: o navegador recusou. Não feche esta página; entre de novo no mundo ou guarde uma cópia.', true); }
 }
 
 // ---------- menus

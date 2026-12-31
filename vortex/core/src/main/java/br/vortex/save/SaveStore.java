@@ -44,6 +44,8 @@ public final class SaveStore implements Vault, AutoCloseable {
     private final ConcurrentHashMap<String, Tag> pending = new ConcurrentHashMap<>();
     private final ExecutorService io = Executors.newSingleThreadExecutor(r -> new Thread(r, "vortex-disco"));
     private volatile IOException failure;
+    /** Nomes que o disco recusou; o conteudo continua em pending. */
+    private final java.util.Set<String> refused = ConcurrentHashMap.newKeySet();
 
     public SaveStore(Path dir) throws IOException {
         this.dir = dir;
@@ -94,19 +96,38 @@ public final class SaveStore implements Vault, AutoCloseable {
     public void writeLater(String name, Tag t) {
         pending.put(name, t);
         io.execute(() -> {
-            try {
-                write(name, t);
-                pending.remove(name, t);
-            } catch (IOException e) {
-                failure = e;
-            }
+            // o disco voltou a aceitar: vai tambem o que tinha sido recusado
+            if (put(name, t)) retry();
         });
+    }
+
+    private boolean put(String name, Tag t) {
+        try {
+            write(name, t);
+            refused.remove(name);
+            pending.remove(name, t);
+            return true;
+        } catch (IOException e) {
+            refused.add(name);
+            failure = e;
+            return false;
+        }
+    }
+
+    /** Tenta de novo os arquivos recusados, ate o primeiro que falhar. So no fio do disco. */
+    private void retry() {
+        for (String n : List.copyOf(refused)) {
+            Tag t = pending.get(n);
+            if (t == null) refused.remove(n);
+            else if (!put(n, t)) return;
+        }
+        failure = null;
     }
 
     @Override
     public void flush() throws IOException {
         try {
-            io.submit(() -> { }).get();
+            io.submit(this::retry).get();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (ExecutionException e) {
@@ -126,6 +147,7 @@ public final class SaveStore implements Vault, AutoCloseable {
 
     @Override
     public void close() throws IOException {
+        io.execute(this::retry);
         io.close();
         lock.release();
         lockFile.close();
@@ -170,10 +192,22 @@ public final class SaveStore implements Vault, AutoCloseable {
         return t;
     }
 
+    /** Le os bytes. Um antivirus pode segurar o arquivo por um instante, e isso nao e dano. */
+    private static byte[] bytes(Path f) throws IOException {
+        for (int i = 0; ; i++) {
+            try {
+                return Files.readAllBytes(f);
+            } catch (IOException e) {
+                if (i == 6) throw e;
+                pause(10 << Math.min(i, 5));
+            }
+        }
+    }
+
     private static Tag tryRead(Path f) {
         if (!Files.exists(f)) return null;
         try {
-            ByteBuffer b = ByteBuffer.wrap(Files.readAllBytes(f));
+            ByteBuffer b = ByteBuffer.wrap(bytes(f));
             int magic = b.remaining() < 12 ? 0 : b.getInt();
             if (magic != GZIP && magic != DEFLATE) throw new IOException("cabecalho invalido");
             int crc = b.getInt(), n = b.getInt();

@@ -1,5 +1,13 @@
 # Mudanças
 
+## 0.25.4
+**Proteção dos mundos:**
+- Navegador: se o mundo não puder ser lido na hora de abrir, o jogo avisa e não mexe nele. Antes abria um mundo vazio com a mesma semente e gravava por cima.
+- O que o disco ou o navegador recusar é guardado e vai na próxima gravação, também no programa de computador. Antes esses pedaços se perdiam.
+- Navegador: o mesmo mundo não abre em duas abas, nem é apagado enquanto alguém joga nele.
+- Navegador: avisa quando não está podendo guardar, e ao sair sem ter gravado.
+- Computador: um arquivo preso por um instante (antivírus) não é mais tratado como danificado.
+
 ## 0.25.3
 **Cópias de mundos (navegador):**
 - As regras do mundo feitas no computador (sede, temperatura, manter itens ao morrer, renascimento, operadores e outras) valem no navegador e voltam inteiras na próxima cópia. Antes viravam o padrão.

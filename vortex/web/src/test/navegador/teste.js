@@ -318,6 +318,49 @@ const parts = {
     }
     ok('seis abas fechadas durante a gravacao: o mundo sempre abre', !bad, bad);
   },
+  async disco(b) {
+    // o banco do navegador falha, fecha sozinho ou e disputado por duas abas: o mundo nunca pode encolher
+    const c = await b.newContext({ viewport: { width: 960, height: 540 } }), bag = n => until(p, n => VORTEX.info().bag.vagas.reduce((s, v) => s + (v && VORTEX.items[v[0]].k === 'moeda' ? v[1] : 0), 0) === n, n, 8000);
+    await c.addInitScript(() => {
+      window.FALHA = {}; if (/semBanco/.test(location.search)) IDBFactory.prototype.open = () => { throw new DOMException('provocada', 'SecurityError'); };
+      const N = window.Worker; window.PEDIDOS = new Set(); window.Worker = class extends N { constructor(...a) { super(...a); this.addEventListener('message', e => { if (e.data.t === 'salva' && FALHA.gravar) for (const [k] of e.data.l) PEDIDOS.add(k); }); } };
+      const T = IDBDatabase.prototype.transaction, O = IDBFactory.prototype.open;
+      IDBFactory.prototype.open = function (...a) { FALHA.fechado = false; return O.apply(this, a); };
+      IDBDatabase.prototype.transaction = function (s, m) {
+        if (FALHA.fechado) throw new DOMException('provocada', 'InvalidStateError');
+        if (s === 'chunks' && FALHA[m === 'readwrite' ? 'gravar' : 'ler']) throw new DOMException('provocada', 'QuotaExceededError');
+        return T.call(this, s, m);
+      };
+    });
+    const load = async (q = '') => { const p = await c.newPage(); await p.goto('file://' + page + q); await p.waitForFunction(() => window.VORTEX, null, { timeout: 40000 }); return p; };
+    const fail = o => p.evaluate(o => Object.assign(FALHA, o), o), said = (p, r) => until(p, r => new RegExp(r, 'i').test(document.body.innerText), r, 8000);
+    const enter = async p => { await p.click('#abreMundos').catch(() => { }); await p.click('.mundo .abre'); }, ready = (p, t = 40000) => until(p, () => VORTEX.info().open, null, t);
+    const quit = async p => { if (await p.isHidden('#pausado')) await p.keyboard.press('Escape'); await p.waitForSelector('#pausado', { state: 'visible' }); await p.click('#sai'); await p.waitForSelector('#menu', { state: 'visible', timeout: 15000 }); };
+    /** Quantos arquivos recusados continuam fora do banco, de quantos. */
+    const missing = () => p.evaluate(() => new Promise(ok => { const r = indexedDB.open('vortex', 1); r.onsuccess = () => { const q = r.result.transaction('chunks', 'readonly').objectStore('chunks').getAllKeys(); q.onsuccess = () => { r.result.close(); const l = new Set(q.result.map(k => k.slice(k.indexOf('/') + 1))); ok([[...PEDIDOS].filter(k => !l.has(k)).length, PEDIDOS.size]); }; }; }));
+    let p = await load(); await create(p, '42', 'criar'); await say(p, '/dar moeda 7'); ok('mundo pronto', await bag(7)); await quit(p);
+
+    await p.reload(); await p.waitForFunction(() => window.VORTEX, null, { timeout: 40000 }); await fail({ ler: true }); await enter(p);
+    ok('leitura que falha nao abre um mundo vazio', !await ready(p, 7000) && await said(p, 'não foi possível ler'), (await info(p)).open);
+    await fail({ ler: false }); if (await p.isHidden('#menu')) await quit(p); await enter(p); ok('e na segunda tentativa ele volta inteiro', await ready(p) && await bag(7), (await info(p)).bar);
+
+    await fail({ gravar: true }); await go(p, 4000, 130, 0); await wait(5000); await p.evaluate(() => VORTEX.save()); ok('gravacao recusada avisa', await said(p, 'não foi possível gravar'));
+    let gap = [0]; for (let i = 0; i < 20 && gap[0] < 6; i++) { await p.evaluate(() => VORTEX.save()); await wait(1000); gap = await missing(); } await fail({ gravar: false }); await p.evaluate(() => VORTEX.save()); await wait(2500);
+    const left = await missing(); ok('e o que faltou e gravado quando da', gap[0] > 5 && !left[0], [gap, left]);
+
+    await fail({ fechado: true }); await say(p, '/dar moeda 2'); await bag(9); await p.evaluate(() => VORTEX.save()); await wait(1500); await quit(p);
+    await p.reload(); await p.waitForFunction(() => window.VORTEX, null, { timeout: 40000 }); await enter(p); ok('banco que se fecha sozinho e aberto de novo', await ready(p) && await bag(9), (await info(p)).bar);
+
+    await fail({ gravar: true }); await say(p, '/dar moeda 1'); await bag(10); await quit(p); ok('sair sem ter gravado avisa no menu', await said(p, 'não foram gravadas'));
+    await enter(p); ok('e a pagina aberta ainda tem tudo', await ready(p) && await bag(10), (await info(p)).bar); await fail({ gravar: false }); await p.evaluate(() => VORTEX.save()); await wait(1200);
+
+    const o = await load(); await enter(o); ok('o mesmo mundo nao abre em duas abas', !await ready(o, 7000) && await said(o, 'outra aba'), (await info(o)).open);
+    if (await o.isVisible('#menu')) { await o.click('.mundo .perigo'); await o.click('.mundo .perigo'); await wait(1500); } ok('nem e apagado enquanto alguem joga', await o.locator('.mundo').count() === 1);
+    await p.close(); p = o; if (await o.isVisible('#menu')) await enter(o); ok('fechada a outra aba, abre', await ready(o) && await bag(10), (await info(o)).bar); await o.close();
+
+    p = await load('?semBanco'); await p.click('#abreMundos'); ok('navegador que nao guarda avisa', await said(p, 'não está deixando guardar'));
+    await p.click('#abreMundos').catch(() => { }); await c.close();
+  },
   async musica(b) {
     const p = await open(b, { q: 1, r: 4 }), snd = () => p.evaluate(() => VORTEX.sound());
     ok('calado antes do primeiro toque', !(await snd()).state);
