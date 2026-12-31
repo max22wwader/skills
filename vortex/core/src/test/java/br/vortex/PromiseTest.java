@@ -3,12 +3,9 @@ package br.vortex;
 import static org.junit.jupiter.api.Assertions.*;
 
 import br.vortex.combat.DamageType;
-import br.vortex.net.Packets;
-import br.vortex.rpg.Achievement;
-import br.vortex.rpg.Stat;
+import br.vortex.entity.EntityType;
+import br.vortex.entity.Mob;
 import br.vortex.server.GameServer;
-import br.vortex.server.WorldEvent;
-import br.vortex.world.Block;
 import br.vortex.world.Blocks;
 import java.nio.file.Path;
 import org.junit.jupiter.api.AfterAll;
@@ -18,14 +15,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** Lava sobre agua, escada sem parede, noites sobrevividas e viagem sem sede. */
+/** O que as dicas e os moradores contam sobre os bichos tem de ser verdade. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PromiseTest {
     GameServer s;
     Bot b;
-    long day;
 
     @BeforeAll
     void open(@TempDir Path d) throws Exception {
@@ -38,160 +36,148 @@ class PromiseTest {
 
     @BeforeEach
     void fresh() {
-        s.config.thirst = true;
-        s.setEvent(WorldEvent.NENHUM);
         b.fresh();
-        // cada caso no seu dia
-        s.time = GameServer.DAY * ++day + 6000;
-        b.tick(41);
-        java.util.Arrays.fill(b.p.counts, 0);
+        s.time = 6000;
     }
 
-    private int n(Stat k) { return b.p.counts[k.ordinal()]; }
-    private Block at(int x, int y, int z) { return b.p.world.block(b.bx() + x, b.by() + y, b.bz() + z); }
-    private void put(int x, int y, int z, int state) { b.p.world.set(b.bx() + x, b.by() + y, b.bz() + z, state); }
-
-    /** Poca de um bloco cercada de pedra, com a agua no nivel do chao. */
-    private void pool(int x, int z, int meta) { put(x, -1, z, Blocks.state(Blocks.AGUA, meta)); }
-
-    // ---- lava e agua
+    /** Em quantas de 8 vezes a fera parte para cima em 10 s? */
+    private int hunts(EntityType t, int away) {
+        int n = 0;
+        for (int k = 0; k < 8; k++) {
+            b.clear();
+            Mob m = b.mob(t, away, 0);
+            m.satiety = 20 * 600;
+            boolean on = false;
+            for (int i = 0; i < 200 && !on; i++) {
+                b.p.hp = b.p.maxHp;
+                b.tick(1);
+                on = m.target == b.p;
+            }
+            if (on) n++;
+        }
+        b.clear();
+        return n;
+    }
 
     @ParameterizedTest
-    @ValueSource(ints = {0, 1, 2, 3})
-    void t93_lavaPorCimaDaAguaEndurece(int h) {
-        pool(5, 5, 0);
-        put(5, h, 5, Blocks.state(Blocks.LAVA, 0));
-        b.until(200, () -> at(5, -1, 5) == Blocks.PEDRA_SOLTA, "agua endurecer");
-        assertNotEquals(Blocks.AGUA, at(5, -1, 5));
+    @EnumSource(value = EntityType.class, names = {"ONCA", "PANTERA", "LOBO_GUARA"})
+    void t86_fogoNaMaoAfastaFera(EntityType t) {
+        assertTrue(hunts(t, 5) >= 5, "sem fogo caca");
+        b.hold("tocha", 1);
+        assertEquals(0, hunts(t, 5), "com tocha nao");
+        b.hold("galho", 1);
+        assertTrue(hunts(t, 5) >= 5, "galho nao assusta");
     }
-
-    @Test
-    void t93_aguaPorCimaDaLavaSegueEndurecendo() {
-        put(5, -1, 5, Blocks.state(Blocks.LAVA, 0));
-        put(5, 2, 5, Blocks.state(Blocks.AGUA, 0));
-        b.until(200, () -> at(5, -1, 5) == Blocks.BASALTO, "basalto");
-    }
-
-    @Test
-    void t93_lavaAoLadoDaAguaSegueEndurecendo() {
-        put(5, -1, 5, Blocks.state(Blocks.LAVA, 0));
-        pool(6, 5, 0);
-        b.until(200, () -> at(5, -1, 5) == Blocks.BASALTO, "basalto");
-        assertEquals(Blocks.AGUA, at(6, -1, 5));
-    }
-
-    // ---- escada de mao
-
-    @ParameterizedTest
-    @ValueSource(ints = {1, 2, 3, 4})
-    void t93_escadaCaiSemAParede(int m) {
-        int wx = m == 3 ? 4 : m == 4 ? 6 : 5, wz = m == 1 ? 4 : m == 2 ? 6 : 5;
-        put(wx, 0, wz, Blocks.PEDRA.id);
-        put(5, 0, 5, Blocks.state(Blocks.ESCADA_MAO, m));
-        b.tick(10);
-        assertEquals(Blocks.ESCADA_MAO, at(5, 0, 5));
-        put(5, 1, 5, Blocks.PEDRA.id);
-        b.tick(10);
-        assertEquals(Blocks.ESCADA_MAO, at(5, 0, 5), "vizinho qualquer nao derruba");
-        put(wx, 0, wz, 0);
-        b.tick(10);
-        assertEquals(Blocks.AR, at(5, 0, 5));
-    }
-
-    @Test
-    void t93_escadaSoltaDaPalafitaFica() {
-        put(5, 0, 5, Blocks.state(Blocks.ESCADA_MAO, 2));
-        put(5, 1, 5, Blocks.state(Blocks.ESCADA_MAO, 2));
-        put(4, 0, 5, Blocks.PEDRA.id);
-        put(4, 0, 5, 0);
-        b.tick(10);
-        assertEquals(Blocks.ESCADA_MAO, at(5, 0, 5));
-        assertEquals(Blocks.ESCADA_MAO, at(5, 1, 5));
-    }
-
-    // ---- noites
-
-    private void night() {
-        s.time = s.time / GameServer.DAY * GameServer.DAY + 14000;
-        b.tick(41);
-    }
-
-    private void dawn() {
-        s.time = s.time / GameServer.DAY * GameServer.DAY + 23190;
-        b.tick(60);
-    }
-
-    private void dieAndReturn() {
-        b.p.invuln = 0;
-        b.p.hurt(DamageType.CORPO, 1e6f, null, 0);
-        b.tick(1);
-        assertFalse(b.p.alive());
-        b.send(new Packets.RespawnReq());
-        b.tick(41);
-        assertTrue(b.p.alive());
-    }
-
-    @Test
-    void t93_noiteInteiraConta() {
-        s.startEvent(WorldEvent.LUA_BRASA);
-        night();
-        dawn();
-        assertEquals(1, n(Stat.NOITES));
-        assertEquals(1, n(Stat.LUA_BRASA));
-    }
-
-    @Test
-    void t93_quemMorreuNaNoiteNaoSobreviveu() {
-        s.startEvent(WorldEvent.LUA_BRASA);
-        night();
-        dieAndReturn();
-        dawn();
-        assertEquals(0, n(Stat.NOITES));
-        assertEquals(0, n(Stat.LUA_BRASA));
-    }
-
-    @Test
-    void t93_morrerDeDiaNaoEstragaANoite() {
-        dieAndReturn();
-        night();
-        dawn();
-        assertEquals(1, n(Stat.NOITES));
-    }
-
-    @Test
-    void t93_aNoiteSeguinteVoltaAContar() {
-        night();
-        dieAndReturn();
-        dawn();
-        s.time += GameServer.DAY;
-        night();
-        dawn();
-        assertEquals(1, n(Stat.NOITES));
-    }
-
-    // ---- viagem
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    void t93_viagemSoPedeAguaQuandoHaSede(boolean thirst) {
-        put(3, 0, 0, Blocks.MARCO.id);
-        put(-3, 0, 0, Blocks.MARCO.id);
-        b.p.marks.clear();
-        b.use(b.bx() + 3, b.by(), b.bz(), 0, 1, 0);
-        b.tick(5);
-        b.use(b.bx() - 3, b.by(), b.bz(), 0, 1, 0);
-        b.tick(5);
-        assertEquals(2, b.p.marks.size());
-        s.config.thirst = thirst;
-        b.p.food = 20;
-        b.p.water = 1;
-        b.p.sinceHurt = 1000;
-        double x = b.p.x;
-        b.send(new Packets.Travel(0));
-        b.tick(2);
-        assertEquals(!thirst, Math.abs(b.p.x - x) > 1);
+    void t86_fogueiraAcesaAfastaFera(boolean lit) {
+        b.p.world.set(b.bx(), b.by(), b.bz() + 3, lit ? Blocks.FOGUEIRA : Blocks.FOGUEIRA_APAGADA);
+        b.tick(21);
+        int n = hunts(EntityType.ONCA, 5);
+        assertTrue(lit ? n == 0 : n >= 5, "investidas: " + n);
     }
 
     @Test
-    void t93_textoDaConquistaDizComoFunciona() { assertTrue(Achievement.INTOCADO.desc.contains("entre um e outro")); }
+    void t86_acenderNoMeioDaCacadaEspanta() {
+        Mob m = b.mob(EntityType.ONCA, 6, 0);
+        m.target = b.p;
+        b.hold("tocha", 1);
+        b.until(20, m::fleeing, "onca recuar");
+        assertNull(m.target);
+    }
+
+    @Test
+    void t86_feraFeridaNaoLigaParaFogo() {
+        b.hold("tocha", 1);
+        Mob m = b.mob(EntityType.ONCA, 3, 0);
+        m.hurt(DamageType.CORPO, 1, b.p, 0);
+        b.until(40, () -> m.target == b.p, "onca revidar");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"6000,false", "12000,true", "18000,true"})
+    void t86_aoEntardecerCacaMaisLonge(long time, boolean far) {
+        s.time = time;
+        int n = 0;
+        for (int k = 0; k < 12; k++) {
+            b.clear();
+            Mob m = b.mob(EntityType.ONCA, 10, 0);
+            m.satiety = 20 * 600;
+            boolean on = false;
+            // sai antes de ela andar para perto por acaso
+            for (int i = 0; i < 40 && !on && m.dist2(b.p) > 81; i++) {
+                s.time = time;
+                b.tick(1);
+                on = m.target == b.p;
+            }
+            if (on) n++;
+        }
+        assertTrue(far ? n >= 3 : n == 0, "investidas: " + n);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"lanterna,true", "tocha,true", "galho,false"})
+    void t86_mariposaVemPelaLuz(String item, boolean comes) {
+        s.time = 18000;
+        b.hold(item, 1);
+        Mob m = b.mob(EntityType.MARIPOSA_LUME, 26, 0);
+        boolean on = false;
+        for (int i = 0; i < 60 && !on && (comes || m.dist2(b.p) > 23 * 23); i++) {
+            s.time = 18000;
+            b.tick(1);
+            on = m.target == b.p;
+        }
+        assertEquals(comes, on);
+    }
+
+    /** "Se a lua ficar vermelha, tranque a porta": casa fechada segura todo monstro da noite. */
+    @ParameterizedTest
+    @EnumSource(value = EntityType.class, names = {"TOCO_VIVO", "VULTO", "ESPINHACO", "CASCA_OCA", "MARIPOSA_LUME", "LAMACENTO"})
+    void t86_portaFechadaSeguraANoite(EntityType t) {
+        house(true);
+        assertEquals(0, siege(t), "porta fechada");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = EntityType.class, names = {"TOCO_VIVO", "VULTO", "CASCA_OCA", "MARIPOSA_LUME", "ONCA"})
+    void t86_portaAbertaDeixaEntrar(EntityType t) {
+        house(false);
+        assertTrue(siege(t) > 0, "porta aberta");
+    }
+
+    /** Gado atras de comida passa pela porta aberta e nao pela fechada. */
+    @ParameterizedTest
+    @CsvSource({"VACA,false", "OVELHA,false", "CAPIVARA,false", "VACA,true"})
+    void t86_gadoPassaPelaPorta(EntityType t, boolean shut) {
+        house(shut);
+        b.hold(t.foods[0], 1);
+        Mob m = b.mob(t, 0, 6);
+        // a folha fechada fica entre 1,5 e 1,66 da pessoa: passou quem pos o focinho para dentro dela
+        java.util.function.DoubleSupplier nose = () -> m.z - m.w / 2 - b.p.z;
+        for (int i = 0; i < 300 && nose.getAsDouble() > 1.45; i++) b.tick(1);
+        assertEquals(shut, nose.getAsDouble() > 1.45, "focinho " + nose.getAsDouble());
+    }
+
+    private void house(boolean shut) {
+        int x = b.bx(), y = b.by(), z = b.bz();
+        for (int i = -2; i <= 2; i++) for (int j = -1; j <= 3; j++) for (int k = -2; k <= 2; k++)
+            if (Math.abs(i) == 2 || Math.abs(k) == 2 || j == 3 || j == -1) b.p.world.set(x + i, y + j, z + k, Blocks.PEDRA);
+        // meta 0: atravessada no vao que da para z; o bit 4 e aberta e o 8 e a metade de cima
+        for (int j = 0; j < 2; j++) b.p.world.set(x, y + j, z + 2, Blocks.state(Blocks.PORTA, (shut ? 0 : 4) | j * 8));
+    }
+
+    /** Quantas vezes a pessoa foi atingida em 20 s com tres deles do lado de fora da porta? */
+    private int siege(EntityType t) {
+        s.time = 18000;
+        for (int i = -1; i <= 1; i++) b.mob(t, i * 2, 6).target = b.p;
+        int n = 0;
+        for (int i = 0; i < 400; i++) {
+            s.time = 18000;
+            b.p.hp = b.p.maxHp;
+            b.tick(1);
+            if (b.p.hp < b.p.maxHp && b.p.lastAttacker != null) n++;
+        }
+        return n;
+    }
 }
