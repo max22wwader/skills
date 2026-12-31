@@ -537,8 +537,11 @@ public final class Mob extends Living {
         world.spawn(p);
     }
 
+    /** Furia do chefe pela vida que resta. */
+    private int fury() { return hp < maxHp * .33f ? 2 : hp < maxHp * .66f ? 1 : 0; }
+
     private void boss(Living t, double d) {
-        int ph = hp < maxHp * .33f ? 2 : hp < maxHp * .66f ? 1 : 0;
+        int ph = fury();
         if (ph > phase) {
             phase = ph;
             world.track(this, new Packets.Event(id, Fx.E_FURIA));
@@ -546,8 +549,10 @@ public final class Mob extends Living {
             EntityType minion = type == EntityType.GUARDIAO_BURITI ? EntityType.TOCO_VIVO : type == EntityType.MAE_BREU ? EntityType.VULTO : EntityType.BRASINO;
             for (int i = 0; i < 2 + ph; i++) {
                 Mob m = new Mob(world, minion);
-                double a = r.nextDouble() * 6.28;
-                m.pos(x + Math.cos(a) * 3, y + .5, z + Math.sin(a) * 3);
+                // em salao apertado, nenhum ajudante nasce dentro da parede
+                double a = r.nextDouble() * 6.28, far = 3;
+                do m.pos(x + Math.cos(a) * far, y + .5, z + Math.sin(a) * far);
+                while (m.collides(world) && (far -= .5) >= 0);
                 m.target = t;
                 m.provoked = 2000;
                 world.spawn(m);
@@ -919,6 +924,8 @@ public final class Mob extends Living {
         owner = t.s("dono", null);
         stays = t.b("fica", false);
         feeds = t.i("comidas", 0);
+        // reabrir o mundo no meio da luta nao chama os ajudantes outra vez
+        if (type.cat == Cat.CHEFE) phase = fury();
         if (t.has("hx")) home(t.d("hx", x), t.d("hy", y), t.d("hz", z));
         persistent = true;
     }

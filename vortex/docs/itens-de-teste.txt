@@ -96,3 +96,4 @@
 97 Nome de região não cobre a seta no mapa
 98 Mérito da cria e distância por extenso
 99 Colheita com qualquer coisa na mão
+100 Ajudantes de chefe e nascimento longe de todos

@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.24
+- **Em grupo:** criaturas não aparecem mais do nada ao lado de um companheiro que está um pouco longe de você; a distância mínima vale para todos.
+- **Chefes:** os ajudantes não nascem mais dentro da parede em salão apertado, e reabrir o mundo no meio da luta não os chama outra vez.
+
 ## 0.25.23
 - **Roça:** o pé maduro se colhe com qualquer coisa na mão. Antes, com semente ou comida, o jogador comia o que segurava em vez de colher. Agachado, continua comendo.
 - **Aviso na mira:** lavoura e fruta maduras mostram "colher", no computador e no navegador.

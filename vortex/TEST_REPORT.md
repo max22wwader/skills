@@ -120,6 +120,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 97 | Nome de região não cobre a seta no mapa | 12 | 12 | 0 | 0 |
 | 98 | Mérito da cria e distância por extenso | 12 | 12 | 0 | 0 |
 | 99 | Colheita com qualquer coisa na mão | 15 | 15 | 0 | 0 |
+| 100 | Ajudantes de chefe e nascimento longe de todos | 0 | 0 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -154,6 +155,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | InfiniteWorldTest | 147 | 147 | 0 | 0 |
 | InputTest | 268 | 268 | 0 | 0 |
 | JoinsTest | 22 | 22 | 0 | 0 |
+| LairTest | 11 | 11 | 0 | 0 |
 | LanguageTest | 12 | 12 | 0 | 0 |
 | LedgerTest | 24 | 24 | 0 | 0 |
 | LifeTest | 275 | 275 | 0 | 0 |
@@ -193,7 +195,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3275** | **3275** | **0** | **0** |
+| **Total** | **3286** | **3286** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

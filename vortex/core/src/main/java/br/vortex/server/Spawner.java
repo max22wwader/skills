@@ -84,10 +84,16 @@ public final class Spawner {
         return new double[]{p.x + Math.cos(a) * d, p.z + Math.sin(a) * d};
     }
 
+    /** O anel e de um jogador; ninguem mais pode ver o bicho brotar do seu lado. */
+    private boolean crowded(int x, int z) {
+        for (ServerPlayer q : w.players()) if (q.alive() && !q.spectator() && Math.hypot(q.x - x, q.z - z) < 14) return true;
+        return false;
+    }
+
     private boolean animal(ServerPlayer p, SplittableRandom r) {
         double[] o = ring(p, r, 24, 72);
         int x = MathX.floor(o[0]), z = MathX.floor(o[1]);
-        if (!w.loaded(x, z)) return false;
+        if (!w.loaded(x, z) || crowded(x, z)) return false;
         EntityType[] t = animals(w.biome(x, z));
         if (t.length == 0) return false;
         EntityType k = t[r.nextInt(t.length)];
@@ -106,7 +112,7 @@ public final class Spawner {
     private void aquatic(ServerPlayer p, SplittableRandom r, EntityType k, boolean dark) {
         double[] o = ring(p, r, 16, 48);
         int x = MathX.floor(o[0]), z = MathX.floor(o[1]);
-        if (!w.loaded(x, z)) return;
+        if (!w.loaded(x, z) || crowded(x, z)) return;
         int y = World.SEA - 1 - r.nextInt(5);
         if (w.block(x, y, z) == Blocks.AGUA && w.block(x, y + 1, z) == Blocks.AGUA && (!dark || w.blockLight(x, y, z) < 5)) place(k, x + .5, y, z + .5);
     }
@@ -114,7 +120,7 @@ public final class Spawner {
     private boolean monster(ServerPlayer p, SplittableRandom r) {
         double[] o = ring(p, r, 20, 52);
         int x = MathX.floor(o[0]), z = MathX.floor(o[1]);
-        if (!w.loaded(x, z)) return false;
+        if (!w.loaded(x, z) || crowded(x, z)) return false;
         Biome b = w.biome(x, z);
         EntityType[] t = monsters(b);
         if (t.length == 0) return false;

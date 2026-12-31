@@ -87,5 +87,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Folhas do menu e texto das oficinas revistos no navegador (0.25.21)
 - [x] Mérito da cria para quem alimentou (0.25.22)
 - [x] Colher com qualquer coisa na mão (0.25.23)
+- [x] Nascimento longe de todos e ajudantes de chefe livres (0.25.24)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador
