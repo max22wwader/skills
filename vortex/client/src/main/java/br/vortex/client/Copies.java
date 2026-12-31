@@ -96,18 +96,18 @@ public final class Copies {
      * a proxima entrada, do dono desta pasta, grava a dele. Os outros continuam protegidos pela sua.
      */
     private static void own(Path t, String player) throws IOException {
-        Path dir = t.resolve("jogadores"), mine = dir.resolve(player + ".dat");
+        Path dir = t.resolve("jogadores"), mine = t.resolve(SaveStore.playerFile(player));
         if (!Files.isDirectory(dir)) return;
         if (!Files.exists(mine)) adopt(t, dir, mine, player);
         if (!Files.exists(mine)) return;
         try (SaveStore s = new SaveStore(t)) {
-            String n = "jogadores/" + player + ".dat";
+            String n = SaveStore.playerFile(player);
             Tag p = s.read(n);
             if (p == null) throw new IOException("A cópia está danificada.");
             s.write(n, p.drop("chave"));
         }
         Files.deleteIfExists(t.resolve("sessao.lock"));
-        Files.deleteIfExists(dir.resolve(player + ".dat.bak"));
+        Files.deleteIfExists(t.resolve(SaveStore.playerFile(player) + ".bak"));
     }
 
     private static void adopt(Path t, Path dir, Path mine, String player) throws IOException {
@@ -117,7 +117,7 @@ public final class Copies {
         }
         Path from = l.size() == 1 ? l.get(0) : dir.resolve("viajante.dat");
         if (!Files.exists(from)) return;
-        String was = from.getFileName().toString().replaceAll("\\.dat$", "");
+        String was = SaveStore.playerOf(from.getFileName().toString());
         Files.move(from, mine);
         Path map = t.resolve("mapa-" + was);
         if (Files.isDirectory(map) && !Files.exists(t.resolve("mapa-" + player))) Files.move(map, t.resolve("mapa-" + player));
@@ -130,7 +130,9 @@ public final class Copies {
             for (var i = z.entries(); i.hasMoreElements(); ) {
                 ZipEntry e = i.nextElement();
                 if (!NAMES.matcher(e.getName()).matches()) continue;
-                Path f = t.resolve(e.getName()).normalize();
+                String to = e.getName();
+                if (to.startsWith("jogadores/")) to = SaveStore.playerFile(SaveStore.playerOf(to));
+                Path f = t.resolve(to).normalize();
                 if (!f.startsWith(t) || ++n > COUNT) throw new IOException("A cópia está danificada.");
                 Files.createDirectories(f.getParent());
                 try (InputStream in = z.getInputStream(e); OutputStream o = Files.newOutputStream(f)) {

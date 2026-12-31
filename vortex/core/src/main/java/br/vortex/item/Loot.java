@@ -27,14 +27,18 @@ public final class Loot {
         Properties p = new Properties();
         try (Reader r = new InputStreamReader(Loot.class.getResourceAsStream("/drops.properties"), StandardCharsets.UTF_8)) {
             p.load(r);
-            if (override != null && Files.exists(override)) try (Reader o = Files.newBufferedReader(override)) {
+            if (override != null && Files.exists(override)) try (Reader o = br.vortex.server.ServerConfig.text(override)) {
                 p.load(o);
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
         Map<String, List<Entry>> m = new HashMap<>();
-        for (String k : p.stringPropertyNames()) m.put(k, parse(p.getProperty(k)));
+        for (String k : p.stringPropertyNames()) try {
+            m.put(k, parse(p.getProperty(k)));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("drops.properties, linha \"" + k + "\": " + (e instanceof NumberFormatException ? "há um número inválido" : e.getMessage()), e);
+        }
         return m;
     }
 
@@ -49,7 +53,8 @@ public final class Loot {
             if (f.length < 4) continue;
             Item it = Items.find(f[0]);
             if (it == null) throw new IllegalArgumentException("item desconhecido na tabela de saque: " + f[0]);
-            l.add(new Entry(it, Integer.parseInt(f[1]), Integer.parseInt(f[2]), Float.parseFloat(f[3])));
+            int a = Integer.parseInt(f[1]), b = Integer.parseInt(f[2]);
+            l.add(new Entry(it, Math.min(a, b), Math.max(a, b), Float.parseFloat(f[3])));
         }
         return l;
     }

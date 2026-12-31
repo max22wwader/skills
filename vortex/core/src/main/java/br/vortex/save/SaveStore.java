@@ -167,7 +167,7 @@ public final class SaveStore implements Vault, AutoCloseable {
         CRC32 crc = new CRC32();
         crc.update(b);
         ByteBuffer buf = ByteBuffer.allocate(b.length + 12).putInt(GZIP).putInt((int) crc.getValue()).putInt(b.length).put(b).flip();
-        Path f = dir.resolve(name), tmp = dir.resolve(name + ".tmp"), bak = dir.resolve(name + ".bak");
+        Path f = at(dir, name), tmp = at(dir, name + ".tmp"), bak = at(dir, name + ".bak");
         Files.createDirectories(f.getParent());
         try (FileChannel c = FileChannel.open(tmp, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
             while (buf.hasRemaining()) c.write(buf);
@@ -182,7 +182,7 @@ public final class SaveStore implements Vault, AutoCloseable {
     public Tag read(String name) {
         Tag queued = pending.get(name);
         if (queued != null) return queued;
-        Path f = dir.resolve(name), bak = dir.resolve(name + ".bak");
+        Path f = at(dir, name), bak = at(dir, name + ".bak");
         boolean had = Files.exists(f) || Files.exists(bak);
         Tag t = tryRead(f);
         if (t != null || !had) return t;
@@ -231,6 +231,48 @@ public final class SaveStore implements Vault, AutoCloseable {
         }
     }
 
+    // ---- jogadores
+
+    private static final String TAKEN = "-nome-reservado";
+    private static final java.util.regex.Pattern CODE = java.util.regex.Pattern.compile("=([0-9a-f]{4})");
+
+    /** Arquivo de um personagem. O Windows guarda nomes como "con" e "nul" para aparelhos; o sufixo passa do tamanho de um nome de jogador. */
+    public static String playerFile(String name) {
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        return "jogadores/" + n + (n.matches("con|prn|aux|nul|(com|lpt)[0-9¹²³]") ? TAKEN : "") + ".dat";
+    }
+
+    /** Nome do personagem de um arquivo de {@link #playerFile}. */
+    public static String playerOf(String file) {
+        String n = file.replaceAll("^jogadores/|\\.dat$", "").replace(TAKEN, "");
+        return CODE.matcher(n).replaceAll(m -> java.util.regex.Matcher.quoteReplacement(String.valueOf((char) Integer.parseInt(m.group(1), 16))));
+    }
+
+    /** Caminho de um arquivo do mundo. Onde o sistema nao aceita acento em nome de arquivo, a letra vira =codigo. */
+    public static Path at(Path dir, String name) {
+        try {
+            return dir.resolve(name);
+        } catch (java.nio.file.InvalidPathException e) {
+            StringBuilder b = new StringBuilder();
+            for (char c : name.toCharArray()) b.append(c < 128 ? String.valueOf(c) : String.format("=%04x", (int) c));
+            return dir.resolve(b.toString());
+        }
+    }
+
+    /** Personagens gravados antes desse cuidado passam para o arquivo novo. */
+    public void rename() throws IOException {
+        Path d = dir.resolve("jogadores");
+        if (!Files.isDirectory(d)) return;
+        List<Path> all;
+        try (java.util.stream.Stream<Path> s = Files.list(d)) {
+            all = s.filter(f -> f.toString().endsWith(".dat")).toList();
+        }
+        for (Path f : all) {
+            Path to = at(dir, playerFile(playerOf(f.getFileName().toString())));
+            if (!Files.exists(to)) Files.move(f, to);
+        }
+    }
+
     // ---- chunks
 
     public static String chunkName(int dim, int cx, int cz) {
@@ -239,7 +281,7 @@ public final class SaveStore implements Vault, AutoCloseable {
 
     @Override
     public boolean has(String n) {
-        return pending.containsKey(n) || Files.exists(dir.resolve(n)) || Files.exists(dir.resolve(n + ".bak"));
+        return pending.containsKey(n) || Files.exists(at(dir, n)) || Files.exists(at(dir, n + ".bak"));
     }
 
     public static Tag encode(Chunk c) {

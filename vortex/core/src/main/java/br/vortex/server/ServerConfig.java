@@ -3,9 +3,16 @@ package br.vortex.server;
 import br.vortex.item.Items;
 import java.io.IOException;
 import java.io.Reader;
+import java.io.StringReader;
 import java.io.Writer;
+import java.nio.ByteBuffer;
+import java.nio.channels.Channels;
+import java.nio.channels.FileChannel;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -28,11 +35,23 @@ public final class ServerConfig {
     public int reviveRest = 300;
     public final Set<String> ops = new LinkedHashSet<>(), banned = new LinkedHashSet<>();
 
+    /** Arquivo que alguem pode ter editado: UTF-8, com ou sem marca no comeco, ou a codificacao antiga do Windows. */
+    public static Reader text(Path f) throws IOException {
+        byte[] b = Files.readAllBytes(f);
+        String s;
+        try {
+            s = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(b)).toString();
+        } catch (CharacterCodingException e) {
+            s = new String(b, StandardCharsets.ISO_8859_1);
+        }
+        return new StringReader(s.startsWith("\ufeff") ? s.substring(1) : s);
+    }
+
     public static ServerConfig load(Path dir) throws IOException {
         Path f = dir.resolve("regras.properties");
         if (!Files.exists(f)) return new ServerConfig();
         Properties p = new Properties();
-        try (Reader r = Files.newBufferedReader(f)) {
+        try (Reader r = text(f)) {
             p.load(r);
         } catch (IllegalArgumentException e) {
             throw new IOException("regras.properties ilegível", e);
@@ -83,8 +102,12 @@ public final class ServerConfig {
         p.setProperty("banidos", String.join(",", banned));
         Files.createDirectories(dir);
         Path t = dir.resolve("regras.properties.tmp");
-        try (Writer w = Files.newBufferedWriter(t)) {
+        try (FileChannel k = FileChannel.open(t, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+            Writer w = Channels.newWriter(k, StandardCharsets.UTF_8);
             p.store(w, "Regras deste mundo de Vortex");
+            w.flush();
+            // no disco antes da troca: uma queda de energia nao pode deixar as regras vazias
+            k.force(false);
         }
         Files.move(t, dir.resolve("regras.properties"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
     }

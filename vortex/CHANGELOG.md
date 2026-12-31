@@ -1,5 +1,13 @@
 # Mudanças
 
+## 0.25.26
+- **Servidor Linux:** onde o sistema não aceita acento em nome de arquivo, entrar com um nome como "José" derrubava o servidor. Não derruba mais, e o personagem é guardado.
+- **Regras editadas à mão:** `regras.properties` e `drops.properties` salvos na codificação antiga do Windows (ANSI) impediam o mundo de abrir. Agora abrem.
+- **Aviso de erro:** uma linha errada em `drops.properties` é apontada no aviso; antes, depois do erro, o mundo dizia estar aberto em outro lugar até reiniciar o jogo.
+- **Nomes reservados do Windows:** personagens chamados "Con", "Nul", "Aux" e parecidos passam a ser guardados com outro nome de arquivo.
+- **Mundo de versão mais nova:** o jogo avisa e não mexe nele.
+- **Queda de energia:** as regras do mundo são confirmadas no disco antes de substituir as antigas.
+
 ## 0.25.25
 - **Mapa grande:** o nome da região desvia dos marcos e dos nomes deles, no computador e no navegador.
 - **Janela:** a janela do computador não pode mais ser reduzida abaixo de 640×360, tamanho em que as telas deixariam de caber.

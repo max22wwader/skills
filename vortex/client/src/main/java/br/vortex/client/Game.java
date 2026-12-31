@@ -37,7 +37,7 @@ import java.util.concurrent.CompletableFuture;
 
 /** Liga janela, entrada, sessao, desenho e telas. Um quadro por chamada de frame(). */
 public final class Game {
-    public static final String VERSION = "0.25.25";
+    public static final String VERSION = "0.25.26";
     private static final double STEP = 1 / 20.0;
 
     public final Path home;
@@ -207,7 +207,7 @@ public final class Game {
     }
 
     public void play(Path dir) {
-        mapDir = dir.resolve("mapa-" + playerName().toLowerCase(java.util.Locale.ROOT));
+        mapDir = br.vortex.save.SaveStore.at(dir, "mapa-" + playerName().toLowerCase(java.util.Locale.ROOT));
         status = "Abrindo o mundo…";
         open(new Menus.Wait());
         booting = CompletableFuture.supplyAsync(() -> {

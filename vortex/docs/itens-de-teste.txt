@@ -97,3 +97,4 @@
 98 Mérito da cria e distância por extenso
 99 Colheita com qualquer coisa na mão
 100 Ajudantes de chefe e nascimento longe de todos
+101 Abrir mundo com arquivos editados, reservados ou de outra versão

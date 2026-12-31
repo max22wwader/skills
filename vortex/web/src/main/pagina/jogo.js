@@ -735,7 +735,7 @@ async function openCopy(file) {
   const rules = {}, day = n => l.get(n)[1];
   for (const s of new TextDecoder().decode((l.get('regras.properties') || [new Uint8Array(0)])[0]).split(/\r?\n/)) { const m = /^\s*([\w.]+)\s*[=:]\s*(.*)$/.exec(s); if (m) rules[m[1]] = m[2].replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\(.)/g, '$1'); }
   // este navegador tem um so personagem: vem o dele ou, na falta, o que jogou por ultimo
-  const mine = 'jogadores/viajante.dat', who = l.has(mine) ? mine : [...l.keys()].filter(n => n.startsWith('jogadores/')).sort((a, b) => day(b) - day(a))[0], map = who && 'mapa-' + who.slice(10, -4) + '/';
+  const mine = 'jogadores/viajante.dat', who = l.has(mine) ? mine : [...l.keys()].filter(n => n.startsWith('jogadores/')).sort((a, b) => day(b) - day(a))[0], map = who && 'mapa-' + who.slice(10, -4).replace('-nome-reservado', '') + '/';
   const out = [];
   for (const [n, [f]] of l) {
     if (n === 'regras.properties' || n.startsWith('jogadores/') && n !== who) continue;

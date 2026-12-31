@@ -149,6 +149,17 @@ class CopiesTest {
         }
     }
 
+    /** "nul" nao pode ser nome de arquivo no Windows: vai com outro nome e volta. */
+    @Test
+    void t101_copiaDeQuemTemNomeReservado() throws Exception {
+        Path n = copies.bring(copies.export(world("Um", "viajante")), "Nul");
+        assertTrue(Files.exists(n.resolve("jogadores/nul-nome-reservado.dat")));
+        assertTrue(Files.exists(n.resolve("mapa-nul/d0.-1.0.map")));
+        Path m = copies.bring(copies.export(n), "Bento");
+        assertTrue(Files.exists(m.resolve("jogadores/bento.dat")));
+        assertTrue(Files.exists(m.resolve("mapa-bento/d0.-1.0.map")));
+    }
+
     @Test
     void t81_comVariosPersonagensNinguemPerdeOSeu() throws Exception {
         Path d = world("Um", "ana");

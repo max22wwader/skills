@@ -86,10 +86,18 @@ public final class GameServer {
 
     private static SaveStore folder(Path dir) throws IOException {
         SaveStore s = new SaveStore(dir);
-        Loot.configure(dir.resolve("drops.properties"));
-        Tag t = s.read("mundo.dat");
-        if (t != null && t.i("versao", 1) < Migration.VERSION) Migration.backup(dir);
-        return s;
+        try {
+            Tag t = s.read("mundo.dat");
+            if (t != null && t.i("versao", 1) > Migration.VERSION) throw new IOException("Este mundo foi salvo por uma versão mais nova do Vortex.");
+            Loot.configure(dir.resolve("drops.properties"));
+            if (t != null && t.i("versao", 1) < Migration.VERSION) Migration.backup(dir);
+            s.rename();
+            return s;
+        } catch (IOException | RuntimeException e) {
+            // solta a trava: consertado o arquivo, o mundo abre sem reiniciar o programa
+            s.close();
+            throw e instanceof IOException i ? i : new IOException(e.getMessage(), e);
+        }
     }
 
     private static ExecutorService pool() {
@@ -273,7 +281,7 @@ public final class GameServer {
         for (ServerPlayer p : players.values()) savePlayer(p);
     }
 
-    private static String fileOf(String name) { return "jogadores/" + name.toLowerCase(java.util.Locale.ROOT) + ".dat"; }
+    private static String fileOf(String name) { return SaveStore.playerFile(name); }
 
     /** Ja jogou neste mundo? O nome vem digitado: so letras, numeros, _ e - viram arquivo. */
     boolean known(String name) { return name.matches("[\\p{L}\\p{N}_-]{2,16}") && store.read(fileOf(name)) != null; }
