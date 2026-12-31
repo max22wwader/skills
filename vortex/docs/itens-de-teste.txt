@@ -89,3 +89,4 @@
 90 Cabaça: encher em água rasa e derramar
 91 Morador: tiro não fere, sara em paz e é substituído
 92 De quem é a vitória sobre bicho e chefe
+93 Lava sobre água, escada sem parede, noite sobrevivida e viagem sem sede

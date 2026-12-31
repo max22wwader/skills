@@ -93,6 +93,8 @@ public final class ServerPlayer extends Living {
     /** Ultimo portal usado em cada dimensao, {x, y, z}: quem volta por onde chegou sai por onde entrou. */
     final int[][] gates = new int[2][];
     private boolean sawNight;
+    /** Dia do mundo da noite vista por ultimo e da ultima noite em que tombou. */
+    private long nightDay, fellDay = -1;
     int breakX, breakY = -1, breakZ, breakAt;
     /** Bau aberto {x,y,z}, ou null. */
     int[] chest;
@@ -565,12 +567,17 @@ public final class ServerPlayer extends Living {
             goal(Quest.Goal.VISITAR, b.name(), 1);
         }
         journal.look();
-        if (world.night()) sawNight = true;
-        else if (sawNight && world.dim == 0) {
+        if (world.night()) {
+            sawNight = true;
+            nightDay = server.time / GameServer.DAY;
+        } else if (sawNight && world.dim == 0) {
+            if (outlasted()) journal.count(Stat.NOITES, 1);
             sawNight = false;
-            journal.count(Stat.NOITES, 1);
         }
     }
+
+    /** Atravessou esta noite sem tombar? Quem morre e renasce nela nao sobreviveu. */
+    boolean outlasted() { return sawNight && nightDay != fellDay; }
 
     // ---- dano, morte e renascimento
 
@@ -620,6 +627,7 @@ public final class ServerPlayer extends Living {
         if (t != DamageType.VAZIO && revive()) return;
         dead = true;
         sawNight = false;
+        if (server.world(0).night()) fellDay = server.time / GameServer.DAY;
         standUp();
         journal.died();
         drift();

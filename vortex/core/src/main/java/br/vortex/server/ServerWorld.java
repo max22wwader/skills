@@ -519,6 +519,11 @@ public final class ServerWorld extends World {
         }
         if (campfire(Blocks.of(state))) fires.put(pack(x, y, z), new int[]{x, y, z});
         else if (campfire(Blocks.of(old))) fires.remove(pack(x, y, z));
+        // a escada cai quando a parede dela sai; as de palafita nascem soltas e ficam
+        if (Blocks.of(old).solid && !Blocks.of(state).solid) for (int d = 0; d < 4; d++) {
+            int s = get(x + DX[d], y, z + DZ[d]);
+            if (Blocks.of(s) == Blocks.ESCADA_MAO && Blocks.meta(s) == LADDER[d]) breakNaturally(x + DX[d], y, z + DZ[d]);
+        }
         if (Blocks.of(old) == Blocks.PEDRA_VORTICE) Portals.check(this, x, y, z);
         schedule(x, y, z);
         schedule(x + 1, y, z);
@@ -707,7 +712,11 @@ public final class ServerWorld extends World {
             wash(x, y - 1, z, f, 8);
             if (m != 0) return;
         } else if (u.fluid() && u != f) {
-            react(x, y - 1, z, u, Blocks.meta(us));
+            if (!react(x, y - 1, z, u, Blocks.meta(us))) {
+                // lava que cai na agua endurece a agua debaixo dela
+                set(x, y - 1, z, Blocks.PEDRA_SOLTA);
+                fx(Fx.VAPOR, x + .5, y, z + .5, 0);
+            }
             return;
         } else if (u == f && m != 0) return;
         int next = (m == 8 ? 0 : m) + step;
@@ -722,6 +731,8 @@ public final class ServerWorld extends World {
     }
 
     private static final int[] DX = {1, -1, 0, 0}, DZ = {0, 0, 1, -1};
+    /** Lado da escada que se apoia no bloco, para cada vizinho de DX e DZ. */
+    private static final int[] LADDER = {3, 4, 1, 2};
 
     private void wash(int x, int y, int z, Block f, int meta) {
         Block b = block(x, y, z);

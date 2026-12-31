@@ -440,8 +440,8 @@ public final class Actions {
             p.message("Espere o susto passar antes de viajar.", WARN);
             return;
         }
-        if (pays && (p.food <= TOLL || p.water <= TOLL)) {
-            p.message("A viagem cansa: coma e beba antes.", WARN);
+        if (pays && (p.food <= TOLL || server.config.thirst && p.water <= TOLL)) {
+            p.message(server.config.thirst ? "A viagem cansa: coma e beba antes." : "A viagem cansa: coma antes.", WARN);
             return;
         }
         w.requireAround(to.x(), to.z(), 1);

@@ -531,7 +531,7 @@ public final class GameServer {
         for (ServerPlayer p : players.values()) if (p.chatHeat > 0) p.chatHeat--;
         if (before < 13000 && now >= 13000) dusk();
         if (before < 23200 && now >= 23200 && event != WorldEvent.NENHUM) {
-            if (event == WorldEvent.LUA_BRASA) for (ServerPlayer p : worlds[0].players()) if (p.alive()) p.journal.count(Stat.LUA_BRASA, 1);
+            if (event == WorldEvent.LUA_BRASA) for (ServerPlayer p : worlds[0].players()) if (p.alive() && p.outlasted()) p.journal.count(Stat.LUA_BRASA, 1);
             setEvent(WorldEvent.NENHUM);
         }
         if (--weatherLeft <= 0) setWeather(weather == 0 ? worlds[0].rng.nextInt(3) == 0 ? 2 : 1 : 0);

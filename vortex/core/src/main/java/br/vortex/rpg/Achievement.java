@@ -63,7 +63,7 @@ public enum Achievement {
     CEM_MONSTROS("Lenda da Mata", "Vença cem monstros.", COMBATE, RARA, Stat.MONSTROS, 100, "espada_ferro"),
     VIGILIA("Vigília", "Vença dez monstros em uma só noite.", COMBATE, RARA, Stat.MONSTROS_NOITE, 10, "arco"),
     BESTIARIO("Bestiário", "Vença oito tipos de monstro.", COMBATE, EPICA, Stat.TIPOS_MONSTRO, 8, "glandula"),
-    INTOCADO("Sem um Arranhão na Alma", "Vença os três chefes sem morrer neste mundo.", COMBATE, LENDARIA, Stat.CHEFES_SEM_CAIR, 3, "arco_vortice", true);
+    INTOCADO("Sem um Arranhão na Alma", "Vença os três chefes sem morrer entre um e outro.", COMBATE, LENDARIA, Stat.CHEFES_SEM_CAIR, 3, "arco_vortice", true);
 
     public enum Cat {
         EXPLORACAO("Exploração"), SOBREVIVENCIA("Sobrevivência"), CONSTRUCAO("Construção"), CRIACAO("Criação"), NATUREZA("Animais e natureza"), COMBATE("Combate e desafios");

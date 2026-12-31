@@ -1,5 +1,12 @@
 # Mudanças
 
+## 0.25.15
+- **Lava e água:** lava que cai sobre a água agora endurece a água debaixo dela. Antes, ficava parada por cima.
+- **Escada de mão:** cai quando a parede em que se apoia é retirada, em vez de ficar no ar.
+- **Noites:** morrer e renascer na mesma noite não conta mais como sobreviver a ela, nem à Lua de Brasa.
+- **Marcos:** com a sede desligada, a viagem não exige mais água.
+- **Conquista dos três chefes:** o texto agora diz como ela funciona: sem morrer entre um e outro.
+
 ## 0.25.14
 - **Vitória:** chefe ou monstro que cai na lava, no fogo ou de um penhasco depois do seu golpe conta para você: missão, conquista, encomenda e experiência. Antes, contava para ninguém.
 - **Bicho manso:** quando ele dá o golpe final num chefe, a vitória conta uma vez só.
