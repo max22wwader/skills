@@ -39,6 +39,7 @@ public final class Items {
         get("saco_dormir").desc("Dorme em qualquer chão firme, sem mudar onde você renasce. Ao amanhecer volta para a mochila.").stack(1);
         get("fogueira").desc("Descansar perto dela recupera devagar vida e fome. A chuva apaga a que fica a céu aberto.");
         get("altar").desc("Agachado, use nele uma oferenda da mão: arruda, café, essência do breu ou pó de lume. Atende um pedido por dia.");
+        get("samambaia").desc("Só sai inteira com a foice; sem ela, às vezes rende fibra.");
         get("arruda").desc("Seis no Altar de Rezas dão Proteção.");
         get("tocha_ritual").desc("Quem a carrega pode ser devolvido da morte. A chama se apaga.").revive(.35, 80).stack(4);
 
@@ -129,7 +130,7 @@ public final class Items {
             tool("picareta", "Picareta", ToolType.PICARETA, t, .7, 11, 3.4, "");
             tool("pa", "Pá", ToolType.PA, t, .6, 11, 3.4, "Agachado, abre trilhas na relva.");
             tool("enxada", "Enxada", ToolType.ENXADA, t, .5, 9, 3.4, "Prepara a terra para o plantio.");
-            tool("foice", "Foice", ToolType.FOICE, t, .8, 10, 3.6, "Colhe e replanta uma área.");
+            tool("foice", "Foice", ToolType.FOICE, t, .8, 10, 3.6, "Colhe e replanta uma área. Tira folhas e samambaias inteiras.");
             tool("espada", "Facão", ToolType.ESPADA, t, 1.05, 9, 3.6, "Golpe em arco.");
             tool("lanca", "Lança", ToolType.LANCA, t, .95, 13, 5, "Alcance longo.");
         }

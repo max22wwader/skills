@@ -160,6 +160,15 @@ public final class Recipes {
         r(c, A, 5, "totem_batata", 1, "batata", 16, "barra_ouro", 4, "po_lume", 8, "turmalina", 1);
         r(c, A, 5, "chama_redemoinho", 1, "seiva_guardia", 1, "po_lume", 4, "barra_ferro", 2);
         r(c, A, 5, "pedra_vortice", 4, "basalto", 4, "po_lume", 2, "essencia_breu", 1);
+
+        // receitas mais novas ficam no fim: o numero de cada uma viaja na rede entre versoes diferentes
+        r("Armas", B, 1, "flecha", 6, "galho", 2, "pena", 1, "escama", 1);
+        for (String w : new String[]{"palma", "mangue", "araucaria", "samauma", "brasil"}) {
+            r("Construção", B, 1, "laje_madeira", 4, "tabua_" + w, 2);
+            r("Construção", B, 1, "degrau_madeira", 4, "tabua_" + w, 4);
+            r("Construção", B, 1, "estante", 2, "tabua_" + w, 6, "corda", 1, "fibra", 4);
+            r("Armas", B, 1, "escudo", 1, "tabua_" + w, 4, "couro", 2);
+        }
     }
 
     private static void r(String cat, Block station, int level, String out, int n, Object... in) {

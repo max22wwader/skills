@@ -1,5 +1,11 @@
 # Mudanças
 
+## 0.25.6
+**Itens e receitas:**
+- A foice colhe a samambaia inteira. Antes ela só vinha uma vez, como prêmio de conquista, e Lume Verde e Pedra com Musgo dependiam dela.
+- A escama ganhou uso: ponta de flecha, e venda para quem conta causos na aldeia.
+- Laje, degrau e estante de madeira e o escudo aceitam qualquer uma das seis madeiras; antes, só ipê.
+
 ## 0.25.5
 - Navegador: uma opção guardada estragada, ou de outra versão, não impede mais o jogo de carregar; só ela volta ao padrão.
 - Computador: números sempre em português ("1,5 km"), mesmo com o sistema em outro idioma.

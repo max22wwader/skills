@@ -22,8 +22,8 @@ public final class Trades {
     private static final List<Offer> LAVRADOR = List.of(o("espiga_milho", 14, "moeda", 3), o("raiz_mandioca", 14, "moeda", 3), o("batata", 14, "moeda", 3), o("grao_cafe", 10, "moeda", 4),
             o("moeda", 1, "espiga_milho", 4), o("moeda", 1, "batata", 4), o("moeda", 1, "raiz_mandioca", 4), o("moeda", 2, "grao_cafe", 4), o("moeda", 4, "moqueca", 1));
 
-    /** Quem conta causo tambem guarda semente: compra do terreiro e vende muda de pomar. */
-    private static final List<Offer> CONTADOR = List.of(o("ovo", 6, "moeda", 2), o("la", 4, "moeda", 3), o("laranja", 10, "moeda", 2), o("maca", 10, "moeda", 2),
+    /** Quem conta causo tambem guarda semente: compra do terreiro, faz colar de escama e vende muda de pomar. */
+    private static final List<Offer> CONTADOR = List.of(o("ovo", 6, "moeda", 2), o("la", 4, "moeda", 3), o("escama", 3, "moeda", 3), o("laranja", 10, "moeda", 2), o("maca", 10, "moeda", 2),
             o("moeda", 6, "muda_laranjeira", 1), o("moeda", 6, "muda_macieira", 1), o("moeda", 6, "muda_pereira", 1));
 
     public static List<Offer> of(EntityType t) {
