@@ -120,7 +120,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 97 | Nome de região não cobre a seta no mapa | 12 | 12 | 0 | 0 |
 | 98 | Mérito da cria e distância por extenso | 12 | 12 | 0 | 0 |
 | 99 | Colheita com qualquer coisa na mão | 15 | 15 | 0 | 0 |
-| 100 | Ajudantes de chefe e nascimento longe de todos | 0 | 0 | 0 | 0 |
+| 100 | Ajudantes de chefe e nascimento longe de todos | 11 | 11 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|

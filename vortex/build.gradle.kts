@@ -48,7 +48,7 @@ tasks.register("relatorio") {
                 val name = c.getAttribute("name")
                 all[state]++
                 suites.getOrPut(c.getAttribute("classname").substringAfterLast('.')) { IntArray(3) }[state]++
-                for (m in Regex("t(\\d\\d)_").findAll(name.substringBefore('('))) ran.getOrPut(m.groupValues[1].toInt()) { IntArray(3) }[state]++
+                for (m in Regex("t(\\d{2,3})_").findAll(name.substringBefore('('))) ran.getOrPut(m.groupValues[1].toInt()) { IntArray(3) }[state]++
             }
         }
         val out = StringBuilder("| Nº | Sistema | Cenários | Aprovados | Falhas | Pulados |\n|---|---|---|---|---|---|\n")
