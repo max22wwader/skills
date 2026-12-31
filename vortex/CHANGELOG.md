@@ -1,10 +1,14 @@
 # Mudanças
 
+## 0.25.16
+- **Cabaça com Lava:** agora queima na fornalha, como a descrição já prometia. Rende 40 fornadas, só entra quando não há outro combustível, e a cabaça volta vazia.
+- **Sem desperdício:** atadura com a vida cheia, água sem sede e fruta de barriga cheia não se gastam mais. O que dá efeito continua valendo a qualquer hora.
+- **Modo Aventura:** a cabaça vazia não retira mais água nem lava do mundo.
+
 ## 0.25.15
 - **Lava e água:** lava que cai sobre a água agora endurece a água debaixo dela. Antes, ficava parada por cima.
 - **Escada de mão:** cai quando a parede em que se apoia é retirada, em vez de ficar no ar.
 - **Noites:** morrer e renascer na mesma noite não conta mais como sobreviver a ela, nem à Lua de Brasa.
-- **Marcos:** com a sede desligada, a viagem não exige mais água.
 - **Conquista dos três chefes:** o texto agora diz como ela funciona: sem morrer entre um e outro.
 
 ## 0.25.14

@@ -856,7 +856,7 @@ public final class Session {
         }
         boolean usable = aimUsable() != null, food = h != null && consumes(h) && !plants(h) && !pours(h);
         if (food && !usable) {
-            if (stats.food() >= 20 && h.item().kind == Item.Kind.COMIDA && h.item().water == 0 && h.item().effect == null && !creative()) return;
+            if (!creative() && !h.item().helps(stats.food(), stats.water(), stats.hp(), stats.maxHp())) return;
             eat += 1 / 26.0;
             if (ticks % 5 == 0) {
                 sounds.play(h.item().kind == Item.Kind.COMIDA ? "mastiga" : "beber", me.x, me.y + 1.5, me.z, .5, .95 + particles.r.nextDouble() * .1);

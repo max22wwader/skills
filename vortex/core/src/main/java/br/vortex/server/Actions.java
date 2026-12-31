@@ -519,9 +519,8 @@ public final class Actions {
         ServerWorld w = p.world;
         switch (it.kind) {
             case COMIDA, BEBIDA, CURA -> {
-                if (!p.useReady(12)) return;
-                boolean full = it.kind == Item.Kind.COMIDA && p.food >= 20 && it.water == 0 && it.effect == null;
-                if (full) return;
+                // quem esta cheio ou sao nao gasta o item a toa
+                if (!it.helps(p.food, p.water, p.hp, p.maxHp) || !p.useReady(12)) return;
                 p.food = Math.min(20, p.food + it.food);
                 p.water = Math.min(20, p.water + it.water);
                 p.heal(it.heal);
@@ -569,7 +568,7 @@ public final class Actions {
                         if (m.type.temper == EntityType.Temper.PREDADOR || m.type == EntityType.VULTO) m.scare(p);
                         else m.call(p);
                     }
-                } else if (it.key.equals("cabaca")) {
+                } else if (it.key.equals("cabaca") && canBuild(p)) {
                     World.Hit hit = fluidRay(p);
                     if (hit != null) scoop(p, hit.x(), hit.y(), hit.z());
                 }
@@ -852,7 +851,7 @@ public final class Actions {
             if (!p.creative()) {
                 if (!r.canCraft(p.inv)) break;
                 if (fire && !burn(p, r)) {
-                    if (made == 0) p.message("Falta combustível: turfa, tronco, tábua ou galho.", 0xe0b46a);
+                    if (made == 0) p.message("Falta combustível: turfa, tronco, tábua, galho ou cabaça com lava.", 0xe0b46a);
                     break;
                 }
                 // o arco melhorado que vira outro arco leva a melhoria junto
@@ -876,17 +875,23 @@ public final class Actions {
             p.heat--;
             return true;
         }
-        int best = -1;
+        int best = -1, lava = -1;
         for (int i = 0; i < Inventory.MAIN; i++) {
             ItemStack s = p.inv.slots[i];
-            if (s == null || s.item().fuel == 0 || s.item().fuel > 8) continue;
+            if (s == null || s.item().fuel == 0) continue;
+            if (s.item().key.equals("cabaca_lava")) {
+                lava = i;
+                continue;
+            }
             boolean needed = false;
             for (ItemStack n : r.in()) needed |= n.item() == s.item();
             if (!needed && (best < 0 || s.item().fuel > p.inv.slots[best].item().fuel)) best = i;
         }
+        // a lava dura muito: so entra quando nao ha outro combustivel, e devolve a cabaca
+        if (best < 0) best = lava;
         if (best < 0) return false;
         ItemStack f = p.inv.slots[best];
-        p.inv.slots[best] = f.withCount(f.count() - 1);
+        p.inv.slots[best] = best == lava ? ItemStack.of("cabaca", 1) : f.withCount(f.count() - 1);
         p.heat += f.item().fuel - 1;
         return true;
     }

@@ -79,5 +79,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Bicho manso atravessa o portal; altar de chefe lembra o descanso (0.25.13)
 - [x] Vitória por queda, lava ou fogo conta; curral não afasta silvestres (0.25.14)
 - [x] Lava endurece água, escada cai sem parede, noites e marcos corrigidos (0.25.15)
+- [x] Lava na fornalha e fim do desperdício de cura, água e fruta (0.25.16)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

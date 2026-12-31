@@ -114,6 +114,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 91 | Morador: tiro não fere, sara em paz e é substituído | 16 | 16 | 0 | 0 |
 | 92 | De quem é a vitória sobre bicho e chefe | 14 | 14 | 0 | 0 |
 | 93 | Lava sobre água, escada sem parede, noite sobrevivida e viagem sem sede | 18 | 18 | 0 | 0 |
+| 94 | Nada se gasta à toa e a lava queima na fornalha | 21 | 21 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -179,9 +180,10 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | TreefallTest | 9 | 9 | 0 | 0 |
 | VideoTest | 42 | 42 | 0 | 0 |
 | WardrobeTest | 12 | 12 | 0 | 0 |
+| WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3183** | **3183** | **0** | **0** |
+| **Total** | **3204** | **3204** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

@@ -37,6 +37,11 @@ public final class Item {
         this.name = name;
     }
 
+    /** Comer, beber ou se tratar agora muda alguma coisa? Cliente e servidor usam a mesma regra. */
+    public boolean helps(float foodNow, float waterNow, float hp, float maxHp) {
+        return effect != null || food > 0 && foodNow < 20 || water > 0 && waterNow < 20 || heal > 0 && hp < maxHp;
+    }
+
     Item kind(Kind k) { kind = k; return this; }
     Item desc(String d) { desc = d; return this; }
     Item stack(int n) { maxStack = n; return this; }
