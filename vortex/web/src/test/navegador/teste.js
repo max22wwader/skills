@@ -253,6 +253,48 @@ const parts = {
       await p.context().close();
     }
   },
+  /** Conversa, itens apanhados, missao, bussola e barra aparecem juntos sem um escrever por cima do outro. */
+  async hud(b) {
+    for (const touch of [false, true]) {
+      const p = await open(b, { q: 0, r: 2 }, { viewport: { width: 960, height: 540 }, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 }), who = touch ? 'toque' : 'mouse';
+      await create(p, '7', 'explorar'); await say(p, '/dificuldade 0');
+      for (const [w, h] of touch ? [[863, 360], [740, 360], [640, 360], [568, 320], [390, 780], [360, 640]] : [[1280, 720], [960, 540], [800, 600], [740, 480], [640, 360], [600, 800]]) {
+        await p.setViewportSize({ width: w, height: h }); await wait(400);
+        await say(p, '/nada', '/nada', '/dar tijolo 2', '/dar pedra 3');
+        const seen = await until(p, () => /Pedra/.test(document.getElementById('colhe').textContent) && document.querySelector('#conversa').children.length && document.querySelector('#missao').checkVisibility()); await wait(300);
+        const hit = await p.evaluate(() => {
+          const l = [...document.querySelectorAll('#missao,#mini,#bussola canvas,#onde>*,#conversa>*,#colhe>*,#toque button,#medidores,#barra,#mira')].filter(e => e.checkVisibility()).map(e => [e.id || e.parentNode.id, e.getBoundingClientRect(), e]), o = [];
+          l.forEach(([n, a, e], i) => l.slice(0, i).forEach(([m, q, f]) => { if (!e.contains(f) && !f.contains(e) && Math.min(a.right, q.right) - Math.max(a.left, q.left) > 2 && Math.min(a.bottom, q.bottom) - Math.max(a.top, q.top) > 2) o.push(n + ' x ' + m + ' ' + [a, q].map(r => Math.round(r.top) + '-' + Math.round(r.bottom)) + ' ' + e.textContent.slice(0, 60)); }));
+          return o;
+        });
+        ok(`${who} ${w}x${h}: nada por cima de nada`, seen && !hit.length, [seen, hit]);
+      }
+      await p.screenshot({ path: `${shots}/hud-${who}.png` });
+      ok(`${who}: sem erros`, !p.bad.length, p.bad);
+      await p.context().close();
+    }
+  },
+  /** A vida do chefe nunca fica por baixo da missao nem por cima de bussola, mapa e botoes. */
+  async chefe(b) {
+    for (const touch of [false, true]) {
+      const p = await open(b, { q: 0, r: 2 }, { viewport: { width: 960, height: 540 }, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 });
+      await create(p, '7', 'explorar');
+      // no Criativo o chefe nao derruba ninguem; a missao, que ali some, volta so para ocupar o lugar dela
+      await say(p, '/modo 1', '/hora 6000', '/invocar mae_breu');
+      await p.addStyleTag({ content: '#missao.oculto{display:block!important}' });
+      ok(`${touch ? 'toque' : 'mouse'}: barra do chefe aparece`, await until(p, () => document.querySelector('#chefes').children.length));
+      for (const [w, h] of touch ? [[863, 360], [740, 360], [640, 360], [568, 320], [390, 780], [360, 640]] : [[1280, 720], [960, 540], [800, 600], [740, 480], [640, 360], [600, 800]]) {
+        await p.setViewportSize({ width: w, height: h }); await wait(900);
+        const r = await p.evaluate(() => {
+          const box = e => e.getBoundingClientRect(), a = box(document.querySelector('#chefes'));
+          return { wide: a.width, x: [a.left, a.right], mira: a.bottom < innerHeight / 2, over: [...document.querySelectorAll('#missao,#bussola,#mini,#toque button')].filter(e => e.checkVisibility()).filter(e => { const q = box(e); return q.width && a.left < q.right && q.left < a.right && a.top < q.bottom && q.top < a.bottom; }).map(e => e.id) };
+        });
+        ok(`${touch ? 'toque' : 'mouse'} ${w}x${h}: barra livre`, !r.over.length && r.wide >= 160 && r.mira && r.x[0] >= 0 && r.x[1] <= w, r);
+      }
+      ok(`${touch ? 'toque' : 'mouse'}: sem erros`, !p.bad.length, p.bad);
+      await p.context().close();
+    }
+  },
   async cenas(b) {
     const p = await open(b, { q: 0, r: 2 });
     await create(p, '7', 'explorar');

@@ -1783,6 +1783,7 @@ function gained() {
     clearTimeout(d.t);
     d.t = setTimeout(() => { news.delete(i); vanish(d); }, 2600);
   }
+  trimTalk();
   owned = n;
 }
 let known = -1;
@@ -1856,8 +1857,37 @@ function vitals() {
   $('encomenda').classList.toggle('oculto', !e);
   if (e) { const b = el('strong'); b.textContent = `${e.t}  ${I.encN}/${e.n}`; $('encomenda').replaceChildren(b, I.encN < e.n ? 'Encomenda: ' + e.de : 'Pronta: volte a falar com ' + e.de, gauge(I.encN / e.n)); }
   drawEffects();
+  placeBosses();
   $('conversa').textContent = '';
   for (const l of I.conversa.filter(l => l.s < 9).slice(0, 6).reverse()) { const d = el('div'); d.textContent = l.t; d.style.color = '#' + (l.c & 0xffffff).toString(16).padStart(6, '0'); $('conversa').append(d); }
+  trimTalk();
+}
+/** A linha mais antiga da conversa sai se for alcancar a missao; a ultima fica sempre. */
+function trimTalk() {
+  const c = $('conversa'), m = $('tarefas').getBoundingClientRect();
+  if (c.childElementCount < 2 || !m.height || c.getBoundingClientRect().bottom <= m.bottom) return;
+  // tirar uma pode revelar outra que o celular escondia: olha de novo a cada volta
+  while (c.childElementCount > 1 && [...c.children].find(d => d.checkVisibility())?.getBoundingClientRect().top < m.bottom + 3) c.firstChild.remove();
+}
+/** A barra do chefe fica no vao livre entre missao, bussola, mapa e botoes; se nao couber em cima, desce. */
+function placeBosses() {
+  const c = $('chefes');
+  if (!c.children.length) return;
+  const all = [...document.querySelectorAll('#bussola,#missao,#encomenda,#mini,#efeitos>*,#toque button')].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
+  const w = innerWidth, h = c.offsetHeight, most = Math.min(420, w * .7), want = Math.min(most, Math.max(170, w * .3));
+  let best = null;
+  for (let y = 40; y + h < innerHeight * .46; y += 4) {
+    const near = all.filter(r => r.top < y + h + 4 && r.bottom > y - 4), edges = [0, ...near.map(r => r.right)];
+    for (const l of edges) {
+      // ate onde vai o vao que comeca aqui
+      if (near.some(r => r.left <= l && r.right > l)) continue;
+      const end = Math.min(w, ...near.filter(r => r.left > l).map(r => r.left)), wide = Math.min(most, end - l - 16);
+      if (!best || wide > best.wide) best = { wide, y, x: clamp((w - wide) / 2, l + 8, end - 8 - wide) };
+    }
+    if (best && best.wide >= want) break;
+  }
+  if (!best || best.wide < 90) return;
+  c.style.transform = 'none'; c.style.left = best.x + 'px'; c.style.top = best.y + 'px'; c.style.width = best.wide + 'px';
 }
 /** Queda e sono: escuro, faixas, dica e a hora de mostrar a tela de morte. */
 let cine = [0, 1, 0, 0, 0];

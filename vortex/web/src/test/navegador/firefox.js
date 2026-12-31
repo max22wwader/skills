@@ -43,7 +43,12 @@ const ok = (n, c, d) => { if (!c) f++; console.log((c ? 'ok    ' : 'FALHA ') + n
     await step('ponteiro', async () => { await p.mouse(480, 270); ok('prende o ponteiro', await p.until(() => !!document.pointerLockElement, null, 5000)); });
     await step('olhar', async () => { const a = (await info()).pos[3]; await p.move(600, 270); await wait(300); ok('mouse gira a camera', (await info()).pos[3] !== a, [a, (await info()).pos]); });
     await step('andar', async () => { const a = (await info()).pos; await p.key('w', 1500); const b = (await info()).pos; ok('anda com W', Math.hypot(a[0] - b[0], a[2] - b[2]) > 1, [a, b]); });
-    await step('pular', async () => { const y = (await info()).pos[1]; const j = p.key(' ', 300); await j; ok('pula', await p.until(y => VORTEX.info().pos[1] > y + .3, y, 1500)); });
+    await step('pular', async () => {
+      // parte do chao, parado, e acompanha a altura dentro da pagina: o pulo acaba antes de a resposta da tecla voltar
+      let y = NaN; await p.until(async () => { const a = VORTEX.info().pos[1]; await new Promise(r => setTimeout(r, 400)); return VORTEX.info().pos[1] === a; });
+      y = await p.ev(() => { const y = VORTEX.info().pos[1]; window.ALTO = y; const f = () => { window.ALTO = Math.max(window.ALTO, VORTEX.info().pos[1]); requestAnimationFrame(f); }; f(); return y; });
+      await p.key(' ', 300); await wait(500); const top = await p.ev(() => window.ALTO); ok('pula', top - y > 1 && top - y < 1.6, [y, top]);
+    });
     await step('por', async () => {
       await p.ev(() => VORTEX.V.select(VORTEX.info().bag.vagas.findIndex(s => s && VORTEX.items[s[0]].k === 'tijolo')));
       // depois de andar, um lado pode dar em cima do proprio personagem ou no vazio

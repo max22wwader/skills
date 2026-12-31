@@ -1,5 +1,8 @@
 # Mudanças
 
+## 0.25.19
+- **Tela limpa em janela pequena e no celular (navegador):** a barra de vida do chefe procura o espaço livre e não fica mais por baixo da missão nem por cima do mapa, da bússola e dos botões. O aviso de item apanhado não escreve mais sobre a conversa nem tapa a barra de itens, e a conversa não passa mais por cima da missão ou da mira.
+
 ## 0.25.18
 - **De volta para casa:** chefe e vigia de mina ou ruína que perseguem alguém para longe voltam para onde moram. Antes, podiam ficar parados no lugar em que perderam o rastro.
 - **Bicho satisfeito:** quem já comeu não gasta mais a sua comida; o jogo avisa que ele está de barriga cheia. Filhote, bicho machucado e ovelha tosquiada continuam comendo.
