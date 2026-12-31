@@ -267,7 +267,11 @@ public final class Mob extends Living {
         if (foe instanceof ServerPlayer || baby()) foe = null;
         target = foe != null && foe.alive() && dist2(foe) < 16 * 16 ? foe : null;
         if (target != null || loveTicks > 0 && mate()) return;
-        if (stays) moving = false;
+        // depois da luta, volta para onde mandaram esperar
+        if (stays) {
+            if (hasHome && dist2(homeX, homeY, homeZ) > 4) go(homeX, homeY, homeZ, 1);
+            else moving = false;
+        }
         else if (!here) wander(4);
         else {
             double d = dist2(p);
@@ -288,6 +292,8 @@ public final class Mob extends Living {
         if (owner == null || !p.name.equals(owner)) return false;
         stays = !stays;
         moving = false;
+        if (stays) home(x, y, z);
+        else hasHome = false;
         p.message(type.nome + (stays ? " vai esperar aqui." : " volta a seguir você."), 0x9be08a);
         world.track(this, new Packets.Event(id, Fx.E_VOZ));
         return true;

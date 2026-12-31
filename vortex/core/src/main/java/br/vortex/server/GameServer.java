@@ -130,6 +130,7 @@ public final class GameServer {
             weather = t.i("clima", 0);
             weatherLeft = t.i("climaResta", 9000);
             event = WorldEvent.values()[t.i("evento", 0)];
+            for (Tag a : t.list("altares")) bossRest.put(a.s("onde", ""), a.l("hora", 0));
             if (t.has("sx")) spawn = new double[]{0, t.d("sx", 0), t.d("sy", 70) + (old ? Migration.LIFT : 0), t.d("sz", 0)};
         }
         if (spawn == null) spawn = findSpawn();
@@ -264,8 +265,10 @@ public final class GameServer {
     }
 
     public void saveAll() {
+        List<Tag> altars = new ArrayList<>();
+        bossRest.forEach((k, h) -> { if (time - h < DAY) altars.add(new Tag().put("onde", k).put("hora", h)); });
         store.writeLater("mundo.dat", new Tag().put("versao", Migration.VERSION).put("semente", config.seed).put("geracao", rules).put("hora", time).put("clima", weather).put("climaResta", weatherLeft)
-                .put("evento", event.ordinal()).put("sx", spawn[1]).put("sy", spawn[2]).put("sz", spawn[3]).put("salvoEm", System.currentTimeMillis()));
+                .put("evento", event.ordinal()).put("sx", spawn[1]).put("sy", spawn[2]).put("sz", spawn[3]).put("altares", altars).put("salvoEm", System.currentTimeMillis()));
         for (ServerWorld w : worlds) w.save();
         for (ServerPlayer p : players.values()) savePlayer(p);
     }
@@ -616,7 +619,8 @@ public final class GameServer {
         }
         String key = t.key + "@" + x + "," + z;
         Long last = bossRest.get(key);
-        if (last != null && time - last < DAY) {
+        // atrasar o relogio por comando nao pode trancar o altar
+        if (last != null && last <= time && time - last < DAY) {
             p.message("O altar ainda está quente do último encontro. Volte amanhã.", 0xe0b46a);
             return;
         }

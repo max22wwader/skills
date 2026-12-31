@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.25.13
+- **Bicho manso no portal:** quem segue você e está perto atravessa junto, na ida e na volta do Braseiro. Quem está esperando fica.
+- **Bicho esperando:** depois de se defender, volta ao lugar em que você o deixou.
+- **Altar de chefe:** o descanso de um dia agora fica gravado. Antes, fechar e abrir o mundo deixava enfrentar o mesmo chefe de novo na hora. Atrasar o relógio por comando também não tranca mais o altar.
+
 ## 0.25.12
 **Aldeias:**
 - Flecha e cajado não ferem mais morador nem o seu próprio bicho manso: passam por eles. O corpo a corpo já não deixava; no modo Criar o tiro continua valendo.

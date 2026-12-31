@@ -167,4 +167,68 @@ class PetTest {
         n.feed(b.p, ItemStack.of("carne_boi", 1));
         assertEquals("Ana", n.owner);
     }
+
+    @Test
+    void t89_atravessaOPortalComODonoESegueDoOutroLado() {
+        Mob go = pet(EntityType.ONCA, 2), stay = pet(EntityType.PANTERA, -2);
+        touch(stay);
+        go.hurt(DamageType.QUEDA, 5, null, 0);
+        float hp = go.hp;
+        double x0 = b.p.x, y0 = b.p.y, z0 = b.p.z;
+        var w = s.world(1);
+        w.requireAround(0, 0, 1);
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
+            w.set(x, 99, z, Blocks.PEDRA);
+            for (int y = 100; y < 104; y++) w.set(x, y, z, Blocks.AR);
+        }
+        b.tp(w, .5, 100, .5);
+        b.tick(5);
+        List<Mob> l = all(EntityType.ONCA);
+        assertEquals(1, l.size(), "veio junto");
+        assertTrue(l.get(0).trails(b.p));
+        assertEquals(hp, l.get(0).hp, 1);
+        assertTrue(go.removed, "nao ficou copia do outro lado");
+        assertFalse(stay.removed);
+        b.tp(s.world(0), x0, y0, z0);
+        b.tick(5);
+        assertEquals(1, all(EntityType.ONCA).size(), "e voltou");
+        assertEquals(1, all(EntityType.PANTERA).size());
+    }
+
+    @Test
+    void t89_depoisDaLutaVoltaAoLugarDeEspera() {
+        Mob m = pet(EntityType.ONCA, 3);
+        touch(m);
+        double x = m.x, z = m.z;
+        m.pos(x - 7, m.y, z);
+        b.until(200, () -> Math.hypot(m.x - x, m.z - z) < 2.2, "voltar");
+        b.tick(60);
+        assertTrue(Math.hypot(m.x - x, m.z - z) < 2.6);
+        touch(m);
+        assertFalse(m.hasHome, "seguindo, nao fica preso ao lugar");
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void t89_altarDeChefeDescansaMesmoReabrindo(boolean nextDay, @TempDir Path d) throws Exception {
+        GameServer a = Bot.server(d);
+        Bot c = Bot.join(a, "Ana").fresh();
+        int x = c.bx() + 2, y = c.by(), z = c.bz();
+        c.p.world.set(x, y, z, Blocks.ALTAR_BURITI);
+        c.tick(1);
+        c.use(x, y, z, 0, 1, 0);
+        c.tick(2);
+        var boss = c.p.world.entities().stream().filter(e -> e.type == EntityType.GUARDIAO_BURITI).findFirst().orElseThrow();
+        boss.removed = true;
+        c.tick(2);
+        a.stop();
+        GameServer q = new GameServer(br.vortex.server.ServerConfig.load(d), d);
+        Bot e = Bot.join(q, "Ana");
+        if (nextDay) q.time += GameServer.DAY;
+        e.tick(5);
+        e.use(x, y, z, 0, 1, 0);
+        e.tick(2);
+        assertEquals(nextDay, e.p.world.entities().stream().anyMatch(o -> o.type == EntityType.GUARDIAO_BURITI));
+        q.stop();
+    }
 }

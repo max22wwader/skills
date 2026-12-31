@@ -5,7 +5,7 @@ Sobrevivência, exploração, construção e RPG em um Brasil de blocos. Java 21
 ## Jogar
 
 **Windows:** baixe o artefato `vortex-windows` da última execução do fluxo *Vortex* na aba Actions do GitHub.
-- `Vortex-0.25.12.exe` instala por usuário, com atalhos e desinstalador.
+- `Vortex-0.25.13.exe` instala por usuário, com atalhos e desinstalador.
 - `Vortex-portatil.zip`: extraia e abra `Vortex.exe`.
 
 O Java vai embutido; não é preciso instalar mais nada. O instalador não tem assinatura digital, então o SmartScreen pode avisar.

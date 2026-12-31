@@ -207,6 +207,14 @@ public final class ServerPlayer extends Living {
     public void teleport(ServerWorld w, double nx, double ny, double nz) {
         drift();
         if (world != w) {
+            for (Entity e : world.entities()) if (e instanceof Mob m && m.trails(this)) {
+                Mob n = new Mob(w, m.type);
+                n.load(m.save());
+                n.pos(nx, ny, nz);
+                n.resetFall();
+                w.spawn(n);
+                m.removed = true;
+            }
             world.removePlayer(this);
             w.addPlayer(this);
             sent.clear();

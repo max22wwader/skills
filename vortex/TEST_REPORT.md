@@ -109,7 +109,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 86 | O que as dicas contam sobre os bichos é verdade | 28 | 28 | 0 | 0 |
 | 87 | Missão feita antes da vez não precisa ser repetida | 25 | 25 | 0 | 0 |
 | 88 | Expulsar, banir e perdoar em mundo aberto na rede | 16 | 16 | 0 | 0 |
-| 89 | Bicho manso: cria, espera, segue e viaja | 11 | 11 | 0 | 0 |
+| 89 | Bicho manso: cria, espera, segue e viaja | 15 | 15 | 0 | 0 |
 | 90 | Cabaça: encher em água rasa e derramar | 14 | 14 | 0 | 0 |
 | 91 | Morador: tiro não fere, sara em paz e é substituído | 16 | 16 | 0 | 0 |
 
@@ -158,7 +158,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | PackTest | 16 | 16 | 0 | 0 |
 | PacketsTest | 68 | 68 | 0 | 0 |
 | ParityTest | 11 | 11 | 0 | 0 |
-| PetTest | 11 | 11 | 0 | 0 |
+| PetTest | 15 | 15 | 0 | 0 |
 | PhysicsTest | 25 | 25 | 0 | 0 |
 | PlayTest | 350 | 350 | 0 | 0 |
 | PromiseTest | 28 | 28 | 0 | 0 |
@@ -177,7 +177,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3147** | **3147** | **0** | **0** |
+| **Total** | **3151** | **3151** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela
