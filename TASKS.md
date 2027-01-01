@@ -105,5 +105,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] 0.25.39: luz do terreno que chega mais barata, com resultado idêntico. (0.25.39)
 - [x] 0.25.40: entrada no mundo mais rápida (terreno pedido sem esperar o envio, sons de fundo preparados no menu). (0.25.40)
 - [x] 0.25.41: terreno invisível na volta do Braseiro corrigido no navegador. (0.25.41)
+- [x] 0.25.42: queda de conexão percebida logo e fila de terreno sob controle em computador lento. (0.25.42)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

@@ -169,6 +169,8 @@ public final class Session {
         long end = System.nanoTime() + (long) (budgetMs * 1e6);
         boolean live = conn.open();
         for (Packet p; (p = conn.poll()) != null; ) {
+            // caiu: o terreno que ficou na fila nao serve mais, e a despedida pode estar depois dele
+            if (!live && p instanceof Packets.ChunkData) continue;
             handle(p);
             if (System.nanoTime() > end) return;
         }

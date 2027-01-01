@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.42
+- Quando a conexão cai com terreno ainda chegando, o aviso aparece logo. Antes o jogo tratava toda a fila de terreno para só depois perceber a queda. A espera tinha crescido com a entrada mais rápida da 0.25.40.
+- Num computador lento, o servidor do próprio jogo volta sozinho ao ritmo antigo de terreno, para a fila não atrasar o resto. No teste que simula esse caso, ela chegava a 310 pedaços e agora não passa de 9. Em rede, o limite por ciclo passou de 14 para 8.
+
 ## 0.25.41
 - Corrigido no navegador: quem voltava do Braseiro pouco depois de sair, ou morria lá e renascia em casa, encontrava quase todo o terreno invisível, e ele só reaparecia aos poucos. Os blocos sempre estiveram lá; faltava o desenho. Agora o lugar aparece inteiro na volta.
 - Viagens longas no navegador ficam prontas em 1,1 a 1,7 s, e antes eram cerca de 3 s. O ganho veio com a mudança da 0.25.40 e foi medido agora.

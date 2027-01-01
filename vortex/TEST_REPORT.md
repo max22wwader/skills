@@ -23,7 +23,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | Nº | Sistema | Cenários | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|---|
 | 1 | Criação de mundo | 10 | 10 | 0 | 0 |
-| 2 | Geração de chunks | 26 | 26 | 0 | 0 |
+| 2 | Geração de chunks | 36 | 36 | 0 | 0 |
 | 3 | Salvamento | 12 | 12 | 0 | 0 |
 | 4 | Carregamento | 12 | 12 | 0 | 0 |
 | 5 | Quebra de blocos | 18 | 18 | 0 | 0 |
@@ -49,7 +49,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 25 | IA dos monstros | 29 | 29 | 0 | 0 |
 | 26 | Entrada na dimensão | 11 | 11 | 0 | 0 |
 | 27 | Retorno da dimensão | 19 | 19 | 0 | 0 |
-| 28 | Multiplayer em rede local | 58 | 58 | 0 | 0 |
+| 28 | Multiplayer em rede local | 68 | 68 | 0 | 0 |
 | 29 | Sincronização de blocos | 18 | 18 | 0 | 0 |
 | 30 | Sincronização de inventário | 62 | 62 | 0 | 0 |
 | 31 | Reconexão | 35 | 35 | 0 | 0 |
@@ -127,7 +127,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
 | AheadTest | 25 | 25 | 0 | 0 |
-| ArrivalTest | 12 | 12 | 0 | 0 |
+| ArrivalTest | 22 | 22 | 0 | 0 |
 | BackTest | 15 | 15 | 0 | 0 |
 | BanTest | 16 | 16 | 0 | 0 |
 | BraseiroTest | 19 | 19 | 0 | 0 |
@@ -148,6 +148,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | DetailTest | 12 | 12 | 0 | 0 |
 | DiaryTest | 22 | 22 | 0 | 0 |
 | DiskTest | 12 | 12 | 0 | 0 |
+| DropTest | 10 | 10 | 0 | 0 |
 | EventTest | 14 | 14 | 0 | 0 |
 | FeatsTest | 27 | 27 | 0 | 0 |
 | FieldTest | 13 | 13 | 0 | 0 |
@@ -209,7 +210,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3569** | **3569** | **0** | **0** |
+| **Total** | **3589** | **3589** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

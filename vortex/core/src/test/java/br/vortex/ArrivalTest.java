@@ -13,6 +13,7 @@ import java.util.ArrayDeque;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** O terreno em volta de quem entra: chega depressa, sem encher uma rede lenta. */
 class ArrivalTest {
@@ -32,14 +33,43 @@ class ArrivalTest {
         @Override public void chunk(int dim, Chunk c) {
             sent++;
             most = Math.max(most, ++queue);
+            if (burst < 0) in.chunk(dim, c);
         }
         @Override public Packet poll() { return in.poll(); }
         @Override public boolean open() { return in.open(); }
         @Override public void close(String r) { in.close(r); }
         @Override public String reason() { return in.reason(); }
         @Override public String address() { return in.address(); }
-        @Override public int behind() { return queue; }
-        @Override public int burst() { return burst; }
+        @Override public int behind() { return burst < 0 ? in.behind() : queue; }
+        @Override public int burst() { return burst < 0 ? in.burst() : burst; }
+    }
+
+    /** Quem trata poucos chunks por ciclo recebe no ritmo antigo, e a fila nao cresce alem do que ja crescia. */
+    @ParameterizedTest(name = "{displayName} trata {0} por ciclo")
+    @ValueSource(ints = {5, 6, 7, 8, 9, 10, 12, 14, 16, 100})
+    void t02_computadorLentoNaoAcumulaTerreno(int pace, @TempDir Path d) throws Exception {
+        ServerConfig f = Bot.config(42);
+        f.viewDistance = 12;
+        ArrayDeque<Runnable> jobs = new ArrayDeque<>();
+        GameServer s = new GameServer(f, new br.vortex.save.SaveStore(d), jobs::add, jobs::clear);
+        Connection[] k = Connection.pair();
+        // limite negativo: vale o da propria conexao, e aqui so se conta
+        Wire w = new Wire(k[0], -1, 0);
+        s.enter(w, "Ana", 12);
+        int got = 0, most = 0;
+        for (int t = 0; t < 250 && got < 489; t++) {
+            s.tick();
+            for (Runnable r; (r = jobs.poll()) != null; ) r.run();
+            int land = 0;
+            // trata so o que cabe; o resto fica para o ciclo seguinte
+            for (Packet p; land < pace && (p = k[1].poll()) != null; ) if (p instanceof Packets.ChunkData) land++;
+            got += land;
+            most = Math.max(most, w.sent - got);
+        }
+        assertEquals(489, got);
+        if (pace >= 14) assertEquals(0, most, "quem da conta nao tem fila");
+        assertTrue(most <= 9, "fila de " + most);
+        s.stop();
     }
 
     @ParameterizedTest(name = "{displayName} limite {0}, rede leva {1} por ciclo, visao {2}")

@@ -182,9 +182,10 @@ Oito jogadores correndo para lados diferentes, visão de 8 chunks, 3099 chunks e
 | Medida | Antes | Depois |
 |---|---|---|
 | Computador, visão 12: 440 chunks no cliente (4 sementes) | 4,5 s | 1,6 s |
+| O mesmo por TCP na própria máquina, com o limite de 8 da 0.25.42 (3 sementes) | não medido | 3,0 s |
 | Navegador, visão 8: todas as faces na tela (9 sementes, mediana) | 3,58 s | 2,16 s |
 
 - A oficina do navegador passava metade da carga parada: `GameServer.stream` saía do laço ao mandar o quinto chunk do ciclo e por isso não pedia os seguintes. Agora ele segue só para pedir.
-- `Connection.burst` diz quantos chunks cabem num ciclo: 5 no navegador, que desenha com a malha da oficina e não ganha com mais, e 14 em memória e em TCP. Acima de 5, só com até 8 mensagens na fila.
+- `Connection.burst` diz quantos chunks cabem num ciclo: 5 no navegador, que desenha com a malha da oficina e não ganha com mais, 8 em TCP e até 14 em memória, menos o que o cliente ainda não tratou (nunca abaixo de 5). Acima de 5, só com até 8 mensagens na fila. Sem esse desconto, quem trata 5 por ciclo acumulava 310 chunks (corrigido na 0.25.42).
 - O cliente trata o que chega com teto de 4 ms por quadro, e isso não mudou.
 - No menu, a oficina já monta as texturas da malha (114 ms) e faz quatro sons de fundo (cerca de 160 ms e 2 MB cada).
