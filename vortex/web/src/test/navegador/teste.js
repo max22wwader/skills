@@ -1175,12 +1175,25 @@ const parts = {
     await go(p, q[0], q[1] + 9, q[2]);
     ok('queda alta machuca', await until(p, () => VORTEX.info().life < 20), (await info(p)).life);
     await p.screenshot({ path: shots + '/explorar.png' });
+    const columns = () => p.evaluate(() => { return VORTEX.info().sections; }), full = async () => { let n = -1; for (let i = 0; i < 40; i++) { const m = await columns(); if (m === n && m > 8) return m; n = m; await wait(600); } return n; };
+    const home = await full();
     await say(p, '/dimensao');
     ok('atravessa para o Braseiro', await until(p, () => VORTEX.info().state.dim === 1 && VORTEX.info().sections > 8, null, 25000), (await info(p)).state.dim);
     await wait(2500);
     await p.screenshot({ path: shots + '/braseiro.png' });
     await say(p, '/dimensao');
     ok('volta', await until(p, () => VORTEX.info().state.dim === 0 && VORTEX.info().sections > 8, null, 25000));
+    // o lugar ainda estava na memoria: a pagina tinha jogado as malhas fora e ele so voltava aos pedacos
+    ok('na volta o terreno aparece inteiro', await until(p, n => VORTEX.info().sections >= n, home, 15000), [home, await columns()]);
+    await say(p, '/dimensao');
+    ok('e de novo no Braseiro', await until(p, n => VORTEX.info().state.dim === 1 && VORTEX.info().sections >= n, home, 15000), [home, await columns()]);
+    await say(p, '/dificuldade 2');
+    const sky = (await info(p)).pos;
+    await say(p, `/tp ${sky[0].toFixed(0)} 900 ${sky[2].toFixed(0)}`);
+    ok('morre no Braseiro', await until(p, () => VORTEX.info().life <= 0, null, 40000), (await info(p)).life);
+    await wait(1500);
+    await p.evaluate(() => document.getElementById('renasce').click());
+    ok('renasce em casa com o terreno inteiro', await until(p, n => VORTEX.info().life > 0 && VORTEX.info().state.dim === 0 && VORTEX.info().sections >= n, home, 20000), [home, await columns(), (await info(p)).state.dim]);
     ok('sem erros no console', !p.bad.length && (await info(p)).err === 0, p.bad);
   },
   async antigo(b) {

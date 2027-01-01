@@ -161,6 +161,10 @@ public final class Web {
     @JSExport
     public static Int32Array serverPlace() { return Int32Array.copyFromJavaArray(host.place()); }
 
+    /** A pagina jogou fora as malhas ao trocar de mundo: o que ainda esta na memoria precisa ser desenhado de novo. */
+    @JSExport
+    public static void redoAll() { host.redoAll(); }
+
     @JSExport
     public static boolean isDirty(int cx, int cz) { return host.dirty().columns.containsKey(MathX.key(cx, cz)); }
 

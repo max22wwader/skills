@@ -79,7 +79,7 @@
   function tick() {
     V.serverTick();
     const [d, x, z] = V.serverPlace();
-    if (d !== dim) { dim = d; built.clear(); post({ t: 'limpa' }); }
+    if (d !== dim) { dim = d; built.clear(); V.redoAll(); post({ t: 'limpa' }); }
     if (x !== cx || z !== cz) { cx = x; cz = z; refine(); }
     deliver(false);
     // o que mudou perto do jogador vai de uma vez, para nao piscar

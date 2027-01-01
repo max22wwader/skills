@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.41
+- Corrigido no navegador: quem voltava do Braseiro pouco depois de sair, ou morria lá e renascia em casa, encontrava quase todo o terreno invisível, e ele só reaparecia aos poucos. Os blocos sempre estiveram lá; faltava o desenho. Agora o lugar aparece inteiro na volta.
+- Viagens longas no navegador ficam prontas em 1,1 a 1,7 s, e antes eram cerca de 3 s. O ganho veio com a mudança da 0.25.40 e foi medido agora.
+
 ## 0.25.40
 - Entrar num mundo ficou bem mais rápido, com o mesmo terreno. O servidor parava de pedir os próximos pedaços sempre que chegava ao limite de envio do ciclo. No computador, com visão 12, os primeiros 440 pedaços de terreno chegam em 1,6 s, e antes eram 4,5 s. No navegador, com visão 8, o mundo termina de aparecer em cerca de 2,2 s, e antes eram 3,6 s.
 - Em rede, o limite por ciclo subiu de 5 para 14 pedaços, mas só enquanto a fila de envio anda; numa rede lenta nada muda.

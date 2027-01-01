@@ -207,6 +207,7 @@ final class Host {
     int[] place() { return new int[]{player.world.dim, MathX.floor(player.x) >> 4, MathX.floor(player.z) >> 4}; }
     ServerWorld world() { return player.world; }
     Dirty dirty() { return dirty[player.world.dim]; }
+    void redoAll() { for (Chunk c : world().chunks()) dirty().column(c); }
 
     void tick() {
         server.tick();
