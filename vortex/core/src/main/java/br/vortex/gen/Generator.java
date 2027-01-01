@@ -16,8 +16,9 @@ public interface Generator {
      * Regras de geracao, gravadas em cada mundo: quem ja existe continua com as suas, para o terreno novo encaixar no ja explorado.
      * 1: ate a 0.21.0. 2: nao nasce arvore onde uma construcao abriria espaco.
      * 3 (0.22.1): o mesmo no Braseiro; ruina e engenho sem pedras soltas no ar.
+     * 4 (0.25.50): o mesmo em volta de templo, poco do breu, ruina e mina; um pe de arvore por lugar.
      */
-    int RULES = 3;
+    int RULES = 4;
 
     static Generator of(int dim, long seed) { return of(dim, seed, RULES); }
 

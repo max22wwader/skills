@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.50
+- Mundos novos: árvore não nasce mais dentro de templo, poço do breu, ruína e mina, nem no mesmo pé de outra. Antes, um em cada três templos tinha folhas soltas no ar.
+- Todos os mundos: o altar do breu, o altar de buriti e os baús dessas construções não são mais engolidos por um tronco (acontecia em 6 de 108 poços). Vale para lugares ainda não visitados; o terreno antigo não muda.
+
 ## 0.25.49
 - Pôr e recolher cascalho, samambaia, capim-dourado ou folhas não rende mais sílex, fibra, galho ou muda sem fim: o que alguém colocou devolve só ele mesmo. O que é da natureza continua rendendo igual.
 - Folha colocada por alguém não cai mais quando se corta uma árvore ao lado: dá para fazer cerca viva.

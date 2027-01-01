@@ -113,5 +113,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] 0.25.47: nuvens, ondas e poças sem salto ao viajar ou a cada hora de jogo. (0.25.47)
 - [x] 0.25.48: copa cai inteira também no corte de cima para baixo. (0.25.48)
 - [x] 0.25.49: sem itens infinitos ao pôr e recolher blocos; folha colocada não cai com a árvore vizinha. (0.25.49)
+- [x] 0.25.50: construções nascem limpas; altar e baús nunca perdidos (0.25.50)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

@@ -100,3 +100,4 @@
 101 Abrir mundo com arquivos editados, reservados ou de outra versão
 102 Sair da partida e desistir de reconectar
 103 Nenhuma riqueza sem fim: trocas, receitas e blocos recolhidos
+104 Construções nascem limpas: sem copa solta, altar e baús no lugar

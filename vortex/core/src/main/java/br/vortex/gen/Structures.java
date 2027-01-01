@@ -29,13 +29,37 @@ final class Structures {
         }
     }
 
+    /** Altar e bau que um tronco tomou voltam ao lugar; nas regras ate a 3 a arvore podia nascer em cima deles. */
+    static void restore(Placer p, Sites.Site s) {
+        int x = s.x(), y = s.y(), z = s.z();
+        switch (s.kind()) {
+            case "templo" -> {
+                p.set(x, y + 12, z, ALTAR_BURITI);
+                for (int d = -2; d <= 2; d += 4) chestBack(p, x + d, y, z - 5, "bau_templo");
+            }
+            case "poco_breu" -> {
+                p.set(x, y, z, ALTAR_BREU);
+                chestBack(p, x, y, z - 2, "bau_breu");
+            }
+            case "ruina" -> {
+                chestBack(p, x, y, z, "bau_ruina");
+                chestBack(p, x - 2, y - 7, z - 2, "bau_ruina");
+            }
+            default -> { }
+        }
+    }
+
+    private static void chestBack(Placer p, int x, int y, int z, String loot) {
+        if (p.in(x, y, z) && of(p.get(x, y, z)) != BAU) p.chest(x, y, z, loot);
+    }
+
     /** Onde ficam casas, rocas e malocas em volta da praca. */
     private static final int[][] SPOTS = {{0, -17}, {17, 0}, {0, 17}, {-17, 0}, {15, -15}, {-15, 15}, {15, 15}, {-15, -15}};
     /** Mais longe que clears olha a partir do centro. */
     static final int REACH = 26;
 
     /** Tronco aqui seria cortado pela construcao, deixando a copa no ar? */
-    static boolean clears(List<Sites.Site> l, int x, int z) {
+    static boolean clears(List<Sites.Site> l, int x, int z, int rules) {
         for (int n = 0; n < l.size(); n++) {
             int dx = l.get(n).x() - x, dz = l.get(n).z() - z;
             switch (l.get(n).kind()) {
@@ -54,6 +78,19 @@ final class Structures {
                 }
                 case "forte" -> {
                     if (dx * dx + dz * dz < 420) return true;
+                }
+                // estas vem antes das arvores: o tronco furaria a obra, ou sumiria por falta de chao e deixaria a copa
+                case "templo" -> {
+                    if (rules > 3 && Math.abs(dx) <= 15 && Math.abs(dz) <= 16) return true;
+                }
+                case "poco_breu" -> {
+                    if (rules > 3 && dx * dx + dz * dz < 150) return true;
+                }
+                case "ruina" -> {
+                    if (rules > 3 && Math.abs(dx) <= 5 && Math.abs(dz) <= 5) return true;
+                }
+                case "mina" -> {
+                    if (rules > 3 && Math.abs(dx) <= 5 && Math.abs(dz) <= 5) return true;
                 }
                 default -> { }
             }

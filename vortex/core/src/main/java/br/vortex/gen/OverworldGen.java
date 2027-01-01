@@ -289,6 +289,7 @@ public final class OverworldGen implements Generator {
         List<Sites.Site> here = sites.near(cx, cz, 48);
         for (Sites.Site s : here) if (OLD.contains(s.kind())) Structures.build(p, s, rules);
         for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) trees(p, soil, cx + dx, cz + dz);
+        if (rules < 4) for (Sites.Site s : here) Structures.restore(p, s);
         // aldeia e demais construcoes habitadas vem por ultimo, para limpar arvores que cairiam sobre elas
         for (Sites.Site s : here) if (!OLD.contains(s.kind())) Structures.build(p, s, rules);
         falls(p, r, cols, bx, bz);
@@ -392,6 +393,7 @@ public final class OverworldGen implements Generator {
         Object[] o = TREES[raw(cx * 16 + 8, cz * 16 + 8).biome.ordinal()];
         int n = o == null ? 2 : (Integer) o[0];
         List<Sites.Site> built = sites.near(cx, cz, Structures.REACH + 8);
+        int[] taken = new int[n];
         for (int i = 0; i < n; i++) {
             int x = cx * 16 + r.nextInt(16), z = cz * 16 + r.nextInt(16);
             SplittableRandom t = r.split();
@@ -406,10 +408,18 @@ public final class OverworldGen implements Generator {
             if (Math.abs(trail.fbm2(x / 260.0, z / 260.0, 2)) < .012) continue;
             // decidido sem olhar o chunk, para valer igual nos vizinhos
             if (caves.cell(x, k.h, z, soil) != CaveGenerator.ROCHA) continue;
+            if (rules > 1 && Structures.clears(built, x, z, rules)) continue;
+            if (rules > 3 && crowded(taken, i, x & 15, z & 15)) continue;
+            taken[i] = (x & 15) << 8 | z & 15 | 1 << 16;
             if (p.in(x, k.h, z) && p.get(x, k.h, z) == 0) continue;
-            if (rules > 1 && Structures.clears(built, x, z)) continue;
             Trees.grow(p, t, kind, x, k.h + 1, z);
         }
+    }
+
+    /** Ja ha arvore neste pe? O mandacaru engolia o tronco da outra e a copa dela ficava solta. */
+    private static boolean crowded(int[] taken, int n, int x, int z) {
+        for (int i = 0; i < n; i++) if (taken[i] != 0 && Math.abs((taken[i] >> 8 & 15) - x) <= 1 && Math.abs((taken[i] & 15) - z) <= 1) return true;
+        return false;
     }
 
     /** Fruteiras de pomar no lugar de algumas arvores, sem mexer no sorteio das outras. */

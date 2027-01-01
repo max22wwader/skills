@@ -103,7 +103,7 @@ public final class BraseiroGen implements Generator {
                 for (int i = 0; i < 6; i++) {
                     int x = (cx + dx) * 16 + t.nextInt(16), z = (cz + dz) * 16 + t.nextInt(16), h = height(x, z);
                     SplittableRandom q = t.split();
-                    if (rules > 2 && Structures.clears(built, x, z)) continue;
+                    if (rules > 2 && Structures.clears(built, x, z, rules)) continue;
                     Biome b = biome(x, z, h);
                     if (h > LAVA_SEA + 1 && (b == Biome.MATA_CARVAO || b == Biome.CAATINGA_CINZAS && i == 0)) Trees.grow(p, q, "carvoeira", x, h + 1, z);
                     else if (h > LAVA_SEA + 1 && b == Biome.CAMPOS_RUBROS && i < 2) crystal(p, q, x, h + 1, z);
