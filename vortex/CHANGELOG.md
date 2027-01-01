@@ -1,7 +1,7 @@
 # Mudanças
 
 ## 0.25.36
-- **Canoa largada com a rede atrasada:** quem era tirado da canoa no meio da remada a via até 3 blocos fora do lugar, e não conseguia subir de novo onde ela aparecia. Agora a posição certa chega sempre.
+- **Canoa largada com a rede atrasada:** quem era tirado da canoa no meio da remada podia vê-la até 3 blocos fora do lugar. Agora a posição certa chega sempre.
 - **Testes:** as partidas sorteadas passam a voltar a lugares já visitados, com o mundo relido do disco.
 
 ## 0.25.35
