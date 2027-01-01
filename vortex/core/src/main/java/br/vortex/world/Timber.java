@@ -55,7 +55,7 @@ public final class Timber {
                 String k = Blocks.of(s).key;
                 if (k.startsWith("tronco")) {
                     if (!cut.contains(at(bx, by, bz))) other.add(new int[]{bx, by, bz});
-                } else if (k.startsWith("folha")) near.add(new int[]{bx, by, bz, s});
+                } else if (k.startsWith("folha") && !Blocks.placed(s)) near.add(new int[]{bx, by, bz, s});
             }
         for (int[] f : near) {
             int mine = far(f, logs);

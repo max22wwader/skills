@@ -334,6 +334,7 @@ public final class Actions {
             return;
         }
         if (b.stages > 0) meta = 0;
+        if (Blocks.laid(b) > 0) meta = 1;
         float[][] boxes = b.collision(meta, 0);
         for (Entity e : w.entities()) if (e instanceof Living l && l.alive() && !(e instanceof ServerPlayer q && q.spectator()) && e.intersects(x, y, z, boxes)) {
             refresh(p, x, y, z);

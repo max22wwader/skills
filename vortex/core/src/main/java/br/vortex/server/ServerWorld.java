@@ -622,7 +622,7 @@ public final class ServerWorld extends World {
             if (!u.solid && !(b == Blocks.CANA && u == Blocks.CANA)) breakNaturally(x, y, z);
         } else if (Fruit.is(b)) {
             if (!Fruit.held(this, x, y, z)) breakNaturally(x, y, z);
-        } else if (b.key.startsWith("folha") && !supported(x, y, z)) breakNaturally(x, y, z);
+        } else if (b.key.startsWith("folha") && !Blocks.placed(s) && !supported(x, y, z)) breakNaturally(x, y, z);
     }
 
     /** Folha que desceu com a arvore: solta o que soltaria, sem estalo proprio. */
@@ -672,7 +672,7 @@ public final class ServerWorld extends World {
     /** Folha as vezes solta a muda da sua arvore: o ipe pela flor, as outras pela fruta mais perto. */
     ItemStack seedling(int x, int y, int z) {
         Block leaf = block(x, y, z);
-        if (!leaf.key.startsWith("folha") || rng.nextDouble() >= .05) return null;
+        if (!leaf.key.startsWith("folha") || Blocks.placed(get(x, y, z)) || rng.nextDouble() >= .05) return null;
         if (leaf.key.startsWith("folha_ipe")) return new ItemStack(Items.of(Blocks.MUDA_IPE), 1);
         Block best = null;
         int bd = 99;
@@ -736,7 +736,7 @@ public final class ServerWorld extends World {
             if (s == 0) continue;
             Block b = Blocks.of(s);
             if (isLog(b)) logs.add(new int[]{x, y, z});
-            else leaf[(y - y0 + 1) * layer + (z - z0 + 1) * w + x - x0 + 1] = b.key.startsWith("folha");
+            else leaf[(y - y0 + 1) * layer + (z - z0 + 1) * w + x - x0 + 1] = b.key.startsWith("folha") && !Blocks.placed(s);
         }
         int[] mine = crown(leaf, all, x0, y0, z0, w, layer), other = crown(leaf, logs, x0, y0, z0, w, layer);
         for (int y = Math.max(1, y0); y <= y1; y++) for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) {
@@ -794,6 +794,12 @@ public final class ServerWorld extends World {
         List<ItemStack> l = new ArrayList<>();
         if (b.tier > 0 && (tool == null || tool.item().tool != b.tool || tool.item().tier < b.tier)) return l;
         if (Fruit.is(b) && !Fruit.ripe(Blocks.state(b, meta))) return l;
+        boolean whole = (b.key.startsWith("folha") || b == Blocks.SAMAMBAIA || b == Blocks.CAPIM_DOURADO) && tool != null && tool.item().tool == br.vortex.world.ToolType.FOICE;
+        // recolher o que se pos devolve so ele: com o extra, por e quebrar renderia fibra, galho e silex sem fim
+        if (Blocks.placed(Blocks.state(b, meta)) && (whole || b == Blocks.CASCALHO)) {
+            l.add(ItemStack.of(b.key, 1));
+            return l;
+        }
         if (b.stages > 0) {
             boolean ripe = meta >= b.stages - 1;
             l.add(ItemStack.of(b.drop, ripe ? 2 + rng.nextInt(2) + (rng.nextDouble() < extra ? 2 : 0) : 1));
@@ -806,7 +812,7 @@ public final class ServerWorld extends World {
             if (n > 0) l.add(ItemStack.of(k, n));
         }
         if (b.bonus != null && rng.nextDouble() < b.bonusChance) l.add(ItemStack.of(b.bonus, 1));
-        if ((b.mat == Mat.FOLHA && b.key.startsWith("folha") || b == Blocks.SAMAMBAIA || b == Blocks.CAPIM_DOURADO) && tool != null && tool.item().tool == br.vortex.world.ToolType.FOICE) l.add(ItemStack.of(b.key, 1));
+        if (whole) l.add(ItemStack.of(b.key, 1));
         return l;
     }
 

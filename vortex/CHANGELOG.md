@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.49
+- Pôr e recolher cascalho, samambaia, capim-dourado ou folhas não rende mais sílex, fibra, galho ou muda sem fim: o que alguém colocou devolve só ele mesmo. O que é da natureza continua rendendo igual.
+- Folha colocada por alguém não cai mais quando se corta uma árvore ao lado: dá para fazer cerca viva.
+
 ## 0.25.48
 - Cortar uma araucária ou samaúma de cima para baixo não deixa mais pontas da copa presas à árvore vizinha: o jogo lembra os toros tirados há pouco.
 

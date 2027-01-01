@@ -31,6 +31,7 @@ Dependências (só de desenvolvimento): electron, electron-builder, playwright-c
 | Prêmio de conquista deduzido, não gravado | impossível receber em dobro | lista de prêmios entregues |
 | OpenGL isolado em `engine` | permite outro sistema de vídeo no futuro | chamadas espalhadas |
 | Regras de geração gravadas em cada mundo (`geracao` em `mundo.dat`, `Generator.RULES`) | mudança no terreno exige regra nova; mundos existentes continuam encaixando no que já foi explorado | uma regra só para todos |
-| Posição enviada aos shaders reduzida a cada 102400 blocos; coeficientes de ruído com até duas casas (nuvens ficam fora: emendam só por estarem longe da borda) | nuvens, ondas e poças sem salto no mundo jogável | reduzir a cada 1024 (o céu trocava em x = 0) |
+| Posição enviada aos shaders reduzida a cada 102400 blocos; coeficientes de ruído com até duas casas (a emenda que resta fica a 51200 blocos do centro) | nuvens, ondas e poças sem salto no mundo jogável | reduzir a cada 1024 (o céu trocava em x = 0) |
+| Cascalho, samambaia, capim-dourado e folhas guardam no estado (meta 1) que foram postos por alguém (`Blocks.laid`) | fecha os ciclos de ganho sem tirar nada de quem colhe na natureza; `TapTest` confere todas as trocas e receitas | tirar o extra de todos |
 | Página: seções dividem poucas páginas de memória e são desenhadas em lote (`placa.js`, `WEBGL_multi_draw`) | dez vezes menos chamadas com a mesma imagem; sem o recurso, desenha uma a uma | um buffer por seção |
 - Cópia de mundo é um zip igual à pasta do programa. Só entram nomes conhecidos, cada arquivo é conferido, e abrir sempre cria um mundo novo. O personagem adotado perde a chave do computador de origem, senão o servidor barraria o próprio dono; os demais mantêm a sua.

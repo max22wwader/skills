@@ -309,6 +309,10 @@ public final class Blocks {
     public static int meta(int state) { return (state >> 10) & 63; }
     /** Lavoura no ponto de colher. */
     public static boolean ripe(int state) { return of(state).stages > 0 && meta(state) >= of(state).stages - 1; }
+    /** Posto por alguem. So estes guardam: ao quebrar, devolvem a si mesmos e ainda um extra, que so vale para o que e da natureza. */
+    public static int laid(Block b) { return b == CASCALHO || b == SAMAMBAIA || b == CAPIM_DOURADO || b.key.startsWith("folha") ? 1 : 0; }
+    public static boolean placed(int state) { return meta(state) == 1 && laid(of(state)) == 1; }
+
     public static int state(Block b, int meta) { return b.id | (meta & 63) << 10; }
     public static int count() { return ARR.length; }
     public static Block byKey(String k) { return BY_KEY.get(k); }

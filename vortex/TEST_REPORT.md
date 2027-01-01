@@ -123,6 +123,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 100 | Ajudantes de chefe e nascimento longe de todos | 11 | 11 | 0 | 0 |
 | 101 | Abrir mundo com arquivos editados, reservados ou de outra versão | 34 | 34 | 0 | 0 |
 | 102 | Sair da partida e desistir de reconectar | 32 | 32 | 0 | 0 |
+| 103 | Nenhuma riqueza sem fim: trocas, receitas e blocos recolhidos | 32 | 32 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -205,6 +206,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | SmokeTest | 1 | 1 | 0 | 0 |
 | SoakTest | 3 | 3 | 0 | 0 |
 | SolidsTest | 431 | 431 | 0 | 0 |
+| TapTest | 32 | 32 | 0 | 0 |
 | TimberTest | 31 | 31 | 0 | 0 |
 | TreefallTest | 9 | 9 | 0 | 0 |
 | TripTest | 10 | 10 | 0 | 0 |
@@ -213,7 +215,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3687** | **3687** | **0** | **0** |
+| **Total** | **3719** | **3719** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

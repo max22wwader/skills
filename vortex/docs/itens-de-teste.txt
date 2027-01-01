@@ -99,3 +99,4 @@
 100 Ajudantes de chefe e nascimento longe de todos
 101 Abrir mundo com arquivos editados, reservados ou de outra versão
 102 Sair da partida e desistir de reconectar
+103 Nenhuma riqueza sem fim: trocas, receitas e blocos recolhidos
