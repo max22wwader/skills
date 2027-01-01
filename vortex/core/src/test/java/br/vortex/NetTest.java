@@ -69,7 +69,15 @@ class NetTest {
             if (c.getAsBoolean()) return;
             Thread.sleep(10);
         }
-        fail("esgotou o tempo: " + what);
+        // sem isto a falha rara nao diz se foi o servidor que parou, a rede ou a maquina
+        StringBuilder why = new StringBuilder("esgotou o tempo: " + what);
+        for (Client k : l) {
+            long t = k.b.s.ticks();
+            Thread.sleep(300);
+            why.append("\n").append(k.b.name).append(" motivo ").append(k.b.c.reason()).append(", ").append(k.b.got.size()).append(" pacotes, ticks ").append(t).append(" -> ").append(k.b.s.ticks()).append(", ").append(k.b.last(Packets.Kick.class));
+        }
+        for (var e : Thread.getAllStackTraces().entrySet()) if (e.getKey().getName().matches("(vortex|ForkJoin).*")) why.append("\n").append(e.getKey().getName()).append(" ").append(Arrays.stream(e.getValue()).limit(8).toList());
+        fail(why.toString());
     }
 
     private static Client enter(GameServer s, int port, String name) throws Exception {
