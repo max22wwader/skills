@@ -66,6 +66,7 @@ public final class SaveStore implements Vault, AutoCloseable {
             throw new IOException("Este mundo já está aberto em outro lugar.");
         }
         lock = l;
+        finish();
     }
 
     private static void pause(int ms) {
@@ -107,10 +108,92 @@ public final class SaveStore implements Vault, AutoCloseable {
     @Override
     public void writeLater(String name, Tag t) {
         pending.put(name, t);
+        if (batch != null && Thread.currentThread() == batcher) {
+            batch.put(name, t);
+            return;
+        }
         io.execute(() -> {
             // o disco voltou a aceitar: vai tambem o que tinha sido recusado
             if (put(name, t)) retry();
         });
+    }
+
+    /** Gravacao conjunta em montagem e quem a monta. */
+    private java.util.LinkedHashMap<String, Tag> batch;
+    private Thread batcher;
+    /** Lista do que esta sendo trocado. Existe so durante a troca; se o programa cair ali, a proxima abertura termina. */
+    private static final String SWAPPING = "troca.dat";
+
+    @Override
+    public void together(Runnable f) {
+        java.util.LinkedHashMap<String, Tag> l = new java.util.LinkedHashMap<>();
+        batcher = Thread.currentThread();
+        batch = l;
+        try {
+            f.run();
+        } finally {
+            batch = null;
+            batcher = null;
+            io.execute(() -> putAll(l));
+        }
+    }
+
+    private void putAll(Map<String, Tag> l) {
+        List<String> ok = new ArrayList<>();
+        l.forEach((n, t) -> {
+            try {
+                prepare(n, t);
+                ok.add(n);
+            } catch (IOException e) {
+                refused.add(n);
+                failure = e;
+            }
+        });
+        boolean listed = false;
+        try {
+            write(SWAPPING, new Tag().put("nomes", ok.stream().map(n -> new Tag().put("n", n)).toList()));
+            listed = true;
+        } catch (IOException e) {
+            failure = e;
+        }
+        boolean all = true;
+        for (String n : ok) {
+            try {
+                install(n);
+                refused.remove(n);
+                pending.remove(n, l.get(n));
+            } catch (IOException e) {
+                refused.add(n);
+                failure = e;
+                all = false;
+            }
+        }
+        if (listed) clear();
+        if (all && ok.size() == l.size()) retry();
+    }
+
+    private void clear() {
+        for (String n : List.of(SWAPPING + ".bak", SWAPPING)) try {
+            Files.deleteIfExists(at(dir, n));
+        } catch (IOException ignored) {
+            // sem os .tmp, a lista que sobrar nao faz nada
+        }
+    }
+
+    /** Termina a troca que uma queda interrompeu. */
+    private void finish() {
+        if (!Files.exists(at(dir, SWAPPING))) return;
+        Tag l = tryRead(at(dir, SWAPPING));
+        if (l != null) for (Tag q : l.list("nomes")) {
+            String n = q.s("n", "");
+            if (n.isEmpty() || tryRead(at(dir, n + ".tmp")) == null) continue;
+            try {
+                install(n);
+            } catch (IOException e) {
+                failure = e;
+            }
+        }
+        clear();
     }
 
     private boolean put(String name, Tag t) {
@@ -171,6 +254,12 @@ public final class SaveStore implements Vault, AutoCloseable {
     public int lost() { return lost; }
 
     public void write(String name, Tag t) throws IOException {
+        prepare(name, t);
+        install(name);
+    }
+
+    /** Poe o conteudo novo ao lado do atual, ja no disco. */
+    private void prepare(String name, Tag t) throws IOException {
         ByteArrayOutputStream raw = new ByteArrayOutputStream();
         try (DataOutputStream o = new DataOutputStream(new GZIPOutputStream(raw, 8192))) {
             t.write(o);
@@ -179,14 +268,18 @@ public final class SaveStore implements Vault, AutoCloseable {
         CRC32 crc = new CRC32();
         crc.update(b);
         ByteBuffer buf = ByteBuffer.allocate(b.length + 12).putInt(GZIP).putInt((int) crc.getValue()).putInt(b.length).put(b).flip();
-        Path f = at(dir, name), tmp = at(dir, name + ".tmp"), bak = at(dir, name + ".bak");
-        Files.createDirectories(f.getParent());
+        Path tmp = at(dir, name + ".tmp");
+        Files.createDirectories(tmp.getParent());
         try (FileChannel c = FileChannel.open(tmp, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
             while (buf.hasRemaining()) c.write(buf);
             c.force(false);
         }
-        if (Files.exists(f)) swap(f, bak);
-        swap(tmp, f);
+    }
+
+    private void install(String name) throws IOException {
+        Path f = at(dir, name);
+        if (Files.exists(f)) swap(f, at(dir, name + ".bak"));
+        swap(at(dir, name + ".tmp"), f);
     }
 
     /** Le o arquivo ou, se estiver danificado ou ausente, a copia anterior. */

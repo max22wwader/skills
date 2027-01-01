@@ -101,9 +101,9 @@ class BraseiroTest {
         int x = a.bx() + 200, z = a.bz();
         w.requireAround(x, z, 1);
         Portals.build(w, x, 120, z);
-        a.tp(w, x + .5, 121, z + .5);
         int cx = Math.floorDiv(x, 4) >> 4, cz = Math.floorDiv(z, 4) >> 4;
         assertFalse(f.loaded(cx << 4, cz << 4));
+        a.tp(w, x + .5, 121, z + .5);
         for (int i = 0; i < 39 && a.p.world == w; i++) {
             a.p.pos(x + .5, 120.2, z + .5);
             run(1);

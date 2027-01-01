@@ -153,7 +153,18 @@ public final class ServerWorld extends World {
         server.workers.execute(() -> ready.add(produce(cx, cz)));
     }
 
+    /**
+     * Pedacos alterados que sairam da memoria depois da ultima gravacao. So vao ao disco junto com os
+     * seres e as mochilas: se o programa cair antes, tudo volta ao mesmo instante.
+     */
+    private final Map<Long, Tag> held = new java.util.concurrent.ConcurrentHashMap<>();
+
     private Ready produce(int cx, int cz) {
+        Tag h = held.get(MathX.key(cx, cz));
+        if (h != null) {
+            Chunk c = SaveStore.decode(h, dim, cx, cz);
+            if (c != null) return new Ready(c, List.of(), true);
+        }
         if (server.store.hasChunk(dim, cx, cz)) {
             Chunk c = server.store.readChunk(dim, cx, cz);
             if (c != null) return new Ready(c, List.of(), true);
@@ -260,6 +271,9 @@ public final class ServerWorld extends World {
             p[i++] = MathX.keyZ(k);
         }
         server.store.writeLater("dim" + dim + "/estado.dat", new Tag().put("formato", Migration.VERSION).put("seres", l).put("vagas", new ArrayList<>(vacant)).put("povoados", p));
+        // primeiro os que sairam: um deles pode ter voltado e mudado de novo
+        held.forEach((k, t) -> server.store.writeLater(SaveStore.chunkName(dim, MathX.keyX(k), MathX.keyZ(k)), t));
+        held.clear();
         for (Chunk c : chunks()) if (c.modified) saveChunk(c);
     }
 
@@ -287,7 +301,7 @@ public final class ServerWorld extends World {
             long k = MathX.key(c.cx, c.cz);
             if (idleChunks.merge(k, 1, Integer::sum) < 8) continue;
             idleChunks.remove(k);
-            if (c.modified) saveChunk(c);
+            if (c.modified) held.put(k, SaveStore.encode(c));
             for (Entity e : entities) if (!(e instanceof ServerPlayer) && MathX.floor(e.x) >> 4 == c.cx && MathX.floor(e.z) >> 4 == c.cz) {
                 if (keeps(e)) dormant.computeIfAbsent(k, q -> new ArrayList<>()).add(kept(e));
                 e.removed = true;

@@ -55,7 +55,7 @@ client ──► core ◄── server
 - Geração determinística pela semente: o relevo de um chunk não depende da ordem de visita. Estruturas ficam em `Sites`, uma grade que se consulta sem gerar o terreno.
 
 ## Salvamento
-Cada arquivo leva identificação, tamanho e CRC32. A gravação vai para um temporário, a versão atual vira `.bak` e o temporário assume o nome. Arquivo danificado é restaurado do `.bak` e guardado como `.corrompido`. `sessao.lock` impede dois processos no mesmo mundo.
+Cada arquivo leva identificação, tamanho e CRC32. A gravação vai para um temporário, a versão atual vira `.bak` e o temporário assume o nome. Arquivo danificado é restaurado do `.bak` e guardado como `.corrompido`. `sessao.lock` impede dois processos no mesmo mundo. Cada gravação do mundo é conjunta: primeiro todos os temporários, depois a lista `troca.dat`, então as trocas. Se o programa cair no meio, a abertura seguinte termina a lista ou, sem ela, fica com o que havia. Pedaços alterados que saem da memória esperam por essa gravação (`ServerWorld.held`), para nunca irem ao disco sem a mochila e os seres do mesmo instante.
 
 ## Rede
 - TCP 27420 para o jogo; UDP 27421 para anunciar mundos.

@@ -24,6 +24,7 @@ Dependências (só de desenvolvimento): electron, electron-builder, playwright-c
 | Navegador: mesmo Java compilado por TeaVM | uma só regra de mundo, provada igual por teste | reescrever em JavaScript, WebAssembly |
 | Navegador roda o servidor inteiro em segundo plano | mesmas regras, sem segunda versão do jogo para manter | regras simplificadas na página |
 | Grades novas de construções entram no fim da lista | as antigas não mudam de lugar em mundos já criados | sortear tudo de novo |
+| Mundo, seres e personagens gravados juntos, tudo ou nada (`Vault.together`) | uma queda não perde nem dobra itens | cada arquivo na hora em que muda |
 | Um arquivo por chunk alterado | troca atômica simples; poucos chunks são alterados | arquivo de região |
 | Descarte por ligação entre faces de seção, na página | não muda um pixel e custa pouco | consulta de oclusão da placa (atrasa um quadro) |
 | Aparência por peças prontas em código curto | cabe no pacote de rede, valida no servidor | imagem enviada pelo jogador |

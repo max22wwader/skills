@@ -9,6 +9,9 @@ public interface Vault {
     /** Grava em segundo plano. O Tag nao pode ser alterado depois da chamada. */
     void writeLater(String name, Tag t);
 
+    /** O que f gravar chega ao disco inteiro ou nao chega: uma queda no meio deixa tudo como antes ou tudo novo. */
+    default void together(Runnable f) { f.run(); }
+
     /** null se nao existe ou se nada pode ser aproveitado. */
     Tag read(String name);
 

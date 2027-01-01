@@ -100,5 +100,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Portais, canoas e sono a dois (0.25.34)
 - [x] Fechar e reabrir no meio da partida (0.25.35)
 - [x] Voltar a lugares conhecidos e canoa largada (0.25.36)
+- [x] Gravação conjunta contra quedas (0.25.37)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

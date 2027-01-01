@@ -101,6 +101,13 @@ class InfiniteWorldTest {
         b.p.teleport(w, x + 5000.5, 120, z + .5);
         for (int i = 0; i < 900 && (w.chunk(cx, cz) != null || w.chunk(cx + 3, cz + 3) != null); i++) b.tick(1);
         assertNull(w.chunk(cx, cz), "chunk distante continua na memoria");
+        // ja fora da memoria, espera a gravacao conjunta; quem voltar antes dela encontra tudo
+        if (n % 2 == 0) {
+            w.require(cx, cz);
+            assertEquals(put[0], w.block(x, 10, z));
+            for (int i = 0; i < 900 && w.chunk(cx, cz) != null; i++) b.tick(1);
+        }
+        s.saveAll();
         s.store.flush();
         Path file = d.resolve(SaveStore.chunkName(0, cx, cz));
         assertTrue(Files.exists(file));

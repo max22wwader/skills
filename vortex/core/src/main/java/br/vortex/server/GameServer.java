@@ -277,7 +277,9 @@ public final class GameServer {
         for (ServerPlayer p : gone) p.conn.settle((end - System.nanoTime()) / 1_000_000);
     }
 
-    public void saveAll() {
+    public void saveAll() { store.together(this::saveEach); }
+
+    private void saveEach() {
         List<Tag> altars = new ArrayList<>();
         bossRest.forEach((k, h) -> { if (time - h < DAY) altars.add(new Tag().put("onde", k).put("hora", h)); });
         store.writeLater("mundo.dat", new Tag().put("versao", Migration.VERSION).put("semente", config.seed).put("geracao", rules).put("hora", time).put("clima", weather).put("climaResta", weatherLeft)
@@ -435,6 +437,8 @@ public final class GameServer {
         p.world.vanish(p, 0);
         players.remove(p.name.toLowerCase(java.util.Locale.ROOT));
         recount();
+        // a mochila dele e o mundo que ele mexeu ficam gravados no mesmo instante
+        saveAll();
         if (say) broadcast(p.name + " saiu.", 0xb9b2a0);
         roster();
     }

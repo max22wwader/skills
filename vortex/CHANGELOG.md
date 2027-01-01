@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.25.37
+- **Queda do jogo ou de energia:** o que foi tirado de um baú, quebrado ou largado pouco antes podia sumir ou aparecer em dobro, e moradores podiam desaparecer. O terreno ia para o disco assim que a pessoa se afastava, e a mochila só na gravação de cada minuto. Agora tudo é gravado junto: depois de uma queda, o mundo volta inteiro ao mesmo instante.
+- **Sair de um mundo em rede** grava na hora o mundo todo, e não só o personagem.
+- **Gravação tudo ou nada:** se o jogo cair enquanto grava, a abertura seguinte termina o trabalho ou fica com a versão anterior completa.
+
 ## 0.25.36
 - **Canoa largada com a rede atrasada:** quem era tirado da canoa no meio da remada podia vê-la até 3 blocos fora do lugar. Agora a posição certa chega sempre.
 - **Testes:** as partidas sorteadas passam a voltar a lugares já visitados, com o mundo relido do disco.
