@@ -32,18 +32,20 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /** Dois jogos completos no mesmo mundo, jogando ao acaso: cada um ve exatamente o que o servidor tem. */
 class MirrorTest {
-    private static final String[] NAMES = {"Ana", "Beto"};
+    private static final String[] NAMES = {"Ana", "Beto", "Caio", "Duda"};
     private static final EntityType[] KINDS = Arrays.stream(EntityType.values()).filter(t -> t.living() && t != EntityType.JOGADOR).toArray(EntityType[]::new);
 
     private GameServer s;
-    private final Session[] c = new Session[2];
+    /** Quantos jogam. */
+    private int many = 2;
+    private final Session[] c = new Session[4];
     private final Deque<String> log = new ArrayDeque<>();
 
     private ServerPlayer p(int i) { return s.player(NAMES[i]); }
 
     private void step(Session.Controls[] k) {
         s.tick();
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < many; i++) {
             net[i].pass();
             c[i].receive(1e6);
             assertTrue(c[i].open(), NAMES[i] + " caiu: " + c[i].conn.reason() + " " + c[i].kick);
@@ -76,7 +78,7 @@ class MirrorTest {
 
     /** O que so o dono do mundo ou o acaso fariam. */
     private void fate(Random r) {
-        int i = r.nextInt(2);
+        int i = r.nextInt(many);
         ServerPlayer p = p(i);
         if (!p.alive()) return;
         switch (r.nextInt(22)) {
@@ -99,7 +101,7 @@ class MirrorTest {
                 boolean both = r.nextInt(3) > 0;
                 int x = r.nextInt(3000) - 1500, z = r.nextInt(3000) - 1500;
                 to.requireAround(x, z, 1);
-                for (int k = 0; k < 2; k++) if (k == i || both && p(k).alive()) p(k).teleport(to, x + .5 + k * 2, to.top(x + k * 2, z) + 1, z + .5);
+                for (int k = 0; k < many; k++) if (k == i || both && p(k).alive()) p(k).teleport(to, x + .5 + k * 2, to.top(x + k * 2, z) + 1, z + .5);
                 past.add(new int[]{to.dim, x, z});
                 note("vai a " + to.dim + ":" + x + "," + z + (both ? " juntos" : " " + NAMES[i]));
             }
@@ -135,6 +137,7 @@ class MirrorTest {
             q.send(new Packets.Mode(q.mode.ordinal(), q.op));
         }
         b.teleport(a.world, a.x, a.y, a.z);
+        for (int k = 2; k < many; k++) if (p(k).alive()) p(k).teleport(a.world, a.x, a.y, a.z);
         int x = (int) Math.floor(a.x), y = (int) Math.floor(a.y), z = (int) Math.floor(a.z);
         String[] k = {"bau", "bancada", "fornalha", "marco"};
         for (int i = 0; i < 4; i++) a.world.set(x + (i < 2 ? 1 : -1), y, z + (i % 2 == 0 ? 1 : -1), Blocks.byKey(k[i]));
@@ -173,6 +176,7 @@ class MirrorTest {
         if (!a.alive() || !b.alive()) return;
         if (r.nextInt(4) > 0) s.time = 15000 + r.nextInt(3000);
         b.teleport(a.world, a.x, a.y, a.z);
+        for (int k = 2; k < many; k++) if (p(k).alive()) p(k).teleport(a.world, a.x, a.y, a.z);
         bed = new int[]{(int) Math.floor(a.x) - 2, (int) Math.floor(a.y), (int) Math.floor(a.z) - 1};
         for (int k = 0; k < 3; k++) a.world.set(bed[0], bed[1], bed[2] + k, k < 2 ? Blocks.REDE : Blocks.SACO_DORMIR);
         if (r.nextInt(5) > 0) for (Entity e : a.world.entities()) if (e instanceof Mob m && m.type.monster()) m.removed = true;
@@ -360,10 +364,10 @@ class MirrorTest {
     private static void sum(java.util.Map<String, Integer> m, ItemStack i) { if (i != null) m.merge(i.item().key, i.count(), Integer::sum); }
 
     /** Tudo o que existe: nas pessoas, no chao e nos baus dos pedacos dados. */
-    private java.util.Map<String, Integer> goods(GameServer s, List<List<long[]>> where) {
+    private java.util.Map<String, Integer> goods(List<List<long[]>> where) {
         var m = new java.util.TreeMap<String, Integer>();
-        for (String n : NAMES) {
-            ServerPlayer p = s.player(n);
+        for (int k = 0; k < many; k++) {
+            ServerPlayer p = p(k);
             for (ItemStack i : p.inv.slots) sum(m, i);
             for (ItemStack i : p.pack.slots) sum(m, i);
             for (ItemStack i : p.grid.slots) sum(m, i);
@@ -397,11 +401,12 @@ class MirrorTest {
         note("fecha e reabre");
         var where = List.<List<long[]>>of(new java.util.ArrayList<>(), new java.util.ArrayList<>());
         for (int i = 0; i < 2; i++) for (Chunk k : s.world(i).chunks()) where.get(i).add(new long[]{k.cx, k.cz});
-        var had = goods(s, where);
+        var had = goods(where);
         GameServer old = s;
-        ServerPlayer[] was = {p(0), p(1)};
+        ServerPlayer[] was = new ServerPlayer[many];
+        for (int i = 0; i < many; i++) was[i] = p(i);
         s.stop();
-        br.vortex.save.Tag[] file = {was[0].save(), was[1].save()};
+        br.vortex.save.Tag[] file = Arrays.stream(was).map(ServerPlayer::save).toArray(br.vortex.save.Tag[]::new);
         ServerConfig f = new ServerConfig();
         f.seed = 42;
         f.viewDistance = 3;
@@ -426,7 +431,7 @@ class MirrorTest {
             for (String q : x) more.remove(q);
             assertTrue(gone.isEmpty() && more.isEmpty(), "seres que sumiram " + gone + " e que apareceram " + more);
         }
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < many; i++) {
             // so o personagem, lido da pasta como na entrada
             ServerPlayer q = new ServerPlayer(s, s.world(was[i].world.dim), NAMES[i], Connection.pair()[0]);
             q.load(br.vortex.save.Migration.player(s.store.read(br.vortex.save.SaveStore.playerFile(NAMES[i]))));
@@ -440,22 +445,22 @@ class MirrorTest {
                 for (Object k : keys) assertEquals(text(x.get(k)), text(y.get(k)), NAMES[i] + " voltou com outro " + k);
             }
         }
-        for (int i = 0; i < 2; i++) enter(i);
-        for (int n = 0; n < 2000 && !(c[0].spawned && c[1].spawned); n++) {
-            for (int i = 0; i < 2; i++) if (p(i) != null) p(i).invuln = 20;
+        for (int i = 0; i < many; i++) enter(i);
+        for (int n = 0; n < 2000 && !in(); n++) {
+            for (int i = 0; i < many; i++) if (p(i) != null) p(i).invuln = 20;
             step(null);
-            if (n == 1 && p(0) != null && p(1) != null) {
-                var has = goods(s, where);
+            if (n == 1 && Arrays.stream(NAMES, 0, many).allMatch(q -> s.player(q) != null)) {
+                var has = goods(where);
                 assertEquals(had, has, "itens");
             }
             Thread.sleep(0, 300_000);
         }
-        assertTrue(c[0].spawned && c[1].spawned, "nao voltaram");
+        assertTrue(in(), "nao voltaram");
         boat[0] = boat[1] = spot[3] = 0;
     }
 
-    private final Lag[] net = new Lag[2];
-    private final Identity[] who = {Identity.create(), Identity.create()};
+    private final Lag[] net = new Lag[4];
+    private final Identity[] who = {Identity.create(), Identity.create(), Identity.create(), Identity.create()};
     private int lag;
 
     private void enter(int i) {
@@ -465,14 +470,19 @@ class MirrorTest {
         c[i] = new Session(net[i], Sounds.SILENCE, NAMES[i], who[i], 3);
     }
 
+    private boolean in() {
+        for (int i = 0; i < many; i++) if (!c[i].spawned) return false;
+        return true;
+    }
+
     private void start(Path d) throws Exception {
         ServerConfig f = new ServerConfig();
         f.seed = 42;
         f.viewDistance = 3;
         f.difficulty = 2;
         s = new GameServer(f, d);
-        for (int i = 0; i < 2; i++) enter(i);
-        for (int i = 0; i < 2000 && !(c[0].spawned && c[1].spawned); i++) {
+        for (int i = 0; i < many; i++) enter(i);
+        for (int i = 0; i < 2000 && !in(); i++) {
             step(null);
             Thread.sleep(2);
         }
@@ -686,14 +696,16 @@ class MirrorTest {
     @ValueSource(longs = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10})
     void t28_osDoisVeemOMesmoQueOServidor(long seed, @TempDir Path d) throws Exception {
         lag = (int) (seed % 4) * 4;
+        if (seed % 2 == 0) many = 4;
         start(d);
         Random r = new Random(seed * 982451653L);
         for (int round = 0; round < 60; round++) {
             try {
                 for (int n = 0; n < 6; n++) {
                     if (r.nextInt(3) == 0) fate(r);
-                    Session.Controls[] k = {new Session.Controls(), new Session.Controls()};
-                    for (int i = 0; i < 2; i++) {
+                    Session.Controls[] k = new Session.Controls[many];
+                    for (int i = 0; i < many; i++) k[i] = new Session.Controls();
+                    for (int i = 0; i < many; i++) {
                         k[i].ahead = r.nextInt(3) - .5;
                         k[i].side = r.nextInt(3) - 1;
                         k[i].jump = r.nextInt(4) == 0;
@@ -708,9 +720,9 @@ class MirrorTest {
                         step(k);
                         for (Session.Controls q : k) q.attackHit = q.useHit = false;
                     }
-                    for (int i = 0; i < 2; i++) hands(i, r);
+                    for (int i = 0; i < many; i++) hands(i, r);
                     if (r.nextInt(40) == 0) {
-                        int i = r.nextInt(2);
+                        int i = r.nextInt(many);
                         note(NAMES[i] + " cai e volta");
                         c[i].conn.close("queda");
                         enter(i);
@@ -725,26 +737,25 @@ class MirrorTest {
                 for (int i = 0; i < 400; i++) {
                     step(null);
                     Thread.sleep(0, 300_000);
-                    if (i > 40 && c[0].spawned && c[1].spawned && c[0].world.ready((int) Math.floor(p(0).x) >> 4, (int) Math.floor(p(0).z) >> 4) && ((java.util.Set<?>) field(p(0), "sent")).size() > 25 && ((java.util.Set<?>) field(p(1), "sent")).size() > 25) break;
+                    if (i > 40 && in() && c[0].world.ready((int) Math.floor(p(0).x) >> 4, (int) Math.floor(p(0).z) >> 4) && Arrays.stream(NAMES, 0, many).allMatch(q -> ((java.util.Set<?>) field(s.player(q), "sent")).size() > 25)) break;
                 }
                 // so vale a diferenca que nao se desfaz: o servidor conta as novidades a cada 2 ou 4 ticks
-                for (Lag k : net) k.calm = true;
+                for (int q = 0; q < many; q++) net[q].calm = true;
                 for (int i = 0; ; i++) {
                     s.tick();
-                    for (int q = 0; q < 2; q++) {
+                    for (int q = 0; q < many; q++) {
                         net[q].pass();
                         c[q].receive(1e6);
                     }
                     try {
-                        same(0);
-                        same(1);
+                        for (int q = 0; q < many; q++) same(q);
                         break;
                     } catch (AssertionError e) {
                         if (i > 25) throw e;
                     }
-                    for (Session k : c) k.tick(new Session.Controls());
+                    for (int q = 0; q < many; q++) c[q].tick(new Session.Controls());
                 }
-                for (Lag k : net) k.calm = false;
+                for (int q = 0; q < many; q++) net[q].calm = false;
             } catch (Throwable t) {
                 throw new AssertionError("semente " + seed + ", volta " + round + ", depois de " + log + ": " + t.getMessage(), t);
             }
