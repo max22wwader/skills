@@ -119,5 +119,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] 0.25.53: bichos desistem de destino impossível e nadam para a margem (0.25.53)
 - [x] 0.25.54: bicho manso contorna obstáculo, animais evitam espinho e encomenda aceita é a lida (0.25.54)
 - [x] 0.25.55: inimigos que atiram voltam a acertar, empurrão igual a cada golpe e Guardião alcança quem sobe (0.25.55)
+- [x] 0.25.56: dano fraco não blinda contra golpe forte (0.25.56)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

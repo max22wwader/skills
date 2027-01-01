@@ -27,6 +27,8 @@ public abstract class Living extends Entity {
 
     public float hp, maxHp;
     public int invuln;
+    /** Golpe que abriu esta folga, antes de escudo e armadura. */
+    private float taken;
     public Living lastAttacker, lastVictim;
     public int sinceHurt = 1000;
     protected boolean dead;
@@ -88,25 +90,35 @@ public abstract class Living extends Entity {
         return dmg * (1 - Math.min(.8f, armor * .04f));
     }
 
+    /** Folga total, sem excecao: quem acaba de chegar ou renascer. */
+    protected void spare(int ticks) {
+        invuln = ticks;
+        taken = Float.MAX_VALUE;
+    }
+
     /** Aplica dano. Retorna false se foi evitado. */
     public boolean hurt(DamageType t, float amount, Entity src, double knock) {
         if (!alive() || amount <= 0) return false;
         boolean status = t == DamageType.FOGO || t == DamageType.VENENO || t == DamageType.FOME || t == DamageType.SEDE || t == DamageType.CALOR || t == DamageType.FRIO;
-        if (!status && invuln > 0) return false;
         if ((t == DamageType.FOGO || t == DamageType.LAVA) && type.fireproof()) return false;
         amount *= resist(t);
+        if (!status) {
+            // na folga, um golpe mais forte vale pela diferenca: senao um espinho blindaria contra um chefe
+            float full = amount;
+            if (invuln > 0) {
+                amount -= taken;
+                if (amount < .05f) return false;
+            } else invuln = INVULN;
+            taken = full;
+        }
         if (t.physical()) {
             amount = absorb(t, amount, src);
-            if (amount <= 0) {
-                invuln = INVULN;
-                return false;
-            }
+            if (amount <= 0) return false;
             amount = mitigate(amount, armor());
         }
         if (effects.containsKey(Effect.PROTECAO)) amount *= .4f;
         hp -= amount;
         sinceHurt = 0;
-        if (!status) invuln = INVULN;
         if (src instanceof Living l && l != this) {
             lastAttacker = l;
             struckAt = age;

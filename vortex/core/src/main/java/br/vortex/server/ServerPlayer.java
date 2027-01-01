@@ -722,7 +722,7 @@ public final class ServerPlayer extends Living {
         invDirty = true;
         hp = Math.max(1, maxHp * (it.reviveHeal > 0 ? it.reviveHeal : .3f));
         effects.clear();
-        invuln = 40;
+        spare(40);
         effect(Effect.PROTECAO, Math.max(60, it.reviveProtect), 1);
         effect(Effect.REGENERACAO, 100, 1);
         if (inLava) effect(Effect.FRESCOR, 200, 1);
@@ -769,7 +769,7 @@ public final class ServerPlayer extends Living {
         stamina = maxStamina();
         temp = 50;
         breath = 300;
-        invuln = 60;
+        spare(60);
         double[] s = server.spawnFor(this);
         teleport(server.world((int) s[0]), s[1], s[2], s[3]);
         restUntil = age + 200;

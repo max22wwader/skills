@@ -130,6 +130,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 107 | Bicho nenhum insiste num destino impossível nem boia para sempre no lago | 22 | 22 | 0 | 0 |
 | 108 | Bicho não fica parado no espinho, passeia desviando e o manso contorna espinho, fosso e lava para seguir o dono | 38 | 38 | 0 | 0 |
 | 109 | Quem atira mira onde o jogador está, não atira em parede, todo golpe empurra igual e o Guardião alcança quem sobe | 36 | 36 | 0 | 0 |
+| 110 | Golpes quase ao mesmo tempo: vale o mais forte; espinho não blinda contra monstro; quem renasce tem folga | 30 | 30 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -138,6 +139,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | ArrivalTest | 36 | 36 | 0 | 0 |
 | BackTest | 15 | 15 | 0 | 0 |
 | BanTest | 16 | 16 | 0 | 0 |
+| BlowTest | 30 | 30 | 0 | 0 |
 | BraseiroTest | 19 | 19 | 0 | 0 |
 | BuoyTest | 29 | 29 | 0 | 0 |
 | BurstTest | 10 | 10 | 0 | 0 |
@@ -226,7 +228,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WellTest | 34 | 34 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3901** | **3901** | **0** | **0** |
+| **Total** | **3931** | **3931** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

@@ -1,5 +1,8 @@
 # Mudanças
 
+## 0.25.56
+- Um dano fraco e constante não protege mais contra golpes fortes: quem ficava dentro de um xique-xique quase não era ferido por chefes. Entre golpes quase simultâneos vale o mais forte, sem somar. O mesmo vale a favor do jogador: a mordida do bicho manso não anula mais a sua espadada.
+
 ## 0.25.55
 - Depois do primeiro golpe levado, Espinhaço, Brasino e Mãe do Breu erravam todos os tiros contra quem estava parado. Agora miram onde o jogador está; andar de lado continua sendo a defesa.
 - Inimigo que atira não fica mais disparando contra a parede: procura um lugar de onde veja o alvo.
