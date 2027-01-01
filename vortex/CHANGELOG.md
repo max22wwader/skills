@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.45
+- O que ia mudar sozinho no mundo continua ao reabrir. Antes, quem cortava uma árvore e saía logo em seguida encontrava a copa flutuando para sempre. Também ficavam parados a água recém-colocada, a areia sem apoio e a tocha ou porta que perdeu o bloco onde estava.
+- Dois bichos alimentados para ter cria continuam procurando o par depois de o mundo ser fechado.
+
 ## 0.25.44
 - Sair do mundo não gasta mais o combustível da fornalha: o que sobrou do último pedaço queimado fica guardado. Quem usava uma cabaça com lava podia perder até 39 usos.
 - Flecha atirada e ainda não recolhida não some quando o mundo é fechado: fica como item no lugar. Quem sai e volta também consegue recolher a sua.

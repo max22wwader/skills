@@ -56,6 +56,8 @@ public final class ServerWorld extends World {
     private final Map<Long, Integer> idleChunks = new HashMap<>();
     private final PriorityQueue<Due> due = new PriorityQueue<>((a, b) -> a.tick != b.tick ? Long.compare(a.tick, b.tick) : Long.compare(a.seq, b.seq));
     private final Set<Long> dueSet = new HashSet<>();
+    /** Blocos a reavaliar cujo chunk saiu da memoria, {x, y, z, ciclos que faltam}: esperam ele voltar. */
+    private final Map<Long, List<int[]>> waiting = new HashMap<>();
     private long seq, ticks;
     final Spawner spawner = new Spawner(this);
 
@@ -202,6 +204,8 @@ public final class ServerWorld extends World {
             }
         }
         resume(c, r.saved);
+        List<int[]> late = waiting.remove(k);
+        if (late != null) for (int[] q : late) scheduleIn(q[0], q[1], q[2], q[3]);
         embers(c);
         List<Tag> l = dormant.remove(k);
         if (l != null) for (Tag t : l) wake(t);
@@ -255,6 +259,9 @@ public final class ServerWorld extends World {
         vacant.addAll(t.list("vagas"));
         int[] p = t.ints("povoados");
         for (int i = 0; i + 1 < p.length; i += 2) populated.add(MathX.key(p[i], p[i + 1]));
+        int[] q = t.ints("espera");
+        for (int i = 0; i + 3 < q.length; i += 4) if (q[i + 1] >= 0 && q[i + 1] < H)
+            waiting.computeIfAbsent(MathX.key(q[i] >> 4, q[i + 2] >> 4), k -> new ArrayList<>()).add(new int[]{q[i], q[i + 1], q[i + 2], MathX.clamp(q[i + 3], 1, 1200)});
         boolean old = t.i("formato", 1) < Migration.VERSION;
         if (old) for (Tag e : t.list("seres")) Migration.entity(e, dim);
         for (Tag e : t.list("seres")) dormant.computeIfAbsent(MathX.key(MathX.floor(e.d("x", 0)) >> 4, MathX.floor(e.d("z", 0)) >> 4), k -> new ArrayList<>()).add(e);
@@ -271,11 +278,26 @@ public final class ServerWorld extends World {
             p[i++] = MathX.keyX(k);
             p[i++] = MathX.keyZ(k);
         }
-        server.store.writeLater("dim" + dim + "/estado.dat", new Tag().put("formato", Migration.VERSION).put("seres", l).put("vagas", new ArrayList<>(vacant)).put("povoados", p));
+        server.store.writeLater("dim" + dim + "/estado.dat", new Tag().put("formato", Migration.VERSION).put("seres", l).put("vagas", new ArrayList<>(vacant)).put("povoados", p).put("espera", pending()));
         // primeiro os que sairam: um deles pode ter voltado e mudado de novo
         held.forEach((k, t) -> server.store.writeLater(SaveStore.chunkName(dim, MathX.keyX(k), MathX.keyZ(k)), t));
         held.clear();
         for (Chunk c : chunks()) if (c.modified) saveChunk(c);
+    }
+
+    /** O que ainda ia mudar sozinho: copa sem tronco, areia sem apoio, agua que ia correr. */
+    private int[] pending() {
+        List<int[]> l = new ArrayList<>();
+        for (Due d : due) {
+            int s = loaded(d.x, d.z) ? get(d.x, d.y, d.z) : 0;
+            // a agua corrente ja e reconhecida ao voltar (ver resume)
+            if (Blocks.meta(s) != 0 && Blocks.of(s).fluid()) continue;
+            l.add(new int[]{d.x, d.y, d.z, (int) Math.max(1, d.tick - ticks)});
+        }
+        for (List<int[]> w : waiting.values()) l.addAll(w);
+        int[] o = new int[l.size() * 4];
+        for (int i = 0; i < l.size(); i++) System.arraycopy(l.get(i), 0, o, i * 4, 4);
+        return o;
     }
 
     private void saveChunk(Chunk c) {
@@ -325,6 +347,7 @@ public final class ServerWorld extends World {
             Due d = due.poll();
             dueSet.remove(pack(d.x, d.y, d.z));
             if (loaded(d.x, d.z)) update(d.x, d.y, d.z);
+            else waiting.computeIfAbsent(MathX.key(d.x >> 4, d.z >> 4), k -> new ArrayList<>()).add(new int[]{d.x, d.y, d.z, 1});
         }
         randomTicks();
         entities.addAll(incoming);

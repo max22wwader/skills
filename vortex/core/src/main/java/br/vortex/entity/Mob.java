@@ -902,6 +902,7 @@ public final class Mob extends Living {
     @Override
     public Tag save() {
         Tag t = super.save().put("max", maxHp).put("cresce", growTicks).put("cio", breedCooldown).put("dono", owner);
+        if (loveTicks > 0) t.put("quer", loveTicks).put("quemDeu", fedBy);
         if (stays) t.put("fica", true);
         if (owner == null && feeds > 0) t.put("comidas", feeds);
         if (shorn > 0) t.put("tosquiada", shorn);
@@ -919,6 +920,8 @@ public final class Mob extends Living {
             growTicks = t.i("cresce", 0);
         }
         breedCooldown = t.i("cio", 0);
+        loveTicks = MathX.clamp(t.i("quer", 0), 0, 600);
+        fedBy = t.s("quemDeu", null);
         shorn = type == EntityType.OVELHA ? MathX.clamp(t.i("tosquiada", 0), 0, 4) : 0;
         layIn = MathX.clamp(t.i("ovo", layIn), 1, 14400);
         owner = t.s("dono", null);

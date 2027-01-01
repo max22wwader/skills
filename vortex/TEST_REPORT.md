@@ -27,7 +27,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 3 | Salvamento | 12 | 12 | 0 | 0 |
 | 4 | Carregamento | 12 | 12 | 0 | 0 |
 | 5 | Quebra de blocos | 18 | 18 | 0 | 0 |
-| 6 | Colocação de blocos | 17 | 17 | 0 | 0 |
+| 6 | Colocação de blocos | 31 | 31 | 0 | 0 |
 | 7 | Coleta de itens | 77 | 77 | 0 | 0 |
 | 8 | Criação de ferramentas | 223 | 223 | 0 | 0 |
 | 9 | Uso do machado | 18 | 18 | 0 | 0 |
@@ -45,7 +45,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 21 | Fome | 14 | 14 | 0 | 0 |
 | 22 | Experiência | 11 | 11 | 0 | 0 |
 | 23 | Surgimento de animais | 28 | 28 | 0 | 0 |
-| 24 | IA dos animais | 58 | 58 | 0 | 0 |
+| 24 | IA dos animais | 65 | 65 | 0 | 0 |
 | 25 | IA dos monstros | 29 | 29 | 0 | 0 |
 | 26 | Entrada na dimensão | 11 | 11 | 0 | 0 |
 | 27 | Retorno da dimensão | 19 | 19 | 0 | 0 |
@@ -187,6 +187,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | PackTest | 16 | 16 | 0 | 0 |
 | PacketsTest | 68 | 68 | 0 | 0 |
 | ParityTest | 11 | 11 | 0 | 0 |
+| PendingTest | 21 | 21 | 0 | 0 |
 | PetTest | 15 | 15 | 0 | 0 |
 | PhysicsTest | 25 | 25 | 0 | 0 |
 | PlayTest | 350 | 350 | 0 | 0 |
@@ -212,7 +213,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3632** | **3632** | **0** | **0** |
+| **Total** | **3653** | **3653** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela
