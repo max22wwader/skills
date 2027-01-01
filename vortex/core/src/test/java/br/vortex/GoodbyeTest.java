@@ -94,7 +94,12 @@ class GoodbyeTest {
                     a.pump();
                     Thread.sleep(10);
                 }
-                s.run(() -> s.player("Ana").op = true);
+                var ready = new java.util.concurrent.CompletableFuture<Void>();
+                s.run(() -> {
+                    s.player("Ana").op = true;
+                    ready.complete(null);
+                });
+                ready.get(20, java.util.concurrent.TimeUnit.SECONDS);
                 a.send(new Packets.Say(how));
             }
         }

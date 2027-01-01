@@ -769,6 +769,8 @@ public final class GameServer {
             p.send(new Packets.ChunkDrop(MathX.keyX(k), MathX.keyZ(k)));
             return true;
         });
+        // rede lenta: o mundo espera a fila andar, para nao atrasar o resto
+        if (p.conn.behind() > 8) return;
         for (int[] o : SPIRAL) {
             if (o[0] * o[0] + o[1] * o[1] > (r + .5) * (r + .5)) break;
             int x = cx + o[0], z = cz + o[1];

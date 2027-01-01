@@ -18,6 +18,9 @@ public interface Connection {
 
     void close(String reason);
 
+    /** Mensagens que ainda nao sairam daqui; cresce quando a rede nao da conta. */
+    default int behind() { return 0; }
+
     /** Depois de fechar, espera ate ms para o que ja foi enviado chegar ao outro lado. */
     default void settle(long ms) {}
 

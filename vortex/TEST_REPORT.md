@@ -49,7 +49,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 25 | IA dos monstros | 29 | 29 | 0 | 0 |
 | 26 | Entrada na dimensão | 11 | 11 | 0 | 0 |
 | 27 | Retorno da dimensão | 10 | 10 | 0 | 0 |
-| 28 | Multiplayer em rede local | 34 | 34 | 0 | 0 |
+| 28 | Multiplayer em rede local | 42 | 42 | 0 | 0 |
 | 29 | Sincronização de blocos | 12 | 12 | 0 | 0 |
 | 30 | Sincronização de inventário | 38 | 38 | 0 | 0 |
 | 31 | Reconexão | 16 | 16 | 0 | 0 |
@@ -192,6 +192,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | ScreenTest | 45 | 45 | 0 | 0 |
 | SharedTest | 24 | 24 | 0 | 0 |
 | SightTest | 10 | 10 | 0 | 0 |
+| SlowTest | 8 | 8 | 0 | 0 |
 | SmokeTest | 1 | 1 | 0 | 0 |
 | SoakTest | 3 | 3 | 0 | 0 |
 | SolidsTest | 431 | 431 | 0 | 0 |
@@ -202,7 +203,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3393** | **3393** | **0** | **0** |
+| **Total** | **3401** | **3401** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

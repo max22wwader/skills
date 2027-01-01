@@ -27,6 +27,8 @@ public final class TcpConnection implements Connection {
     public TcpConnection(Socket s) throws IOException {
         socket = s;
         s.setTcpNoDelay(true);
+        // memoria grande do sistema esconderia a fila de quem tem rede lenta
+        s.setSendBufferSize(1 << 14);
         s.setSoTimeout(30_000);
         reader = Thread.ofVirtual().name("vortex-leitura").unstarted(this::readLoop);
         writer = Thread.ofVirtual().name("vortex-escrita").unstarted(this::writeLoop);
@@ -109,6 +111,9 @@ public final class TcpConnection implements Connection {
 
     @Override
     public void close(String r) { why.compareAndSet(null, r); }
+
+    @Override
+    public int behind() { return out.size(); }
 
     @Override
     public void settle(long ms) {

@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.31
+- **Rede local lenta:** o mundo não entope mais a conexão. Com 50 KB por segundo, a resposta a uma ação durante a entrada caiu de até 5,7 s para cerca de 1,6 s, sem demorar mais para o mundo chegar.
+- **Testes:** conexão lenta e quedas em qualquer ponto da entrada no mundo.
+
 ## 0.25.30
 - **Entrar com o mesmo personagem em dois computadores (rede local):** o primeiro recebe o aviso "Você entrou de outro lugar" e para. Antes ele tentava voltar sozinho, e um derrubava o outro.
 - **Motivo da saída (rede local):** com a rede carregada, o aviso de expulsão ou de fim do mundo podia se perder e o jogo ficava tentando reconectar. Agora ele sempre chega antes de a conexão fechar.
