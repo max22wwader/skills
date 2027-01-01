@@ -777,6 +777,7 @@ public final class GameServer {
         });
         // rede lenta: o mundo espera a fila andar, para nao atrasar o resto
         if (p.conn.behind() > 8) return;
+        int most = p.conn.burst();
         for (int[] o : SPIRAL) {
             if (o[0] * o[0] + o[1] * o[1] > (r + .5) * (r + .5)) break;
             int x = cx + o[0], z = cz + o[1];
@@ -786,11 +787,12 @@ public final class GameServer {
             if (c == null) {
                 p.world.request(x, z);
                 if (++asked > 24) break;
-            } else if (sent < 5) {
+            } else if (sent < 5 || sent < most && p.conn.behind() <= 8) {
                 p.conn.chunk(p.world.dim, c);
                 p.sent.add(k);
                 sent++;
-            } else break;
+            }
+            // chegou ao limite de envio: segue so para pedir os proximos, que ja ficam prontos
         }
     }
 

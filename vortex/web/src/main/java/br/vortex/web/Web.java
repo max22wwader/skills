@@ -86,6 +86,12 @@ public final class Web {
     @JSExport
     public static void openWorkshop() {
         host = new Host();
+        warm();
+    }
+
+    /** O que nao depende do mundo: da para fazer ainda no menu. */
+    @JSExport
+    public static void warm() {
         // na propria pagina (sem outra linha de execucao) ja existem as texturas completas
         if (mesher == null) mesher = new Mesher(tex == null ? new Textures(false) : tex);
     }

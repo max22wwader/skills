@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.25.40
+- Entrar num mundo ficou bem mais rápido, com o mesmo terreno. O servidor parava de pedir os próximos pedaços sempre que chegava ao limite de envio do ciclo. No computador, com visão 12, os primeiros 440 pedaços de terreno chegam em 1,6 s, e antes eram 4,5 s. No navegador, com visão 8, o mundo termina de aparecer em cerca de 2,2 s, e antes eram 3,6 s.
+- Em rede, o limite por ciclo subiu de 5 para 14 pedaços, mas só enquanto a fila de envio anda; numa rede lenta nada muda.
+- No navegador, os sons de fundo mais comuns são preparados ainda no menu e já tocam na entrada. Com o volume em zero, eles nem são feitos.
+
 ## 0.25.39
 - A luz de cada pedaço de terreno que chega ao mundo custa menos: 28% na superfície e 20% no Braseiro, medidos em Java com a luz idêntica em todas as células. No navegador, o tempo de abrir um mundo não mudou de forma mensurável.
 

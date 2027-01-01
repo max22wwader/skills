@@ -21,6 +21,9 @@ public interface Connection {
     /** Mensagens que ainda nao sairam daqui; cresce quando a rede nao da conta. */
     default int behind() { return 0; }
 
+    /** Quantos chunks cabem num ciclo sem atrapalhar quem recebe. */
+    default int burst() { return 5; }
+
     /** Depois de fechar, espera ate ms para o que ja foi enviado chegar ao outro lado. */
     default void settle(long ms) {}
 
@@ -45,6 +48,9 @@ public interface Connection {
             this.out = out;
             this.why = why;
         }
+
+        @Override
+        public int burst() { return 14; }
 
         @Override
         public void send(Packet p) {

@@ -484,6 +484,8 @@ const IDBKeyRangeOf = id => db ? IDBKeyRange.bound(id + '/', id + '0', false, tr
 
 // ---------- som
 let ac = null, master, loops = {};
+/** Sons feitos no menu, antes de o navegador liberar o audio. */
+const early = new Map();
 const sounds = new Map(), waiting = new Map(), VARIANTS = k => V.variants(k);
 function wakeAudio() {
   if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); const lim = ac.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .15; master.connect(lim).connect(ac.destination); volume(); } catch { ac = null; } }
@@ -492,16 +494,31 @@ function wakeAudio() {
 for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, wakeAudio, { capture: true, passive: true });
 const volume = () => { if (master) master.gain.value = (cfg.vol / 100) ** 1.6; };
 function fetchSound(k, v, then, late) {
-  const n = k + v, b = sounds.get(n);
+  const n = k + v;
+  if (early.has(n)) {
+    if (!ac) return;
+    sounds.set(n, clip(early.get(n)));
+    early.delete(n);
+  }
+  const b = sounds.get(n);
   if (b !== undefined) { if (b && then) then(b); return; }
   if (waiting.has(n)) { if (then) waiting.set(n, then); return; }
   waiting.set(n, then);
   worker.postMessage({ t: 'som', k, v, late });
 }
+const clip = a => { const b = ac.createBuffer(1, a.length, 44100); b.copyToChannel(a, 0); return b; };
+/** No menu a oficina esta parada: adianta o que nao depende do mundo, um de cada vez, para quem clica logo nao esperar. */
+const ahead = ['amb_dia', 'amb_vento', 'amb_rio', 'amb_noite'];
+function soundAhead() {
+  if (!apart || playing || !cfg.vol || !ahead.length) return;
+  const k = ahead.shift();
+  if (sounds.has(k + 0) || waiting.has(k + 0)) soundAhead();
+  else fetchSound(k, 0, null);
+}
 function gotSound(m) {
-  let b = null;
-  if (ac && m.a) { b = ac.createBuffer(1, m.a.length, 44100); b.copyToChannel(m.a, 0); }
-  if (!ac) { waiting.delete(m.k + m.v); return; }
+  if (!playing) setTimeout(soundAhead, 30);
+  if (!ac) { waiting.delete(m.k + m.v); if (m.a) early.set(m.k + m.v, m.a); return; }
+  const b = m.a ? clip(m.a) : null;
   sounds.set(m.k + m.v, b);
   const f = waiting.get(m.k + m.v);
   waiting.delete(m.k + m.v);
@@ -529,7 +546,7 @@ function ambience(l) {
   BEDS.forEach((k, i) => {
     const t = l[i] * BED;
     if (loops[k]) loops[k].gain.setTargetAtTime(t, ac.currentTime, 1.5);
-    else if (t > .004) fetchSound(k, 0, b => {
+    else if (t > .004 && cfg.vol > 0) fetchSound(k, 0, b => {
       if (loops[k]) return;
       const s = ac.createBufferSource(), g = ac.createGain();
       s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(master); s.start();
@@ -2327,5 +2344,6 @@ window.VORTEX = { cheer,
   map: () => ({ mini: [...miniPos], zoom: cfg.mapa, marks: (readMarks(), marks), view }),
   items: C.itens, recipes: C.receitas, look: (a, b) => { if (a !== undefined) { yaw = a; pitch = b; } return [yaw, pitch]; }, bag: () => B, say: t => { V.say(t); send(); }, at: (x, y, z) => blocks[V.blockId(V.get(x, y, z))].key
 };
+setTimeout(() => { if (apart) { worker.postMessage({ t: 'prepara' }); soundAhead(); } }, 200);
 requestAnimationFrame(loop);
 })();

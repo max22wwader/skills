@@ -177,3 +177,14 @@ Oito jogadores correndo para lados diferentes, visão de 8 chunks, 3099 chunks e
 
 ## Luz dos chunks que chegam (01/01/2027)
 24 conjuntos de 81 chunks, metade em cada dimensão: de 300 para 216 µs por chunk na superfície e de 411 para 329 µs no Braseiro. As três cores agora andam numa passada só, e a borda do vizinho só entra na conta quando clareia alguma coisa. A luz de todas as células, também depois de 400 mudanças por conjunto, deu a mesma marca antes e depois. Abrir um mundo no navegador: mediana de 3,78 s antes e 3,70 s depois, em nove sementes, o que está dentro da variação.
+
+## Entrada no mundo (01/01/2027)
+| Medida | Antes | Depois |
+|---|---|---|
+| Computador, visão 12: 440 chunks no cliente (4 sementes) | 4,5 s | 1,6 s |
+| Navegador, visão 8: todas as faces na tela (9 sementes, mediana) | 3,58 s | 2,16 s |
+
+- A oficina do navegador passava metade da carga parada: `GameServer.stream` saía do laço ao mandar o quinto chunk do ciclo e por isso não pedia os seguintes. Agora ele segue só para pedir.
+- `Connection.burst` diz quantos chunks cabem num ciclo: 5 no navegador, que desenha com a malha da oficina e não ganha com mais, e 14 em memória e em TCP. Acima de 5, só com até 8 mensagens na fila.
+- O cliente trata o que chega com teto de 4 ms por quadro, e isso não mudou.
+- No menu, a oficina já monta as texturas da malha (114 ms) e faz quatro sons de fundo (cerca de 160 ms e 2 MB cada).

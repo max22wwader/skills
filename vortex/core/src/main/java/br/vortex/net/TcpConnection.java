@@ -116,6 +116,9 @@ public final class TcpConnection implements Connection {
     public int behind() { return out.size(); }
 
     @Override
+    public int burst() { return 14; }
+
+    @Override
     public void settle(long ms) {
         try {
             if (ms > 0) writer.join(ms);

@@ -169,7 +169,8 @@
         next = performance.now();
         post({ t: 'aberta' });
         loop(++run);
-      } else if (m.t === 'som') {
+      } else if (m.t === 'prepara') V.warm();
+      else if (m.t === 'som') {
         if (m.late) { beds.push([m, performance.now() + 4000]); setTimeout(() => { while (!open && beds.length) sound(beds.shift()[0]); }, 1500); }
         else sound(m);
       } else if (m.t === 'musica') {
