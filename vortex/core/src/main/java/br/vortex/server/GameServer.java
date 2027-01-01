@@ -256,6 +256,7 @@ public final class GameServer {
         if (lan != null) lan.close();
         List<ServerPlayer> gone = new ArrayList<>(players.values());
         for (ServerPlayer p : gone) {
+            p.stowCursor();
             savePlayer(p);
             refuse(p.conn, "O anfitrião encerrou o mundo. Seu personagem ficou salvo.");
         }
@@ -404,6 +405,7 @@ public final class GameServer {
         p.send(new Packets.Mode(p.mode.ordinal(), p.op));
         w.addPlayer(p);
         p.teleport(w, p.x, p.y, p.z);
+        p.stowCursor();
         env(p);
         p.sendInv();
         p.sendStats();

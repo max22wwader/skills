@@ -329,6 +329,116 @@ class MirrorTest {
         public String address() { return "longe"; }
     }
 
+    /** Dados gravados, em texto que da para comparar. */
+    private static String text(Object o) {
+        if (o instanceof br.vortex.save.Tag t) {
+            var l = new java.util.TreeMap<String, String>();
+            ((java.util.Map<?, ?>) field(t, "m")).forEach((k, v) -> {
+                if (!(v instanceof List<?> e) || !e.isEmpty()) l.put(k.toString(), text(v));
+            });
+            return l.toString();
+        }
+        if (o instanceof List<?> l) return l.stream().map(MirrorTest::text).toList().toString();
+        if (o instanceof int[] a) return Arrays.toString(a);
+        if (o instanceof byte[] a) return Arrays.toString(a);
+        return String.valueOf(o);
+    }
+
+    private static void sum(java.util.Map<String, Integer> m, ItemStack i) { if (i != null) m.merge(i.item().key, i.count(), Integer::sum); }
+
+    /** Tudo o que existe: nas pessoas, no chao e nos baus dos pedacos dados. */
+    private java.util.Map<String, Integer> goods(GameServer s, List<List<long[]>> where) {
+        var m = new java.util.TreeMap<String, Integer>();
+        for (String n : NAMES) {
+            ServerPlayer p = s.player(n);
+            for (ItemStack i : p.inv.slots) sum(m, i);
+            for (ItemStack i : p.pack.slots) sum(m, i);
+            for (ItemStack i : p.grid.slots) sum(m, i);
+            sum(m, p.cursor);
+        }
+        for (int d = 0; d < 2; d++) for (long[] k : where.get(d)) {
+            for (var b : s.world(d).chunk((int) k[0], (int) k[1]).containers.values()) for (ItemStack i : b.slots) sum(m, i);
+        }
+        for (int d = 0; d < 2; d++) for (Entity e : all(s.world(d))) if (!e.removed && e instanceof br.vortex.entity.ItemDrop i) sum(m, i.stack);
+        return m;
+    }
+
+    /** Inclui quem acabou de surgir e so entra na lista no proximo ciclo. */
+    private static List<Entity> all(br.vortex.server.ServerWorld w) {
+        var l = new java.util.ArrayList<Entity>(w.entities());
+        for (Object e : (java.util.Collection<?>) field(w, "incoming")) l.add((Entity) e);
+        // areia no ar e gravada como item
+        l.replaceAll(e -> e instanceof br.vortex.entity.FallingBlock f && !f.removed ? f.asDrop() : e);
+        return l;
+    }
+
+    private static List<String> beings(br.vortex.server.ServerWorld w) {
+        var l = new java.util.ArrayList<String>();
+        for (Entity e : all(w)) if (!e.removed && (e instanceof br.vortex.entity.ItemDrop || e instanceof br.vortex.entity.Canoe || e instanceof Mob m && (m.persistent || m.owner != null))) l.add(text(e.save()));
+        java.util.Collections.sort(l);
+        return l;
+    }
+
+    /** Fecha o mundo, abre de novo da pasta e confere: nada se perde e nada aparece. */
+    private void reopen(Path d) throws Exception {
+        note("fecha e reabre");
+        var where = List.<List<long[]>>of(new java.util.ArrayList<>(), new java.util.ArrayList<>());
+        for (int i = 0; i < 2; i++) for (Chunk k : s.world(i).chunks()) where.get(i).add(new long[]{k.cx, k.cz});
+        var had = goods(s, where);
+        GameServer old = s;
+        ServerPlayer[] was = {p(0), p(1)};
+        s.stop();
+        br.vortex.save.Tag[] file = {was[0].save(), was[1].save()};
+        ServerConfig f = new ServerConfig();
+        f.seed = 42;
+        f.viewDistance = 3;
+        f.difficulty = 2;
+        s = new GameServer(f, d);
+        assertEquals(old.time, s.time, "hora");
+        assertEquals(old.weather, s.weather, "clima");
+        assertEquals(old.event, s.event, "acontecimento");
+        for (int i = 0; i < 2; i++) {
+            for (long[] k : where.get(i)) s.world(i).requireAround((int) k[0] << 4, (int) k[1] << 4, 0);
+            for (long[] k : where.get(i)) {
+                Chunk a = old.world(i).chunk((int) k[0], (int) k[1]), b = s.world(i).chunk((int) k[0], (int) k[1]);
+                for (int y = 0; y < Chunk.H; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) if (a.get(x, y, z) != b.get(x, y, z))
+                    fail("bloco " + i + ":" + (a.cx * 16 + x) + "," + y + "," + (a.cz * 16 + z) + " era " + Blocks.of(a.get(x, y, z)).key + ":" + a.get(x, y, z) + " e voltou " + Blocks.of(b.get(x, y, z)).key + ":" + b.get(x, y, z));
+            }
+            List<String> x = beings(old.world(i)), y = beings(s.world(i));
+            var gone = new java.util.ArrayList<>(x);
+            for (String q : y) gone.remove(q);
+            var more = new java.util.ArrayList<>(y);
+            for (String q : x) more.remove(q);
+            assertTrue(gone.isEmpty() && more.isEmpty(), "seres que sumiram " + gone + " e que apareceram " + more);
+        }
+        for (int i = 0; i < 2; i++) {
+            // so o personagem, lido da pasta como na entrada
+            ServerPlayer q = new ServerPlayer(s, s.world(was[i].world.dim), NAMES[i], Connection.pair()[0]);
+            q.load(br.vortex.save.Migration.player(s.store.read(br.vortex.save.SaveStore.playerFile(NAMES[i]))));
+            if (was[i].alive()) {
+                var x = (java.util.Map<?, ?>) field(file[i], "m");
+                var y = (java.util.Map<?, ?>) field(q.save(), "m");
+                var keys = new java.util.TreeSet<Object>(x.keySet());
+                keys.addAll(y.keySet());
+                // ao ler, o frescor apaga o fogo
+                if (was[i].level(br.vortex.combat.Effect.FRESCOR) > 0) keys.remove("efeitos");
+                for (Object k : keys) assertEquals(text(x.get(k)), text(y.get(k)), NAMES[i] + " voltou com outro " + k);
+            }
+        }
+        for (int i = 0; i < 2; i++) enter(i);
+        for (int n = 0; n < 2000 && !(c[0].spawned && c[1].spawned); n++) {
+            for (int i = 0; i < 2; i++) if (p(i) != null) p(i).invuln = 20;
+            step(null);
+            if (n == 1 && p(0) != null && p(1) != null) {
+                var has = goods(s, where);
+                assertEquals(had, has, "itens");
+            }
+            Thread.sleep(0, 300_000);
+        }
+        assertTrue(c[0].spawned && c[1].spawned, "nao voltaram");
+        boat[0] = boat[1] = spot[3] = 0;
+    }
+
     private final Lag[] net = new Lag[2];
     private final Identity[] who = {Identity.create(), Identity.create()};
     private int lag;
@@ -567,6 +677,7 @@ class MirrorTest {
                         assertTrue(c[i].spawned, "nao voltou");
                     }
                 }
+                if (r.nextInt(8) == 0) reopen(d);
                 for (int i = 0; i < 400; i++) {
                     step(null);
                     Thread.sleep(0, 300_000);

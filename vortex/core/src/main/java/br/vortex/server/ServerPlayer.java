@@ -1120,7 +1120,8 @@ public final class ServerPlayer extends Living {
             if (q.length == 4 && marks.size() < Actions.MAX_MARKS) marks.add(new Mark(q[0], q[1], q[2], q[3], m.s("n", "Marco")));
         }
         ItemStack c = Tag.stack(t.tag("cursor"));
-        if (c != null) inv.add(c);
+        // o que nao couber fica no cursor e cai no chao ao entrar
+        if (c != null) cursor = inv.add(c);
         Tag.items(grid, t.list("grade"));
         for (Tag k : t.list("vistos")) if (Items.find(k.s("i", "")) != null) seen.set(Items.find(k.s("i", "")).id);
         Look l = Look.parse(t.s("aparencia", null));

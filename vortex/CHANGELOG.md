@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.35
+- **Fechar o mundo com um item no cursor:** com a mochila cheia, o item sumia ao reabrir. Agora cai no chão, ao lado do personagem. Vale também se o jogo cair logo depois de uma gravação automática.
+- **Testes:** as partidas sorteadas passam a fechar e reabrir o mundo no meio, conferindo blocos, baús, bichos, itens no chão e personagens, um a um.
+
 ## 0.25.34
 - **Portal e transporte com a rede muito atrasada:** quem acabava de chegar podia ser levado para outro ponto, longe de quem atravessou junto. O servidor contava a espera como voo e devolvia a pessoa às coordenadas de antes, às vezes do outro mundo.
 - **Sono:** quem dorme e é levado para outro lugar acorda; antes continuava deitado onde não havia rede.

@@ -98,5 +98,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Dois jogos no mesmo mundo comparados com o servidor (0.25.32)
 - [x] Atraso e rajadas na rede local (0.25.33)
 - [x] Portais, canoas e sono a dois (0.25.34)
+- [x] Fechar e reabrir no meio da partida (0.25.35)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador
