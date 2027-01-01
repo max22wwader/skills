@@ -116,5 +116,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] 0.25.50: construções nascem limpas; altar e baús nunca perdidos (0.25.50)
 - [x] 0.25.51: caminho a pé até cada altar e baú das construções (0.25.51)
 - [x] 0.25.52: jogador, moradores e animais saem do poço; chegada fora da copa (0.25.52)
+- [x] 0.25.53: bichos desistem de destino impossível e nadam para a margem (0.25.53)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

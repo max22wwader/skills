@@ -41,7 +41,7 @@ public final class Mob extends Living {
     private int grazing;
     /** Bicho manso a quem o dono pediu para esperar. */
     private boolean stays;
-    private int attackCd, skillCd = 60, fleeTicks, idle, feeds, phase, stuckTicks, provoked;
+    private int attackCd, skillCd = 60, fleeTicks, idle, feeds, phase, stuckTicks, provoked, searches;
     private Entity fear;
     private double gx, gy, gz;
     private boolean moving;
@@ -417,6 +417,7 @@ public final class Mob extends Living {
         idle -= 5;
         if (idle > 0) return;
         idle = 40 + r.nextInt(140);
+        if (inWater && type.move == Move.CHAO && !(hasHome && owner == null) && ashore()) return;
         // longe demais, nenhum passo sorteado cairia perto de casa: volta direto
         if (hasHome && owner == null && Math.hypot(x - homeX, z - homeZ) > 14) {
             go(homeX, homeY, homeZ, .9);
@@ -442,12 +443,27 @@ public final class Mob extends Living {
         }
     }
 
+    /** Bicho de terra na agua nada para a terra mais perto, em vez de boiar ao acaso. */
+    private boolean ashore() {
+        int turn = r.nextInt(16);
+        for (int d = 2; d <= 42; d += 4)
+            for (int a = 0; a < 16; a++) {
+                double t = (a + turn) * Math.PI / 8, nx = x + Math.cos(t) * d, nz = z + Math.sin(t) * d;
+                int ix = MathX.floor(nx), iz = MathX.floor(nz);
+                if (!world.loaded(ix, iz) || world.ground(ix, iz) < 0) continue;
+                go(nx, y, nz, 1);
+                return true;
+            }
+        return false;
+    }
+
     private void go(double tx, double ty, double tz, double speed) {
         gx = tx;
         gy = ty;
         gz = tz;
         run = speed;
         moving = true;
+        searches = 0;
     }
 
     // ---- combate
@@ -745,7 +761,11 @@ public final class Mob extends Living {
                 // sobe 1,1 bloco: com menos que isto um degrau inteiro prende a criatura
                 if (onGround && !fenced()) vy = .48;
                 stuckTicks++;
-                if (stuckTicks > 12 && path == null) {
+                // destino dentro de uma arvore: o caminho para ao lado e a batida recomecaria sem fim
+                if (stuckTicks > 12 && path == null && target == null && ++searches > 2) {
+                    moving = false;
+                    stuckTicks = 0;
+                } else if (stuckTicks > 12 && path == null) {
                     path = Pathfinder.find(world, this, gx, gy, gz, target != null ? 350 : 120);
                     stuckTicks = 0;
                     if (path == null && target == null) moving = false;

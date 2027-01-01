@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.53
+- Animais não ficam mais parados, pulando contra a mesma árvore baixa sem parar; depois de duas tentativas escolhem outro rumo. Isso também poupa processamento.
+- Bicho de terra que cai no lago nada direto para a margem mais perto, em vez de boiar ao acaso.
+
 ## 0.25.52
 - Quem cai no poço da praça da aldeia consegue sair: segure pular e nade contra a borda. Antes só quebrando a pedra.
 - O guarda e o contador não ficam mais presos no poço (acontecia em quase toda aldeia, às vezes o dia inteiro); moradores e animais saem da água por qualquer borda de um bloco. Vale também para mundos antigos.

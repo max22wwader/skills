@@ -127,6 +127,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 104 | Construções nascem limpas: sem copa solta, altar e baús no lugar | 22 | 22 | 0 | 0 |
 | 105 | Chega-se a pé a cada altar e baú das construções | 15 | 15 | 0 | 0 |
 | 106 | Quem cai no poço sai: jogador, moradores e animais; chegada fora da copa das árvores | 34 | 34 | 0 | 0 |
+| 107 | Bicho nenhum insiste num destino impossível nem boia para sempre no lago | 22 | 22 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -210,6 +211,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | SmokeTest | 1 | 1 | 0 | 0 |
 | SoakTest | 3 | 3 | 0 | 0 |
 | SolidsTest | 431 | 431 | 0 | 0 |
+| StuckTest | 22 | 22 | 0 | 0 |
 | TapTest | 32 | 32 | 0 | 0 |
 | TimberTest | 31 | 31 | 0 | 0 |
 | TreefallTest | 9 | 9 | 0 | 0 |
@@ -220,7 +222,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WellTest | 34 | 34 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3792** | **3792** | **0** | **0** |
+| **Total** | **3814** | **3814** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela
