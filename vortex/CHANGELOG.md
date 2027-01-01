@@ -1,5 +1,8 @@
 # Mudanças
 
+## 0.25.39
+- A luz de cada pedaço de terreno que chega ao mundo custa menos: 28% na superfície e 20% no Braseiro, medidos em Java com a luz idêntica em todas as células. No navegador, o tempo de abrir um mundo não mudou de forma mensurável.
+
 ## 0.25.38
 - No navegador, a gravação automática (a cada 12 segundos) não segura mais o mundo de uma vez. Antes parava a oficina por 24 a 65 ms, medidos voando por terreno novo; agora por 3 a 10 ms, e a compactação acontece um arquivo por vez nos intervalos. O lote continua indo inteiro para o disco, cerca de 0,1 s depois. Ao sair ou esconder a aba, a gravação segue imediata.
 

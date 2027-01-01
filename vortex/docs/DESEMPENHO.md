@@ -174,3 +174,6 @@ Oito jogadores correndo para lados diferentes, visão de 8 chunks, 3099 chunks e
 ## Quatro pessoas longe umas das outras e gravação no navegador (01/01/2027)
 - Servidor: quatro jogadores voando por terreno novo, visão de 12 chunks, cerca de 3400 chunks na memória. Mediana de 2,7 a 2,9 ms; 1% dos ciclos passou de 25 ms e o pior chegou a 36 ms, dentro dos 50 ms. O custo dos ciclos lentos é a luz dos chunks que chegam.
 - Navegador, gravação de rotina, voando por terreno novo (semente 52): parava a oficina por 24 a 65 ms; agora por 3 a 10 ms. Cada arquivo compactado nos intervalos levou até 8,5 ms, e o lote chega ao disco em 57 a 139 ms.
+
+## Luz dos chunks que chegam (01/01/2027)
+24 conjuntos de 81 chunks, metade em cada dimensão: de 300 para 216 µs por chunk na superfície e de 411 para 329 µs no Braseiro. As três cores agora andam numa passada só, e a borda do vizinho só entra na conta quando clareia alguma coisa. A luz de todas as células, também depois de 400 mudanças por conjunto, deu a mesma marca antes e depois. Abrir um mundo no navegador: mediana de 3,78 s antes e 3,70 s depois, em nove sementes, o que está dentro da variação.

@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** A luz mantida aos poucos tem de ser a mesma de um mundo refeito do zero. */
 class LightTest {
@@ -30,6 +31,46 @@ class LightTest {
     void t65_luzIgualAoMundoRefeito(String how, String seeds) {
         for (String s : seeds.split(" ")) draw(Long.parseLong(s), how);
         for (int s = 1; s <= 20; s++) draw(s, how);
+    }
+
+    /**
+     * Confere a regra em cada celula, sem usar o motor: ela vale o proprio brilho ou o vizinho mais claro menos a perda.
+     * Toda passagem perde ao menos 1, entao so existe uma luz que obedece em todo lugar.
+     */
+    @ParameterizedTest(name = "{displayName} {0}")
+    @ValueSource(longs = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10})
+    void t65_cadaCelulaObedeceARegra(long seed) {
+        Random r = new Random(seed);
+        int dim = (int) (seed % 2), n = 3;
+        World w = new World(dim);
+        br.vortex.gen.Generator g = br.vortex.gen.Generator.of(dim, seed * 7919, 1);
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < n * n; i++) order.add(i);
+        Collections.shuffle(order, r);
+        List<Block> all = List.copyOf(Blocks.all());
+        for (int i : order) {
+            Chunk c = seed % 3 == 0 ? born(r, i % n, i / n) : g.generate(i % n, i / n).chunk();
+            for (int k = 0; k < 12; k++) c.set(r.nextInt(16), r.nextInt(90), r.nextInt(16), LAMPS.get(r.nextInt(LAMPS.size())).id);
+            w.addChunk(c);
+        }
+        rule(w, n, "ao chegar");
+        for (int k = 0; k < 300; k++) w.set(r.nextInt(n * 16), r.nextInt(100), r.nextInt(n * 16), r.nextInt(3) == 0 ? 0 : (r.nextInt(3) == 0 ? LAMPS.get(r.nextInt(LAMPS.size())) : all.get(r.nextInt(all.size()))).id);
+        rule(w, n, "depois de mexer");
+    }
+
+    private static void rule(World w, int n, String when) {
+        for (int x = 0; x < n * 16; x++) for (int z = 0; z < n * 16; z++) for (int y = Chunk.H - 1; y >= 0; y--) {
+            Block b = Blocks.of(w.block(x, y, z) == null ? 0 : w.block(x, y, z).id);
+            int loss = Math.max(1, b.opacity), want = 0;
+            int[] near = {x + 1 < n * 16 ? w.light(x + 1, y, z) : 0, x > 0 ? w.light(x - 1, y, z) : 0, z + 1 < n * 16 ? w.light(x, y, z + 1) : 0, z > 0 ? w.light(x, y, z - 1) : 0, w.light(x, y + 1, z), y > 0 ? w.light(x, y - 1, z) : 0};
+            int[] own = {b.lr, b.lg, b.lb, b.opacity == 0 && near[4] >> 12 == 15 ? 15 : 0};
+            for (int ch = 0; ch < 4; ch++) {
+                int v = own[ch];
+                for (int l : near) v = Math.max(v, (l >> (ch << 2) & 15) - loss);
+                want |= v << (ch << 2);
+            }
+            if (want != w.light(x, y, z)) fail(when + " em " + x + "," + y + "," + z + " " + b.key + ": " + Integer.toHexString(w.light(x, y, z)) + ", pela regra " + Integer.toHexString(want));
+        }
     }
 
     private static Chunk copy(Chunk e) {

@@ -6,7 +6,21 @@ package br.vortex.world;
  */
 final class LightEngine {
     private static final int[] DX = {1, -1, 0, 0, 0, 0}, DY = {0, 0, 1, -1, 0, 0}, DZ = {0, 0, 0, 0, 1, -1};
+    /** Quanto o indice dentro do chunk anda em cada direcao. */
+    private static final int[] STEP = {1, -1, 256, -256, 16, -16};
     private static final int DOWN = 3, SKY = 3;
+
+    /** Por tipo de bloco, lado a lado na memoria: quanto de luz ele tira (pelo menos 1) e se brilha. */
+    private static final byte[] LOSS = new byte[1024];
+    private static final boolean[] GLOW = new boolean[1024];
+
+    static {
+        for (int i = 0; i < Blocks.count(); i++) {
+            Block b = Blocks.of(i);
+            LOSS[i] = (byte) Math.max(1, b.opacity);
+            GLOW[i] = (b.lr | b.lg | b.lb) != 0;
+        }
+    }
 
     private static final class Queue {
         // tres inteiros por celula, e nao um de 64 bits: no navegador as contas de 64 bits sao simuladas
@@ -111,23 +125,43 @@ final class LightEngine {
         int n = 0;
         short[] bs = c.blocks;
         for (int i = 0; i < bs.length; i++) {
-            if (bs[i] == 0) continue;
-            Block b = Blocks.of(bs[i] & 0xffff);
-            if ((b.lr | b.lg | b.lb) == 0) continue;
+            if (!GLOW[bs[i] & 1023]) continue;
             if (n == lamps.length) lamps = java.util.Arrays.copyOf(lamps, n * 2);
             lamps[n++] = i;
         }
         if (n == 0 && !tinted(nb)) return;
-        for (int ch = 0; ch < 3; ch++) {
-            for (int j = 0; j < n; j++) {
-                int i = lamps[j], e = emit(Blocks.of(c.at(i)), ch);
-                if (e > 0) {
-                    c.light[i] |= (short) (e << (ch << 2));
-                    add.push(bx + (i & 15), i >> 8, bz + (i >> 4 & 15), 0);
-                }
+        for (int j = 0; j < n; j++) {
+            int i = lamps[j];
+            Block b = Blocks.of(c.at(i));
+            c.light[i] |= (short) (b.lr | b.lg << 4 | b.lb << 8);
+            add.push(bx + (i & 15), i >> 8, bz + (i >> 4 & 15), 0);
+        }
+        for (int ch = 0; ch < 3; ch++) pull(nb, bx, bz, ch);
+        tint();
+    }
+
+    /** As tres cores numa passada so: elas quase sempre fazem o mesmo caminho. */
+    private void tint() {
+        while (!add.empty()) {
+            int q = add.pop(), x = add.a[q], y = add.a[q + 2] >> 4, z = add.a[q + 1];
+            Chunk c = at(x, z);
+            if (c == null) continue;
+            int at = Chunk.idx(x, y, z), v = c.lightAt(at), r = v & 15, g = v >> 4 & 15, b = v >> 8 & 15;
+            if (r <= 1 && g <= 1 && b <= 1) continue;
+            boolean in = (x & 15) > 0 && (x & 15) < 15 && (z & 15) > 0 && (z & 15) < 15;
+            for (int d = 0; d < 6; d++) {
+                int nx = x + DX[d], ny = y + DY[d], nz = z + DZ[d];
+                if (ny < 0 || ny >= Chunk.H) continue;
+                Chunk n = in ? c : at(nx, nz);
+                if (n == null) continue;
+                int i = in ? at + STEP[d] : Chunk.idx(nx, ny, nz), has = n.lightAt(i), hr = has & 15, hg = has >> 4 & 15, hb = has >> 8 & 15;
+                if (r - 1 <= hr && g - 1 <= hg && b - 1 <= hb) continue;
+                int loss = LOSS[n.at(i) & 1023], to = has & 0xf000 | Math.max(hr, r - loss) | Math.max(hg, g - loss) << 4 | Math.max(hb, b - loss) << 8;
+                if (to == has) continue;
+                n.setLight(i, to);
+                w.lightChanged(nx, ny, nz);
+                add.push(nx, ny, nz, 0);
             }
-            pull(nb, bx, bz, ch);
-            spread(ch);
         }
     }
 
@@ -194,13 +228,23 @@ final class LightEngine {
         // acima do topo de um vizinho o ceu e aberto e tambem entra de lado: vai ate a altura do proprio chunk
         int top = ch == SKY ? w.chunk(bx >> 4, bz >> 4).height() : 0;
         for (Chunk n : nb) if (n != null) top = Math.max(top, n.height());
-        for (int y = 0; y < top; y++)
-            for (int i = 0; i < 16; i++) {
-                if (nb[0] != null && lvl(nb[0], Chunk.idx(0, y, i), ch) > 1) add.push(bx + 16, y, bz + i, 0);
-                if (nb[1] != null && lvl(nb[1], Chunk.idx(15, y, i), ch) > 1) add.push(bx - 1, y, bz + i, 0);
-                if (nb[2] != null && lvl(nb[2], Chunk.idx(i, y, 0), ch) > 1) add.push(bx + i, y, bz + 16, 0);
-                if (nb[3] != null && lvl(nb[3], Chunk.idx(i, y, 15), ch) > 1) add.push(bx + i, y, bz - 1, 0);
-            }
+        Chunk c = w.chunk(bx >> 4, bz >> 4);
+        for (int k = 0; k < 4; k++) {
+            Chunk n = nb[k];
+            if (n == null) continue;
+            for (int y = 0; y < top; y++)
+                for (int i = 0; i < 16; i++) {
+                    int x = k == 0 ? 0 : k == 1 ? 15 : i, z = k < 2 ? i : k == 2 ? 0 : 15, v = lvl(n, Chunk.idx(x, y, z), ch);
+                    // dentro do vizinho a luz ja assentou: so interessa quem clareia a celula encostada deste lado
+                    if (v > 1 && raises(c, Chunk.idx(k < 2 ? 15 - x : x, y, k < 2 ? z : 15 - z), ch, v)) add.push((n.cx << 4) + x, y, (n.cz << 4) + z, 0);
+                }
+        }
+    }
+
+    /** Luz v chegando de lado clareia esta celula? Como a luz so aumenta, se agora nao clareia tambem nao clareara depois. */
+    private static boolean raises(Chunk c, int i, int ch, int v) {
+        int has = lvl(c, i, ch);
+        return v - 1 > has && v - LOSS[c.at(i) & 1023] > has;
     }
 
     private void spread(int ch) {
@@ -208,14 +252,18 @@ final class LightEngine {
             int q = add.pop(), x = add.a[q], y = add.a[q + 2] >> 4, z = add.a[q + 1];
             Chunk c = at(x, z);
             if (c == null) continue;
-            int v = lvl(c, Chunk.idx(x, y, z), ch);
+            int at = Chunk.idx(x, y, z), v = lvl(c, at, ch);
             if (v <= 1) continue;
+            boolean in = (x & 15) > 0 && (x & 15) < 15 && (z & 15) > 0 && (z & 15) < 15;
             for (int d = 0; d < 6; d++) {
                 int nx = x + DX[d], ny = y + DY[d], nz = z + DZ[d];
                 if (ny < 0 || ny >= Chunk.H) continue;
-                Chunk n = at(nx, nz);
+                // longe da borda o vizinho esta no mesmo chunk
+                Chunk n = in ? c : at(nx, nz);
                 if (n == null) continue;
-                int i = Chunk.idx(nx, ny, nz), op = Blocks.of(n.at(i)).opacity;
+                int i = in ? at + STEP[d] : Chunk.idx(nx, ny, nz);
+                if (v - 1 <= lvl(n, i, ch) && !(ch == SKY && d == DOWN && v == 15)) continue;
+                int op = Blocks.of(n.at(i)).opacity;
                 int nv = ch == SKY && d == DOWN && v == 15 && op == 0 ? 15 : v - Math.max(1, op);
                 if (nv > lvl(n, i, ch)) {
                     put(n, i, ch, nv, nx, ny, nz);

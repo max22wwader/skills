@@ -85,7 +85,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 62 | Personagem: imagem da aparência | 34 | 34 | 0 | 0 |
 | 63 | Telas de personagem e conquistas | 26 | 26 | 0 | 0 |
 | 64 | Saco de dormir, cochilo e fogueira | 35 | 35 | 0 | 0 |
-| 65 | Desempenho do núcleo | 26 | 26 | 0 | 0 |
+| 65 | Desempenho do núcleo | 36 | 36 | 0 | 0 |
 | 66 | O que não se vê não pesa: rocha fechada e frutas distantes | 36 | 36 | 0 | 0 |
 | 67 | Água e folhas: o que boia, o que afunda e o que amortece | 29 | 29 | 0 | 0 |
 | 68 | Árvore cortada tomba inteira | 23 | 23 | 0 | 0 |
@@ -168,7 +168,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | LeaveTest | 24 | 24 | 0 | 0 |
 | LedgerTest | 24 | 24 | 0 | 0 |
 | LifeTest | 275 | 275 | 0 | 0 |
-| LightTest | 4 | 4 | 0 | 0 |
+| LightTest | 14 | 14 | 0 | 0 |
 | LoadTest | 22 | 22 | 0 | 0 |
 | LookTest | 26 | 26 | 0 | 0 |
 | MapTest | 30 | 30 | 0 | 0 |
@@ -208,7 +208,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3547** | **3547** | **0** | **0** |
+| **Total** | **3557** | **3557** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

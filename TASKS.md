@@ -102,5 +102,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Voltar a lugares conhecidos e canoa largada (0.25.36)
 - [x] Gravação conjunta contra quedas (0.25.37)
 - [x] 0.25.38: gravação automática do navegador aos poucos, sem pausa. (0.25.38)
+- [x] 0.25.39: luz do terreno que chega mais barata, com resultado idêntico. (0.25.39)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador
