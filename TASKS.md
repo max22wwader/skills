@@ -97,5 +97,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Rede local lenta e quedas no meio da entrada (0.25.31)
 - [x] Dois jogos no mesmo mundo comparados com o servidor (0.25.32)
 - [x] Atraso e rajadas na rede local (0.25.33)
+- [x] Portais, canoas e sono a dois (0.25.34)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

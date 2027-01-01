@@ -208,6 +208,7 @@ public final class ServerPlayer extends Living {
 
     public void teleport(ServerWorld w, double nx, double ny, double nz) {
         drift();
+        standUp();
         if (world != w) {
             for (Entity e : world.entities()) if (e instanceof Mob m && m.trails(this)) {
                 Mob n = new Mob(w, m.type);
@@ -235,6 +236,10 @@ public final class ServerPlayer extends Living {
         resetFall();
         budget = lift = 6;
         airTicks = 0;
+        // o ultimo chao era do lugar de antes, talvez ate de outro mundo
+        lastGroundX = x;
+        lastGroundY = y;
+        lastGroundZ = z;
         waitTp = ++seqTp;
         send(new Packets.Teleport(w.dim, nx, ny, nz, yaw, pitch, seqTp));
     }
@@ -330,7 +335,8 @@ public final class ServerPlayer extends Living {
         if (canoe != null && (canoe.removed || canoe.world != world)) drift();
         boolean afloat = canoe != null && canoe.wet();
         if (afloat) resetFall();
-        if (stand(afloat)) airTicks = 0;
+        // ate a tela responder ao transporte ela nao pode descer: esse tempo no ar nao e voo
+        if (stand(afloat) || waitTp != 0) airTicks = 0;
         else airTicks++;
         if (creative() || spectator()) {
             resetFall();

@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.25.34
+- **Portal e transporte com a rede muito atrasada:** quem acabava de chegar podia ser levado para outro ponto, longe de quem atravessou junto. O servidor contava a espera como voo e devolvia a pessoa às coordenadas de antes, às vezes do outro mundo.
+- **Sono:** quem dorme e é levado para outro lugar acorda; antes continuava deitado onde não havia rede.
+- **Testes:** a comparação de dois jogos passa a incluir canoas, redes, sacos de dormir e portais.
+
 ## 0.25.33
 - **Rede em rajadas (rede local):** descer uma escada ou ladeira não machuca mais como se fosse um tombo, e quem anda pulando não é mais puxado para trás. O servidor agora confere cada passo, e não só o último de cada entrega.
 - **Item na mão com a rede atrasada:** um aviso antigo do servidor não troca mais o item escolhido. Antes dava para ver um item na mão e usar outro.

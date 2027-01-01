@@ -69,8 +69,6 @@ class MirrorTest {
         throw new AssertionError(n);
     }
 
-    private static int chests;
-
     private ItemStack any(Random r) {
         var i = Items.of(1 + r.nextInt(Items.count() - 1));
         return new ItemStack(i, 1 + r.nextInt(i.maxStack));
@@ -81,8 +79,11 @@ class MirrorTest {
         int i = r.nextInt(2);
         ServerPlayer p = p(i);
         if (!p.alive()) return;
-        switch (r.nextInt(14)) {
+        switch (r.nextInt(18)) {
             case 9, 10 -> fair(r);
+            case 14 -> lake();
+            case 15, 16 -> beds(r);
+            case 17 -> gate(i);
             case 11 -> s.startEvent(br.vortex.server.WorldEvent.values()[r.nextInt(br.vortex.server.WorldEvent.values().length)]);
             case 0 -> {
                 var to = s.world(r.nextInt(4) == 0 ? 1 : 0);
@@ -135,13 +136,61 @@ class MirrorTest {
         note("feira com " + m.type);
     }
 
+    /** Os dois a beira de um lago raso com duas canoas. */
+    private void lake() {
+        ServerPlayer a = p(0), b = p(1);
+        if (!a.alive() || !b.alive()) return;
+        int x = (int) Math.floor(a.x), y = Math.max(5, (int) Math.floor(a.y)), z = (int) Math.floor(a.z);
+        for (int dx = -7; dx <= 7; dx++) for (int dz = -7; dz <= 7; dz++) {
+            a.world.set(x + dx, y - 2, z + dz, Blocks.PEDRA);
+            a.world.set(x + dx, y - 1, z + dz, Math.max(Math.abs(dx), Math.abs(dz)) == 7 ? Blocks.PEDRA : Blocks.AGUA);
+            for (int k = 0; k < 4; k++) a.world.set(x + dx, y + k, z + dz, Blocks.AR);
+        }
+        for (int k = 0; k < 2; k++) {
+            var v = new br.vortex.entity.Canoe(a.world);
+            v.place(x + .5, y - .2, z - 2 + k * 4, 0);
+            a.world.spawn(v);
+            boat[k] = v.id;
+        }
+        a.teleport(a.world, x + .5, y + .2, z + .5);
+        b.teleport(a.world, x + 1.5, y + .2, z + .5);
+        note("lago");
+    }
+
+    /** Duas redes, um saco de dormir e, em geral, noite sem bicho por perto. */
+    private void beds(Random r) {
+        ServerPlayer a = p(0), b = p(1);
+        if (!a.alive() || !b.alive()) return;
+        if (r.nextInt(4) > 0) s.time = 15000 + r.nextInt(3000);
+        b.teleport(a.world, a.x, a.y, a.z);
+        bed = new int[]{(int) Math.floor(a.x) - 2, (int) Math.floor(a.y), (int) Math.floor(a.z) - 1};
+        for (int k = 0; k < 3; k++) a.world.set(bed[0], bed[1], bed[2] + k, k < 2 ? Blocks.REDE : Blocks.SACO_DORMIR);
+        if (r.nextInt(5) > 0) for (Entity e : a.world.entities()) if (e instanceof Mob m && m.type.monster()) m.removed = true;
+        note("redes");
+    }
+
+    /** Um portal bem onde a pessoa esta. */
+    private void gate(int i) {
+        ServerPlayer p = p(i);
+        int x = (int) Math.floor(p.x), y = Math.min(110, Math.max(3, (int) Math.floor(p.y))), z = (int) Math.floor(p.z);
+        br.vortex.gen.Portals.build(p.world, x, y - 1, z);
+        int[] at = br.vortex.gen.Portals.find(p.world, x, z, 4);
+        if (at != null) p.teleport(p.world, at[0] + .5, at[1] + 1, at[2] + .5);
+        note(NAMES[i] + " no portal");
+    }
+
+    private final int[] boat = new int[2];
+    private int[] bed = {0, 0, 0};
+
     private int[] spot = {0, 0, 0, 0};
 
     /** O que se faz na feira, pelas mesmas mensagens da tela. */
     private void deal(int i, Random r) {
         Session k = c[i];
         int n = r.nextInt(4), x = spot[0] + (n < 2 ? 1 : -1), z = spot[2] + (n % 2 == 0 ? 1 : -1);
-        switch (r.nextInt(12)) {
+        switch (r.nextInt(18)) {
+            case 12, 13, 14 -> k.conn.send(new Packets.Interact(boat[r.nextInt(2)]));
+            case 15, 16, 17 -> k.conn.send(new Packets.UseBlock(bed[0], bed[1], bed[2] + r.nextInt(3), 0, 1, 0, .5f));
             case 0, 1, 2 -> k.conn.send(new Packets.UseBlock(spot[0] + 1, spot[1], spot[2] + 1, 0, 1, 0, .5f));
             case 3 -> k.conn.send(new Packets.UseBlock(x, spot[1], z, 0, 1, 0, .5f));
             case 4 -> k.conn.send(new Packets.Interact(spot[3]));
@@ -199,10 +248,11 @@ class MirrorTest {
             int[] at = (int[]) field(p, "chest");
             if ((boolean) field(p, "packOpen")) assertArrayEquals(((br.vortex.item.Container) field(p, "pack")).slots, k.chest, who + "embornal");
             else if (at != null && p.world.container(at[0], at[1], at[2]) != null) {
-                chests++;
                 assertArrayEquals(p.world.container(at[0], at[1], at[2]).slots, k.chest, who + "bau");
             }
             var boat = (Entity) field(p, "canoe");
+            boolean nap = (int) field(p, "sleepTicks") > 0;
+            assertEquals(nap, k.cine.kind == Cine.Kind.SONO, who + "dormindo");
             assertEquals(boat == null ? 0 : boat.id, k.mount, who + "canoa");
             assertTrue(Math.abs(p.x - k.me.x) + Math.abs(p.y - k.me.y) + Math.abs(p.z - k.me.z) < 2.5, who + "posicao " + p.x + "," + p.y + "," + p.z + " e " + k.me.x + "," + k.me.y + "," + k.me.z);
         }
@@ -305,7 +355,7 @@ class MirrorTest {
 
     /** Andar, correr e pular com atraso na rede: o servidor nao puxa ninguem de volta. */
     @ParameterizedTest(name = "{displayName} {0}")
-    @ValueSource(ints = {0, 2, 4, 8, 12, 20, 26, 30, 34})
+    @ValueSource(ints = {0, 4, 12, 20, 28, 30, 32, 34, 36})
     void t30_atrasoNaoPuxaDeVolta(int lag, @TempDir Path d) throws Exception {
         this.lag = lag;
         start(d);
@@ -352,6 +402,100 @@ class MirrorTest {
         }
         for (int n = 0; n < 2 * lag + 5; n++) step(null);
         assertEquals(want, p(0).inv.selected);
+        s.strict = false;
+        s.stop();
+    }
+
+    /** Remar com a rede atrasada: ninguem e puxado nem perde a canoa. */
+    @ParameterizedTest(name = "{displayName} {0}")
+    @ValueSource(ints = {0, 4, 12, 20, 28, 30, 32, 34, 36})
+    void t31_remarComAtraso(int lag, @TempDir Path d) throws Exception {
+        this.lag = lag;
+        start(d);
+        s.config.difficulty = 0;
+        ServerPlayer a = p(0), b = p(1);
+        a.teleport(a.world, a.x, 100, a.z);
+        b.teleport(a.world, a.x, 100, a.z);
+        lake();
+        int x = (int) Math.floor(a.x), z = (int) Math.floor(a.z);
+        for (int dx = -22; dx <= 22; dx++) for (int dz = -22; dz <= 22; dz++) {
+            a.world.set(x + dx, 98, z + dz, Blocks.PEDRA);
+            a.world.set(x + dx, 99, z + dz, Math.max(Math.abs(dx), Math.abs(dz)) == 22 ? Blocks.PEDRA : Blocks.AGUA);
+        }
+        for (int n = 0; n < 60; n++) step(null);
+        for (int i = 0; i < 2; i++) c[i].conn.send(new Packets.Interact(boat[i]));
+        for (int n = 0; n < 2 * lag + 20; n++) step(null);
+        Random r = new Random(lag);
+        int pulls = 0, lost = 0;
+        double way = 0;
+        for (int n = 0; n < 600; n++) {
+            Session.Controls[] k = {new Session.Controls(), new Session.Controls()};
+            for (int i = 0; i < 2; i++) {
+                k[i].ahead = 1;
+                k[i].side = Math.sin(n / 30. + i * 2);
+            }
+            Object u = field(a, "seqTp"), v = field(b, "seqTp");
+            double ox = a.x, oz = a.z;
+            step(k);
+            way += Math.hypot(a.x - ox, a.z - oz);
+            if (!u.equals(field(a, "seqTp")) || !v.equals(field(b, "seqTp"))) pulls++;
+            for (int i = 0; i < 2; i++) if (c[i].mount != boat[i] || field(p(i), "canoe") == null) lost++;
+        }
+        assertEquals(0, pulls, "puxado de volta");
+        assertEquals(0, lost, "perdeu a canoa");
+        assertTrue(way > 100, "andou so " + way);
+        s.strict = false;
+        s.stop();
+    }
+
+    /** Os dois atravessam o portal juntos e ficam do outro lado. */
+    @ParameterizedTest(name = "{displayName} {0}")
+    @ValueSource(ints = {0, 4, 12, 20, 28, 30, 32, 34, 36})
+    void t27_portalADoisComAtraso(int lag, @TempDir Path d) throws Exception {
+        this.lag = lag;
+        start(d);
+        s.config.difficulty = 0;
+        for (int i = 0; i < 2; i++) p(i).mode = GameMode.SOBREVIVENCIA;
+        gate(0);
+        p(1).teleport(p(0).world, p(0).x, p(0).y, p(0).z);
+        int[] trips = new int[2];
+        int[] dim = {0, 0};
+        for (int n = 0; n < 600; n++) {
+            step(null);
+            Thread.sleep(0, 300_000);
+            for (int i = 0; i < 2; i++) if (p(i).world.dim != dim[i]) {
+                dim[i] = p(i).world.dim;
+                trips[i]++;
+            }
+        }
+        for (int i = 0; i < 2; i++) {
+            assertEquals(1, trips[i], "viagens de " + NAMES[i]);
+            assertEquals(1, c[i].world.dim);
+            assertTrue(c[i].entities.containsKey(p(1 - i).id), "nao ve quem veio junto");
+        }
+        assertTrue(p(0).dist2(p(1)) < 9, "separados por " + Math.sqrt(p(0).dist2(p(1))));
+        s.strict = false;
+        s.stop();
+    }
+
+    /** Levado para outro lugar, quem dormia acorda. */
+    @ParameterizedTest(name = "{displayName} {0}")
+    @ValueSource(ints = {3, 5, 20, 40, 60, 100})
+    void t29_dormindoELevadoParaLonge(int after, @TempDir Path d) throws Exception {
+        start(d);
+        s.config.difficulty = 0;
+        beds(new Random(1));
+        s.time = 16000;
+        for (Entity e : p(0).world.entities()) if (e instanceof Mob) e.removed = true;
+        for (int n = 0; n < 5; n++) step(null);
+        c[0].conn.send(new Packets.UseBlock(bed[0], bed[1], bed[2], 0, 1, 0, .5f));
+        for (int n = 0; n < after; n++) step(null);
+        boolean was = (int) field(p(0), "sleepTicks") > 0;
+        p(0).teleport(p(0).world, p(0).x + 40, 90, p(0).z);
+        for (int n = 0; n < 5; n++) step(null);
+        assertTrue(was, "nao chegou a dormir");
+        assertEquals(0, field(p(0), "sleepTicks"));
+        assertNotEquals(Cine.Kind.SONO, c[0].cine.kind, "a tela continua dormindo");
         s.strict = false;
         s.stop();
     }
