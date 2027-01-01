@@ -23,6 +23,17 @@ public final class Projectile extends Entity {
         step = 0;
     }
 
+    /** Flecha que alguem ainda pode apanhar: ao gravar, fica como item no lugar. */
+    public boolean mine() { return type == EntityType.FLECHA && owner instanceof ServerPlayer p && !p.creative(); }
+
+    public ItemDrop asDrop() {
+        ItemDrop d = new ItemDrop(world, ItemStack.of("flecha", 1));
+        // a ponta esta na parede; o item nasce um pouco antes dela
+        double a = Math.toRadians(yaw), b = Math.toRadians(pitch), k = stuck ? .3 : 0;
+        d.pos(x + Math.sin(a) * Math.cos(b) * k, y + Math.sin(b) * k, z - Math.cos(a) * Math.cos(b) * k);
+        return d;
+    }
+
     /** Lanca na direcao dada (nao precisa ser unitaria). */
     public void shoot(double dx, double dy, double dz, double speed, double spread) {
         double l = Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -44,7 +55,7 @@ public final class Projectile extends Entity {
         if (stuck) {
             if (age > 600) removed = true;
             if (arrow && age % 4 == 0) for (ServerPlayer p : world.players())
-                if (p == owner && p.alive() && p.dist2(this) < 2.5 && p.inv.add(ItemStack.of("flecha", 1)) == null) {
+                if (owner instanceof ServerPlayer o && p.name.equals(o.name) && p.alive() && p.dist2(this) < 2.5 && p.inv.add(ItemStack.of("flecha", 1)) == null) {
                     p.invDirty = true;
                     removed = true;
                     world.sound("coleta", x, y, z, .5f, 1);

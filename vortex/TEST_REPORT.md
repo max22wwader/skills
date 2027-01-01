@@ -29,9 +29,9 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 5 | Quebra de blocos | 18 | 18 | 0 | 0 |
 | 6 | Colocação de blocos | 17 | 17 | 0 | 0 |
 | 7 | Coleta de itens | 77 | 77 | 0 | 0 |
-| 8 | Criação de ferramentas | 217 | 217 | 0 | 0 |
+| 8 | Criação de ferramentas | 223 | 223 | 0 | 0 |
 | 9 | Uso do machado | 18 | 18 | 0 | 0 |
-| 10 | Uso do escudo | 10 | 10 | 0 | 0 |
+| 10 | Uso do escudo | 18 | 18 | 0 | 0 |
 | 11 | Tocha | 12 | 12 | 0 | 0 |
 | 12 | Lanterna | 12 | 12 | 0 | 0 |
 | 13 | Lamparina | 12 | 12 | 0 | 0 |
@@ -40,7 +40,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 16 | Morte do jogador | 16 | 16 | 0 | 0 |
 | 17 | Renascimento | 17 | 17 | 0 | 0 |
 | 18 | Saque dos monstros | 38 | 38 | 0 | 0 |
-| 19 | Dano recebido | 13 | 13 | 0 | 0 |
+| 19 | Dano recebido | 18 | 18 | 0 | 0 |
 | 20 | Dano causado | 21 | 21 | 0 | 0 |
 | 21 | Fome | 14 | 14 | 0 | 0 |
 | 22 | Experiência | 11 | 11 | 0 | 0 |
@@ -195,6 +195,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | RandomTest | 10 | 10 | 0 | 0 |
 | ReachTest | 21 | 21 | 0 | 0 |
 | RegionNameTest | 21 | 21 | 0 | 0 |
+| ReopenTest | 19 | 19 | 0 | 0 |
 | RoamTest | 18 | 18 | 0 | 0 |
 | ScreenTest | 45 | 45 | 0 | 0 |
 | SharedTest | 24 | 24 | 0 | 0 |
@@ -211,7 +212,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3613** | **3613** | **0** | **0** |
+| **Total** | **3632** | **3632** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

@@ -6,6 +6,7 @@ import br.vortex.entity.EntityType;
 import br.vortex.entity.FallingBlock;
 import br.vortex.entity.ItemDrop;
 import br.vortex.entity.Mob;
+import br.vortex.entity.Projectile;
 import br.vortex.gen.Generator;
 import br.vortex.gen.Placer;
 import br.vortex.gen.Portals;
@@ -244,10 +245,10 @@ public final class ServerWorld extends World {
     }
 
     private static boolean keeps(Entity e) {
-        return !e.removed && (e instanceof ItemDrop || e instanceof FallingBlock || e instanceof br.vortex.entity.Canoe || e instanceof Mob m && (m.persistent || m.owner != null));
+        return !e.removed && (e instanceof ItemDrop || e instanceof FallingBlock || e instanceof Projectile a && a.mine() || e instanceof br.vortex.entity.Canoe || e instanceof Mob m && (m.persistent || m.owner != null));
     }
 
-    private static Tag kept(Entity e) { return (e instanceof FallingBlock f ? f.asDrop() : e).save(); }
+    private static Tag kept(Entity e) { return (e instanceof FallingBlock f ? f.asDrop() : e instanceof Projectile a ? a.asDrop() : e).save(); }
 
     void loadState(Tag t) {
         if (t == null) return;

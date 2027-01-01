@@ -1068,6 +1068,9 @@ public final class ServerPlayer extends Living {
         Tag t = super.save().put("formato", br.vortex.save.Migration.VERSION).put("dim", world.dim).put("pitch", pitch).put("nome", name).put("modo", mode.ordinal()).put("food", food).put("water", water).put("stamina", stamina).put("temp", temp)
                 .put("xp", xp).put("nivel", level).put("pontos", points).put("hab", skills.clone()).put("missao", questIndex).put("missaoN", questProgress).put("missaoAdiante", ahead.clone())
                 .put("encomenda", errand < 0 ? "" : Errand.ALL.get(errand).key()).put("encomendaN", errandDone).put("favores", favors).put("favoresHoje", favorsToday).put("favoresDia", favorDay).put("bencaoDia", blessDay).put("sel", inv.selected).put("itens", Tag.items(inv)).put("morto", dead);
+        if (heat > 0) t.put("calor", heat);
+        if (breath < 300) t.put("folego", breath);
+        if (fellDay >= 0) t.put("tombouDia", fellDay);
         if (warmDay >= 0) t.put("fogoDia", warmDay).put("fogoFome", warmFood);
         if (cursor != null) t.put("cursor", Tag.stack(cursor));
         if (!marks.isEmpty()) {
@@ -1102,6 +1105,9 @@ public final class ServerPlayer extends Living {
         warmDay = t.l("fogoDia", -1);
         warmFood = t.f("fogoFome", 0);
         stamina = t.f("stamina", 100);
+        heat = Math.max(0, t.i("calor", 0));
+        breath = MathX.clamp(t.f("folego", 300), 0, 300);
+        fellDay = t.l("tombouDia", -1);
         temp = t.f("temp", 50);
         xp = t.i("xp", 0);
         level = Math.max(1, t.i("nivel", 1));

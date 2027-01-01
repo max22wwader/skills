@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.25.44
+- Sair do mundo não gasta mais o combustível da fornalha: o que sobrou do último pedaço queimado fica guardado. Quem usava uma cabaça com lava podia perder até 39 usos.
+- Flecha atirada e ainda não recolhida não some quando o mundo é fechado: fica como item no lugar. Quem sai e volta também consegue recolher a sua.
+- O fôlego debaixo d'água não volta ao máximo só por sair e entrar.
+
 ## 0.25.43
 - Quem joga num computador lento não vê mais o mundo atrasado enquanto o terreno chega. O servidor mede até onde a pessoa já tratou e espera por ela. No pior caso simulado, o atraso caiu de 21 segundos para perto de 1.
 - Quem está longe, mas num computador que dá conta, não perde velocidade. Com isso o limite de terreno em rede volta a 14 por ciclo, e a entrada cai de 3 para 1,9 segundo na própria máquina.
