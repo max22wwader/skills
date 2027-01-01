@@ -109,7 +109,7 @@ public final class BraseiroGen implements Generator {
                     else if (h > LAVA_SEA + 1 && b == Biome.CAMPOS_RUBROS && i < 2) crystal(p, q, x, h + 1, z);
                 }
             }
-        for (Sites.Site s : sites.near(cx, cz, 40)) Structures.build(p, s, rules);
+        for (Sites.Site s : sites.near(cx, cz, 48)) Structures.build(p, s, rules, this::height);
         for (int z = 0; z < 16; z++)
             for (int x = 0; x < 16; x++) {
                 int h = hs[z << 4 | x], gx = bx + x, gz = bz + z;

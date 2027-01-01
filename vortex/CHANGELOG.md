@@ -1,5 +1,8 @@
 # Mudanças
 
+## 0.25.51
+- Mundos novos: toda entrada leva a algum lugar. Um em cada quatro fortes do Braseiro, e parte dos templos e das ruínas, nascia com o portão dentro do morro, a escadaria acima do chão ou a escada do porão soterrada; agora há uma rampa até o terreno, e a escada do porão chega à superfície. Mundos antigos não mudam.
+
 ## 0.25.50
 - Mundos novos: árvore não nasce mais dentro de templo, poço do breu, ruína e mina, nem no mesmo pé de outra. Antes, um em cada três templos tinha folhas soltas no ar.
 - Todos os mundos: o altar do breu, o altar de buriti e os baús dessas construções não são mais engolidos por um tronco (acontecia em 6 de 108 poços). Vale para lugares ainda não visitados; o terreno antigo não muda.

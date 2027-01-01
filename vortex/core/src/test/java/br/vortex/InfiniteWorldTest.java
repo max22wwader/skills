@@ -336,7 +336,7 @@ class InfiniteWorldTest {
 
     /** O mundo guarda as regras com que nasceu; quem veio antes delas continua com as antigas. */
     @ParameterizedTest
-    @CsvSource({"novo,4", "de antes,1", "da 0.22.0,2", "da 0.25.49,3", "sem mundo.dat,1"})
+    @CsvSource({"novo,5", "de antes,1", "da 0.22.0,2", "da 0.25.49,3", "da 0.25.50,4", "sem mundo.dat,1"})
     void t45_cadaMundoGuardaSuasRegras(String what, int want, @org.junit.jupiter.api.io.TempDir java.nio.file.Path d) throws Exception {
         var s = Bot.server(d);
         assertEquals(br.vortex.gen.Generator.RULES, s.rules);
@@ -347,6 +347,7 @@ class InfiniteWorldTest {
         if (what.equals("de antes")) f.write("mundo.dat", new br.vortex.save.Tag().put("versao", t.i("versao", 0)).put("semente", t.l("semente", 0)).put("hora", 1L));
         if (what.equals("da 0.22.0")) f.write("mundo.dat", t.put("geracao", 2));
         if (what.equals("da 0.25.49")) f.write("mundo.dat", t.put("geracao", 3));
+        if (what.equals("da 0.25.50")) f.write("mundo.dat", t.put("geracao", 4));
         f.close();
         if (what.startsWith("sem")) try (var l = java.nio.file.Files.list(d)) {
             for (var q : l.filter(q -> q.getFileName().toString().startsWith("mundo.dat")).toList()) java.nio.file.Files.delete(q);

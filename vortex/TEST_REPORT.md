@@ -66,7 +66,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 42 | Materiais, luz indireta e volumétrica | 20 | 20 | 0 | 0 |
 | 43 | Coordenadas globais, chunks e bússola | 31 | 31 | 0 | 0 |
 | 44 | Mundo infinito: determinismo, streaming e gravação | 31 | 31 | 0 | 0 |
-| 45 | Cavernas e camadas verticais | 75 | 75 | 0 | 0 |
+| 45 | Cavernas e camadas verticais | 76 | 76 | 0 | 0 |
 | 46 | Conversão de mundos antigos | 11 | 11 | 0 | 0 |
 | 47 | Versão de navegador: mesmo mundo do Java | 21 | 21 | 0 | 0 |
 | 48 | Mapa, minimapa e marcos | 38 | 38 | 0 | 0 |
@@ -125,6 +125,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 102 | Sair da partida e desistir de reconectar | 32 | 32 | 0 | 0 |
 | 103 | Nenhuma riqueza sem fim: trocas, receitas e blocos recolhidos | 32 | 32 | 0 | 0 |
 | 104 | Construções nascem limpas: sem copa solta, altar e baús no lugar | 22 | 22 | 0 | 0 |
+| 105 | Chega-se a pé a cada altar e baú das construções | 15 | 15 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -138,7 +139,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | CampTest | 27 | 27 | 0 | 0 |
 | CanoeTest | 21 | 21 | 0 | 0 |
 | CineTest | 12 | 12 | 0 | 0 |
-| ClearingTest | 22 | 22 | 0 | 0 |
+| ClearingTest | 37 | 37 | 0 | 0 |
 | CloseTest | 1 | 1 | 0 | 0 |
 | ControlTest | 40 | 40 | 0 | 0 |
 | CopiesTest | 23 | 23 | 0 | 0 |
@@ -164,7 +165,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | HollowTest | 12 | 12 | 0 | 0 |
 | HostTest | 64 | 64 | 0 | 0 |
 | HuntTest | 13 | 13 | 0 | 0 |
-| InfiniteWorldTest | 148 | 148 | 0 | 0 |
+| InfiniteWorldTest | 149 | 149 | 0 | 0 |
 | InputTest | 273 | 273 | 0 | 0 |
 | JoinsTest | 22 | 22 | 0 | 0 |
 | KillTest | 10 | 10 | 0 | 0 |
@@ -217,7 +218,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3742** | **3742** | **0** | **0** |
+| **Total** | **3758** | **3758** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

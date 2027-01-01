@@ -7,12 +7,13 @@ import br.vortex.world.Blocks;
 import br.vortex.world.World;
 import java.util.List;
 import java.util.SplittableRandom;
+import java.util.function.IntBinaryOperator;
 
 /** Construcoes originais de Vortex. */
 final class Structures {
     private Structures() {}
 
-    static void build(Placer p, Sites.Site s, int rules) {
+    static void build(Placer p, Sites.Site s, int rules, IntBinaryOperator ground) {
         SplittableRandom r = new SplittableRandom(s.seed());
         switch (s.kind()) {
             case "aldeia" -> village(p, r, s.x(), s.y(), s.z());
@@ -26,6 +27,57 @@ final class Structures {
             case "palafita" -> stilts(p, r, s.x(), s.y(), s.z());
             case "mina" -> mine(p, r, s.x(), s.y(), s.z());
             default -> throw new IllegalArgumentException(s.kind());
+        }
+        if (rules > 4) access(p, s.kind(), s.x(), s.y(), s.z(), ground);
+    }
+
+    /** Tamanho maior de uma rampa de entrada. */
+    private static final int RAMP = 16;
+
+    /** Entrada que da no barranco ou no vazio ganha caminho ate o terreno. */
+    private static void access(Placer p, String kind, int x, int y, int z, IntBinaryOperator ground) {
+        switch (kind) {
+            case "templo" -> {
+                // a camara abre ao lado do pe da escadaria
+                for (int a = 3; a <= 5; a++) {
+                    p.found(x + a, y - 1, z + 13, PEDRA_LAVRADA);
+                    for (int h = 0; h < 4; h++) p.set(x + a, y + h, z + 13, AR);
+                }
+                ramp(p, x - 2, x + 5, y, z + 14, 1, PEDRA_LAVRADA, ground);
+            }
+            case "engenho" -> ramp(p, x - 1, x + 1, y, z + 8, 1, TIJOLO_BRASA, ground);
+            case "forte" -> {
+                ramp(p, x - 2, x + 2, y, z + 18, 1, TIJOLO_BRASA, ground);
+                ramp(p, x - 2, x + 2, y, z - 18, -1, TIJOLO_BRASA, ground);
+            }
+            case "ruina" -> {
+                // a escada do porao sobe ate a superficie
+                int top = ground.applyAsInt(x + 2, z + 2);
+                for (int h = y; h <= top && h < y + 24; h++) {
+                    p.set(x + 2, h, z + 2, state(ESCADA_MAO, 4));
+                    p.set(x + 3, h, z + 2, PEDRA_LAVRADA);
+                }
+            }
+            default -> { }
+        }
+    }
+
+    /** Sobe ou desce um bloco por passo, de x0 a x1, ate encontrar o terreno; y e a altura dos pes na porta. */
+    private static void ramp(Placer p, int x0, int x1, int y, int z, int dir, Block floor, IntBinaryOperator ground) {
+        for (int i = 0; i < RAMP; i++, z += dir) {
+            int low = Integer.MAX_VALUE, high = 0;
+            for (int x = x0; x <= x1; x += Math.max(1, (x1 - x0) / 2)) {
+                int g = ground.applyAsInt(x, z) + 1;
+                low = Math.min(low, g);
+                high = Math.max(high, g);
+            }
+            if (low == y && high == y) return;
+            if (i > 0) y += low > y ? 1 : high < y ? -1 : 0;
+            for (int x = x0; x <= x1; x++) {
+                p.found(x, y - 1, z, floor);
+                p.set(x, y - 1, z, floor);
+                for (int h = 0; h < 5; h++) p.set(x, y + h, z, AR);
+            }
         }
     }
 
@@ -56,7 +108,7 @@ final class Structures {
     /** Onde ficam casas, rocas e malocas em volta da praca. */
     private static final int[][] SPOTS = {{0, -17}, {17, 0}, {0, 17}, {-17, 0}, {15, -15}, {-15, 15}, {15, 15}, {-15, -15}};
     /** Mais longe que clears olha a partir do centro. */
-    static final int REACH = 26;
+    static final int REACH = 36;
 
     /** Tronco aqui seria cortado pela construcao, deixando a copa no ar? */
     static boolean clears(List<Sites.Site> l, int x, int z, int rules) {
@@ -75,13 +127,16 @@ final class Structures {
                 }
                 case "engenho" -> {
                     if (Math.abs(dx) <= 13 && Math.abs(dz) <= 10) return true;
+                    if (rules > 4 && Math.abs(dx) <= 4 && dz < 0 && dz >= -10 - RAMP) return true;
                 }
                 case "forte" -> {
                     if (dx * dx + dz * dz < 420) return true;
+                    if (rules > 4 && Math.abs(dx) <= 5 && Math.abs(dz) <= 18 + RAMP) return true;
                 }
                 // estas vem antes das arvores: o tronco furaria a obra, ou sumiria por falta de chao e deixaria a copa
                 case "templo" -> {
                     if (rules > 3 && Math.abs(dx) <= 15 && Math.abs(dz) <= 16) return true;
+                    if (rules > 4 && Math.abs(dx + 2) <= 7 && dz < 0 && dz >= -14 - RAMP) return true;
                 }
                 case "poco_breu" -> {
                     if (rules > 3 && dx * dx + dz * dz < 150) return true;

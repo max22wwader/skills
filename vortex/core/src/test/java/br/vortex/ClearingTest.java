@@ -1,7 +1,10 @@
 package br.vortex;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import br.vortex.gen.BraseiroGen;
+import br.vortex.gen.Generator;
 import br.vortex.gen.OverworldGen;
 import br.vortex.gen.Sites;
 import br.vortex.world.Block;
@@ -15,16 +18,17 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 /** Arvore nao nasce dentro de templo, poco do breu, ruina ou mina: nem copa solta, nem altar engolido. */
 class ClearingTest {
-    private static World around(OverworldGen g, Sites.Site s, int r) {
+    private static World around(Generator g, Sites.Site s, int r) {
         World w = new World(0);
         for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) w.addChunk(g.generate((s.x() >> 4) + i, (s.z() >> 4) + j).chunk());
         return w;
     }
 
-    private static List<Sites.Site> some(OverworldGen g, String kind) {
+    private static List<Sites.Site> some(Generator g, String kind) {
+        Sites sites = g instanceof OverworldGen o ? o.sites() : ((BraseiroGen) g).sites();
         List<Sites.Site> l = new ArrayList<>();
         for (int q = 0; q < 9; q++) {
-            Sites.Site s = g.sites().nearest(kind, q % 3 * 2500 - 2500, q / 3 * 2500 - 2500, 4);
+            Sites.Site s = sites.nearest(kind, q % 3 * 2500 - 2500, q / 3 * 2500 - 2500, 4);
             if (s != null && !l.contains(s)) l.add(s);
         }
         return l;
@@ -100,6 +104,62 @@ class ClearingTest {
         for (int k = 0; k < 12; k++) {
             OverworldGen g = new OverworldGen(1200 + k, rules);
             for (Sites.Site s : some(g, kind)) treasures(around(g, s, 1), s);
+        }
+    }
+
+    private static boolean free(Block b) { return !b.solid || b == Blocks.PORTA; }
+
+    private static boolean climb(Block b) { return b == Blocks.ESCADA_MAO || b.fluid() && b != Blocks.LAVA; }
+
+    /** Por onde um jogador passa a pe vindo de fora: sobe 1, desce ate 3, usa escada de mao, nada; sem quebrar nada. */
+    private static boolean[] walk(World w, int x0, int z0, int n) {
+        boolean[] seen = new boolean[n * n * World.H];
+        ArrayDeque<int[]> q = new ArrayDeque<>();
+        for (int i = 0; i < n; i++) for (int[] e : new int[][]{{i, 0}, {i, n - 1}, {0, i}, {n - 1, i}}) {
+            int y = World.H - 3;
+            while (y > 2 && free(w.block(x0 + e[0], y - 1, z0 + e[1])) && !w.block(x0 + e[0], y - 1, z0 + e[1]).fluid()) y--;
+            Block f = w.block(x0 + e[0], y - 1, z0 + e[1]);
+            if (!leaf(f) && f != Blocks.LAVA) q.add(new int[]{e[0], y, e[1]});
+        }
+        while (!q.isEmpty()) {
+            int[] e = q.poll();
+            int a = e[0], y = e[1], b = e[2], x = x0 + a, z = z0 + b;
+            if (a < 0 || b < 0 || a >= n || b >= n || y < 2 || y > World.H - 4 || seen[(a * n + b) * World.H + y]) continue;
+            seen[(a * n + b) * World.H + y] = true;
+            boolean hold = climb(w.block(x, y, z));
+            if (hold && free(w.block(x, y + 2, z))) q.add(new int[]{a, y + 1, b});
+            if ((hold || climb(w.block(x, y - 1, z))) && free(w.block(x, y - 1, z))) q.add(new int[]{a, y - 1, b});
+            for (int[] v : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                int c = x + v[0], d = z + v[1], h = y;
+                if (!free(w.block(c, y + 1, d))) continue;
+                if (!free(w.block(c, y, d))) {
+                    if (!free(w.block(c, y + 2, d)) || !free(w.block(x, y + 2, z))) continue;
+                    h++;
+                } else while (y - h < 4 && free(w.block(c, h - 1, d)) && !climb(w.block(c, h, d))) h--;
+                if (y - h < 4 && w.block(c, h, d) != Blocks.LAVA && w.block(c, h - 1, d) != Blocks.LAVA) q.add(new int[]{a + v[0], h, b + v[1]});
+            }
+        }
+        return seen;
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1300,templo", "1301,templo", "1307,templo", "1310,templo", "1301,ruina", "1303,ruina", "1307,ruina", "1310,ruina", "1301,forte", "1307,forte", "1308,forte", "1310,engenho", "1302,mina", "1305,poco_breu", "1304,farol"})
+    void t105_chegaSeAPe(long seed, String kind) {
+        Generator g = Generator.of(kind.equals("forte") || kind.equals("engenho") ? 1 : 0, seed);
+        int n = 84, r = kind.equals("farol") ? 24 : 13;
+        for (Sites.Site s : some(g, kind)) {
+            World w = around(g, s, 3);
+            int x0 = s.x() - n / 2, z0 = s.z() - n / 2, goals = 0;
+            boolean[] seen = walk(w, x0, z0, n);
+            for (int x = s.x() - r; x <= s.x() + r; x++) for (int z = s.z() - r; z <= s.z() + r; z++) for (int y = Math.max(5, s.y() - 30); y < s.y() + 30; y++) {
+                Block o = w.block(x, y, z);
+                if (o != Blocks.BAU && !o.key.startsWith("altar")) continue;
+                boolean ok = false;
+                for (int[] v : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) for (int h = -1; h <= 1; h++) ok |= seen[((x + v[0] - x0) * n + z + v[1] - z0) * World.H + y + h];
+                assertTrue(ok, "sem caminho ate " + o.key + " em " + x + "," + y + "," + z + " de " + s);
+                goals++;
+            }
+            assertTrue(goals > 0 || kind.equals("mina"), "nada para achar em " + s);
         }
     }
 }
