@@ -282,6 +282,22 @@ public final class ServerPlayer extends Living {
             if (run) stamina = Math.max(0, stamina - (float) d * 1.7f / (1 + .08f * skill(Skill.FOLEGO)));
         }
         if (dy > .3 && (flags & 1) == 0 && airTicks < 3) stamina = Math.max(0, stamina - 1.5f);
+        // a rede pode entregar varios passos de uma vez: cada um conta, ou pousos no meio do caminho se perdem
+        if (!creative() && !spectator()) {
+            sense(world);
+            onGround = supported();
+            if (stand(false)) airTicks = 0;
+            trackFall();
+        }
+    }
+
+    /** Apoiado em algo? Guarda o lugar, para onde volta quem ficar parado no ar. */
+    private boolean stand(boolean afloat) {
+        if (!afloat && !onGround && !inWater && !onLadder && !inLava) return false;
+        lastGroundX = x;
+        lastGroundY = y;
+        lastGroundZ = z;
+        return true;
     }
 
     private boolean supported() {
@@ -314,12 +330,8 @@ public final class ServerPlayer extends Living {
         if (canoe != null && (canoe.removed || canoe.world != world)) drift();
         boolean afloat = canoe != null && canoe.wet();
         if (afloat) resetFall();
-        if (onGround || inWater || onLadder || inLava || afloat) {
-            airTicks = 0;
-            lastGroundX = x;
-            lastGroundY = y;
-            lastGroundZ = z;
-        } else airTicks++;
+        if (stand(afloat)) airTicks = 0;
+        else airTicks++;
         if (creative() || spectator()) {
             resetFall();
             food = water = 20;

@@ -12,16 +12,19 @@ import br.vortex.item.ItemStack;
 import br.vortex.item.Items;
 import br.vortex.net.Connection;
 import br.vortex.net.Identity;
+import br.vortex.net.Packet;
 import br.vortex.net.Packets;
 import br.vortex.server.GameMode;
 import br.vortex.server.GameServer;
 import br.vortex.server.ServerConfig;
 import br.vortex.server.ServerPlayer;
+import br.vortex.world.Blocks;
 import br.vortex.world.Chunk;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Deque;
+import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -41,6 +44,7 @@ class MirrorTest {
     private void step(Session.Controls[] k) {
         s.tick();
         for (int i = 0; i < 2; i++) {
+            net[i].pass();
             c[i].receive(1e6);
             assertTrue(c[i].open(), NAMES[i] + " caiu: " + c[i].conn.reason() + " " + c[i].kick);
             c[i].tick(k == null ? new Session.Controls() : k[i]);
@@ -65,6 +69,8 @@ class MirrorTest {
         throw new AssertionError(n);
     }
 
+    private static int chests;
+
     private ItemStack any(Random r) {
         var i = Items.of(1 + r.nextInt(Items.count() - 1));
         return new ItemStack(i, 1 + r.nextInt(i.maxStack));
@@ -75,7 +81,9 @@ class MirrorTest {
         int i = r.nextInt(2);
         ServerPlayer p = p(i);
         if (!p.alive()) return;
-        switch (r.nextInt(9)) {
+        switch (r.nextInt(14)) {
+            case 9, 10 -> fair(r);
+            case 11 -> s.startEvent(br.vortex.server.WorldEvent.values()[r.nextInt(br.vortex.server.WorldEvent.values().length)]);
             case 0 -> {
                 var to = s.world(r.nextInt(4) == 0 ? 1 : 0);
                 boolean both = r.nextInt(3) > 0;
@@ -107,6 +115,45 @@ class MirrorTest {
         }
     }
 
+    /** Junta os dois perto de um bau, um morador, uma canoa e as bancadas. */
+    private void fair(Random r) {
+        ServerPlayer a = p(0), b = p(1);
+        if (!a.alive() || !b.alive()) return;
+        for (ServerPlayer q : new ServerPlayer[]{a, b}) if (q.mode == GameMode.ESPECTADOR) {
+            q.mode = GameMode.SOBREVIVENCIA;
+            q.send(new Packets.Mode(q.mode.ordinal(), q.op));
+        }
+        b.teleport(a.world, a.x, a.y, a.z);
+        int x = (int) Math.floor(a.x), y = (int) Math.floor(a.y), z = (int) Math.floor(a.z);
+        String[] k = {"bau", "bancada", "fornalha", "marco"};
+        for (int i = 0; i < 4; i++) a.world.set(x + (i < 2 ? 1 : -1), y, z + (i % 2 == 0 ? 1 : -1), Blocks.byKey(k[i]));
+        EntityType[] npc = Arrays.stream(KINDS).filter(t -> t.cat == EntityType.Cat.NPC).toArray(EntityType[]::new);
+        Mob m = new Mob(a.world, npc[r.nextInt(npc.length)]);
+        m.pos(a.x + .5, a.y, a.z);
+        a.world.spawn(m);
+        spot = new int[]{x, y, z, m.id};
+        note("feira com " + m.type);
+    }
+
+    private int[] spot = {0, 0, 0, 0};
+
+    /** O que se faz na feira, pelas mesmas mensagens da tela. */
+    private void deal(int i, Random r) {
+        Session k = c[i];
+        int n = r.nextInt(4), x = spot[0] + (n < 2 ? 1 : -1), z = spot[2] + (n % 2 == 0 ? 1 : -1);
+        switch (r.nextInt(12)) {
+            case 0, 1, 2 -> k.conn.send(new Packets.UseBlock(spot[0] + 1, spot[1], spot[2] + 1, 0, 1, 0, .5f));
+            case 3 -> k.conn.send(new Packets.UseBlock(x, spot[1], z, 0, 1, 0, .5f));
+            case 4 -> k.conn.send(new Packets.Interact(spot[3]));
+            case 5, 6 -> k.conn.send(new Packets.Trade(spot[3], r.nextInt(6)));
+            case 7 -> k.conn.send(new Packets.Favor(spot[3], r.nextInt(3)));
+            case 8 -> k.conn.send(new Packets.Craft(r.nextInt(208), 1 + r.nextInt(3)));
+            case 9 -> k.conn.send(new Packets.SkillUp(r.nextInt(br.vortex.rpg.Skill.values().length)));
+            case 10 -> k.conn.send(new Packets.Upgrade(r.nextInt(41)));
+            default -> k.conn.send(new Packets.Travel(r.nextInt(3)));
+        }
+    }
+
     private void hands(int i, Random r) {
         Session k = c[i];
         switch (r.nextInt(8)) {
@@ -120,6 +167,7 @@ class MirrorTest {
             case 6 -> k.conn.send(new Packets.Arrange(r.nextInt(170), 1));
             default -> { }
         }
+        for (int n = r.nextInt(3); n > 0; n--) deal(i, r);
         if (k.dead) k.conn.send(new Packets.RespawnReq());
     }
 
@@ -143,6 +191,17 @@ class MirrorTest {
             assertEquals(p.xp, k.stats.xp(), who + "experiencia");
             assertEquals(p.inv.armor(), k.stats.armor(), who + "defesa");
             for (var e : br.vortex.combat.Effect.values()) assertEquals(p.level(e), k.effect(e), who + "efeito " + e);
+            assertEquals(List.of(field(p, "questIndex"), field(p, "questProgress"), field(p, "errand"), field(p, "errandDone")), List.of(k.quests.index(), k.quests.progress(), k.quests.errand(), k.quests.done()), who + "missoes");
+            assertArrayEquals((int[]) field(field(p, "journal"), "feats"), k.feats.when(), who + "conquistas");
+            assertArrayEquals(((br.vortex.item.Container) field(p, "grid")).slots, k.grid.slots, who + "grade");
+            assertEquals(s.event.ordinal(), k.env.event(), who + "acontecimento");
+            assertTrue(Math.abs(s.time - k.time) < 60, who + "hora " + s.time + " e " + k.time);
+            int[] at = (int[]) field(p, "chest");
+            if ((boolean) field(p, "packOpen")) assertArrayEquals(((br.vortex.item.Container) field(p, "pack")).slots, k.chest, who + "embornal");
+            else if (at != null && p.world.container(at[0], at[1], at[2]) != null) {
+                chests++;
+                assertArrayEquals(p.world.container(at[0], at[1], at[2]).slots, k.chest, who + "bau");
+            }
             var boat = (Entity) field(p, "canoe");
             assertEquals(boat == null ? 0 : boat.id, k.mount, who + "canoa");
             assertTrue(Math.abs(p.x - k.me.x) + Math.abs(p.y - k.me.y) + Math.abs(p.z - k.me.z) < 2.5, who + "posicao " + p.x + "," + p.y + "," + p.z + " e " + k.me.x + "," + k.me.y + "," + k.me.z);
@@ -175,21 +234,126 @@ class MirrorTest {
         }
     }
 
+    /** Rede com atraso que varia, sem trocar a ordem; lag = maior atraso em ticks para cada lado. */
+    private static final class Lag implements Connection {
+        private record Late(long due, Packet p) {}
+        private final Connection k;
+        private final GameServer s;
+        private final Random r;
+        private final int lag;
+        private final Deque<Late> up = new ArrayDeque<>(), down = new ArrayDeque<>();
+
+        Lag(Connection k, GameServer s, int lag, long seed) {
+            this.k = k;
+            this.s = s;
+            this.lag = lag;
+            r = new Random(seed);
+        }
+
+        /** Entrega tudo na hora: a tela alcanca o servidor para poder ser conferida. */
+        boolean calm;
+
+        private long due() { return s.ticks() + lag / 2 + r.nextInt(lag - lag / 2 + 1); }
+
+        void pass() {
+            while (!up.isEmpty() && (calm || up.peek().due <= s.ticks())) k.send(up.poll().p);
+            for (Packet p; (p = k.poll()) != null; ) down.add(new Late(due(), p));
+        }
+
+        @Override
+        public void send(Packet p) { up.add(new Late(due(), p)); }
+
+        @Override
+        public Packet poll() { return down.isEmpty() || !calm && down.peek().due > s.ticks() ? null : down.poll().p; }
+
+        @Override
+        public boolean open() { return k.open(); }
+
+        @Override
+        public void close(String why) { k.close(why); }
+
+        @Override
+        public String reason() { return k.reason(); }
+
+        @Override
+        public String address() { return "longe"; }
+    }
+
+    private final Lag[] net = new Lag[2];
+    private final Identity[] who = {Identity.create(), Identity.create()};
+    private int lag;
+
+    private void enter(int i) {
+        Connection[] l = Connection.pair();
+        s.connect(l[0]);
+        net[i] = new Lag(l[1], s, lag, i);
+        c[i] = new Session(net[i], Sounds.SILENCE, NAMES[i], who[i], 3);
+    }
+
     private void start(Path d) throws Exception {
         ServerConfig f = new ServerConfig();
         f.seed = 42;
         f.viewDistance = 3;
         f.difficulty = 2;
         s = new GameServer(f, d);
-        for (int i = 0; i < 2; i++) {
-            Connection[] l = Connection.pair();
-            s.connect(l[0]);
-            c[i] = new Session(l[1], Sounds.SILENCE, NAMES[i], Identity.create(), 3);
-        }
+        for (int i = 0; i < 2; i++) enter(i);
         for (int i = 0; i < 2000 && !(c[0].spawned && c[1].spawned); i++) {
             step(null);
             Thread.sleep(2);
         }
+    }
+
+    /** Andar, correr e pular com atraso na rede: o servidor nao puxa ninguem de volta. */
+    @ParameterizedTest(name = "{displayName} {0}")
+    @ValueSource(ints = {0, 2, 4, 8, 12, 20, 26, 30, 34})
+    void t30_atrasoNaoPuxaDeVolta(int lag, @TempDir Path d) throws Exception {
+        this.lag = lag;
+        start(d);
+        s.config.difficulty = 0;
+        Random r = new Random(lag);
+        int pulls = 0;
+        for (int n = 0; n < 150; n++) {
+            Session.Controls[] k = {new Session.Controls(), new Session.Controls()};
+            for (int i = 0; i < 2; i++) {
+                p(i).food = p(i).water = 20;
+                p(i).hp = p(i).maxHp;
+                k[i].ahead = 1;
+                k[i].side = r.nextInt(3) - 1;
+                k[i].run = r.nextInt(3) > 0;
+                k[i].jump = r.nextInt(2) == 0;
+                c[i].me.yaw += r.nextInt(120) - 60;
+            }
+            for (int t = 0; t < 15; t++) {
+                Object a = field(p(0), "seqTp"), b = field(p(1), "seqTp");
+                step(k);
+                if (!a.equals(field(p(0), "seqTp"))) pulls++;
+                if (!b.equals(field(p(1), "seqTp"))) pulls++;
+            }
+        }
+        assertEquals(0, pulls, "puxado de volta");
+        s.strict = false;
+        s.stop();
+    }
+
+    /** Escolher a mao com a rede atrasada: um aviso antigo do servidor nao desfaz a escolha. */
+    @ParameterizedTest(name = "{displayName} {0}")
+    @ValueSource(ints = {0, 4, 12, 24, 30})
+    void t30_atrasoNaoTrocaAMao(int lag, @TempDir Path d) throws Exception {
+        this.lag = lag;
+        start(d);
+        s.config.difficulty = 0;
+        Random r = new Random(lag);
+        int want = 0;
+        for (int n = 0; n < 300; n++) {
+            if (r.nextInt(8) == 0) c[0].select(want = r.nextInt(9));
+            p(0).invDirty = r.nextInt(3) == 0;
+            step(null);
+            assertEquals(want, c[0].inv.selected, "a mao mudou sozinha no tick " + n);
+        }
+        for (int n = 0; n < 2 * lag + 5; n++) step(null);
+        assertEquals(want, p(0).inv.selected);
+        s.strict = false;
+        s.stop();
     }
 
     /** Quem ve o outro cair ve o tombo, e o ve de novo assim que renasce. */
@@ -223,6 +387,7 @@ class MirrorTest {
     @ParameterizedTest(name = "{displayName} {0}")
     @ValueSource(longs = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10})
     void t28_osDoisVeemOMesmoQueOServidor(long seed, @TempDir Path d) throws Exception {
+        lag = (int) (seed % 4) * 4;
         start(d);
         Random r = new Random(seed * 982451653L);
         for (int round = 0; round < 60; round++) {
@@ -246,6 +411,17 @@ class MirrorTest {
                         for (Session.Controls q : k) q.attackHit = q.useHit = false;
                     }
                     for (int i = 0; i < 2; i++) hands(i, r);
+                    if (r.nextInt(40) == 0) {
+                        int i = r.nextInt(2);
+                        note(NAMES[i] + " cai e volta");
+                        c[i].conn.close("queda");
+                        enter(i);
+                        for (int n2 = 0; n2 < 2000 && !c[i].spawned; n2++) {
+                            step(null);
+                            Thread.sleep(0, 300_000);
+                        }
+                        assertTrue(c[i].spawned, "nao voltou");
+                    }
                 }
                 for (int i = 0; i < 400; i++) {
                     step(null);
@@ -253,9 +429,13 @@ class MirrorTest {
                     if (i > 40 && c[0].spawned && c[1].spawned && c[0].world.ready((int) Math.floor(p(0).x) >> 4, (int) Math.floor(p(0).z) >> 4) && ((java.util.Set<?>) field(p(0), "sent")).size() > 25 && ((java.util.Set<?>) field(p(1), "sent")).size() > 25) break;
                 }
                 // so vale a diferenca que nao se desfaz: o servidor conta as novidades a cada 2 ou 4 ticks
+                for (Lag k : net) k.calm = true;
                 for (int i = 0; ; i++) {
                     s.tick();
-                    for (Session k : c) k.receive(1e6);
+                    for (int q = 0; q < 2; q++) {
+                        net[q].pass();
+                        c[q].receive(1e6);
+                    }
                     try {
                         same(0);
                         same(1);
@@ -265,6 +445,7 @@ class MirrorTest {
                     }
                     for (Session k : c) k.tick(new Session.Controls());
                 }
+                for (Lag k : net) k.calm = false;
             } catch (Throwable t) {
                 throw new AssertionError("semente " + seed + ", volta " + round + ", depois de " + log + ": " + t.getMessage(), t);
             }

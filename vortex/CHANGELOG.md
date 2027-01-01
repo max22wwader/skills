@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.25.33
+- **Rede em rajadas (rede local):** descer uma escada ou ladeira não machuca mais como se fosse um tombo, e quem anda pulando não é mais puxado para trás. O servidor agora confere cada passo, e não só o último de cada entrega.
+- **Item na mão com a rede atrasada:** um aviso antigo do servidor não troca mais o item escolhido. Antes dava para ver um item na mão e usar outro.
+- **Testes:** a comparação de dois jogos passa a incluir baú dividido, moradores, missões, conquistas, grade de criação, quedas e atraso de rede de até 1,7 segundo.
+
 ## 0.25.32
 - **Queda de outro jogador (rede local):** agora se vê o personagem tombar. Antes ele sumia no mesmo instante e, se renascesse muito depressa, podia continuar invisível.
 - **Vida de quem se cura (rede local):** a barra sobre o outro jogador acompanha a cura. Antes ficava parada no valor do último golpe.

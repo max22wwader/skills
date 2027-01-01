@@ -51,7 +51,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 27 | Retorno da dimensão | 10 | 10 | 0 | 0 |
 | 28 | Multiplayer em rede local | 58 | 58 | 0 | 0 |
 | 29 | Sincronização de blocos | 12 | 12 | 0 | 0 |
-| 30 | Sincronização de inventário | 38 | 38 | 0 | 0 |
+| 30 | Sincronização de inventário | 62 | 62 | 0 | 0 |
 | 31 | Reconexão | 16 | 16 | 0 | 0 |
 | 32 | Conflitos entre jogadores | 53 | 53 | 0 | 0 |
 | 33 | Teclado e mouse | 64 | 64 | 0 | 0 |
@@ -131,6 +131,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | BanTest | 16 | 16 | 0 | 0 |
 | BraseiroTest | 19 | 19 | 0 | 0 |
 | BuoyTest | 29 | 29 | 0 | 0 |
+| BurstTest | 10 | 10 | 0 | 0 |
 | CampTest | 27 | 27 | 0 | 0 |
 | CanoeTest | 21 | 21 | 0 | 0 |
 | CineTest | 12 | 12 | 0 | 0 |
@@ -171,7 +172,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | MarkTest | 20 | 20 | 0 | 0 |
 | MaterialsTest | 9 | 9 | 0 | 0 |
 | MatesTest | 48 | 48 | 0 | 0 |
-| MirrorTest | 16 | 16 | 0 | 0 |
+| MirrorTest | 30 | 30 | 0 | 0 |
 | MonkeyTest | 7 | 7 | 0 | 0 |
 | NeighborTest | 16 | 16 | 0 | 0 |
 | NetTest | 88 | 88 | 0 | 0 |
@@ -204,7 +205,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3417** | **3417** | **0** | **0** |
+| **Total** | **3441** | **3441** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

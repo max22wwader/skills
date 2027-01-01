@@ -281,7 +281,8 @@ public final class Session {
             case Packets.Inv p -> {
                 System.arraycopy(p.slots(), 0, inv.slots, 0, Math.min(p.slots().length, inv.slots.length));
                 cursor = p.cursor();
-                if (ticks - lastSelect > 20) inv.selected = MathX.clamp(p.selected(), 0, 8);
+                // com a rede atrasada, a mao do servidor pode ser mais velha que a escolha feita aqui
+                if (ticks - lastSelect > 100) inv.selected = MathX.clamp(p.selected(), 0, 8);
             }
             case Packets.Open p -> {
                 open = p;
@@ -543,7 +544,7 @@ public final class Session {
 
     // ---- tick de 50 ms
 
-    private long lastSelect = -100;
+    private long lastSelect = -1000;
 
     /** Distancia e rumo de um marco, a partir do que esta aberto. */
     public static String way(Packets.Marks m, int i) {
