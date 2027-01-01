@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.36
+- **Canoa largada com a rede atrasada:** quem era tirado da canoa no meio da remada a via até 3 blocos fora do lugar, e não conseguia subir de novo onde ela aparecia. Agora a posição certa chega sempre.
+- **Testes:** as partidas sorteadas passam a voltar a lugares já visitados, com o mundo relido do disco.
+
 ## 0.25.35
 - **Fechar o mundo com um item no cursor:** com a mochila cheia, o item sumia ao reabrir. Agora cai no chão, ao lado do personagem. Vale também se o jogo cair logo depois de uma gravação automática.
 - **Testes:** as partidas sorteadas passam a fechar e reabrir o mundo no meio, conferindo blocos, baús, bichos, itens no chão e personagens, um a um.

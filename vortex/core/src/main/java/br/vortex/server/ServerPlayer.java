@@ -200,6 +200,8 @@ public final class ServerPlayer extends Living {
     void drift() {
         if (canoe == null) return;
         if (canoe.rider == this) canoe.rider = null;
+        // quem remava via a canoa um pouco adiante: manda a posicao mesmo que ela nao saia mais do lugar
+        canoe.sentX = Double.MAX_VALUE;
         canoe = null;
         stateVersion++;
         resetFall();

@@ -79,7 +79,16 @@ class MirrorTest {
         int i = r.nextInt(2);
         ServerPlayer p = p(i);
         if (!p.alive()) return;
-        switch (r.nextInt(18)) {
+        switch (r.nextInt(22)) {
+            case 18, 19, 20, 21 -> {
+                // de volta a um lugar conhecido, que pode ter saido da memoria ou estar com o outro
+                if (past.isEmpty()) break;
+                int[] q = past.get(r.nextInt(past.size()));
+                var to = s.world(q[0]);
+                to.requireAround(q[1], q[2], 1);
+                p.teleport(to, q[1] + .5, to.top(q[1], q[2]) + 1, q[2] + .5);
+                note(NAMES[i] + " volta a " + Arrays.toString(q));
+            }
             case 9, 10 -> fair(r);
             case 14 -> lake();
             case 15, 16 -> beds(r);
@@ -91,6 +100,7 @@ class MirrorTest {
                 int x = r.nextInt(3000) - 1500, z = r.nextInt(3000) - 1500;
                 to.requireAround(x, z, 1);
                 for (int k = 0; k < 2; k++) if (k == i || both && p(k).alive()) p(k).teleport(to, x + .5 + k * 2, to.top(x + k * 2, z) + 1, z + .5);
+                past.add(new int[]{to.dim, x, z});
                 note("vai a " + to.dim + ":" + x + "," + z + (both ? " juntos" : " " + NAMES[i]));
             }
             case 1 -> s.time = r.nextInt(24000);
@@ -181,6 +191,8 @@ class MirrorTest {
 
     private final int[] boat = new int[2];
     private int[] bed = {0, 0, 0};
+
+    private final List<int[]> past = new java.util.ArrayList<>();
 
     private int[] spot = {0, 0, 0, 0};
 
@@ -273,7 +285,8 @@ class MirrorTest {
             assertNotNull(v, who + "nao ve " + e.type);
             if (v.dead > 0) fail(who + "ve caido " + e.type + " que esta de pe");
             assertEquals(e.type, v.type);
-            assertTrue(e.dist2(v.x, v.y, v.z) < 9, who + "ve " + e.type + " longe do lugar: " + Math.sqrt(e.dist2(v.x, v.y, v.z)));
+            // a tela anda uns 2 ciclos atras: o que cai depressa aparece mais longe
+            assertTrue(Math.sqrt(e.dist2(v.x, v.y, v.z)) < 3 + 3 * Math.abs(e.vy), who + "ve " + e.type + " longe do lugar: " + Math.sqrt(e.dist2(v.x, v.y, v.z)));
             assertEquals(e.flags(), v.flags, who + "estado de " + e.type);
             if (e instanceof Living l) assertEquals(l.hp, v.hp, .6, who + "vida de " + e.type);
             if (e instanceof ServerPlayer q) {
@@ -407,6 +420,8 @@ class MirrorTest {
             List<String> x = beings(old.world(i)), y = beings(s.world(i));
             var gone = new java.util.ArrayList<>(x);
             for (String q : y) gone.remove(q);
+            // quem estava num pedaco ainda nao carregado espera por ele
+            for (Object l : ((java.util.Map<?, ?>) field(s.world(i), "dormant")).values()) for (Object q : (List<?>) l) gone.remove(text(q));
             var more = new java.util.ArrayList<>(y);
             for (String q : x) more.remove(q);
             assertTrue(gone.isEmpty() && more.isEmpty(), "seres que sumiram " + gone + " e que apareceram " + more);
@@ -554,6 +569,35 @@ class MirrorTest {
         assertEquals(0, pulls, "puxado de volta");
         assertEquals(0, lost, "perdeu a canoa");
         assertTrue(way > 100, "andou so " + way);
+        s.strict = false;
+        s.stop();
+    }
+
+    /** Tirado da canoa no meio da remada: a tela mostra a canoa onde ela ficou. */
+    @ParameterizedTest(name = "{displayName} {0}")
+    @ValueSource(ints = {0, 2, 4, 8, 12, 16, 20, 24, 28, 32})
+    void t31_canoaLargadaFicaNoLugar(int lag, @TempDir Path d) throws Exception {
+        this.lag = lag;
+        start(d);
+        s.config.difficulty = 0;
+        ServerPlayer a = p(0);
+        a.teleport(a.world, a.x, 100, a.z);
+        p(1).teleport(a.world, a.x, 100, a.z);
+        lake();
+        for (int n = 0; n < 60; n++) step(null);
+        c[0].conn.send(new Packets.Interact(boat[1]));
+        for (int n = 0; n < 2 * lag + 20; n++) step(null);
+        assertEquals(boat[1], c[0].mount);
+        Session.Controls k = new Session.Controls();
+        k.ahead = 1;
+        for (int n = 0; n < lag / 2 + 20; n++) step(new Session.Controls[]{k, new Session.Controls()});
+        a.teleport(a.world, a.x + 12, a.y + 1, a.z);
+        for (int n = 0; n < 2 * lag + 60; n++) step(null);
+        Entity e = a.world.entity(boat[1]);
+        for (int i = 0; i < 2; i++) {
+            ClientEntity v = c[i].entities.get(boat[1]);
+            assertEquals(0, Math.sqrt(e.dist2(v.x, v.y, v.z)), .1, NAMES[i] + " ve a canoa longe do lugar");
+        }
         s.strict = false;
         s.stop();
     }
