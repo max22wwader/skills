@@ -1976,7 +1976,8 @@ const boxVao = gl.createVertexArray();
 }
 // ultimo mapa de sombras: serve a dois quadros, deslocado pelo quanto a camera andou
 let cast = null;
-const mod = v => v - Math.floor(v / 1024) * 1024;
+// o ruido dos shaders so emenda a cada 102400 blocos, e os senos a cada LAP segundos: ver Renderer.mod
+const mod = v => v - Math.round(v / 102400) * 102400, LAP = 200 * Math.PI * 57;
 
 /** Boneco fora da cena, no fundo transparente de um retrato: mesma cor final do mundo, sem parar o processador. */
 const { portrait } = card, figure = portrait(), bigDoll = portrait();
@@ -2045,7 +2046,7 @@ function sunOf(cx, cz, n) {
 }
 const edge = {}, vis = [], all = [], wv = [], planes = new Float32Array(16), byNear = (m, n) => m.d - n.d;
 function render(c, dt) {
-  const ex = c[0], ey = c[1], ez = c[2], r = [c[3], c[4], c[5]], u = [c[6], c[7], c[8]], f = [c[9], c[10], c[11]], fov = c[12] * Math.PI / 180, sub = c[13], wet = c[14], skyExp = c[17], buried = c[18], blockExp = c[19], time = c[26] % 3600, bras = c[27] === 1;
+  const ex = c[0], ey = c[1], ez = c[2], r = [c[3], c[4], c[5]], u = [c[6], c[7], c[8]], f = [c[9], c[10], c[11]], fov = c[12] * Math.PI / 180, sub = c[13], wet = c[14], skyExp = c[17], buried = c[18], blockExp = c[19], time = c[26] % LAP, bras = c[27] === 1;
   const sk = V.sky(), v3 = i => sk.subarray(i, i + 3), lamps = V.near(Q.lights), nl = lamps.length / 8;
   const view = new Float32Array([r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, 0, 0, 0, 1]);
   for (let i = 0; i < 4; i++) fill(i);
@@ -2324,6 +2325,20 @@ window.VORTEX = { cheer,
     for (let i = 0; i < a.length; i++) if (a[i] !== z[i]) noise++;
     for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { d++; most = Math.max(most, Math.abs(a[i] - b[i])); }
     return { ruido: noise, rocha: eyeAt.deep, sem: n1, com: n2, diferentes: d, maior: most, claros: a.filter(v => v > 40).length };
+  },
+  /** Fracao de pixels que muda entre dois quadros vizinhos: a um decimo de milimetro em x, ou de milissegundo no relogio. */
+  seam: (x, t, clock) => {
+    const was = [loadedR, exposure], shot = d => {
+      const c = [...lastCam]; c[0] = clock ? x : x + d; c[26] = clock ? t + d : t; cast = null; [loadedR, exposure] = was;
+      render(c, 0);
+      const a = new Uint8Array(canvas.width * canvas.height * 4);
+      gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, a);
+      return a;
+    };
+    shot(-5e-5); const a = shot(-5e-5), b = shot(5e-5);
+    let n = 0;
+    for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) n++;
+    return n / (a.length / 4);
   },
   /** O mesmo quadro com as secoes em lote e uma a uma, na ordem de antes e ao contrario. fora = o que nao bate com nenhuma das duas ordens. */
   lots: () => {

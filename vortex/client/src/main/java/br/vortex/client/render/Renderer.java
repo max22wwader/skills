@@ -102,7 +102,7 @@ public final class Renderer {
     private double reach() { return Math.min(q.view * 16.0, loaded); }
 
     private Shader frame(Shader s, View v, Mat4 vp, Mat4 inv, Mat4 shadowMat, double radius, List<View.Light> near) {
-        s.use().set("viewProj", vp).set("invViewProj", inv).set("time", v.time % 3600).set("wind", v.wind).set("camMod", mod(v.x), v.y, mod(v.z));
+        s.use().set("viewProj", vp).set("invViewProj", inv).set("time", v.time % LAP).set("wind", v.wind).set("camMod", mod(v.x), v.y, mod(v.z));
         s.set("sunDir", sky.sunDir).set("lightDir", sky.lightDir).set("sunCol", sky.sun).set("ambCol", sky.amb).set("skyTop", sky.top).set("skyHor", sky.hor).set("glowCol", sky.glow);
         s.set("braseiro", sky.braseiro ? 1. : 0.);
         if (v.submerged > 0) {
@@ -127,7 +127,13 @@ public final class Renderer {
     }
 
     private static double lin(int c) { return Math.pow((c & 255) / 255.0, 2.2); }
-    private static double mod(double v) { return v - Math.floor(v / 1024) * 1024; }
+    /**
+     * Posicao reduzida para caber na precisao da placa. O ruido dos shaders repete a cada 1024 e seus coeficientes tem ate
+     * duas casas: so num multiplo de 102400 blocos o desenho emenda. Com 1024 o ceu trocava ao cruzar x = 0.
+     */
+    private static double mod(double v) { return v - Math.rint(v / 102400) * 102400; }
+    /** Quase 10 horas, e volta inteira de todo seno com duas casas. */
+    private static final double LAP = 200 * Math.PI * 57;
 
     /** Eixos da camera; chamado antes de preencher os lotes, que usam esses eixos nos sprites. */
     public void camera(View v) { v.axes(right, up, forward); }
@@ -325,7 +331,7 @@ public final class Renderer {
         Gpu.texture(0, scene.color);
         Gpu.texture(1, scene.depth);
         if (q.bloom) Gpu.texture(2, mips[0].color);
-        fin.use().set("scene", 0).set("depth", 1).set("bloom", 2).set("exposure", exposure).set("bloomK", .1).set("time", v.time % 3600).set("hurt", v.hurt).set("under", v.submerged == 1 ? 1. : 0.);
+        fin.use().set("scene", 0).set("depth", 1).set("bloom", 2).set("exposure", exposure).set("bloomK", .1).set("time", v.time % LAP).set("hurt", v.hurt).set("under", v.submerged == 1 ? 1. : 0.);
         fin.set("portal", v.portal).set("heat", v.heat).set("sepia", v.sepia).set("aspect", (double) w / h);
         if (beams != null) {
             Gpu.texture(7, beams.color);

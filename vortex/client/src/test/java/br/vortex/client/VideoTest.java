@@ -290,6 +290,55 @@ class VideoTest extends Stage {
         g.applyVideo();
     }
 
+    /**
+     * O desenho das nuvens, das ondas, das pocas e do vento segue o mundo e o relogio sem emenda: um passo minusculo
+     * muda a imagem tao pouco ali quanto em qualquer outro lugar. what: 0 ceu, 1 mar, 2 chao molhado.
+     */
+    @ParameterizedTest(name = "{displayName} {0} em {1},{2} aos {3} s")
+    @CsvSource({"0,0,40,100", "0,40,0,100", "0,1024,40,100", "0,40,-1024,100", "0,-2048,3072,100", "0,40,40,3600", "0,40,40,7200", "0,51000,-51000,100", "1,51000,40,30000",
+        "1,0,40,100", "1,40,1024,100", "1,40,40,3600", "2,0,40,100", "2,40,0,100", "2,-1024,40,100", "2,40,40,3600"})
+    void t35_semEmendaNoDesenho(int what, int x, int z, double time) throws Exception {
+        g.settings.quality.preset(2);
+        g.settings.quality.view = 3;
+        g.applyVideo();
+        on(() -> {
+            p.mode = GameMode.ESPECTADOR;
+            p.world.requireAround(x, z, 2);
+            for (int dx = -14; dx <= 14; dx++) for (int dz = -14; dz <= 14; dz++) for (int y = 150; y < 153; y++)
+                p.world.set(x + dx, y, z + dz, what == 1 && y > 150 ? Blocks.AGUA : Blocks.PEDRA);
+            p.teleport(p.world, x + .5, 157, z + .5);
+            return null;
+        });
+        g.server.run(() -> g.server.time = 6000);
+        frames(60);
+        var v = g.scene.view;
+        g.session.me.yaw = 45;
+        g.session.me.pitch = what == 0 ? -50 : 50;
+        frames(2);
+        v.wet = what == 2 ? 1 : 0;
+        boolean clock = time > 1000;
+        double a = step(v, clock ? x + .5 : x, clock ? z + .5 : z, time, clock), b = step(v, x + 3.3, z + 3.7, time + 50, clock);
+        System.err.printf("EMENDA %d %d,%d %.0f: %.3f, comum %.3f%n", what, x, z, time, a, b);
+        g.settings.quality.preset(0);
+        g.settings.quality.view = 3;
+        g.applyVideo();
+        assertTrue(a <= b * 2 + .002, "salto de " + a + " contra " + b);
+    }
+
+    /** Quanto a imagem muda em um decimo de milimetro para o sudeste, ou de milissegundo. */
+    private double step(br.vortex.client.render.View v, double x, double z, double time, boolean clock) throws Exception {
+        BufferedImage[] o = new BufferedImage[2];
+        for (int i = 0; i < 2; i++) {
+            double d = (i - .5) * 1e-4;
+            v.x = clock ? x : x + d;
+            v.z = clock ? z : z + d;
+            v.time = clock ? time + d : time;
+            br.vortex.client.render.Prova.again(g.renderer, v, W, H, true);
+            o[i] = shot();
+        }
+        return diff(o[0], o[1]);
+    }
+
     @Test
     void t66_descarteNaoMudaAImagem() throws Exception {
         int view = g.settings.quality.view, shade = g.settings.quality.shadow;

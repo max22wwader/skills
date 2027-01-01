@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.47
+- O céu não troca mais de repente: ao cruzar o meio do mundo (x = 0 ou z = 0), a cada 1024 blocos e a cada hora de jogo, as nuvens mudavam todas de um quadro para o outro, junto com ondas, poças e o balanço das folhas. Agora o desenho segue sem emenda no computador e no navegador.
+- Guia de rede local lista todos os comandos de operador.
+
 ## 0.25.46
 - Cortar uma árvore não arranca mais folhas da vizinha que continua em pé, e sobram menos pontas da copa cortada. Acontecia com a araucária e a samaúma, que têm copa larga. Em 27 árvores cortadas, caíam 47 folhas de vizinhas e agora nenhuma; as sobras foram de 38 para 14, presas à copa de quem está ao lado.
 

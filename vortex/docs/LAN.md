@@ -22,7 +22,7 @@ Os dois precisam da mesma versão do jogo e estar na mesma rede. Cada jogador us
 Se a conexão cair, o jogo tenta voltar 6 vezes. O personagem fica guardado no mundo do anfitrião.
 
 ## Permissões
-Quem abre o mundo é operador. Comandos: `/op nome`, `/expulsar nome`, `/banir nome` (vale também para quem já saiu), `/perdoar nome`, `/banidos`, `/modo`, `/tp`, `/dar`, `/hora`, `/clima`, `/evento`, `/salvar`. Ninguém consegue expulsar, banir ou rebaixar quem abriu o mundo. Todos podem usar `/ajuda`, `/sussurro nome texto`, `/r texto` (responde), `/lista`, `/semente` e `/localizar`.
+Quem abre o mundo é operador. Comandos: `/op nome`, `/expulsar nome`, `/banir nome` (vale também para quem já saiu), `/perdoar nome`, `/banidos`, `/modo`, `/tp`, `/dar`, `/hora`, `/clima`, `/evento`, `/invocar`, `/dimensao`, `/xp`, `/dificuldade`, `/salvar`. `/ajuda` mostra como escrever cada um. Ninguém consegue expulsar, banir ou rebaixar quem abriu o mundo. Todos podem usar `/ajuda`, `/sussurro nome texto`, `/r texto` (responde), `/lista`, `/semente` e `/localizar`.
 
 ## Servidor dedicado
 `VortexServidor.exe [pasta-do-mundo] [porta]` roda sem janela do jogo. No console: `lista`, `salvar`, `parar`. As regras ficam em `regras.properties` na pasta do mundo; escreva seu nome em `operadores` antes de iniciar.

@@ -56,7 +56,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 32 | Conflitos entre jogadores | 53 | 53 | 0 | 0 |
 | 33 | Teclado e mouse | 64 | 64 | 0 | 0 |
 | 34 | Controle | 53 | 53 | 0 | 0 |
-| 35 | Qualidade gráfica | 49 | 49 | 0 | 0 |
+| 35 | Qualidade gráfica | 65 | 65 | 0 | 0 |
 | 36 | Computadores fracos | 21 | 21 | 0 | 0 |
 | 37 | Mundo grande | 10 | 10 | 0 | 0 |
 | 38 | Fechamento inesperado | 14 | 14 | 0 | 0 |
@@ -208,12 +208,12 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | TimberTest | 31 | 31 | 0 | 0 |
 | TreefallTest | 9 | 9 | 0 | 0 |
 | TripTest | 10 | 10 | 0 | 0 |
-| VideoTest | 57 | 57 | 0 | 0 |
+| VideoTest | 73 | 73 | 0 | 0 |
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3671** | **3671** | **0** | **0** |
+| **Total** | **3687** | **3687** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

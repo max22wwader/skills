@@ -110,5 +110,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] 0.25.44: combustível, flechas fincadas e fôlego guardados ao sair do mundo. (0.25.44)
 - [x] 0.25.45: copas, água, areia e pares de bichos continuam de onde pararam ao reabrir o mundo. (0.25.45)
 - [x] 0.25.46: cortar uma árvore derruba só a copa dela. (0.25.46)
+- [x] 0.25.47: nuvens, ondas e poças sem salto ao viajar ou a cada hora de jogo. (0.25.47)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

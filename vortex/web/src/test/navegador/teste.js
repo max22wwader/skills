@@ -1479,6 +1479,18 @@ const parts = {
     await p.locator('#renasce').tap(); ok('renasce pelo toque', await until(p, () => VORTEX.info().life === 20 && !VORTEX.info().state.morto));
     ok('sem erros', !p.bad.length && (await info(p)).err === 0, p.bad);
   },
+  /** Nuvens, mar e chao molhado seguem sem salto ao cruzar x = 0, cada 1024 blocos e cada hora de jogo. */
+  async emenda(b) {
+    const p = await open(b, { q: 2, r: 4, nit: 1 }); await create(p, '4242', 'criar');
+    await say(p, '/modo 3', '/hora 6000'); await go(p, .5, 150, 40.5); await until(p, () => Math.abs(VORTEX.info().pos[0]) < 2 && VORTEX.info().sections > 20, null, 30000); await wait(1500);
+    for (const [n, pitch] of [['ceu', -50], ['chao', 50]]) {
+      await p.evaluate(v => VORTEX.look(45, v), pitch); await wait(600);
+      const o = await p.evaluate(() => ({ comum: VORTEX.seam(3.3, 150), zero: VORTEX.seam(0, 100), mil: VORTEX.seam(1024, 100), atras: VORTEX.seam(-2048, 100), hora: VORTEX.seam(.5, 3600, true), longe: VORTEX.seam(51000, 30000) }));
+      if (n === 'ceu') await p.screenshot({ path: `${shots}/emenda.png` });
+      for (const k of ['zero', 'mil', 'atras', 'hora', 'longe']) ok(`${n} sem salto: ${k}`, o[k] <= o.comum * 2 + .002, o);
+    }
+    ok('sem erros', !p.bad.length && (await info(p)).err === 0, p.bad);
+  },
   /** As linhas da conversa nao cobrem medidores, mapa, tarefa nem botoes; a dificuldade mudada por comando fica. */
   async linhas(b) {
     for (const touch of [false, true]) {

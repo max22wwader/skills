@@ -384,8 +384,8 @@ class MirrorTest {
     private static List<Entity> all(br.vortex.server.ServerWorld w) {
         var l = new java.util.ArrayList<Entity>(w.entities());
         for (Object e : (java.util.Collection<?>) field(w, "incoming")) l.add((Entity) e);
-        // areia no ar e gravada como item
-        l.replaceAll(e -> e instanceof br.vortex.entity.FallingBlock f && !f.removed ? f.asDrop() : e);
+        // areia no ar e flecha de jogador sao gravadas como item
+        l.replaceAll(e -> e.removed ? e : e instanceof br.vortex.entity.FallingBlock f ? f.asDrop() : e instanceof br.vortex.entity.Projectile q && q.mine() ? q.asDrop() : e);
         return l;
     }
 
