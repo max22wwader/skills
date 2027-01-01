@@ -1485,7 +1485,8 @@ const parts = {
       const p = await open(b, { q: 0, r: 3 }, touch ? { ...devices['Pixel 7 landscape'] } : {}); await create(p, '4242', 'explorar');
       for (const big of [0, 1]) for (const [width, height] of touch ? [[863, 360], [667, 375], [568, 320], [412, 840], [360, 640]] : [[1920, 1080], [1366, 768], [1180, 700], [960, 525], [800, 600]]) {
         await p.setViewportSize({ width, height }); await p.evaluate(v => document.documentElement.classList.toggle('textoGrande', !!v), big);
-        await say(p, '/invocar um_ser_que_nao_existe_de_jeito_nenhum', '/lista'); await until(p, () => document.querySelectorAll('#conversa div').length > 1); await wait(500);
+        await say(p, '/invocar um_ser_que_nao_existe_de_jeito_nenhum', '/lista'); // tela baixa mostra so a ultima linha: espera a resposta nova, nao uma quantidade
+        ok(`resposta na tela em ${width}x${height}${touch ? ' no toque' : ''}${big ? ' texto maior' : ''}`, await until(p, () => { const l = VORTEX.info().state.conversa, d = document.querySelector('#conversa div:last-child'); return l[0].s < 2 && l[0].t.startsWith('No mundo') && l[1].t.startsWith('Não deu certo') && d && d.textContent === l[0].t && d.checkVisibility(); })); await wait(500);
         const r = await p.evaluate(() => { const c = document.getElementById('conversa').getBoundingClientRect(), o = c.height < 10 ? ['vazia'] : []; for (const q of ['#medidores', '#barra', '#mini', '#tarefas', '#pausa', '#abre', '#livro', '#carta', '#poe', '#pula', '#abaixa']) { const e = document.querySelector(q).getBoundingClientRect(), x = Math.min(e.right, c.right) - Math.max(e.left, c.left), y = Math.min(e.bottom, c.bottom) - Math.max(e.top, c.top); if (e.width && x > 2 && y > 7) o.push(`${q} ${x | 0}x${y | 0}`); } return o; });
         ok(`conversa livre em ${width}x${height}${touch ? ' no toque' : ''}${big ? ' texto maior' : ''}`, !r.length, r);
       }
