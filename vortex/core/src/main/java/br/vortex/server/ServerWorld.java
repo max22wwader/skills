@@ -690,17 +690,24 @@ public final class ServerWorld extends World {
     private static final int CROWN = 6, NEAR = 4;
     /** Toros tirados neste ciclo, {x, y, z}. */
     private final List<int[]> stumps = new ArrayList<>();
+    /** Os tirados ha pouco, {x, y, z, tick}: quem corta toro a toro ainda esta na mesma arvore. */
+    private final List<int[]> felled = new ArrayList<>();
 
     /** Ao cair um tronco, as folhas em volta sao verificadas aos poucos. */
     public void logRemoved(int x, int y, int z) { stumps.add(new int[]{x, y, z}); }
 
     /** Uma conta so para todos os toros de uma arvore: derruba-la inteira tira dezenas no mesmo ciclo. */
     void thin() {
+        if (stumps.isEmpty()) return;
+        felled.removeIf(c -> (int) ticks - c[3] > 600);
+        for (int[] c : stumps) felled.add(new int[]{c[0], c[1], c[2], (int) ticks});
         while (!stumps.isEmpty()) {
             int[] a = stumps.get(0);
             List<int[]> cut = new ArrayList<>();
             stumps.removeIf(c -> Math.abs(c[0] - a[0]) <= 16 && Math.abs(c[2] - a[2]) <= 16 && cut.add(c));
-            thin(cut);
+            List<int[]> all = new ArrayList<>();
+            for (int[] c : felled) if (Math.abs(c[0] - a[0]) <= 16 && Math.abs(c[2] - a[2]) <= 16 && c[1] >= 0) all.add(c);
+            thin(cut, all);
         }
     }
 
@@ -708,9 +715,9 @@ public final class ServerWorld extends World {
      * A ponta de copa larga, longe de qualquer tronco, so cai se era de um destes: cortar uma arvore nao desfolha a
      * vizinha em pe.
      */
-    private void thin(List<int[]> cut) {
+    private void thin(List<int[]> cut, List<int[]> all) {
         int pad = 2 * CROWN, x0 = Integer.MAX_VALUE, y0 = x0, z0 = x0, x1 = Integer.MIN_VALUE, y1 = x1, z1 = x1;
-        for (int[] c : cut) {
+        for (int[] c : all) {
             x0 = Math.min(x0, c[0] - pad);
             x1 = Math.max(x1, c[0] + pad);
             y0 = Math.min(y0, c[1] - pad);
@@ -731,13 +738,21 @@ public final class ServerWorld extends World {
             if (isLog(b)) logs.add(new int[]{x, y, z});
             else leaf[(y - y0 + 1) * layer + (z - z0 + 1) * w + x - x0 + 1] = b.key.startsWith("folha");
         }
-        int[] mine = crown(leaf, cut, x0, y0, z0, w, layer), other = crown(leaf, logs, x0, y0, z0, w, layer);
+        int[] mine = crown(leaf, all, x0, y0, z0, w, layer), other = crown(leaf, logs, x0, y0, z0, w, layer);
         for (int y = Math.max(1, y0); y <= y1; y++) for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) {
             int i = (y - y0 + 1) * layer + (z - z0 + 1) * w + x - x0 + 1;
             if (!leaf[i] || !within(cut, x, y, z, CROWN)) continue;
-            if (other[i] > 0 && (mine[i] == 0 || other[i] <= mine[i]) && !within(logs, x, y, z, NEAR)) continue;
+            // com o miolo da copa ja caido, a ponta nao tem mais caminho: vale a distancia em linha reta
+            boolean keep = mine[i] == 0 ? other[i] > 0 && gap(logs, x, y, z) <= gap(all, x, y, z) : other[i] > 0 && other[i] <= mine[i];
+            if (keep && !within(logs, x, y, z, NEAR)) continue;
             scheduleIn(x, y, z, 20 + rng.nextInt(180));
         }
+    }
+
+    private static int gap(List<int[]> l, int x, int y, int z) {
+        int best = Integer.MAX_VALUE;
+        for (int[] c : l) best = Math.min(best, Math.max(Math.abs(c[1] - y), Math.max(Math.abs(c[0] - x), Math.abs(c[2] - z))));
+        return best;
     }
 
     private static boolean within(List<int[]> l, int x, int y, int z, int r) {

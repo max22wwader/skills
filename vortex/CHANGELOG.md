@@ -1,5 +1,8 @@
 # Mudanças
 
+## 0.25.48
+- Cortar uma araucária ou samaúma de cima para baixo não deixa mais pontas da copa presas à árvore vizinha: o jogo lembra os toros tirados há pouco.
+
 ## 0.25.47
 - O céu não troca mais de repente: ao cruzar o meio do mundo (x = 0 ou z = 0), a cada 1024 blocos e a cada hora de jogo, as nuvens mudavam todas de um quadro para o outro, junto com ondas, poças e o balanço das folhas. Agora o desenho segue sem emenda no computador e no navegador.
 - Guia de rede local lista todos os comandos de operador.

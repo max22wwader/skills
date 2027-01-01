@@ -122,7 +122,8 @@ class TimberTest {
         w.requireAround(x, z, 3);
         // fora da arena pode haver mata de verdade
         for (int i = -22; i <= 32; i++) for (int k = -22; k <= 32; k++) for (int h = 0; h < 14; h++) if (w.block(x + i, y + h, z + k) != Blocks.AR) w.set(x + i, y + h, z + k, Blocks.AR);
-        b.tick(5);
+        // o servidor lembra por 30 s os toros cortados, e a arena e recriada perto da anterior
+        b.tick(605);
         wide(x, z, log, leaf);
         int own = crown(w, x, y + 5, z);
         if (dx < 99) wide(x + dx, z + dz, log, leaf);
