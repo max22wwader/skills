@@ -186,6 +186,8 @@ public final class GameServer {
                 if (Math.abs(g.height(x + 2, z) - h) > 1 || Math.abs(g.height(x, z + 2) - h) > 1) continue;
                 worlds[0].requireAround(x, z, 0);
                 int y = worlds[0].ground(x, z);
+                // nem com a cabeca na copa de uma arvore
+                if (worlds[0].block(x, y, z).solid || worlds[0].block(x, y + 1, z).solid) continue;
                 if (y > 0 && y <= h + 2) return new double[]{0, x + .5, y, z + .5};
             }
         return new double[]{0, .5, 100, .5};

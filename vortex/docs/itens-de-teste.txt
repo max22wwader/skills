@@ -102,3 +102,4 @@
 103 Nenhuma riqueza sem fim: trocas, receitas e blocos recolhidos
 104 Construções nascem limpas: sem copa solta, altar e baús no lugar
 105 Chega-se a pé a cada altar e baú das construções
+106 Quem cai no poço sai: jogador, moradores e animais; chegada fora da copa das árvores

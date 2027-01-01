@@ -126,6 +126,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 103 | Nenhuma riqueza sem fim: trocas, receitas e blocos recolhidos | 32 | 32 | 0 | 0 |
 | 104 | Construções nascem limpas: sem copa solta, altar e baús no lugar | 22 | 22 | 0 | 0 |
 | 105 | Chega-se a pé a cada altar e baú das construções | 15 | 15 | 0 | 0 |
+| 106 | Quem cai no poço sai: jogador, moradores e animais; chegada fora da copa das árvores | 34 | 34 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -216,9 +217,10 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | VideoTest | 73 | 73 | 0 | 0 |
 | WardrobeTest | 12 | 12 | 0 | 0 |
 | WasteTest | 21 | 21 | 0 | 0 |
+| WellTest | 34 | 34 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3758** | **3758** | **0** | **0** |
+| **Total** | **3792** | **3792** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

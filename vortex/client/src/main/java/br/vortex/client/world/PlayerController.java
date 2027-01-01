@@ -83,8 +83,8 @@ public final class PlayerController extends Body {
             vy = vy * .82 - .018;
             if (jump) vy = Math.min(vy + .055, .16);
             else if (sneak) vy -= .03;
-            // empurrao para sair da agua pela margem
-            if (jump && hitWall) vy = .3;
+            // empurrao para sair da agua pela margem; na superficie, o bastante para a borda de um bloco do poco da aldeia
+            if (jump && hitWall) vy = w.block(MathX.floor(x), MathX.floor(y + 1), MathX.floor(z)).fluid() ? .3 : .48;
             fall = 0;
         } else {
             double grip = onGround ? .52 : .11;

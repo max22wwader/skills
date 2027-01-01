@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.25.52
+- Quem cai no poço da praça da aldeia consegue sair: segure pular e nade contra a borda. Antes só quebrando a pedra.
+- O guarda e o contador não ficam mais presos no poço (acontecia em quase toda aldeia, às vezes o dia inteiro); moradores e animais saem da água por qualquer borda de um bloco. Vale também para mundos antigos.
+- O ponto de chegada de um mundo novo nunca fica dentro da copa de uma árvore.
+
 ## 0.25.51
 - Mundos novos: toda entrada leva a algum lugar. Um em cada quatro fortes do Braseiro, e parte dos templos e das ruínas, nascia com o portão dentro do morro, a escadaria acima do chão ou a escada do porão soterrada; agora há uma rampa até o terreno, e a escada do porão chega à superfície. Mundos antigos não mudam.
 

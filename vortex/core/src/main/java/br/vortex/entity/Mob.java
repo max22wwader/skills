@@ -760,6 +760,8 @@ public final class Mob extends Living {
             vz *= .6;
         }
         if ((inWater || inLava) && type.move != Move.ANFIBIO) vy = Math.min(vy + .075, .14);
+        // empurrao para sair pela margem: sem ele, quem caisse no poco da praca nao saia mais
+        if (inWater && hitWall && moving && !fenced()) vy = .5;
         double kx = vx, kz = vz;
         // galinha bate as asas e desce devagar
         if (type == EntityType.GALINHA && !onGround) vy = Math.max(vy, -.06);
