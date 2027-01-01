@@ -104,6 +104,59 @@ class TimberTest {
         for (int z = 0; z < 5; z++) assertEquals(Blocks.FOLHA_MATA, b.p.world.block(b.bx() + 5, b.by() + 6, b.bz() + z));
     }
 
+    /** Copa redonda de raio 5, como a da araucaria, em volta da ponta de um tronco de 6. */
+    private void wide(int x, int z, String log, String leaf) {
+        ServerWorld w = b.p.world;
+        int y = b.by();
+        for (int h = 0; h < 6; h++) w.set(x, y + h, z, Blocks.byKey(log));
+        for (int i = -5; i <= 5; i++) for (int k = -5; k <= 5; k++) if (i * i + k * k <= 27 && w.block(x + i, y + 5, z + k) == Blocks.AR) w.set(x + i, y + 5, z + k, Blocks.byKey(leaf));
+    }
+
+    /** order: 0 de baixo para cima, 1 de cima para baixo, 2 com o machado, de uma vez. */
+    @ParameterizedTest(name = "{displayName} {0} a {1},{2} ordem {3}")
+    @CsvSource({"araucaria,11,0,0", "araucaria,11,0,1", "araucaria,11,0,2", "araucaria,11,2,0", "araucaria,8,8,1", "samauma,11,0,0", "samauma,11,0,1", "samauma,11,2,2", "samauma,8,8,0", "araucaria,10,0,0", "araucaria,10,0,1", "araucaria,10,0,2", "samauma,10,1,0", "samauma,10,1,2", "araucaria,0,10,1", "araucaria,99,0,0", "samauma,99,0,1", "araucaria,99,0,2"})
+    void t68_copaLargaCaiTodaESoADela(String kind, int dx, int dz, int order) {
+        ServerWorld w = b.p.world;
+        String log = "tronco_" + kind, leaf = kind.equals("samauma") ? "folha_mata" : "folha_" + kind;
+        int x = b.bx() - 4, y = b.by(), z = b.bz() - 2;
+        w.requireAround(x, z, 3);
+        // fora da arena pode haver mata de verdade
+        for (int i = -22; i <= 32; i++) for (int k = -22; k <= 32; k++) for (int h = 0; h < 14; h++) if (w.block(x + i, y + h, z + k) != Blocks.AR) w.set(x + i, y + h, z + k, Blocks.AR);
+        b.tick(5);
+        wide(x, z, log, leaf);
+        int own = crown(w, x, y + 5, z);
+        if (dx < 99) wide(x + dx, z + dz, log, leaf);
+        int all = crown(w, x + 5, y + 5, z + 5);
+        assertTrue(dx == 99 ? all == own : all > 2 * own - 12, "as copas so se encostam: " + all);
+        if (order == 2) {
+            b.hold("machado_ferro", 1);
+            b.send(new Packets.Move(b.p.x, b.p.y, b.p.z, 0, 0, 5));
+            b.tick(1);
+            b.p.pos(x + 1.5, y, z + 1.5);
+            b.dig(x, y, z, 60);
+        } else for (int h = 0; h < 6; h++) {
+            int at = y + (order == 0 ? h : 5 - h);
+            w.set(x, at, z, Blocks.AR);
+            w.logRemoved(x, at, z);
+            b.tick(30);
+        }
+        b.tick(260);
+        int left = crown(w, x + 5, y + 5, z + 5), whole = 0;
+        if (dx == 99) assertEquals(0, left, "sobrou copa no ar");
+        else {
+            for (int i = -5; i <= 5; i++) for (int k = -5; k <= 5; k++) if (w.block(x + dx + i, y + 5, z + dz + k).key.startsWith("folha")) whole++;
+            assertTrue(whole >= own, "a vizinha perdeu folhas: " + whole + " de " + own);
+            // no encontro das copas, a folha a mesma distancia das duas fica com a que esta em pe
+            assertTrue(left <= own + 2, "sobrou copa da cortada: " + (left - own));
+        }
+    }
+
+    private static int crown(ServerWorld w, int x, int y, int z) {
+        int n = 0;
+        for (int i = -22; i <= 22; i++) for (int k = -22; k <= 22; k++) if (w.block(x + i, y, z + k).key.startsWith("folha")) n++;
+        return n;
+    }
+
     @Test
     void t68_semAgacharCortaUmSo() {
         tree(0, "tronco_ipe", "folha_ipe_roxo");

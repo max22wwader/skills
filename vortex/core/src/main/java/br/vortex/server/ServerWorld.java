@@ -287,6 +287,7 @@ public final class ServerWorld extends World {
 
     /** O que ainda ia mudar sozinho: copa sem tronco, areia sem apoio, agua que ia correr. */
     private int[] pending() {
+        thin();
         List<int[]> l = new ArrayList<>();
         for (Due d : due) {
             int s = loaded(d.x, d.z) ? get(d.x, d.y, d.z) : 0;
@@ -343,6 +344,7 @@ public final class ServerWorld extends World {
             install(r);
             if (System.nanoTime() > deadline) break;
         }
+        thin();
         while (!due.isEmpty() && due.peek().tick <= ticks) {
             Due d = due.poll();
             dueSet.remove(pack(d.x, d.y, d.z));
@@ -684,12 +686,85 @@ public final class ServerWorld extends World {
         return best == null ? null : new ItemStack(Items.of(best), 1);
     }
 
+    /** Ate onde a copa se estende do tronco, de folha em folha: a araucaria e a samauma passam dos 4 blocos. */
+    private static final int CROWN = 6, NEAR = 4;
+    /** Toros tirados neste ciclo, {x, y, z}. */
+    private final List<int[]> stumps = new ArrayList<>();
+
     /** Ao cair um tronco, as folhas em volta sao verificadas aos poucos. */
-    public void logRemoved(int x, int y, int z) {
-        for (int dy = -4; dy <= 5; dy++)
-            for (int dz = -5; dz <= 5; dz++)
-                for (int dx = -5; dx <= 5; dx++)
-                    if (y + dy > 0 && y + dy < H && block(x + dx, y + dy, z + dz).key.startsWith("folha")) scheduleIn(x + dx, y + dy, z + dz, 20 + rng.nextInt(180));
+    public void logRemoved(int x, int y, int z) { stumps.add(new int[]{x, y, z}); }
+
+    /** Uma conta so para todos os toros de uma arvore: derruba-la inteira tira dezenas no mesmo ciclo. */
+    void thin() {
+        while (!stumps.isEmpty()) {
+            int[] a = stumps.get(0);
+            List<int[]> cut = new ArrayList<>();
+            stumps.removeIf(c -> Math.abs(c[0] - a[0]) <= 16 && Math.abs(c[2] - a[2]) <= 16 && cut.add(c));
+            thin(cut);
+        }
+    }
+
+    /**
+     * A ponta de copa larga, longe de qualquer tronco, so cai se era de um destes: cortar uma arvore nao desfolha a
+     * vizinha em pe.
+     */
+    private void thin(List<int[]> cut) {
+        int pad = 2 * CROWN, x0 = Integer.MAX_VALUE, y0 = x0, z0 = x0, x1 = Integer.MIN_VALUE, y1 = x1, z1 = x1;
+        for (int[] c : cut) {
+            x0 = Math.min(x0, c[0] - pad);
+            x1 = Math.max(x1, c[0] + pad);
+            y0 = Math.min(y0, c[1] - pad);
+            y1 = Math.max(y1, c[1] + pad);
+            z0 = Math.min(z0, c[2] - pad);
+            z1 = Math.max(z1, c[2] + pad);
+        }
+        y0 = Math.max(0, y0);
+        y1 = Math.min(H - 1, y1);
+        // uma moldura vazia dispensa conferir as bordas
+        int w = x1 - x0 + 3, d = z1 - z0 + 3, layer = w * d;
+        boolean[] leaf = new boolean[layer * (y1 - y0 + 3)];
+        List<int[]> logs = new ArrayList<>();
+        for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) {
+            int s = get(x, y, z);
+            if (s == 0) continue;
+            Block b = Blocks.of(s);
+            if (isLog(b)) logs.add(new int[]{x, y, z});
+            else leaf[(y - y0 + 1) * layer + (z - z0 + 1) * w + x - x0 + 1] = b.key.startsWith("folha");
+        }
+        int[] mine = crown(leaf, cut, x0, y0, z0, w, layer), other = crown(leaf, logs, x0, y0, z0, w, layer);
+        for (int y = Math.max(1, y0); y <= y1; y++) for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) {
+            int i = (y - y0 + 1) * layer + (z - z0 + 1) * w + x - x0 + 1;
+            if (!leaf[i] || !within(cut, x, y, z, CROWN)) continue;
+            if (other[i] > 0 && (mine[i] == 0 || other[i] <= mine[i]) && !within(logs, x, y, z, NEAR)) continue;
+            scheduleIn(x, y, z, 20 + rng.nextInt(180));
+        }
+    }
+
+    private static boolean within(List<int[]> l, int x, int y, int z, int r) {
+        for (int[] c : l) if (Math.abs(c[0] - x) <= r && Math.abs(c[1] - y) <= r && Math.abs(c[2] - z) <= r) return true;
+        return false;
+    }
+
+    /** Passos de folha em folha desde o toro mais perto, mais 1; 0 = passa de CROWN. */
+    private static int[] crown(boolean[] leaf, List<int[]> from, int x0, int y0, int z0, int w, int layer) {
+        int[] o = new int[leaf.length], q = new int[leaf.length];
+        int head = 0, tail = 0;
+        for (int[] c : from) {
+            int i = (c[1] - y0 + 1) * layer + (c[2] - z0 + 1) * w + c[0] - x0 + 1;
+            if (o[i] == 0) q[tail++] = i;
+            o[i] = 1;
+        }
+        while (head < tail) {
+            int i = q[head++];
+            if (o[i] > CROWN) break;
+            for (int dy = -layer; dy <= layer; dy += layer) for (int dz = -w; dz <= w; dz += w) for (int dx = -1; dx <= 1; dx++) {
+                int n = i + dy + dz + dx;
+                if (!leaf[n] || o[n] != 0) continue;
+                o[n] = o[i] + 1;
+                q[tail++] = n;
+            }
+        }
+        return o;
     }
 
     private boolean supported(int x, int y, int z) {

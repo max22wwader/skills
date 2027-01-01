@@ -88,7 +88,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 65 | Desempenho do núcleo | 36 | 36 | 0 | 0 |
 | 66 | O que não se vê não pesa: rocha fechada e frutas distantes | 36 | 36 | 0 | 0 |
 | 67 | Água e folhas: o que boia, o que afunda e o que amortece | 29 | 29 | 0 | 0 |
-| 68 | Árvore cortada tomba inteira | 23 | 23 | 0 | 0 |
+| 68 | Árvore cortada tomba inteira | 41 | 41 | 0 | 0 |
 | 69 | Ferramenta guardada nas costas | 15 | 15 | 0 | 0 |
 | 70 | Embornal: vagas a mais | 16 | 16 | 0 | 0 |
 | 71 | Marco de viagem | 21 | 21 | 0 | 0 |
@@ -205,7 +205,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | SmokeTest | 1 | 1 | 0 | 0 |
 | SoakTest | 3 | 3 | 0 | 0 |
 | SolidsTest | 431 | 431 | 0 | 0 |
-| TimberTest | 13 | 13 | 0 | 0 |
+| TimberTest | 31 | 31 | 0 | 0 |
 | TreefallTest | 9 | 9 | 0 | 0 |
 | TripTest | 10 | 10 | 0 | 0 |
 | VideoTest | 57 | 57 | 0 | 0 |
@@ -213,7 +213,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3653** | **3653** | **0** | **0** |
+| **Total** | **3671** | **3671** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

@@ -1,5 +1,8 @@
 # Mudanças
 
+## 0.25.46
+- Cortar uma árvore não arranca mais folhas da vizinha que continua em pé, e sobram menos pontas da copa cortada. Acontecia com a araucária e a samaúma, que têm copa larga. Em 27 árvores cortadas, caíam 47 folhas de vizinhas e agora nenhuma; as sobras foram de 38 para 14, presas à copa de quem está ao lado.
+
 ## 0.25.45
 - O que ia mudar sozinho no mundo continua ao reabrir. Antes, quem cortava uma árvore e saía logo em seguida encontrava a copa flutuando para sempre. Também ficavam parados a água recém-colocada, a areia sem apoio e a tocha ou porta que perdeu o bloco onde estava.
 - Dois bichos alimentados para ter cria continuam procurando o par depois de o mundo ser fechado.

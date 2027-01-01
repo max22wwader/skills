@@ -132,6 +132,8 @@ public final class Actions {
             if (p.inv.held() == null) return;
             breakOne(p, c[0], c[1], c[2], whole);
         }
+        // com a copa ainda inteira, para saber de quem e cada ponta
+        w.thin();
         if (whole) for (int[] c : t.leaves) w.fallen(c[0], c[1], c[2]);
     }
 
