@@ -449,7 +449,7 @@ public final class Mob extends Living {
     private boolean pricked() {
         int bx = MathX.floor(x), by = MathX.floor(y + .1), bz = MathX.floor(z);
         if (!thorn(world.block(bx, by, bz))) return false;
-        // quase sempre o lado mais perto: a dor interrompe o passo, e sortear outro lado a cada vez nao tirava ninguem dali.
+        // quase sempre o lado mais perto: sortear outro lado a cada vez nao tirava ninguem dali.
         // de vez em quando, outro: um canto de degrau pode barrar justo o mais perto
         boolean other = r.nextInt(4) == 0;
         double near = 1e9, tx = 0, ty = 0, tz = 0;
@@ -506,10 +506,19 @@ public final class Mob extends Living {
         return d * (phase > 0 ? 1.15f + phase * .1f : 1);
     }
 
+    /** Quem foi olhado por ultimo na briga, e se dava para ver. */
+    private Living watched;
+    private boolean sight;
+
     private void fight() {
         Living t = target;
         double d = Math.sqrt(dist2(t)), reach = (w + t.w) / 2 + (type.cat == Cat.CHEFE ? 1.7 : .95);
-        boolean see = (age + id) % 4 != 0 || canSee(t);
+        // a conta e cara e so se refaz de 4 em 4 ciclos; nos outros vale a ultima, nao um palpite
+        if (watched != t || (age + id) % 4 == 0) {
+            watched = t;
+            sight = canSee(t);
+        }
+        boolean see = sight;
         face(t.x, t.z, 25);
         // o Vulto recua da luz na mao, ate perder a paciencia; na Lua de Brasa ninguem do escuro tem medo
         if (type == EntityType.VULTO && world.server.event != WorldEvent.LUA_BRASA && t instanceof ServerPlayer p && p.handLight() >= 11 && provoked == 0 && d < 9) {
@@ -523,7 +532,13 @@ public final class Mob extends Living {
             case MAE_BREU -> 8;
             default -> 0;
         };
-        if (keep > 0 && see && d < keep + 5 && d > 2.2) {
+        // de cima de um poste ou galho ninguem vence o Guardiao sem risco: ele recua e la em cima chegam os espinhos do buriti
+        boolean perched = type == EntityType.GUARDIAO_BURITI && t.y - y > 2.6 && d < 24;
+        if (perched && see && skillCd == 0) ranged(t, d);
+        if (perched && (see || Math.hypot(t.x - x, t.z - z) < 6)) {
+            if (Math.hypot(t.x - x, t.z - z) < 6) flee(t);
+            else moving = false;
+        } else if (keep > 0 && see && d < keep + 5 && d > 2.2) {
             if (d < keep - 2) flee(t);
             else moving = false;
             if (skillCd == 0) ranged(t, d);
@@ -567,7 +582,7 @@ public final class Mob extends Living {
     }
 
     private void ranged(Living t, double d) {
-        EntityType k = type == EntityType.ESPINHACO ? EntityType.ESPINHO : type == EntityType.MAE_BREU ? EntityType.LUME : EntityType.BRASA;
+        EntityType k = type == EntityType.ESPINHACO || type == EntityType.GUARDIAO_BURITI ? EntityType.ESPINHO : type == EntityType.MAE_BREU ? EntityType.LUME : EntityType.BRASA;
         shot(k, t, d, 0, damageOut() * .85f);
         skillCd = type == EntityType.MAE_BREU ? 28 - phase * 5 : 45;
         world.track(this, new Packets.Event(id, Fx.E_ATAQUE));
@@ -578,7 +593,7 @@ public final class Mob extends Living {
         Projectile p = new Projectile(world, k, this, dmg);
         p.pos(x, eyeY(), z);
         double speed = k == EntityType.ESPINHO ? .95 : .62, lead = d / speed * .35;
-        double dx = t.x + t.vx * lead - x, dz = t.z + t.vz * lead - z, dy = t.y + t.h * .55 - eyeY() + (k == EntityType.ESPINHO ? d * .04 : 0);
+        double dx = t.x + t.strideX() * lead - x, dz = t.z + t.strideZ() * lead - z, dy = t.y + t.h * .55 - eyeY() + Projectile.weight(k) * d * d / (2 * speed * speed);
         double c = Math.cos(side), s = Math.sin(side);
         p.shoot(dx * c - dz * s, dy, dx * s + dz * c, speed, .04);
         world.spawn(p);
@@ -642,7 +657,8 @@ public final class Mob extends Living {
 
     @Override
     protected void onHurt(DamageType t, Entity src) {
-        moving = false;
+        // a picada nao para quem ja esta saindo do espinho
+        if (t != DamageType.ESPINHO) moving = false;
         idle = 0;
         provoked = 400;
         if (src != null && (type.temper == Temper.PASSIVO || type.temper == Temper.ARISCO)) {
@@ -852,7 +868,9 @@ public final class Mob extends Living {
     private boolean danger(double ux, double uz) {
         int nx = MathX.floor(x + ux * (w / 2 + .6)), nz = MathX.floor(z + uz * (w / 2 + .6)), by = MathX.floor(y + .1);
         Block at = world.block(nx, by, nz);
-        if (at == Blocks.LAVA && !type.fireproof() || at.contact > 0 && at != Blocks.LAVA) return true;
+        // o espinho em que ele ja esta nao e motivo para ficar
+        boolean here = nx == MathX.floor(x) && nz == MathX.floor(z);
+        if (at == Blocks.LAVA && !type.fireproof() || at.contact > 0 && at != Blocks.LAVA && !here) return true;
         int drop = type.fireproof() ? 6 : target != null ? 5 : 3;
         for (int i = 0; i <= drop; i++) {
             Block b = world.block(nx, by - i, nz);

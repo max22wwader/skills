@@ -48,6 +48,9 @@ public final class Projectile extends Entity {
         pitch = (float) Math.toDegrees(Math.atan2(-vy, Math.hypot(vx, vz)));
     }
 
+    /** Quanto cai por ciclo. */
+    public static double weight(EntityType t) { return t == EntityType.FLECHA ? .035 : t == EntityType.ESPINHO ? .025 : t == EntityType.BRASA ? .008 : 0; }
+
     @Override
     public void tick() {
         age++;
@@ -105,7 +108,7 @@ public final class Projectile extends Entity {
         }
         double drag = inWater ? .7 : .995;
         vx *= drag;
-        vy = vy * drag - (arrow ? .035 : type == EntityType.ESPINHO ? .025 : type == EntityType.BRASA ? .008 : 0);
+        vy = vy * drag - weight(type);
         vz *= drag;
         aim();
     }

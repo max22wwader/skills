@@ -1,5 +1,12 @@
 # Mudanças
 
+## 0.25.55
+- Depois do primeiro golpe levado, Espinhaço, Brasino e Mãe do Breu erravam todos os tiros contra quem estava parado. Agora miram onde o jogador está; andar de lado continua sendo a defesa.
+- Inimigo que atira não fica mais disparando contra a parede: procura um lugar de onde veja o alvo.
+- Golpes seguidos empurram sempre com a mesma força; antes cada um somava o anterior.
+- O Guardião do Buriti lança espinhos em quem se põe fora do alcance dele no alto.
+- A picada do espinho interrompia, às vezes, o passo do animal que já estava saindo dele. Não interrompe mais.
+
 ## 0.25.54
 - Bicho manso não empaca mais atrás de um espinho, fosso ou poço de lava: dá a volta para alcançar o dono.
 - Animais do sertão desviam do xique-xique e, se encostam, saem na hora, em vez de ficar parados se ferindo.

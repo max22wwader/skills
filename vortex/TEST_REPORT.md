@@ -129,10 +129,12 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 106 | Quem cai no poço sai: jogador, moradores e animais; chegada fora da copa das árvores | 34 | 34 | 0 | 0 |
 | 107 | Bicho nenhum insiste num destino impossível nem boia para sempre no lago | 22 | 22 | 0 | 0 |
 | 108 | Bicho não fica parado no espinho, passeia desviando e o manso contorna espinho, fosso e lava para seguir o dono | 38 | 38 | 0 | 0 |
+| 109 | Quem atira mira onde o jogador está, não atira em parede, todo golpe empurra igual e o Guardião alcança quem sobe | 36 | 36 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
 | AheadTest | 25 | 25 | 0 | 0 |
+| AimTest | 36 | 36 | 0 | 0 |
 | ArrivalTest | 36 | 36 | 0 | 0 |
 | BackTest | 15 | 15 | 0 | 0 |
 | BanTest | 16 | 16 | 0 | 0 |
@@ -224,7 +226,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WellTest | 34 | 34 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3865** | **3865** | **0** | **0** |
+| **Total** | **3901** | **3901** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

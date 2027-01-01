@@ -318,9 +318,29 @@ public final class ServerPlayer extends Living {
 
     // ---- ciclo
 
+    /** Passo medido de um ciclo ao outro: a velocidade do jogador mora na tela dele, nao aqui. */
+    private double strideX, strideZ, trackX = Double.NaN, trackZ;
+
+    @Override
+    public double strideX() { return strideX; }
+
+    @Override
+    public double strideZ() { return strideZ; }
+
+    private void stride() {
+        double dx = x - trackX, dz = z - trackZ;
+        // transporte nao e passo
+        if (!(Math.hypot(dx, dz) < 1.5)) dx = dz = 0;
+        strideX += (dx - strideX) * .4;
+        strideZ += (dz - strideZ) * .4;
+        trackX = x;
+        trackZ = z;
+    }
+
     @Override
     public void tick() {
         age++;
+        stride();
         budget = Math.min(8, budget + (creative() || spectator() ? 2.2 : .62));
         lift = Math.min(6, lift + (creative() || spectator() ? 2 : .5));
         tickEffects();
@@ -614,6 +634,8 @@ public final class ServerPlayer extends Living {
         if (t == DamageType.FOGO && level(Effect.FRESCOR) > 0) return false;
         if (super.hurt(t, amount, src, knock)) {
             if (knock > 0 && src != null) send(new Packets.Push(vx, vy, vz));
+            // quem anda e a tela do jogador: aqui o empurrao so existe para ser enviado, e sobra dele entortaria o seguinte
+            vx = vy = vz = 0;
             budget += 2;
             lift += 1;
             if (t.physical()) for (int i = 0; i < 4; i++) if (inv.slots[Inventory.ARMOR + i] != null) {

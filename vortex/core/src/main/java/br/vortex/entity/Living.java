@@ -123,6 +123,10 @@ public abstract class Living extends Entity {
         return true;
     }
 
+    /** Quanto anda por ciclo, para quem mira adiantado nesta criatura. */
+    public double strideX() { return vx; }
+    public double strideZ() { return vz; }
+
     public void push(double dx, double dz, double k) {
         double d = Math.hypot(dx, dz);
         if (d < 1e-3) return;
