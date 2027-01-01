@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.43
+- Quem joga num computador lento não vê mais o mundo atrasado enquanto o terreno chega. O servidor mede até onde a pessoa já tratou e espera por ela. No pior caso simulado, o atraso caiu de 21 segundos para perto de 1.
+- Quem está longe, mas num computador que dá conta, não perde velocidade. Com isso o limite de terreno em rede volta a 14 por ciclo, e a entrada cai de 3 para 1,9 segundo na própria máquina.
+
 ## 0.25.42
 - Quando a conexão cai com terreno ainda chegando, o aviso aparece logo. Antes o jogo tratava toda a fila de terreno para só depois perceber a queda. A espera tinha crescido com a entrada mais rápida da 0.25.40.
 - Num computador lento, o servidor do próprio jogo volta sozinho ao ritmo antigo de terreno, para a fila não atrasar o resto. No teste que simula esse caso, ela chegava a 310 pedaços e agora não passa de 9. Em rede, o limite por ciclo passou de 14 para 8.

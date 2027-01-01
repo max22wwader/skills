@@ -56,6 +56,7 @@ public final class ServerPlayer extends Living {
     /** Ponto de renascimento proprio (rede), ou null. */
     public double[] bed;
     public int ping;
+    final Pace pace = new Pace();
     String tokenHash = "";
     int chatHeat;
     /** Quem mandou a ultima mensagem particular; e se a lista de companheiros enviada tinha alguem. */

@@ -56,7 +56,7 @@ public interface Connection {
         }
 
         @Override
-        public int burst() { return Math.max(5, 14 - outLand.get()); }
+        public int burst() { return Math.max(0, 14 - outLand.get()); }
 
         @Override
         public void send(Packet p) {

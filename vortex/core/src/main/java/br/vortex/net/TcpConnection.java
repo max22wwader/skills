@@ -115,9 +115,9 @@ public final class TcpConnection implements Connection {
     @Override
     public int behind() { return out.size(); }
 
-    /** Daqui nao se ve se o computador do outro lado da conta: fica num meio-termo. */
+    /** Se o computador do outro lado nao da conta, quem segura e o Pace do servidor. */
     @Override
-    public int burst() { return 8; }
+    public int burst() { return 14; }
 
     @Override
     public void settle(long ms) {

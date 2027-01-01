@@ -41,12 +41,12 @@ class ArrivalTest {
         @Override public String reason() { return in.reason(); }
         @Override public String address() { return in.address(); }
         @Override public int behind() { return burst < 0 ? in.behind() : queue; }
-        @Override public int burst() { return burst < 0 ? in.burst() : burst; }
+        @Override public int burst() { return burst == -1 ? in.burst() : Math.abs(burst); }
     }
 
-    /** Quem trata poucos chunks por ciclo recebe no ritmo antigo, e a fila nao cresce alem do que ja crescia. */
+    /** Quem trata poucos chunks por ciclo recebe no proprio ritmo, e a fila nao cresce. */
     @ParameterizedTest(name = "{displayName} trata {0} por ciclo")
-    @ValueSource(ints = {5, 6, 7, 8, 9, 10, 12, 14, 16, 100})
+    @ValueSource(ints = {1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 14, 16, 100})
     void t02_computadorLentoNaoAcumulaTerreno(int pace, @TempDir Path d) throws Exception {
         ServerConfig f = Bot.config(42);
         f.viewDistance = 12;
@@ -57,7 +57,7 @@ class ArrivalTest {
         Wire w = new Wire(k[0], -1, 0);
         s.enter(w, "Ana", 12);
         int got = 0, most = 0;
-        for (int t = 0; t < 250 && got < 489; t++) {
+        for (int t = 0; t < 600 && got < 489; t++) {
             s.tick();
             for (Runnable r; (r = jobs.poll()) != null; ) r.run();
             int land = 0;
@@ -68,7 +68,44 @@ class ArrivalTest {
         }
         assertEquals(489, got);
         if (pace >= 14) assertEquals(0, most, "quem da conta nao tem fila");
-        assertTrue(most <= 9, "fila de " + most);
+        assertTrue(most <= 14, "fila de " + most);
+        s.stop();
+    }
+
+    /**
+     * Em rede so se sabe do outro lado pelas respostas dele: quem trata pouco ve o mundo com menos de um segundo
+     * e meio de atraso, e quem esta longe mas da conta nao espera mais por isso.
+     */
+    @ParameterizedTest(name = "{displayName} trata {0} por ciclo, ida e volta de {1} ciclos")
+    @CsvSource({"1,1", "2,1", "3,1", "5,1", "7,1", "100,1", "100,3", "100,6", "100,10", "2,6", "4,10"})
+    void t02_emRedeOTerrenoSegueOComputadorDoOutroLado(int pace, int trip, @TempDir Path d) throws Exception {
+        ServerConfig f = Bot.config(42);
+        f.viewDistance = 12;
+        ArrayDeque<Runnable> jobs = new ArrayDeque<>();
+        GameServer s = new GameServer(f, new br.vortex.save.SaveStore(d), jobs::add, jobs::clear);
+        Connection[] k = Connection.pair();
+        Wire w = new Wire(k[0], -14, 0);
+        s.enter(w, "Ana", 12);
+        record Late(int at, Packet p) {}
+        ArrayDeque<Late> there = new ArrayDeque<>(), back = new ArrayDeque<>();
+        int got = 0, worst = 0, ticks = 0;
+        for (; ticks < 700 && got < 489; ticks++) {
+            s.tick();
+            for (Runnable r; (r = jobs.poll()) != null; ) r.run();
+            for (Packet p; (p = k[1].poll()) != null; ) there.add(new Late(ticks + trip / 2, p));
+            int land = 0;
+            while (land < pace && !there.isEmpty() && there.peek().at <= ticks) {
+                Late l = there.poll();
+                worst = Math.max(worst, ticks - l.at);
+                if (l.p instanceof Packets.ChunkData) land++;
+                if (l.p instanceof Packets.Ping q) back.add(new Late(ticks + trip - trip / 2, new Packets.Pong(q.stamp())));
+            }
+            got += land;
+            while (!back.isEmpty() && back.peek().at <= ticks) k[1].send(back.poll().p);
+        }
+        assertEquals(489, got);
+        assertTrue(worst <= 30, "atraso de " + worst + " ciclos");
+        if (pace == 100) assertTrue(ticks <= 489 / 14 + 45 + 5 * trip, "longe mas rapido: " + ticks + " ciclos");
         s.stop();
     }
 

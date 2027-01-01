@@ -508,7 +508,10 @@ public final class GameServer {
             case Packets.Say v -> say(p, v.text());
             case Packets.Show v -> show(p, v);
             case Packets.RespawnReq v -> p.respawn();
-            case Packets.Pong v -> p.ping = (int) Math.min(9999, (System.nanoTime() - v.stamp()) / 1_000_000);
+            case Packets.Pong v -> {
+                p.ping = (int) Math.min(9999, (System.nanoTime() - v.stamp()) / 1_000_000);
+                p.pace.answered(v.stamp(), ticks);
+            }
             case Packets.View v -> p.view = MathX.clamp(v.chunks(), 2, config.viewDistance);
             default -> p.conn.close("Mensagem inesperada.");
         }
@@ -775,9 +778,10 @@ public final class GameServer {
             p.send(new Packets.ChunkDrop(MathX.keyX(k), MathX.keyZ(k)));
             return true;
         });
-        // rede lenta: o mundo espera a fila andar, para nao atrasar o resto
+        // rede ou computador lento: o mundo espera a fila andar, para nao atrasar o resto
+        int most = Math.min(p.conn.burst(), p.pace.room());
         if (p.conn.behind() > 8) return;
-        int most = p.conn.burst();
+        if (p.pace.fresh()) mark(p, 0);
         for (int[] o : SPIRAL) {
             if (o[0] * o[0] + o[1] * o[1] > (r + .5) * (r + .5)) break;
             int x = cx + o[0], z = cz + o[1];
@@ -787,13 +791,21 @@ public final class GameServer {
             if (c == null) {
                 p.world.request(x, z);
                 if (++asked > 24) break;
-            } else if (sent < 5 || sent < most && p.conn.behind() <= 8) {
+            } else if (sent < most && (sent < 5 || p.conn.behind() <= 8)) {
                 p.conn.chunk(p.world.dim, c);
                 p.sent.add(k);
                 sent++;
             }
             // chegou ao limite de envio: segue so para pedir os proximos, que ja ficam prontos
         }
+        if (sent > 0) mark(p, sent);
+    }
+
+    /** A resposta a este Ping diz que tudo o que foi antes dele ja foi tratado. */
+    private void mark(ServerPlayer p, int chunks) {
+        long now = System.nanoTime();
+        p.pace.sent(now, ticks, chunks);
+        p.send(new Packets.Ping(now));
     }
 
     private final List<Entity> moving = new ArrayList<>();

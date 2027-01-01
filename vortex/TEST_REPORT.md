@@ -23,7 +23,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | Nº | Sistema | Cenários | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|---|
 | 1 | Criação de mundo | 10 | 10 | 0 | 0 |
-| 2 | Geração de chunks | 46 | 46 | 0 | 0 |
+| 2 | Geração de chunks | 60 | 60 | 0 | 0 |
 | 3 | Salvamento | 12 | 12 | 0 | 0 |
 | 4 | Carregamento | 12 | 12 | 0 | 0 |
 | 5 | Quebra de blocos | 18 | 18 | 0 | 0 |
@@ -127,7 +127,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
 | AheadTest | 25 | 25 | 0 | 0 |
-| ArrivalTest | 22 | 22 | 0 | 0 |
+| ArrivalTest | 36 | 36 | 0 | 0 |
 | BackTest | 15 | 15 | 0 | 0 |
 | BanTest | 16 | 16 | 0 | 0 |
 | BraseiroTest | 19 | 19 | 0 | 0 |
@@ -211,7 +211,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3599** | **3599** | **0** | **0** |
+| **Total** | **3613** | **3613** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela
