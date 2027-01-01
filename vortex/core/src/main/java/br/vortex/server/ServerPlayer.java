@@ -839,11 +839,27 @@ public final class ServerPlayer extends Living {
 
     boolean tired() { return errand < 0 && favorDay == day() && favorsToday >= FAVORS_A_DAY; }
 
-    /** O que o morador deste oficio mostra: a encomenda em andamento, se for dele, ou a proxima. */
-    int offered(EntityType giver) {
+    /** Encomenda que esta na janela aberta: vale a que a pessoa leu, mesmo que suba de nivel ou o dia vire antes de aceitar. */
+    private int read = -1;
+    /** Ultima encomenda entregue nesta visita. */
+    private int delivered = -1;
+
+    /** Mostra ao jogador o que este oficio pede. */
+    int show(EntityType giver) { return read = offered(giver); }
+
+    /** Aceita a encomenda lida ou, sem conversa antes, a da vez. */
+    void accept(EntityType giver) {
+        if (errand < 0) errand(!tired() && read >= 0 && Errand.ALL.get(read).giver() == giver ? read : offered(giver));
+        read = -1;
+    }
+
+    /** O que o morador deste oficio pede: a encomenda em andamento, se for dele, ou a proxima. */
+    private int offered(EntityType giver) {
         if (errand >= 0 && Errand.ALL.get(errand).giver() == giver) return errand;
         if (tired()) return -1;
-        return Errand.offer(server.config.seed, day(), giver, level, favors);
+        int i = Errand.offer(server.config.seed, day(), giver, level, favors);
+        // quem subiu de nivel no meio da encomenda poderia ouvir o mesmo pedido outra vez
+        return i >= 0 && i == delivered ? Errand.offer(server.config.seed, day(), giver, level, favors + 1) : i;
     }
 
     void errand(int i) {
@@ -862,6 +878,7 @@ public final class ServerPlayer extends Living {
         if (favorDay != day()) favorsToday = 0;
         favorDay = day();
         favorsToday++;
+        delivered = errand;
         errand(-1);
         invDirty = true;
         toast(4, "Encomenda entregue: " + e.title(), "+" + e.xp() + " de experiência", e.reward()[0].item());

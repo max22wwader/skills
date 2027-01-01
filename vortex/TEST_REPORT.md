@@ -74,7 +74,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 50 | Texturas que emendam entre blocos | 22 | 22 | 0 | 0 |
 | 51 | Física visual | 27 | 27 | 0 | 0 |
 | 53 | Versão de navegador: servidor, criaturas, criação e gravação | 114 | 114 | 0 | 0 |
-| 54 | Encomendas dos moradores | 27 | 27 | 0 | 0 |
+| 54 | Encomendas dos moradores | 40 | 40 | 0 | 0 |
 | 55 | Farol, acampamento, palafita e mina | 20 | 20 | 0 | 0 |
 | 56 | Invariantes: itens, economia e cópias do mundo | 11 | 11 | 0 | 0 |
 | 57 | Grade de criação, descobertas e cenas | 378 | 378 | 0 | 0 |
@@ -128,6 +128,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 105 | Chega-se a pé a cada altar e baú das construções | 15 | 15 | 0 | 0 |
 | 106 | Quem cai no poço sai: jogador, moradores e animais; chegada fora da copa das árvores | 34 | 34 | 0 | 0 |
 | 107 | Bicho nenhum insiste num destino impossível nem boia para sempre no lago | 22 | 22 | 0 | 0 |
+| 108 | Bicho não fica parado no espinho, passeia desviando e o manso contorna espinho, fosso e lava para seguir o dono | 38 | 38 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -166,7 +167,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | GridTest | 385 | 385 | 0 | 0 |
 | HollowTest | 12 | 12 | 0 | 0 |
 | HostTest | 64 | 64 | 0 | 0 |
-| HuntTest | 13 | 13 | 0 | 0 |
+| HuntTest | 26 | 26 | 0 | 0 |
 | InfiniteWorldTest | 149 | 149 | 0 | 0 |
 | InputTest | 273 | 273 | 0 | 0 |
 | JoinsTest | 22 | 22 | 0 | 0 |
@@ -213,6 +214,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | SolidsTest | 431 | 431 | 0 | 0 |
 | StuckTest | 22 | 22 | 0 | 0 |
 | TapTest | 32 | 32 | 0 | 0 |
+| ThornTest | 38 | 38 | 0 | 0 |
 | TimberTest | 31 | 31 | 0 | 0 |
 | TreefallTest | 9 | 9 | 0 | 0 |
 | TripTest | 10 | 10 | 0 | 0 |
@@ -222,7 +224,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WellTest | 34 | 34 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3814** | **3814** | **0** | **0** |
+| **Total** | **3865** | **3865** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

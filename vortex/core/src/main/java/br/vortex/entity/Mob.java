@@ -150,6 +150,7 @@ public final class Mob extends Living {
     }
 
     private boolean pasture() {
+        if (thorn(world.block(MathX.floor(x), MathX.floor(y + .1), MathX.floor(z)))) return false;
         Block b = world.block(MathX.floor(x), MathX.floor(y - .1), MathX.floor(z));
         return b.key.startsWith("grama") || type == EntityType.GALINHA && b.mat == br.vortex.world.Mat.TERRA;
     }
@@ -414,6 +415,7 @@ public final class Mob extends Living {
             return;
         }
         if (moving) return;
+        if (pricked()) return;
         idle -= 5;
         if (idle > 0) return;
         idle = 40 + r.nextInt(140);
@@ -442,6 +444,35 @@ public final class Mob extends Living {
             return;
         }
     }
+
+    /** Parado em cima de espinho: sai para a celula livre ao lado, em vez de sangrar ate a hora do proximo passeio. */
+    private boolean pricked() {
+        int bx = MathX.floor(x), by = MathX.floor(y + .1), bz = MathX.floor(z);
+        if (!thorn(world.block(bx, by, bz))) return false;
+        // quase sempre o lado mais perto: a dor interrompe o passo, e sortear outro lado a cada vez nao tirava ninguem dali.
+        // de vez em quando, outro: um canto de degrau pode barrar justo o mais perto
+        boolean other = r.nextInt(4) == 0;
+        double near = 1e9, tx = 0, ty = 0, tz = 0;
+        for (int k = 0; k < 9; k++) {
+            int nx = bx + k % 3 - 1, nz = bz + k / 3 - 1;
+            double d = Math.hypot(nx + .5 - x, nz + .5 - z) + (other ? r.nextDouble() * 2 : 0);
+            if (k == 4 || d >= near) continue;
+            for (int dy = 1; dy >= -1; dy--)
+                if (Pathfinder.walkable(world, nx, by + dy, nz, (int) Math.ceil(h))) {
+                    near = d;
+                    tx = nx + .5;
+                    ty = by + dy;
+                    tz = nz + .5;
+                    break;
+                }
+        }
+        if (near > 1e8) return false;
+        go(tx, ty, tz, 1);
+        return true;
+    }
+
+    /** Espinho ou brasa que fere esta criatura; monstro nao sente. */
+    private boolean thorn(Block b) { return b.contact > 0 && b != Blocks.LAVA && !type.monster(); }
 
     /** Bicho de terra na agua nada para a terra mais perto, em vez de boiar ao acaso. */
     private boolean ashore() {
@@ -747,7 +778,10 @@ public final class Mob extends Living {
             else if (d > 1e-3) {
                 if (target == null || path != null) face(tx, tz, 18);
                 double ux = dx / d, uz = dz / d;
-                if (danger(ux, uz)) {
+                boolean bad = onGround && path == null && (prickle(ux, uz) || danger(ux, uz));
+                // espinho no meio, ou buraco entre o bicho manso e o dono: da a volta; sem volta possivel, para
+                if (bad && (owner != null || prickle(ux, uz))) path = Pathfinder.find(world, this, gx, gy, gz, target != null ? 350 : 120);
+                if (bad && path == null) {
                     moving = false;
                     path = null;
                     vx *= .3;
@@ -803,9 +837,19 @@ public final class Mob extends Living {
         return false;
     }
 
+    /** Espinho entre a criatura e a distancia que ela enxerga, mesmo encostado ou num degrau acima ou abaixo. */
+    private boolean prickle(double ux, double uz) {
+        int cx = MathX.floor(x), cz = MathX.floor(z), by = MathX.floor(y + .1);
+        for (double d = .2; d < w / 2 + .6; d += .2) {
+            int px = MathX.floor(x + ux * d), pz = MathX.floor(z + uz * d);
+            if (px == cx && pz == cz) continue;
+            for (int dy = -1; dy <= 1; dy++) if (thorn(world.block(px, by + dy, pz))) return true;
+        }
+        return false;
+    }
+
     /** Ha lava, espinho ou abismo logo a frente? */
     private boolean danger(double ux, double uz) {
-        if (!onGround || path != null) return false;
         int nx = MathX.floor(x + ux * (w / 2 + .6)), nz = MathX.floor(z + uz * (w / 2 + .6)), by = MathX.floor(y + .1);
         Block at = world.block(nx, by, nz);
         if (at == Blocks.LAVA && !type.fireproof() || at.contact > 0 && at != Blocks.LAVA) return true;
@@ -896,7 +940,7 @@ public final class Mob extends Living {
         }
         if (age % 10 == 0) {
             Block b = world.block(MathX.floor(x), MathX.floor(y + .1), MathX.floor(z));
-            if (b.contact > 0 && b != Blocks.LAVA && !type.monster()) hurt(DamageType.ESPINHO, b.contact, null, 0);
+            if (thorn(b)) hurt(DamageType.ESPINHO, b.contact, null, 0);
         }
     }
 

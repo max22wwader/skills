@@ -299,6 +299,34 @@ class HuntTest {
         s.stop();
     }
 
+    /** Com a janela aberta, a troca da experiencia e o dia pode virar: aceita-se a encomenda que estava escrita. */
+    @ParameterizedTest(name = "{displayName} {0} nivel {1} dia {2}")
+    @org.junit.jupiter.params.provider.CsvSource({"NPC_MASCATE,3,0", "NPC_MASCATE,7,0", "NPC_FERREIRA,1,0", "NPC_FERREIRA,3,0", "NPC_FERREIRA,4,0", "NPC_CURANDEIRA,2,0", "NPC_LAVRADOR,1,0", "NPC_GUARDA,1,0", "NPC_GUARDA,2,0", "NPC_CONTADOR,4,0", "NPC_MASCATE,9,1", "NPC_FERREIRA,9,1", "NPC_CONTADOR,9,1"})
+    void t54_aceitaAEncomendaLida(EntityType t, int level, int days, @TempDir Path d) throws Exception {
+        GameServer s = Bot.server(d);
+        Bot b = Bot.join(s, "Ana").fresh();
+        Mob m = b.mob(t, 1.5, 0);
+        b.tick(1);
+        for (int done = 0; done < 8; done++) {
+            b.p.level = level;
+            b.p.favors = done;
+            b.p.inv.slots[b.p.inv.selected] = null;
+            b.send(new Packets.Interact(m.id));
+            b.tick(1);
+            int read = b.last(Packets.Trades.class).errand();
+            assertTrue(read >= 0);
+            if (days == 0) b.p.level++;
+            s.time += days * GameServer.DAY;
+            b.send(new Packets.Favor(m.id, Packets.FAVOR_ACEITAR));
+            b.tick(1);
+            assertEquals(read, b.p.errand, "apos " + done + " entregas");
+            b.send(new Packets.Favor(m.id, Packets.FAVOR_DESISTIR));
+            b.tick(1);
+            assertEquals(-1, b.p.errand);
+        }
+        s.stop();
+    }
+
     /** Monstros que moram numa construcao nao contam no limite da noite. */
     @Test
     void t24_minaCheiaNaoEsvaziaANoite(@TempDir Path d) throws Exception {

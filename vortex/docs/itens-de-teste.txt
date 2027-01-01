@@ -104,3 +104,4 @@
 105 Chega-se a pé a cada altar e baú das construções
 106 Quem cai no poço sai: jogador, moradores e animais; chegada fora da copa das árvores
 107 Bicho nenhum insiste num destino impossível nem boia para sempre no lago
+108 Bicho não fica parado no espinho, passeia desviando e o manso contorna espinho, fosso e lava para seguir o dono

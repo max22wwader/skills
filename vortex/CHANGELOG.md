@@ -1,5 +1,10 @@
 # Mudanças
 
+## 0.25.54
+- Bicho manso não empaca mais atrás de um espinho, fosso ou poço de lava: dá a volta para alcançar o dono.
+- Animais do sertão desviam do xique-xique e, se encostam, saem na hora, em vez de ficar parados se ferindo.
+- A encomenda aceita é sempre a que estava escrita na janela, mesmo que o nível suba ou o dia vire antes de aceitar.
+
 ## 0.25.53
 - Animais não ficam mais parados, pulando contra a mesma árvore baixa sem parar; depois de duas tentativas escolhem outro rumo. Isso também poupa processamento.
 - Bicho de terra que cai no lago nada direto para a margem mais perto, em vez de boiar ao acaso.
