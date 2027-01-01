@@ -123,6 +123,11 @@ public final class ServerWorld extends World {
         for (ServerPlayer q : players()) if (q == e || q.known.containsKey(e.id)) q.send(p);
     }
 
+    /** Quem o via deixa de ver, uma vez so; se ele voltar, aparece de novo. */
+    void vanish(ServerPlayer p, int kind) {
+        for (ServerPlayer q : players()) if (q.known.remove(p.id) != null) q.send(new Packets.Despawn(p.id, kind));
+    }
+
     public void near(double x, double y, double z, double radius, Packet p) {
         for (ServerPlayer q : players()) if (q.dist2(x, y, z) < radius * radius) q.send(p);
     }

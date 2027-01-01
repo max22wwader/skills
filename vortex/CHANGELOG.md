@@ -1,5 +1,11 @@
 # Mudanças
 
+## 0.25.32
+- **Queda de outro jogador (rede local):** agora se vê o personagem tombar. Antes ele sumia no mesmo instante e, se renascesse muito depressa, podia continuar invisível.
+- **Vida de quem se cura (rede local):** a barra sobre o outro jogador acompanha a cura. Antes ficava parada no valor do último golpe.
+- **Criaturas que desistem da perseguição:** deixam de aparecer bravas na tela, também no navegador.
+- **Testes:** dois jogos completos no mesmo mundo, ao acaso, comparados com o servidor bloco a bloco, ser a ser e item a item.
+
 ## 0.25.31
 - **Rede local lenta:** o mundo não entope mais a conexão. Com 50 KB por segundo, a resposta a uma ação durante a entrada caiu de até 5,7 s para cerca de 1,6 s, sem demorar mais para o mundo chegar.
 - **Testes:** conexão lenta e quedas em qualquer ponto da entrada no mundo.

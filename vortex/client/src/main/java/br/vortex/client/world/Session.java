@@ -263,6 +263,8 @@ public final class Session {
                 e.off = p.off();
                 e.armor = p.armor();
                 e.hp = p.hp();
+                // quem sobe de nivel perto daqui passa do maximo que tinha ao aparecer
+                e.maxHp = Math.max(e.maxHp, e.hp);
             }
             case Packets.Event p -> event(p);
             case Packets.Stats p -> {

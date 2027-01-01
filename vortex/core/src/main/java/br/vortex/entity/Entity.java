@@ -18,6 +18,18 @@ public abstract class Entity extends Body {
     public boolean removed;
     /** Muda quando o estado visivel precisa ser reenviado. */
     public int stateVersion;
+    /** Estado e vida na ultima conferencia: mudou, todos ficam sabendo, mesmo sem aviso de quem mudou. */
+    private int sentFlags;
+    private float sentHp;
+
+    public final void refresh(float hp) {
+        int f = flags();
+        if (f == sentFlags && Math.abs(hp - sentHp) < .05f) return;
+        sentFlags = f;
+        sentHp = hp;
+        stateVersion++;
+    }
+
     /** Ultima posicao transmitida; usada pela sincronizacao. */
     public double sentX, sentY, sentZ;
     public float sentYaw, sentPitch;

@@ -95,5 +95,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] Cancelar e reabrir um mundo; marco guardado ao fechar; partidas ao acaso no computador (0.25.29)
 - [x] Motivo da saída sempre chega; mesmo personagem em dois computadores (0.25.30)
 - [x] Rede local lenta e quedas no meio da entrada (0.25.31)
+- [x] Dois jogos no mesmo mundo comparados com o servidor (0.25.32)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

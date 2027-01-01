@@ -658,7 +658,7 @@ public final class ServerPlayer extends Living {
         sendInv();
         sendStats();
         send(new Packets.Dead(cause));
-        world.track(this, new Packets.Despawn(id, 1));
+        world.vanish(this, 1);
         world.sound("morte", x, y, z, 1, 1);
     }
 

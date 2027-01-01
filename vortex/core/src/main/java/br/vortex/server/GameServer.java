@@ -430,7 +430,7 @@ public final class GameServer {
         p.stowCursor();
         savePlayer(p);
         p.world.removePlayer(p);
-        p.world.track(p, new Packets.Despawn(p.id, 0));
+        p.world.vanish(p, 0);
         players.remove(p.name.toLowerCase(java.util.Locale.ROOT));
         recount();
         if (say) broadcast(p.name + " saiu.", 0xb9b2a0);
@@ -793,6 +793,7 @@ public final class GameServer {
 
     private void syncEntities(ServerWorld w) {
         for (Entity e : w.entities()) {
+            e.refresh(e instanceof Living l ? l.hp : 1);
             e.moved = Math.abs(e.x - e.sentX) + Math.abs(e.y - e.sentY) + Math.abs(e.z - e.sentZ) > .004 || Math.abs(e.yaw - e.sentYaw) + Math.abs(e.pitch - e.sentPitch) > 1;
             if (!e.moved) continue;
             e.sentX = e.x;
