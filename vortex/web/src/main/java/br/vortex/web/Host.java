@@ -46,10 +46,32 @@ final class Host {
         final Map<String, byte[]> all = new HashMap<>();
         /** Nomes gravados que a pagina ainda nao levou. */
         final java.util.LinkedHashSet<String> fresh = new java.util.LinkedHashSet<>();
+        /** Ja gravados para o jogo, ainda por compactar. A pagina so recebe quando nao sobra nenhum: assim vao todos do mesmo instante. */
+        private final java.util.LinkedHashMap<String, Tag> raw = new java.util.LinkedHashMap<>();
         private IOException failure;
 
         @Override
         public void writeLater(String name, Tag t) {
+            raw.put(name, t);
+        }
+
+        /** Nome do proximo arquivo que a pagina deve guardar, ou vazio. Com a fila pela metade nao sai nada. */
+        String next() {
+            if (!raw.isEmpty() || fresh.isEmpty()) return "";
+            return fresh.removeFirst();
+        }
+
+        /** Compacta o proximo; falso se nao ha nenhum. */
+        boolean squeeze() {
+            var i = raw.entrySet().iterator();
+            if (!i.hasNext()) return false;
+            var e = i.next();
+            i.remove();
+            pack(e.getKey(), e.getValue());
+            return true;
+        }
+
+        private void pack(String name, Tag t) {
             try {
                 ByteArrayOutputStream b = new ByteArrayOutputStream(8192);
                 try (DataOutputStream o = new DataOutputStream(new GZIPOutputStream(b, 8192))) {
@@ -64,6 +86,8 @@ final class Host {
 
         @Override
         public Tag read(String name) {
+            Tag t = raw.get(name);
+            if (t != null) return t;
             byte[] b = all.get(name);
             if (b == null) return null;
             try (DataInputStream in = new DataInputStream(new GZIPInputStream(new ByteArrayInputStream(b), 8192))) {
@@ -75,7 +99,7 @@ final class Host {
         }
 
         @Override
-        public boolean has(String name) { return all.containsKey(name); }
+        public boolean has(String name) { return raw.containsKey(name) || all.containsKey(name); }
 
         @Override
         public void rules(ServerConfig c) {}
@@ -204,7 +228,11 @@ final class Host {
     }
 
     void pause(boolean on) { server.paused = on; }
-    void save() { server.saveAll(); }
+    /** calm: a compactacao, que e a parte demorada, fica para os intervalos; senao tudo sai pronto daqui. */
+    void save(boolean calm) {
+        server.saveAll();
+        if (!calm) while (files.squeeze()) { }
+    }
 
     // ---- mundos da versao sem criaturas
 

@@ -1,5 +1,8 @@
 # Mudanças
 
+## 0.25.38
+- No navegador, a gravação automática (a cada 12 segundos) não segura mais o mundo de uma vez. Antes parava a oficina por 24 a 65 ms, medidos voando por terreno novo; agora por 3 a 10 ms, e a compactação acontece um arquivo por vez nos intervalos. O lote continua indo inteiro para o disco, cerca de 0,1 s depois. Ao sair ou esconder a aba, a gravação segue imediata.
+
 ## 0.25.37
 - **Queda do jogo ou de energia:** o que foi tirado de um baú, quebrado ou largado pouco antes podia sumir ou aparecer em dobro, e moradores podiam desaparecer. O terreno ia para o disco assim que a pessoa se afastava, e a mochila só na gravação de cada minuto. Agora tudo é gravado junto: depois de uma queda, o mundo volta inteiro ao mesmo instante.
 - **Sair de um mundo em rede** grava na hora o mundo todo, e não só o personagem.

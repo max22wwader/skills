@@ -170,3 +170,7 @@ Num sorteio de mundos pequenos, 60 de 955 ficavam errados; com a correção, 0 d
 
 ## Servidor com oito pessoas (30/12/2026)
 Oito jogadores correndo para lados diferentes, visão de 8 chunks, 3099 chunks e 278 seres vivos na memória. O ciclo tem 50 ms: a mediana foi 2,5 ms e os 5% mais lentos chegaram a 7,4 ms. Não havia o que otimizar. Medida repetível: `Medidor grupo`. A geração do terreno roda à parte e não entra na conta.
+
+## Quatro pessoas longe umas das outras e gravação no navegador (01/01/2027)
+- Servidor: quatro jogadores voando por terreno novo, visão de 12 chunks, cerca de 3400 chunks na memória. Mediana de 2,7 a 2,9 ms; 1% dos ciclos passou de 25 ms e o pior chegou a 36 ms, dentro dos 50 ms. O custo dos ciclos lentos é a luz dos chunks que chegam.
+- Navegador, gravação de rotina, voando por terreno novo (semente 52): parava a oficina por 24 a 65 ms; agora por 3 a 10 ms. Cada arquivo compactado nos intervalos levou até 8,5 ms, e o lote chega ao disco em 57 a 139 ms.

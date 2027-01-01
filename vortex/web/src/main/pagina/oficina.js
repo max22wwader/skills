@@ -1,7 +1,7 @@
 // Oficina: roda em outra linha de execucao. E o servidor do jogo: criaturas, regras, geracao, luz e malhas.
 (function (V, post, listen) {
   const STEP = 50, key = (x, z) => x + ',' + z;
-  let r = 6, dim = 0, cx = 0, cz = 0, open = false, ring = [], ringR = -1, next = 0, turn = false;
+  let r = 6, dim = 0, cx = 0, cz = 0, open = false, ring = [], ringR = -1, next = 0, turn = false, jobs = 0;
   const built = new Map();
 
   function spiral(n) {
@@ -112,7 +112,10 @@
   /** Um pedaco de trabalho; falso quando nao ha nada a fazer. */
   function work() {
     turn = !turn;
+    // a gravacao de rotina avanca um arquivo a cada quatro trabalhos
+    if (++jobs % 4 === 0 && V.squeeze()) return true;
     if (turn ? V.job() || mesh() : mesh() || V.job()) return true;
+    if (V.squeeze()) return true;
     for (const [k, { x, z }] of built) if (Math.hypot(x - cx, z - cz) > r + 3) {
       built.delete(k);
       V.forget(x, z);
@@ -176,8 +179,8 @@
       else if (m.t === 'p') V.serverReceive(m.b);
       else if (m.t === 'vista') { r = m.r; spiral(r); }
       else if (m.t === 'pausa') V.serverPause(m.on);
-      else if (m.t === 'grava') { V.serverSave(); deliver(true); }
-      else if (m.t === 'fecha') { V.serverSave(); deliver(true); open = false; }
+      else if (m.t === 'grava') { V.serverSave(!!m.calm); if (!m.calm) deliver(true); }
+      else if (m.t === 'fecha') { V.serverSave(false); deliver(true); open = false; }
     } catch (e) { fail(e); }
   });
 })

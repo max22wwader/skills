@@ -28,7 +28,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 4 | Carregamento | 12 | 12 | 0 | 0 |
 | 5 | Quebra de blocos | 18 | 18 | 0 | 0 |
 | 6 | Colocação de blocos | 17 | 17 | 0 | 0 |
-| 7 | Coleta de itens | 67 | 67 | 0 | 0 |
+| 7 | Coleta de itens | 77 | 77 | 0 | 0 |
 | 8 | Criação de ferramentas | 217 | 217 | 0 | 0 |
 | 9 | Uso do machado | 18 | 18 | 0 | 0 |
 | 10 | Uso do escudo | 10 | 10 | 0 | 0 |
@@ -157,7 +157,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | GourdTest | 12 | 12 | 0 | 0 |
 | GridTest | 385 | 385 | 0 | 0 |
 | HollowTest | 12 | 12 | 0 | 0 |
-| HostTest | 54 | 54 | 0 | 0 |
+| HostTest | 64 | 64 | 0 | 0 |
 | HuntTest | 13 | 13 | 0 | 0 |
 | InfiniteWorldTest | 147 | 147 | 0 | 0 |
 | InputTest | 273 | 273 | 0 | 0 |
@@ -208,7 +208,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WasteTest | 21 | 21 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3537** | **3537** | **0** | **0** |
+| **Total** | **3547** | **3547** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

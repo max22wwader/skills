@@ -98,13 +98,11 @@ public final class Web {
 
     /** Nome do proximo arquivo a guardar, ou vazio. */
     @JSExport
-    public static String nextFile() {
-        var i = host.files.fresh.iterator();
-        if (!i.hasNext()) return "";
-        String n = i.next();
-        i.remove();
-        return n;
-    }
+    public static String nextFile() { return host.files.next(); }
+
+    /** Compacta um arquivo da fila; falso se nao ha nenhum. */
+    @JSExport
+    public static boolean squeeze() { return host.files.squeeze(); }
 
     @JSExport
     public static Int8Array file(String name) { return Int8Array.copyFromJavaArray(host.files.all.get(name)); }
@@ -125,7 +123,7 @@ public final class Web {
     public static void serverPause(boolean on) { host.pause(on); }
 
     @JSExport
-    public static void serverSave() { host.save(); }
+    public static void serverSave(boolean calm) { host.save(calm); }
 
     @JSExport
     public static void serverReceive(Int8Array b) throws IOException { host.receive(b.copyToJavaArray()); }

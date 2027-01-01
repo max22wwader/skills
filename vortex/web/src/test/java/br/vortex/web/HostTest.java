@@ -71,11 +71,45 @@ class HostTest {
 
         /** Fecha e abre de novo so com o que foi gravado. */
         Game again() throws Exception {
-            host.save();
+            host.save(false);
             Game g = new Game(mode);
             g.host.files.all.putAll(host.files.all);
             return g.open();
         }
+    }
+
+    /** A gravacao de rotina compacta aos poucos: a pagina nao recebe metade de um instante, e quem le no meio ve o novo. */
+    @ParameterizedTest(name = "{displayName} {0}")
+    @ValueSource(ints = {0, 1, 2, 3, 5, 8, 13, 21, 34, 55})
+    void t07_gravacaoAosPoucosSaiInteira(int steps) throws Exception {
+        Game g = new Game(1).open();
+        g.host.save(false);
+        while (!g.host.files.next().isEmpty()) { }
+        g.say("/dar moeda 7");
+        assertTrue(g.until(() -> g.count("moeda") == 7));
+        var old = new java.util.HashMap<>(g.host.files.all);
+        g.host.save(true);
+        assertEquals("", g.host.files.next(), "nada sai com a fila cheia");
+        boolean more = true;
+        for (int i = 0; i < steps && more; i++) more = g.host.files.squeeze();
+        if (more) {
+            if (steps == 0) assertEquals(old, g.host.files.all, "nada compactado ainda");
+            for (int i = 0; i < 20; i++) g.step();
+            // uma gravacao imediata no meio da fila leva tudo
+            if (steps % 2 == 1) g.host.save(false);
+            else while (g.host.files.squeeze()) { }
+        }
+        assertFalse(g.host.files.squeeze());
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (String n; !(n = g.host.files.next()).isEmpty(); ) assertTrue(out.add(n), n);
+        assertTrue(out.size() > 1, "saiu " + out);
+        for (var e : g.host.files.all.entrySet()) if (!java.util.Arrays.equals(e.getValue(), old.get(e.getKey()))) assertTrue(out.contains(e.getKey()), e.getKey() + " mudou e nao saiu");
+        // reabre so com o que a pagina levou
+        Game n = new Game(1);
+        n.host.files.all.putAll(old);
+        for (String k : out) n.host.files.all.put(k, g.host.files.all.get(k));
+        n.open();
+        assertTrue(n.until(() -> n.count("moeda") == 7), "moedas " + n.count("moeda"));
     }
 
     @ParameterizedTest

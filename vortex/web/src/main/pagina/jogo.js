@@ -815,7 +815,8 @@ async function begin(w) {
 }
 const plain = w => { if (I && w === W) w.nivel = I.nivel; const o = { ...w, at: Date.now() }; delete o.done; delete o.old; return o; };
 let snapAt = 0;
-const saveAll = () => { if (W && open && !lost) { worker.postMessage({ t: 'grava' }); keepMap(W); disk.put(plain(W)).catch(() => { }); } };
+/** De rotina (calm === true) a oficina compacta aos poucos; ao sair, tudo de uma vez. */
+const saveAll = calm => { if (W && open && !lost) { worker.postMessage({ t: 'grava', calm: calm === true }); keepMap(W); disk.put(plain(W)).catch(() => { }); } };
 /** Pede a gravacao e espera o banco confirmar. */
 const flush = w => new Promise(ok => { w.done = ok; worker.postMessage({ t: 'grava' }); setTimeout(ok, 4000); });
 /** Miniatura do mundo para a lista. A placa reduz e entrega quando puder: copiar a tela aqui parava o jogo ate ela terminar. */
@@ -843,7 +844,7 @@ async function keepMap(w) {
 }
 addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); if (document.hidden && open) { saveAll(); if (!screen) pause(true); } });
 addEventListener('pagehide', saveAll);
-setInterval(() => { if (open && !paused) saveAll(); }, 12000);
+setInterval(() => { if (open && !paused) saveAll(true); }, 12000);
 /** Opcoes que o nucleo consulta. */
 function prefer() { if (W) { V.prefer(!!cfg.pulo, Q.bits); V.setView(cfg.r); } }
 
