@@ -1132,24 +1132,25 @@ public final class ServerPlayer extends Living {
     @Override
     public void load(Tag t) {
         int[] s = t.ints("hab");
-        System.arraycopy(s, 0, skills, 0, Math.min(s.length, skills.length));
+        // valores fora do possivel (arquivo editado ou estragado) voltam ao limite em vez de prender o personagem do lado de fora
+        for (int i = 0; i < Math.min(s.length, skills.length); i++) skills[i] = MathX.clamp(s[i], 0, Skill.MAX);
         recompute();
         super.load(t);
         pitch = t.f("pitch", 0);
         mode = GameMode.of(t.i("modo", server.config.mode.ordinal()));
-        food = t.f("food", 20);
-        water = t.f("water", 20);
+        food = MathX.clamp(t.f("food", 20), 0, 20);
+        water = MathX.clamp(t.f("water", 20), 0, 20);
         warmDay = t.l("fogoDia", -1);
         warmFood = t.f("fogoFome", 0);
-        stamina = t.f("stamina", 100);
+        stamina = MathX.clamp(t.f("stamina", 100), 0, maxStamina());
         heat = Math.max(0, t.i("calor", 0));
         breath = MathX.clamp(t.f("folego", 300), 0, 300);
         fellDay = t.l("tombouDia", -1);
-        temp = t.f("temp", 50);
-        xp = t.i("xp", 0);
-        level = Math.max(1, t.i("nivel", 1));
-        points = t.i("pontos", 0);
-        questIndex = t.i("missao", 0);
+        temp = MathX.clamp(t.f("temp", 50), 0, 100);
+        level = MathX.clamp(t.i("nivel", 1), 1, 9999);
+        xp = MathX.clamp(t.i("xp", 0), 0, xpNext(level) - 1);
+        points = MathX.clamp(t.i("pontos", 0), 0, 99999);
+        questIndex = MathX.clamp(t.i("missao", 0), 0, Quest.MAIN.size());
         questProgress = t.i("missaoN", 0);
         errand = Errand.find(t.s("encomenda", ""));
         errandDone = errand < 0 ? 0 : t.i("encomendaN", 0);

@@ -2,6 +2,9 @@ package br.vortex.item;
 
 /** Pilha imutavel de itens. Vazio e representado por null. */
 public record ItemStack(Item item, int count, int wear, int plus) {
+    /** Ate onde a forja aprimora. */
+    public static final int MAX_PLUS = 5;
+
     public ItemStack(Item item, int count) {
         this(item, count, 0, 0);
     }
@@ -43,7 +46,7 @@ public record ItemStack(Item item, int count, int wear, int plus) {
 
     /** O que muda no proximo aprimoramento, em numeros; vazio se nao ha proximo. */
     public String gains() {
-        if (item.durability == 0 || plus >= 5) return "";
+        if (item.durability == 0 || plus >= MAX_PLUS) return "";
         ItemStack n = new ItemStack(item, 1, 0, plus + 1);
         StringBuilder b = new StringBuilder();
         if (item.damage > 0 && item.slot < 0) b.append("Dano ").append(num(damage())).append(" → ").append(num(n.damage())).append(" · ");

@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.65
+- Mundo ou personagem com número impossível no arquivo (editado à mão ou estragado) abre e volta ao limite: antes, um evento, uma missão ou uma posição fora do possível deixava o mundo fechado ou a pessoa do lado de fora.
+- Peça acima de +5 vale +5; antes, abrir a forja com ela derrubava a tela.
+
 ## 0.25.64
 - No computador, o nome da criatura na mira não sai mais em cima do nome do chefe: desce para baixo da barra de vida dele.
 - Na lista de jogadores, um nome de mundo comprido encolhe para caber no painel.

@@ -106,7 +106,10 @@ public final class Tag {
     public static ItemStack stack(Tag t) {
         Item it = t == null ? null : Items.find(t.s("i", ""));
         int n = t == null ? 0 : t.i("n", 1);
-        return it == null || n <= 0 ? null : new ItemStack(it, Math.min(n, it.maxStack), t.i("w", 0), t.i("p", 0));
+        if (it == null || n <= 0) return null;
+        // o arquivo pode ter sido editado: nivel que a forja nao conhece derrubaria quem a abrisse
+        ItemStack s = new ItemStack(it, Math.min(n, it.maxStack), Math.max(0, t.i("w", 0)), it.durability > 0 ? Math.clamp(t.i("p", 0), 0, ItemStack.MAX_PLUS) : 0);
+        return it.durability > 0 && s.wear() >= s.maxWear() ? new ItemStack(it, s.count(), s.maxWear() - 1, s.plus()) : s;
     }
 
     public static List<Tag> items(Container c) {

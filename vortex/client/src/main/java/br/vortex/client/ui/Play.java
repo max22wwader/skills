@@ -445,7 +445,7 @@ public final class Play {
                     }
                 }
                 if (sure != null) u.text("Volta a +" + (k.plus() - 1) + " e devolve " + back.count() + " " + back.item().name + ".", x + w / 2, y + 100, 7.5f, 0xffffc07a, 1);
-                if (k.plus() >= 5) u.text("Já está no auge.", x + 54, y + 50, 9, 0xffa8f070, 0);
+                if (k.plus() >= ItemStack.MAX_PLUS) u.text("Já está no auge.", x + 54, y + 50, 9, 0xffa8f070, 0);
                 else {
                     ItemStack c = Actions.upgradeCost(k);
                     int lv = 2 + k.plus() * 2, have = s.inv.count(c.item());

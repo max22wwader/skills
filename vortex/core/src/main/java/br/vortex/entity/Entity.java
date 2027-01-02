@@ -4,6 +4,8 @@ import br.vortex.save.Tag;
 import br.vortex.server.ServerWorld;
 import br.vortex.world.Body;
 import br.vortex.world.Blocks;
+import br.vortex.util.MathX;
+import br.vortex.world.coords.WorldCoords;
 
 public abstract class Entity extends Body {
     public static final int F_FILHOTE = 1, F_FOGO = 2, F_BLOQUEIO = 4, F_AGACHADO = 8, F_BRAVO = 16, F_PROTEGIDO = 32, F_CORRENDO = 64, F_AMOR = 128, F_DISFARCE = 256, F_MANSO = 512, F_SENTADO = 1024;
@@ -79,7 +81,8 @@ public abstract class Entity extends Body {
     }
 
     public void load(Tag t) {
-        pos(t.d("x", 0), t.d("y", 64), t.d("z", 0));
+        double l = WorldCoords.LIMIT;
+        pos(MathX.clamp(t.d("x", 0), -l, l), MathX.clamp(t.d("y", 64), -4096, 4096), MathX.clamp(t.d("z", 0), -l, l));
         yaw = t.f("yaw", 0);
     }
 }

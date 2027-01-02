@@ -121,7 +121,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 98 | Mérito da cria e distância por extenso | 12 | 12 | 0 | 0 |
 | 99 | Colheita com qualquer coisa na mão | 15 | 15 | 0 | 0 |
 | 100 | Ajudantes de chefe e nascimento longe de todos | 11 | 11 | 0 | 0 |
-| 101 | Abrir mundo com arquivos editados, reservados ou de outra versão | 34 | 34 | 0 | 0 |
+| 101 | Abrir mundo com arquivos editados, reservados ou de outra versão | 55 | 55 | 0 | 0 |
 | 102 | Sair da partida e desistir de reconectar | 32 | 32 | 0 | 0 |
 | 103 | Nenhuma riqueza sem fim: trocas, receitas e blocos recolhidos | 32 | 32 | 0 | 0 |
 | 104 | Construções nascem limpas: sem copa solta, altar e baús no lugar | 22 | 22 | 0 | 0 |
@@ -202,7 +202,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | MonkeyTest | 7 | 7 | 0 | 0 |
 | NeighborTest | 16 | 16 | 0 | 0 |
 | NetTest | 88 | 88 | 0 | 0 |
-| OpenTest | 31 | 31 | 0 | 0 |
+| OpenTest | 52 | 52 | 0 | 0 |
 | OrchardTest | 34 | 34 | 0 | 0 |
 | OutlastTest | 18 | 18 | 0 | 0 |
 | PackTest | 16 | 16 | 0 | 0 |
@@ -239,7 +239,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WellTest | 34 | 34 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **4063** | **4063** | **0** | **0** |
+| **Total** | **4084** | **4084** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

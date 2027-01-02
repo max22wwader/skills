@@ -135,11 +135,11 @@ public final class GameServer {
             worlds[d].loadState(store.read("dim" + d + "/estado.dat"));
         }
         if (t != null) {
-            weather = t.i("clima", 0);
+            weather = MathX.clamp(t.i("clima", 0), 0, 2);
             weatherLeft = t.i("climaResta", 9000);
-            event = WorldEvent.values()[t.i("evento", 0)];
+            event = WorldEvent.values()[Math.floorMod(t.i("evento", 0), WorldEvent.values().length)];
             for (Tag a : t.list("altares")) bossRest.put(a.s("onde", ""), a.l("hora", 0));
-            if (t.has("sx")) spawn = new double[]{0, t.d("sx", 0), t.d("sy", 70) + (old ? Migration.LIFT : 0), t.d("sz", 0)};
+            if (t.has("sx") && WorldCoords.inside(t.d("sx", 0), t.d("sz", 0)) && Math.abs(t.d("sy", 70)) < 4096) spawn = new double[]{0, t.d("sx", 0), t.d("sy", 70) + (old ? Migration.LIFT : 0), t.d("sz", 0)};
         }
         if (spawn == null) spawn = findSpawn();
     }
@@ -390,7 +390,8 @@ public final class GameServer {
         if (t != null) {
             p.load(Migration.player(t));
             w = world(t.i("dim", 0));
-            if (t.b("morto", false)) {
+            // posicao fora do mundo so vem de arquivo estragado
+            if (t.b("morto", false) || !WorldCoords.inside(t.d("x", 0), t.d("z", 0)) || Math.abs(t.d("y", 64)) > 4096) {
                 double[] s = spawnFor(p);
                 w = world((int) s[0]);
                 p.pos(s[1], s[2], s[3]);

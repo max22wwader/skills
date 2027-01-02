@@ -927,7 +927,7 @@ public final class Actions {
     /** Material da forja conforme o nivel do item. */
     public static ItemStack upgradeCost(ItemStack s) {
         String[] m = {"barra_cobre", "barra_ferro", "barra_ouro", "turmalina", "rubi_brasa"};
-        return s.plus() >= 5 ? null : ItemStack.of(m[s.plus()], 2 + s.plus());
+        return s.plus() >= ItemStack.MAX_PLUS ? null : ItemStack.of(m[s.plus()], 2 + s.plus());
     }
 
     /** O que volta ao desfazer o ultimo aprimoramento: metade do material dele. Nulo se nao ha o que desfazer. */
@@ -964,7 +964,7 @@ public final class Actions {
         }
         if (!p.alive() || slot >= Inventory.SIZE || !stationNear(p, Blocks.FORJA)) return;
         ItemStack s = p.inv.slots[slot];
-        if (s == null || s.item().durability == 0 || s.plus() >= 5) return;
+        if (s == null || s.item().durability == 0 || s.plus() >= ItemStack.MAX_PLUS) return;
         ItemStack cost = upgradeCost(s);
         int lv = 2 + s.plus() * 2;
         if (!p.creative()) {

@@ -1133,7 +1133,8 @@ public final class Mob extends Living {
 
     @Override
     public void load(Tag t) {
-        maxHp = t.f("max", maxHp);
+        float top = t.f("max", maxHp);
+        if (top > 0) maxHp = top;
         super.load(t);
         if (t.i("cresce", 0) > 0) {
             makeBaby();
