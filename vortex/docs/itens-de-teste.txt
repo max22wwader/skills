@@ -109,3 +109,4 @@
 110 Golpes quase ao mesmo tempo: vale o mais forte; espinho não blinda contra monstro; quem renasce tem folga
 111 Flecha cravada cai quando o bloco sai; mochila cheia não arrasta item do chão
 112 Curral de cerca segura bicho de qualquer tamanho, e filhote só cresce onde cabe
+113 Peixe na tona e voador debaixo do teto não ficam imóveis

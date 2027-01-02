@@ -133,6 +133,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 110 | Golpes quase ao mesmo tempo: vale o mais forte; espinho não blinda contra monstro; quem renasce tem folga | 30 | 30 | 0 | 0 |
 | 111 | Flecha cravada cai quando o bloco sai; mochila cheia não arrasta item do chão | 20 | 20 | 0 | 0 |
 | 112 | Curral de cerca segura bicho de qualquer tamanho, e filhote só cresce onde cabe | 24 | 24 | 0 | 0 |
+| 113 | Peixe na tona e voador debaixo do teto não ficam imóveis | 20 | 20 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -161,6 +162,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | DetailTest | 12 | 12 | 0 | 0 |
 | DiaryTest | 22 | 22 | 0 | 0 |
 | DiskTest | 12 | 12 | 0 | 0 |
+| DriftTest | 20 | 20 | 0 | 0 |
 | DropTest | 10 | 10 | 0 | 0 |
 | EventTest | 14 | 14 | 0 | 0 |
 | FeatsTest | 27 | 27 | 0 | 0 |
@@ -232,7 +234,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WellTest | 34 | 34 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3975** | **3975** | **0** | **0** |
+| **Total** | **3995** | **3995** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

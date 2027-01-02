@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.59
+- Peixe não para mais para sempre na superfície: o destino sorteado ficava acima da água e ele nunca desistia.
+- Ave, mariposa e outros voadores não ficam mais imóveis encostados no teto de caverna, casa ou copa de árvore.
+
 ## 0.25.58
 - Curral de cerca segura mesmo os bichos. Antes, filhote pulava por cima, sapo e tartaruga passavam por baixo da ripa, e quem ficava adulto encostado na cerca saía pelo outro lado. Também não há mais vão entre a cerca e a porta. Quem voa continua saindo.
 - Filhote só fica adulto onde o corpo de adulto cabe; sem espaço, espera.

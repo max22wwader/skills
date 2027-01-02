@@ -73,6 +73,8 @@ const rnd = n => { r = Math.imul(r ^ r >>> 15, 2246822519) + 1 >>> 0; return (r 
     if (on.size) await lift();
     for (let i = 0; i < 8; i++) { await p.evaluate(() => { for (const q of ['fechaDiario', 'mapaFecha', 'roupaPronto', 'fecha', 'fechaConfig', 'falaSai', 'volta', 'renasce']) { const e = document.getElementById(q); if (e && e.checkVisibility()) { e.click(); break; } } }); await wait(250); }
     await wait(1500);
+    // o ultimo toque pode ter sido Sair, e o mundo fecha so depois de gravar; queda de verdade o back acusa
+    await back(); await wait(300);
     const held = await p.evaluate(() => [...document.querySelectorAll('#toque .ligado')].map(e => e.id).concat(document.getElementById('manche').classList.contains('oculto') ? [] : ['manche'])), a = await p.evaluate(() => VORTEX.info().pos.slice(0, 3));
     await wait(1000); const c = await p.evaluate(() => VORTEX.info().pos.slice(0, 3));
     if (held.length) fail('preso sem dedo: ' + held);

@@ -422,7 +422,9 @@ public final class Mob extends Living {
             return;
         }
         for (int t = 0; t < 6; t++) {
-            double nx = x + r.nextInt(radius * 2 + 1) - radius, nz = z + r.nextInt(radius * 2 + 1) - radius, ny = y;
+            // num tanque pequeno quase todo sorteio largo cairia na parede: a cada tentativa, mais perto
+            int span = type.move == Move.NADO ? Math.max(2, radius * (6 - t) / 6) : radius;
+            double nx = x + r.nextInt(span * 2 + 1) - span, nz = z + r.nextInt(span * 2 + 1) - span, ny = y;
             if (hasHome && Math.hypot(nx - homeX, nz - homeZ) > 14) continue;
             int ix = MathX.floor(nx), iz = MathX.floor(nz);
             if (!world.loaded(ix, iz)) continue;
@@ -491,6 +493,20 @@ public final class Mob extends Living {
         run = speed;
         moving = true;
         searches = 0;
+        nearest = Double.MAX_VALUE;
+    }
+
+    /** O mais perto que ja chegou do destino, e quando. */
+    private double nearest;
+    private int nearestAge;
+
+    /** Nadando ou voando nao ha caminho calculado: dois segundos sem chegar mais perto (teto, tona, parede) e melhor escolher outro destino. */
+    private boolean gaining(double d) {
+        if (d < nearest - .1) {
+            nearest = d;
+            nearestAge = age;
+        }
+        return age - nearestAge < 40;
     }
 
     // ---- combate
@@ -933,7 +949,7 @@ public final class Mob extends Living {
     private void fly(double sp) {
         if (moving) {
             double dx = gx - x, dy = gy - y, dz = gz - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (d < .7) moving = false;
+            if (d < .7 || !gaining(d)) moving = false;
             else {
                 face(gx, gz, 14);
                 vx += (dx / d * sp - vx) * .12;
@@ -969,7 +985,7 @@ public final class Mob extends Living {
         }
         if (moving) {
             double dx = gx - x, dy = gy - y, dz = gz - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (d < .6) moving = false;
+            if (d < .6 || !gaining(d)) moving = false;
             else {
                 face(gx, gz, 14);
                 vx += (dx / d * sp - vx) * .16;
