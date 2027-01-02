@@ -73,9 +73,19 @@ public final class Pathfinder {
         return true;
     }
 
+    private static boolean clear(World w, int x, int from, int to, int z) {
+        for (int y = from; y < to; y++) {
+            Block b = w.block(x, y, z);
+            if (b.solid && b != Blocks.PORTA) return false;
+        }
+        return true;
+    }
+
     /** Lista de celulas {x,y,z} ate perto do destino, ou null. */
     public static Deque<int[]> find(World w, Entity e, double tx, double ty, double tz, int budget) {
         int sx = MathX.floor(e.x), sy = MathX.floor(e.y + .2), sz = MathX.floor(e.z), gx = MathX.floor(tx), gy = MathX.floor(ty + .2), gz = MathX.floor(tz);
+        // no meio do pulo, parte do chao debaixo dele: contada do alto, a volta comecaria num degrau que ele nao alcanca
+        if (!e.onGround && !e.inWater) for (int i = 0; i < 2 && !w.block(sx, sy - 1, sz).solid; i++) sy--;
         int tall = (int) Math.ceil(e.h);
         Cells c = new Cells();
         PriorityQueue<Node> open = new PriorityQueue<>((a, b) -> Double.compare(a.f, b.f));
@@ -98,6 +108,8 @@ public final class Pathfinder {
                     int ny = py + dy;
                     if (ny < 1 || !walkable(w, nx, ny, nz, tall)) continue;
                     if (dy == 1 && w.block(px, py + tall, pz).solid) break;
+                    // desce so por onde caiba na altura de onde sai: copa baixa sobre o degrau barra a cabeca
+                    if (dy < 0 && !clear(w, nx, ny + tall, py + tall, nz)) break;
                     int k = c.of(nx, ny, nz);
                     double t = g + 1 + (dy != 0 ? .4 : 0);
                     if (t < c.cost[k]) {

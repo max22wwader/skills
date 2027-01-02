@@ -496,6 +496,9 @@ public final class Mob extends Living {
         nearest = Double.MAX_VALUE;
     }
 
+    /** Quando pode procurar de novo a volta de um perigo. */
+    private int detour;
+
     /** O mais perto que ja chegou do destino, e quando. */
     private double nearest;
     private int nearestAge;
@@ -554,6 +557,8 @@ public final class Mob extends Living {
             if (d < keep - 2) flee(t);
             else moving = false;
             if (skillCd == 0) ranged(t, d);
+        } else if (type.move == Move.VOO && moving && age < detour) {
+            // desviando de uma parede: segue para o ponto escolhido em sidestep
         } else if (d > reach * .75) go(t.x, type.move == Move.VOO ? t.y + t.h * .5 : t.y, t.z, type.temper == Temper.PREDADOR ? 1.5 : 1.25);
         else moving = false;
         boolean cat = type == EntityType.ONCA || type == EntityType.PANTERA;
@@ -814,8 +819,12 @@ public final class Mob extends Living {
                 if (target == null || path != null) face(tx, tz, 18);
                 double ux = dx / d, uz = dz / d;
                 boolean bad = onGround && path == null && (prickle(ux, uz) || danger(ux, uz));
-                // espinho no meio, ou buraco entre o bicho manso e o dono: da a volta; sem volta possivel, para
-                if (bad && (owner != null || prickle(ux, uz))) path = Pathfinder.find(world, this, gx, gy, gz, target != null ? 350 : 120);
+                // espinho, lava ou buraco entre ele e o dono ou a presa: da a volta; sem volta possivel, para.
+                // quem persegue pergunta de segundo em segundo: com o alvo numa ilha, a busca inteira se repetiria a cada ciclo
+                if (bad && (target != null ? age >= detour : owner != null || prickle(ux, uz))) {
+                    path = Pathfinder.find(world, this, gx, gy, gz, target != null ? 350 : 120);
+                    if (target != null) detour = age + 20;
+                }
                 if (bad && path == null) {
                     moving = false;
                     path = null;
@@ -855,11 +864,34 @@ public final class Mob extends Living {
         // galinha bate as asas e desce devagar
         if (type == EntityType.GALINHA && !onGround) vy = Math.max(vy, -.06);
         physics(.08, 1);
+        if (hitWall && moving && !onGround && vy > -.3) ledge(kx, kz);
         // physics amortece; aqui a velocidade horizontal e controlada pela propria criatura
         if (!hitWall) {
             vx = kx * .92;
             vz = kz * .92;
         }
+    }
+
+    /** Degrau sob teto baixo: o pulo passa do degrau e a cabeca bate; aqui os pes pousam nele se o corpo couber. */
+    private void ledge(double ux, double uz) {
+        double ox = x, oy = y, oz = z, step = Math.floor(y), k = Math.max(1e-6, Math.hypot(ux, uz));
+        if (y - step > .2) return;
+        for (int way = 0; way < 3; way++) {
+            pos(ox + (way == 2 ? 0 : ux / k * .1), step + 1e-3, oz + (way == 1 ? 0 : uz / k * .1));
+            if ((x != ox || z != oz) && !collides(world) && !overPen()) {
+                vy = 0;
+                return;
+            }
+        }
+        pos(ox, oy, oz);
+    }
+
+    /** A cerca passa meio bloco do proprio lugar: em cima dela nao e degrau. */
+    private boolean overPen() {
+        int by = MathX.floor(y) - 1;
+        for (int bz = MathX.floor(z - w / 2); bz <= MathX.floor(z + w / 2); bz++)
+            for (int bx = MathX.floor(x - w / 2); bx <= MathX.floor(x + w / 2); bx++) if (world.block(bx, by, bz) == Blocks.CERCA) return true;
+        return false;
     }
 
     /** Fica adulto onde couber: crescer encostado na cerca o deixaria metido nela, livre para sair pelo outro lado. */
@@ -957,6 +989,12 @@ public final class Mob extends Living {
                 vz += (dz / d * sp - vz) * .12;
             }
             if (hitWall) vy = Math.max(vy, .16);
+            // perseguindo e batendo na mesma parede ou copa: tenta por outro lado
+            if (!hitWall && Math.abs(vx) + Math.abs(vz) > .03) stuckTicks = age % 4 == 0 ? Math.max(0, stuckTicks - 1) : stuckTicks;
+            else if (target != null && ++stuckTicks > 15) {
+                stuckTicks = 0;
+                sidestep();
+            }
         } else {
             vx *= .88;
             vz *= .88;
@@ -967,6 +1005,17 @@ public final class Mob extends Living {
         move(world, vx, vy, vz);
         if (onGround && !moving && type.cat != Cat.ANIMAL) vy = .1;
         pitch = 0;
+    }
+
+    /** Voador barrado: um ponto livre por perto, de preferencia um de onde se veja o alvo. */
+    private void sidestep() {
+        for (int t = 0; t < 64; t++) {
+            double nx = x + (r.nextDouble() - .5) * 20, ny = y + (r.nextDouble() - .5) * 8, nz = z + (r.nextDouble() - .5) * 20;
+            if (!world.sees(x, eyeY(), z, nx, ny, nz)) continue;
+            go(nx, ny, nz, run);
+            detour = age + 80;
+            if (world.sees(nx, ny, nz, target.x, target.eyeY(), target.z)) return;
+        }
     }
 
     private void swim(double sp) {

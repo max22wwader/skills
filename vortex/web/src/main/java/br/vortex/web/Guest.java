@@ -268,7 +268,7 @@ final class Guest {
         WorldMap w = map.map;
         if (i >= w.marks.size()) return;
         if (i < 0) {
-            int y = s.world.loaded(x, z) ? s.world.ground(x, z) : MathX.floor(s.me.y);
+            int y = WorldMap.level(s.world, s.me.x, s.me.y, s.me.z, x, z);
             w.mark(new WorldMap.Mark(s.world.dim, x, y, z, name, color));
         } else if (name.isEmpty()) w.remove(w.marks.get(i));
         else {

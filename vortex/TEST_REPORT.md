@@ -69,7 +69,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 45 | Cavernas e camadas verticais | 76 | 76 | 0 | 0 |
 | 46 | Conversão de mundos antigos | 11 | 11 | 0 | 0 |
 | 47 | Versão de navegador: mesmo mundo do Java | 21 | 21 | 0 | 0 |
-| 48 | Mapa, minimapa e marcos | 38 | 38 | 0 | 0 |
+| 48 | Mapa, minimapa e marcos | 48 | 48 | 0 | 0 |
 | 49 | Organização da tela de jogo | 25 | 25 | 0 | 0 |
 | 50 | Texturas que emendam entre blocos | 22 | 22 | 0 | 0 |
 | 51 | Física visual | 27 | 27 | 0 | 0 |
@@ -134,6 +134,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 111 | Flecha cravada cai quando o bloco sai; mochila cheia não arrasta item do chão | 20 | 20 | 0 | 0 |
 | 112 | Curral de cerca segura bicho de qualquer tamanho, e filhote só cresce onde cabe | 24 | 24 | 0 | 0 |
 | 113 | Peixe na tona e voador debaixo do teto não ficam imóveis | 20 | 20 | 0 | 0 |
+| 114 | Quem persegue dá a volta em perigo e passa onde cabe | 29 | 29 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -148,6 +149,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | BurstTest | 10 | 10 | 0 | 0 |
 | CampTest | 27 | 27 | 0 | 0 |
 | CanoeTest | 21 | 21 | 0 | 0 |
+| ChaseTest | 29 | 29 | 0 | 0 |
 | CineTest | 12 | 12 | 0 | 0 |
 | ClearingTest | 37 | 37 | 0 | 0 |
 | CloseTest | 1 | 1 | 0 | 0 |
@@ -189,7 +191,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | LoadTest | 22 | 22 | 0 | 0 |
 | LookTest | 26 | 26 | 0 | 0 |
 | LooseTest | 20 | 20 | 0 | 0 |
-| MapTest | 30 | 30 | 0 | 0 |
+| MapTest | 40 | 40 | 0 | 0 |
 | MarkTest | 20 | 20 | 0 | 0 |
 | MaterialsTest | 9 | 9 | 0 | 0 |
 | MatesTest | 48 | 48 | 0 | 0 |
@@ -234,7 +236,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WellTest | 34 | 34 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3995** | **3995** | **0** | **0** |
+| **Total** | **4034** | **4034** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

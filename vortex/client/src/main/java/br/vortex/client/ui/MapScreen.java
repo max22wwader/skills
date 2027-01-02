@@ -257,8 +257,7 @@ public final class MapScreen extends Screen {
     }
 
     private void add(Session s, int x, int z) {
-        int y = MathX.floor(s.me.x) == x && MathX.floor(s.me.z) == z ? MathX.floor(s.me.y) : Math.max(1, s.world.ground(x, z));
-        if (y == 1) y = MathX.floor(s.me.y);
+        int y = WorldMap.level(s.world, s.me.x, s.me.y, s.me.z, x, z);
         Mark m = map().mark(new Mark(dim, x, y, z, "Marco " + (map().marks.size() + 1), map().marks.size()));
         if (m == null) g.notice("Limite de " + WorldMap.MAX_MARKS + " marcos.");
         else {

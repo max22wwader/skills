@@ -1,5 +1,11 @@
 # Mudanças
 
+## 0.25.60
+- Monstro e fera em perseguição dão a volta em cacto, lava e buraco: antes paravam de vez, e um único cacto protegia o jogador.
+- Criaturas altas sobem degrau sob teto baixo e não travam mais ao descer com a cabeça numa copa; onça e pantera passam em vão de 1 bloco, e Lamacento, vaca e anta em passagem de 1 bloco.
+- Mariposa, Alma Penada e Carcará contornam a parede em vez de empurrá-la sem fim.
+- No navegador, marco posto na água ou na própria posição dentro de uma gruta fica na altura certa.
+
 ## 0.25.59
 - Peixe não para mais para sempre na superfície: o destino sorteado ficava acima da água e ele nunca desistia.
 - Ave, mariposa e outros voadores não ficam mais imóveis encostados no teto de caverna, casa ou copa de árvore.

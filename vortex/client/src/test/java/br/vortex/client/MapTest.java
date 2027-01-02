@@ -47,6 +47,15 @@ class MapTest {
         w.addChunk(c);
     }
 
+    /** No proprio lugar (gruta), na agua e onde nao ha chao carregado, o marco fica na altura de quem marca. */
+    @ParameterizedTest
+    @CsvSource({"3,3,20", "4,3,71", "15,15,71", "0,0,71", "20,3,20", "31,9,20", "16,0,20", "40,40,20", "-1,3,20", "3,-90,20"})
+    void t48_alturaDoMarcoNovo(int x, int z, int y) {
+        Flat w = world(0, 0, 0, 70, Blocks.GRAMA);
+        fill(w, 1, 0, 64, Blocks.AGUA);
+        assertEquals(y, WorldMap.level(w, 3.5, 20.2, 3.5, x, z));
+    }
+
     private WorldMap map() { return new WorldMap(new br.vortex.client.map.Folder(dir), top(), new boolean[1024]); }
 
     private static Set<Long> all(long... k) {

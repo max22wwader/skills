@@ -343,6 +343,12 @@ public final class WorldMap {
         return s.length() > MAX_NAME ? s.substring(0, MAX_NAME) : s;
     }
 
+    /** Altura de um marco novo: a de quem marca, no proprio lugar, na agua ou onde o chao ainda nao chegou; a do chao, no resto. */
+    public static int level(World w, double px, double py, double pz, int x, int z) {
+        int g = MathX.floor(px) == x && MathX.floor(pz) == z ? -1 : w.ground(x, z);
+        return g < 1 ? MathX.floor(py) : g;
+    }
+
     public Mark mark(Mark m) {
         if (marks.size() >= MAX_MARKS) return null;
         marks.add(m);
