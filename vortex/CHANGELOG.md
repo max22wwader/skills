@@ -1,5 +1,8 @@
 # Mudanças
 
+## 0.25.66
+- Pedaço de mundo com região ou baú impossível no arquivo abre sem derrubar o jogo, e o baú mantém os 27 lugares e o que estava neles.
+
 ## 0.25.65
 - Mundo ou personagem com número impossível no arquivo (editado à mão ou estragado) abre e volta ao limite: antes, um evento, uma missão ou uma posição fora do possível deixava o mundo fechado ou a pessoa do lado de fora.
 - Peça acima de +5 vale +5; antes, abrir a forja com ela derrubava a tela.

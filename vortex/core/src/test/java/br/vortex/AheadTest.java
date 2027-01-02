@@ -112,7 +112,8 @@ class AheadTest {
     @ValueSource(booleans = {true, false})
     void t87_naLuaDeBrasaOVultoPerdeOMedo(boolean moon) {
         int hits = 0;
-        for (int k = 0; k < 12; k++) {
+        // sem a lua ele ainda ataca em cerca de 21% das vezes: com poucas tentativas o azar passava do limite
+        for (int k = 0; k < 120; k++) {
             b.fresh();
             s.setEvent(moon ? WorldEvent.LUA_BRASA : WorldEvent.NENHUM);
             b.hold("lanterna", 1);
@@ -124,7 +125,7 @@ class AheadTest {
             if (b.p.lastAttacker != null) hits++;
         }
         s.setEvent(WorldEvent.NENHUM);
-        assertTrue(moon ? hits >= 10 : hits <= 5, "ataques: " + hits);
+        assertTrue(moon ? hits >= 110 : hits <= 48, "ataques: " + hits);
     }
 
     @Test

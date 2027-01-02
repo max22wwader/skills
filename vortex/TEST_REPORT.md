@@ -71,7 +71,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 47 | Versão de navegador: mesmo mundo do Java | 21 | 21 | 0 | 0 |
 | 48 | Mapa, minimapa e marcos | 48 | 48 | 0 | 0 |
 | 49 | Organização da tela de jogo | 34 | 34 | 0 | 0 |
-| 50 | Texturas que emendam entre blocos | 22 | 22 | 0 | 0 |
+| 50 | Texturas que emendam entre blocos | 23 | 23 | 0 | 0 |
 | 51 | Física visual | 27 | 27 | 0 | 0 |
 | 53 | Versão de navegador: servidor, criaturas, criação e gravação | 114 | 114 | 0 | 0 |
 | 54 | Encomendas dos moradores | 40 | 40 | 0 | 0 |
@@ -121,7 +121,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 98 | Mérito da cria e distância por extenso | 12 | 12 | 0 | 0 |
 | 99 | Colheita com qualquer coisa na mão | 15 | 15 | 0 | 0 |
 | 100 | Ajudantes de chefe e nascimento longe de todos | 11 | 11 | 0 | 0 |
-| 101 | Abrir mundo com arquivos editados, reservados ou de outra versão | 55 | 55 | 0 | 0 |
+| 101 | Abrir mundo com arquivos editados, reservados ou de outra versão | 65 | 65 | 0 | 0 |
 | 102 | Sair da partida e desistir de reconectar | 32 | 32 | 0 | 0 |
 | 103 | Nenhuma riqueza sem fim: trocas, receitas e blocos recolhidos | 32 | 32 | 0 | 0 |
 | 104 | Construções nascem limpas: sem copa solta, altar e baús no lugar | 22 | 22 | 0 | 0 |
@@ -183,7 +183,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | HuntTest | 26 | 26 | 0 | 0 |
 | InfiniteWorldTest | 149 | 149 | 0 | 0 |
 | InputTest | 273 | 273 | 0 | 0 |
-| JoinsTest | 22 | 22 | 0 | 0 |
+| JoinsTest | 23 | 23 | 0 | 0 |
 | KillTest | 10 | 10 | 0 | 0 |
 | LairTest | 11 | 11 | 0 | 0 |
 | LanguageTest | 12 | 12 | 0 | 0 |
@@ -202,7 +202,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | MonkeyTest | 7 | 7 | 0 | 0 |
 | NeighborTest | 16 | 16 | 0 | 0 |
 | NetTest | 88 | 88 | 0 | 0 |
-| OpenTest | 52 | 52 | 0 | 0 |
+| OpenTest | 62 | 62 | 0 | 0 |
 | OrchardTest | 34 | 34 | 0 | 0 |
 | OutlastTest | 18 | 18 | 0 | 0 |
 | PackTest | 16 | 16 | 0 | 0 |
@@ -239,7 +239,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WellTest | 34 | 34 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **4084** | **4084** | **0** | **0** |
+| **Total** | **4095** | **4095** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

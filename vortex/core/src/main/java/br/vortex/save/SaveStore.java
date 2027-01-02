@@ -2,6 +2,8 @@ package br.vortex.save;
 
 import br.vortex.item.Container;
 import br.vortex.server.ServerConfig;
+import br.vortex.util.MathX;
+import br.vortex.world.Biome;
 import br.vortex.world.Block;
 import br.vortex.world.Blocks;
 import br.vortex.world.Chunk;
@@ -414,6 +416,8 @@ public final class SaveStore implements Vault, AutoCloseable {
     public static Chunk decode(Tag t, int dim, int cx, int cz) {
         byte[] data = t.bytes("blocos"), bio = t.bytes("biomas");
         if (data == null || data.length == 0 || data.length % 8192 != 0 || data.length > Chunk.H * 512 || bio == null || bio.length != 256) return null;
+        // regiao que o jogo nao conhece vira a primeira: pedir o nome dela derrubaria quem passasse por ali
+        for (int i = 0; i < bio.length; i++) if ((bio[i] & 0xff) >= Biome.values().length) bio[i] = 0;
         String[] pal = t.s("pal", "ar").split(",");
         int[] ids = new int[pal.length];
         for (int i = 0; i < pal.length; i++) {
@@ -427,9 +431,11 @@ public final class SaveStore implements Vault, AutoCloseable {
             c.blocks[i + (up << 8)] = (short) ((p < ids.length ? ids[p] : 0) | v & 0xfc00);
         }
         for (Tag k : t.list("baus")) {
-            Container b = new Container(Math.min(54, Math.max(1, k.i("n", 27))));
+            int at = k.i("p", -1);
+            if (at < 0 || at >= size) continue;
+            Container b = new Container(MathX.clamp(k.i("n", 27), 27, 54));
             Tag.items(b, k.list("itens"));
-            c.containers.put(k.i("p", 0) + (up << 8), b);
+            c.containers.put(at + (up << 8), b);
         }
         if (up > 0) Migration.floor(c, up);
         // so quem veio de formato antigo precisa ser regravado

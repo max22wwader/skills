@@ -51,6 +51,25 @@ class JoinsTest {
 
     private static int mask(int layer) { return Joins.MASKS[layer - TEX.join[Blocks.VIDRO.id]]; }
 
+    /** Estado que nenhuma jogada produz (arquivo editado, versao nova): desenha alguma coisa em vez de derrubar o jogo. */
+    @Test
+    void t50_todoBlocoEmTodoEstadoDesenha() {
+        ClientWorld w = world();
+        Mesher m = new Mesher(TEX);
+        for (int id = 1; id < Blocks.count(); id++) for (int k = 0; k < 64; k++) {
+            int s = Blocks.state(Blocks.of(id), k);
+            w.chunk(0, 0).set(7, 98, 7, s);
+            w.chunk(0, 0).set(8, 98, 7, s);
+            w.chunk(0, 0).set(7, 99, 7, s);
+            String who = Blocks.of(id).key + " " + k;
+            assertDoesNotThrow(() -> m.build(w, 0, 6, 0), who);
+            for (var l : List.of(m.solid, m.cut, m.water)) for (int q = 0; q < l.n; q += 6) for (int a = 0; a < 3; a++) {
+                float v = Float.intBitsToFloat(l.a[q + a]);
+                assertTrue(v >= -2 && v <= 18, who + " vertice " + v);
+            }
+        }
+    }
+
     @Test
     void t50_quarentaESeteDesenhosCobremTudo() {
         Set<Integer> seen = new HashSet<>();
