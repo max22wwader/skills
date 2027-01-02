@@ -10,18 +10,20 @@ import br.vortex.world.Block;
 import br.vortex.world.Blocks;
 import java.nio.file.Path;
 import java.util.Arrays;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /** Quem persegue da a volta em cacto, lava, buraco e parede, e passa onde o corpo cabe. */
 class ChaseTest {
+    private GameServer s;
     private Bot b;
     private ServerWorld w;
     private int x, y, z;
 
     private void open(Path d) throws Exception {
-        GameServer s = Bot.server(d);
+        s = Bot.server(d);
         b = Bot.join(s, "Ana").arena();
         w = b.p.world;
         x = b.bx();
@@ -30,6 +32,10 @@ class ChaseTest {
         Arrays.fill(b.p.inv.slots, null);
         s.time = 6000;
     }
+
+    /** Sem isto o fio do disco segue gravando enquanto a pasta do teste e apagada. */
+    @AfterEach
+    void close() { if (s != null) s.stop(); }
 
     private void box(int x0, int x1, int y0, int y1, int z0, int z1, Block k) {
         for (int i = x0; i <= x1; i++) for (int j = y0; j <= y1; j++) for (int l = z0; l <= z1; l++) w.set(x + i, y + j, z + l, k);
