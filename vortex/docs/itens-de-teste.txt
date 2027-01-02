@@ -107,3 +107,4 @@
 108 Bicho não fica parado no espinho, passeia desviando e o manso contorna espinho, fosso e lava para seguir o dono
 109 Quem atira mira onde o jogador está, não atira em parede, todo golpe empurra igual e o Guardião alcança quem sobe
 110 Golpes quase ao mesmo tempo: vale o mais forte; espinho não blinda contra monstro; quem renasce tem folga
+111 Flecha cravada cai quando o bloco sai; mochila cheia não arrasta item do chão

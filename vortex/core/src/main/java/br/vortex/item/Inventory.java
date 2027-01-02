@@ -22,6 +22,12 @@ public final class Inventory extends Container {
         return add(s, 0, MAIN);
     }
 
+    /** Cabe ao menos uma unidade? */
+    public boolean fits(ItemStack s) {
+        for (int i = 0; i < MAIN; i++) if (slots[i] == null || slots[i].stacks(s) && slots[i].count() < s.item().maxStack) return true;
+        return false;
+    }
+
     public int armor() {
         int a = 0;
         for (int i = ARMOR; i < ARMOR + 4; i++) if (slots[i] != null) a += slots[i].armor();

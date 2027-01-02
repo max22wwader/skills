@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.57
+- A flecha cravada não fica mais suspensa no ar quando o bloco em que bateu é quebrado: cai no chão e pode ser apanhada.
+- Com a mochila cheia, o jogador não arrasta mais os itens do chão atrás de si nem os puxa para longe de um amigo.
+
 ## 0.25.56
 - Um dano fraco e constante não protege mais contra golpes fortes: quem ficava dentro de um xique-xique quase não era ferido por chefes. Entre golpes quase simultâneos vale o mais forte, sem somar. O mesmo vale a favor do jogador: a mordida do bicho manso não anula mais a sua espadada.
 

@@ -131,6 +131,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 108 | Bicho não fica parado no espinho, passeia desviando e o manso contorna espinho, fosso e lava para seguir o dono | 38 | 38 | 0 | 0 |
 | 109 | Quem atira mira onde o jogador está, não atira em parede, todo golpe empurra igual e o Guardião alcança quem sobe | 36 | 36 | 0 | 0 |
 | 110 | Golpes quase ao mesmo tempo: vale o mais forte; espinho não blinda contra monstro; quem renasce tem folga | 30 | 30 | 0 | 0 |
+| 111 | Flecha cravada cai quando o bloco sai; mochila cheia não arrasta item do chão | 20 | 20 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -184,6 +185,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | LightTest | 14 | 14 | 0 | 0 |
 | LoadTest | 22 | 22 | 0 | 0 |
 | LookTest | 26 | 26 | 0 | 0 |
+| LooseTest | 20 | 20 | 0 | 0 |
 | MapTest | 30 | 30 | 0 | 0 |
 | MarkTest | 20 | 20 | 0 | 0 |
 | MaterialsTest | 9 | 9 | 0 | 0 |
@@ -228,7 +230,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WellTest | 34 | 34 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3931** | **3931** | **0** | **0** |
+| **Total** | **3951** | **3951** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

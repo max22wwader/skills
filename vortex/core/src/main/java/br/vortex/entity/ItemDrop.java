@@ -81,7 +81,7 @@ public final class ItemDrop extends Entity {
                 }
                 stack = rest;
                 stateVersion++;
-            } else if (d < 7) {
+            } else if (d < 7 && p.inv.fits(stack)) {
                 double s = .05 / Math.sqrt(d);
                 vx += (p.x - x) * s;
                 vz += (p.z - z) * s;

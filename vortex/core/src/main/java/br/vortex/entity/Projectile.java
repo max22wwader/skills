@@ -57,6 +57,12 @@ public final class Projectile extends Entity {
         boolean arrow = type == EntityType.FLECHA;
         if (stuck) {
             if (age > 600) removed = true;
+            // o bloco saiu: a flecha de jogador cai como item, sem ferir ninguem de novo
+            else if (age % 4 == 0 && !held()) {
+                removed = true;
+                if (mine()) world.spawn(asDrop());
+                return;
+            }
             if (arrow && age % 4 == 0) for (ServerPlayer p : world.players())
                 if (owner instanceof ServerPlayer o && p.name.equals(o.name) && p.alive() && p.dist2(this) < 2.5 && p.inv.add(ItemStack.of("flecha", 1)) == null) {
                     p.invDirty = true;
@@ -111,6 +117,12 @@ public final class Projectile extends Entity {
         vy = vy * drag - weight(type);
         vz *= drag;
         aim();
+    }
+
+    /** A ponta ainda esta em algo firme? */
+    private boolean held() {
+        double a = Math.toRadians(yaw), b = Math.toRadians(pitch), dx = -Math.sin(a) * Math.cos(b), dy = -Math.sin(b), dz = Math.cos(a) * Math.cos(b);
+        return world.raycast(x - dx * .1, y - dy * .1, z - dz * .1, dx, dy, dz, .25, true) != null;
     }
 
     /** Como no corpo a corpo, tiro de jogador nao fere morador; e o proprio bicho manso sai da frente. */
