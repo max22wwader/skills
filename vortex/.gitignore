@@ -1,0 +1,6 @@
+build/
+.gradle/
+/saves/
+/run/
+*.log
+/opcoes.properties

@@ -1,0 +1,97 @@
+name: Vortex
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['vortex/**', '.github/workflows/vortex.yml']
+  push:
+    branches: [main]
+    paths: ['vortex/**', '.github/workflows/vortex.yml']
+permissions:
+  contents: read
+concurrency:
+  group: vortex-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: vortex
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 libopenal1
+      - run: xvfb-run -a -s "-screen 0 1280x800x24" ./gradlew test relatorio :web:html --continue --console=plain
+        env: { ALSOFT_DRIVERS: 'null' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: vortex-relatorio, path: 'vortex/TEST_REPORT.md', retention-days: 14 }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: vortex-quedas, path: 'vortex/**/hs_err_pid*.log', retention-days: 14, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v4
+        with: { name: vortex-html, path: 'vortex/build/html/vortex.html', retention-days: 14 }
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: ./gradlew.bat :core:test :server:test --continue --console=plain
+      - run: ./gradlew.bat :client:programa :client:instalador --console=plain
+      # A maquina do GitHub nao tem placa de video: o OpenGL vem do Mesa (por software), so neste teste.
+      - name: Abrir o jogo empacotado
+        shell: pwsh
+        env: { ALSOFT_DRIVERS: 'null', GALLIUM_DRIVER: llvmpipe }
+        run: |
+          C:\msys64\usr\bin\bash.exe -lc "pacman -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-mesa || pacman -Ss mesa"; if (-not (Test-Path C:\msys64\ucrt64\bin\opengl32.dll)) { throw 'Mesa nao instalado' }
+          Copy-Item build/pacote/app-image/Vortex prova -Recurse
+          Copy-Item C:\msys64\ucrt64\bin\opengl32.dll, C:\msys64\ucrt64\bin\libgallium_wgl.dll prova/ -ErrorAction Continue
+          $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
+          $p = Start-Process prova/Vortex.exe -PassThru
+          Start-Sleep 45
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $b = New-Object System.Drawing.Bitmap $r.Width, $r.Height
+          [System.Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
+          $b.Save("$PWD/janela.png")
+          # uma tela preta ou de erro tem poucas cores; a paisagem do menu tem centenas
+          $cores = @{}
+          for ($x = 0; $x -lt $r.Width; $x += 9) { for ($y = 0; $y -lt $r.Height; $y += 9) { $cores[$b.GetPixel($x, $y).ToArgb()] = 1 } }
+          Write-Host "cores na tela: $($cores.Count)"
+          if ($cores.Count -lt 400) { throw 'o jogo nao desenhou a abertura' }
+          if (Test-Path "$env:APPDATA/Vortex/erro.txt") { Get-Content "$env:APPDATA/Vortex/erro.txt"; throw 'o jogo parou com erro' }
+          if ($p.HasExited) { throw "o jogo fechou sozinho: $($p.ExitCode)" }
+          if (-not (Test-Path "$env:APPDATA/Vortex/mundos/mundo-de-exemplo/mundo.dat")) { throw 'mundo de exemplo nao instalado' }
+          Get-Process Vortex | Stop-Process -Force
+      - name: Instalar, abrir o servidor e remover
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $i = Get-Item build/pacote/exe/*.exe
+          Start-Process $i.FullName -ArgumentList '/quiet' -Wait
+          $d = Get-ChildItem "$env:LOCALAPPDATA", "$env:ProgramFiles" -Filter VortexServidor.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $d) { throw 'instalacao nao encontrada' }
+          $saida = "lista`nparar`n" | & $d.FullName "$env:RUNNER_TEMP\mundo" 27555 | Out-String
+          Write-Host $saida
+          if ($saida -notmatch '27555') { throw 'servidor nao abriu' }
+          Write-Host "instalado em $($d.FullName)"
+          $u = Get-CimInstance Win32_Product -Filter "Name='Vortex'"
+          if (-not $u) { throw 'o Windows nao registrou o programa' }
+          Start-Process msiexec -ArgumentList '/x', $u.IdentifyingNumber, '/qn' -Wait
+          if (Test-Path $d.FullName) { throw 'a desinstalacao deixou o programa' }
+      - if: ${{ !cancelled() }}
+        run: Compress-Archive build/pacote/app-image/Vortex build/pacote/Vortex-portatil.zip
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vortex-windows
+          path: |
+            vortex/build/pacote/exe/*.exe
+            vortex/build/pacote/Vortex-portatil.zip
+            vortex/janela.png
+          retention-days: 14
