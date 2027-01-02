@@ -68,6 +68,34 @@ class ScreenTest extends Stage {
     }
 
     @Test
+    void t49_nomeDeMundoCompridoCabeNaLista() throws Exception {
+        frames(100);
+        String old = g.session.worldName;
+        int k = in.binds.get(br.vortex.client.input.Action.JOGADORES)[0];
+        script.then(i -> i.set(k, true));
+        BufferedImage[] f = new BufferedImage[2];
+        for (int n = 0; n < 2; n++) {
+            g.session.worldName = n == 0 ? "A" : "Mundo Maravilhoso Da Mamãe WWWWW";
+            frames(3);
+            f[n] = shot();
+        }
+        script.then(i -> i.set(k, false));
+        g.session.worldName = old;
+        frames(2);
+        // painel de 230 no meio, titulo na altura 39: ao lado dele nada muda
+        Layout.Place q = new Layout.Place();
+        q.y = 34;
+        q.w = 50;
+        q.h = 18;
+        for (float x : new float[]{g.ui.w / 2 - 168, g.ui.w / 2 + 118}) {
+            q.x = x;
+            assertTrue(changed(f[0], f[1], q) < .01, "saiu do painel em " + x);
+        }
+        q.x = g.ui.w / 2 - 60;
+        assertTrue(changed(f[0], f[1], q) > .05, "o nome aparece");
+    }
+
+    @Test
     void t78_efeitoTemBarraQueDiminui() throws Exception {
         var e = br.vortex.combat.Effect.VELOCIDADE;
         on(() -> {

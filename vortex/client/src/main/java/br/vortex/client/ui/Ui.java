@@ -225,8 +225,10 @@ public final class Ui {
     }
 
     public void header(String s, float x, float y, float w) {
-        title(s, x + w / 2, y, 13, IPE, 1);
-        float t = titleWidth(s, 13) / 2 + 8;
+        // um nome de mundo comprido encolhe: as setas dos lados tambem ficam dentro do painel
+        float z = Math.min(13, 13 * (w - 80) / Math.max(1, titleWidth(s, 13)));
+        title(s, x + w / 2, y + (13 - z) / 2, z, IPE, 1);
+        float t = titleWidth(s, z) / 2 + 8;
         for (int i = 0; i < 2; i++) {
             float d = i == 0 ? -1 : 1, cx = x + w / 2 + d * t;
             tri(cx, y + 5.5f, cx + d * 5, y + 3, cx + d * 5, y + 8, BARRO);

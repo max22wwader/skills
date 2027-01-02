@@ -128,5 +128,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] 0.25.62: bicho manso preso alcança o dono (0.25.62)
 - [ ] Investigar: `LeaveTest` t102 (expulsar) caiu uma vez em 02/01/2027 ao entrar no mundo alheio; não repetiu em 400 entradas pela rede, 120 pelo cliente e uma bateria refeita. O teste agora diz o motivo mostrado na tela e o quadro
 - [x] 0.25.63: conversa não cobre as barras (0.25.63)
+- [x] 0.25.64: nomes na tela não se cobrem (0.25.64)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

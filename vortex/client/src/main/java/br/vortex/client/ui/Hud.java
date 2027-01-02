@@ -250,6 +250,12 @@ public final class Hud {
         }
     }
 
+    /** Altura do nome de quem esta na mira: no alto, ou debaixo da vida do chefe quando ela ocupa esse lugar. */
+    static float below(Layout.Place boss, float cx) {
+        boolean there = boss.w > 0 && boss.y < 50 && boss.y + boss.h > 26 && boss.x < cx + 60 && boss.x + boss.w > cx - 60;
+        return there ? boss.y + boss.h + 5 : 28;
+    }
+
     private void cross(Ui u, Session s) {
         float cx = u.w / 2, cy = u.h / 2;
         boolean hot = s.aimEntity != null;
@@ -273,9 +279,10 @@ public final class Hud {
             if (e.type == EntityType.CANOA) u.text("[" + g.in.hint(Action.USAR) + "] embarcar", cx, cy + 16, 8, Ui.PAPEL, 1);
             else if (e.type != EntityType.JOGADOR && e.type.cat != EntityType.Cat.CHEFE) {
                 String n = e.type.cat == EntityType.Cat.NPC && !e.name.isEmpty() ? e.name : e.type.nome;
-                u.text(n + (e.baby() ? " (filhote)" : ""), cx, 28, 9, Ui.PAPEL, 1);
-                if (e.type.cat != EntityType.Cat.NPC) meter(u, cx - 40, 40, 80, 3.5f, e.hp / Math.max(1, e.maxHp), Ui.BARRO);
-                else u.text("[" + g.in.hint(Action.USAR) + "] conversar", cx, 39, 8, Ui.IPE, 1);
+                float y = below(g.settings.layout.of(Part.CHEFE), cx);
+                u.text(n + (e.baby() ? " (filhote)" : ""), cx, y, 9, Ui.PAPEL, 1);
+                if (e.type.cat != EntityType.Cat.NPC) meter(u, cx - 40, y + 12, 80, 3.5f, e.hp / Math.max(1, e.maxHp), Ui.BARRO);
+                else u.text("[" + g.in.hint(Action.USAR) + "] conversar", cx, y + 11, 8, Ui.IPE, 1);
             }
         } else if (s.aim != null && g.settings.hints) {
             int at = s.world.get(s.aim.x(), s.aim.y(), s.aim.z());

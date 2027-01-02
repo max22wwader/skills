@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.64
+- No computador, o nome da criatura na mira não sai mais em cima do nome do chefe: desce para baixo da barra de vida dele.
+- Na lista de jogadores, um nome de mundo comprido encolhe para caber no painel.
+
 ## 0.25.63
 - A linha de escrever na conversa não cobre mais as barras de vida, fome e sede: no computador em qualquer tela 16:9 e no navegador em janelas menores ou com a interface aumentada.
 
