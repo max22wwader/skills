@@ -135,6 +135,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 112 | Curral de cerca segura bicho de qualquer tamanho, e filhote só cresce onde cabe | 24 | 24 | 0 | 0 |
 | 113 | Peixe na tona e voador debaixo do teto não ficam imóveis | 20 | 20 | 0 | 0 |
 | 114 | Quem persegue dá a volta em perigo e passa onde cabe | 29 | 29 | 0 | 0 |
+| 115 | Criatura larga escolhe passagem onde cabe | 14 | 14 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -149,7 +150,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | BurstTest | 10 | 10 | 0 | 0 |
 | CampTest | 27 | 27 | 0 | 0 |
 | CanoeTest | 21 | 21 | 0 | 0 |
-| ChaseTest | 29 | 29 | 0 | 0 |
+| ChaseTest | 43 | 43 | 0 | 0 |
 | CineTest | 12 | 12 | 0 | 0 |
 | ClearingTest | 37 | 37 | 0 | 0 |
 | CloseTest | 1 | 1 | 0 | 0 |
@@ -236,7 +237,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WellTest | 34 | 34 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **4034** | **4034** | **0** | **0** |
+| **Total** | **4048** | **4048** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

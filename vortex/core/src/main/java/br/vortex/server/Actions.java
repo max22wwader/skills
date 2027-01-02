@@ -193,7 +193,7 @@ public final class Actions {
                     w.fx(Fx.PORTAL, x + .5, y + 1, z + .5, 1);
                     w.sound("portal", x, y, z, 1.5f, 1);
                     p.wearHeld(1);
-                } else p.message("O anel está incompleto: 5x5 de Pedra-Vórtice deitada, com o meio 3x3 vazio.", 0xe0b46a);
+                } else p.message("Nada a acender aqui: o anel é um 5x5 de Pedra-Vórtice deitada, com o meio 3x3 vazio.", 0xe0b46a);
             }
             return;
         }

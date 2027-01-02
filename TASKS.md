@@ -124,5 +124,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] 0.25.58: curral de cerca segura bicho de qualquer tamanho (0.25.58)
 - [x] 0.25.59: peixe e voador não ficam imóveis (0.25.59)
 - [x] 0.25.60: perseguição dá a volta em obstáculos (0.25.60)
+- [x] 0.25.61: criaturas largas acham passagem (0.25.61)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

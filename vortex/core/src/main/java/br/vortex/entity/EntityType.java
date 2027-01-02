@@ -50,7 +50,7 @@ public enum EntityType {
 
     GUARDIAO_BURITI("Guardião do Buriti", CHEFE, CHAO, HOSTIL, 1.8, 3.6, 220, .16, 11),
     MAE_BREU("Mãe do Breu", CHEFE, VOO, HOSTIL, 1.4, 3, 260, .2, 10),
-    SENHOR_BRASEIRO("Senhor do Braseiro", CHEFE, CHAO, HOSTIL, 2, 4.4, 420, .17, 15),
+    SENHOR_BRASEIRO("Senhor do Braseiro", CHEFE, CHAO, HOSTIL, 1.9, 4.4, 420, .17, 15),
 
     NPC_MASCATE("Mascate", NPC, CHAO, PASSIVO, .6, 1.8, 40, .1, 0),
     NPC_FERREIRA("Ferreira", NPC, CHAO, PASSIVO, .6, 1.8, 40, .1, 0),

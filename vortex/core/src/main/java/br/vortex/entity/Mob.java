@@ -808,8 +808,8 @@ public final class Mob extends Living {
                 int[] n = path.peek();
                 if (n == null) path = null;
                 else {
-                    tx = n[0] + .5;
-                    tz = n[2] + .5;
+                    tx = n[0] + Pathfinder.middle(this);
+                    tz = n[2] + Pathfinder.middle(this);
                     if (Math.hypot(tx - x, tz - z) < .45) path.poll();
                 }
             }

@@ -73,19 +73,42 @@ public final class Pathfinder {
         return true;
     }
 
-    private static boolean clear(World w, int x, int from, int to, int z) {
-        for (int y = from; y < to; y++) {
-            Block b = w.block(x, y, z);
-            if (b.solid && b != Blocks.PORTA) return false;
-        }
+    private static boolean clear(World w, int x, int from, int to, int z, int wide) {
+        for (int i = 0; i < wide * wide; i++)
+            for (int y = from; y < to; y++) {
+                Block b = w.block(x - i % wide, y, z - i / wide);
+                if (b.solid && b != Blocks.PORTA) return false;
+            }
         return true;
     }
 
+    /** Quem passa de um bloco de largura ocupa quatro colunas, com o centro na quina delas: todas livres, e chao em alguma. */
+    private static boolean fits(World w, int x, int y, int z, int tall, int wide) {
+        if (wide == 1) return walkable(w, x, y, z, tall);
+        boolean floor = false;
+        for (int i = 0; i < 4; i++) {
+            int cx = x - i % 2, cz = z - i / 2;
+            Block f = w.block(cx, y - 1, cz);
+            if (f.contact > 0 || f == Blocks.LAVA || f == Blocks.CERCA) return false;
+            floor |= f.solid;
+            for (int k = 0; k < tall; k++) {
+                Block b = w.block(cx, y + k, cz);
+                if (b.solid || b == Blocks.LAVA || b.contact > 0) return false;
+            }
+        }
+        return floor;
+    }
+
+    /** Distancia do canto da celula ao centro do corpo que a percorre. */
+    static double middle(Entity e) { return e.w > 1 ? 0 : .5; }
+
     /** Lista de celulas {x,y,z} ate perto do destino, ou null. */
     public static Deque<int[]> find(World w, Entity e, double tx, double ty, double tz, int budget) {
-        int sx = MathX.floor(e.x), sy = MathX.floor(e.y + .2), sz = MathX.floor(e.z), gx = MathX.floor(tx), gy = MathX.floor(ty + .2), gz = MathX.floor(tz);
+        int wide = e.w > 1 ? 2 : 1;
+        double in = .5 - middle(e);
+        int sx = MathX.floor(e.x + in), sy = MathX.floor(e.y + .2), sz = MathX.floor(e.z + in), gx = MathX.floor(tx + in), gy = MathX.floor(ty + .2), gz = MathX.floor(tz + in);
         // no meio do pulo, parte do chao debaixo dele: contada do alto, a volta comecaria num degrau que ele nao alcanca
-        if (!e.onGround && !e.inWater) for (int i = 0; i < 2 && !w.block(sx, sy - 1, sz).solid; i++) sy--;
+        if (!e.onGround && !e.inWater) for (int i = 0; i < 2 && clear(w, sx, sy - 1, sy, sz, wide); i++) sy--;
         int tall = (int) Math.ceil(e.h);
         Cells c = new Cells();
         PriorityQueue<Node> open = new PriorityQueue<>((a, b) -> Double.compare(a.f, b.f));
@@ -106,10 +129,10 @@ public final class Pathfinder {
                 int nx = px + (d == 0 ? 1 : d == 1 ? -1 : 0), nz = pz + (d == 2 ? 1 : d == 3 ? -1 : 0);
                 for (int dy = 1; dy >= -3; dy--) {
                     int ny = py + dy;
-                    if (ny < 1 || !walkable(w, nx, ny, nz, tall)) continue;
-                    if (dy == 1 && w.block(px, py + tall, pz).solid) break;
+                    if (ny < 1 || !fits(w, nx, ny, nz, tall, wide)) continue;
+                    if (dy == 1 && !clear(w, px, py + tall, py + tall + 1, pz, wide)) break;
                     // desce so por onde caiba na altura de onde sai: copa baixa sobre o degrau barra a cabeca
-                    if (dy < 0 && !clear(w, nx, ny + tall, py + tall, nz)) break;
+                    if (dy < 0 && !clear(w, nx, ny + tall, py + tall, nz, wide)) break;
                     int k = c.of(nx, ny, nz);
                     double t = g + 1 + (dy != 0 ? .4 : 0);
                     if (t < c.cost[k]) {

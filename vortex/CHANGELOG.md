@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.61
+- Criaturas largas (Guardião do Buriti, Senhor do Braseiro, Fornalheiro e jacaré) escolhem passagens onde cabem; antes ficavam presas em frestas, entre árvores e em quinas.
+- Usar a Chama do Redemoinho num anel já aceso não a gasta mais.
+
 ## 0.25.60
 - Monstro e fera em perseguição dão a volta em cacto, lava e buraco: antes paravam de vez, e um único cacto protegia o jogador.
 - Criaturas altas sobem degrau sob teto baixo e não travam mais ao descer com a cabeça numa copa; onça e pantera passam em vão de 1 bloco, e Lamacento, vaca e anta em passagem de 1 bloco.

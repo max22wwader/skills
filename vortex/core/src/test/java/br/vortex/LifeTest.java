@@ -689,6 +689,12 @@ class LifeTest {
         b.use(x, y, z - 2, 0, 1, 0);
         b.tick(1);
         assertEquals(Blocks.PORTAL, b.p.world.block(x, y, z), "anel aceso");
+        int worn = b.p.inv.held().wear();
+        b.tick(10);
+        b.use(x, y, z - 2, 0, 1, 0);
+        b.tick(1);
+        assertEquals(1, worn);
+        assertEquals(worn, b.p.inv.held().wear(), "anel ja aceso nao gasta a chama");
         b.p.pos(x + .5, y + .1, z + .5);
         b.p.hp = 20;
         b.until(80, () -> b.p.world.dim == 1, "entrar no Braseiro");

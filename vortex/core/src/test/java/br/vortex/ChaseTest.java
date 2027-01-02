@@ -124,4 +124,51 @@ class ChaseTest {
         }
         assertTrue(m.x <= x + 3, k + " nao passou: " + (m.x - x));
     }
+
+    /** Uma fresta de um bloco bem em frente e um vao largo ao lado: quem e largo escolhe o vao. */
+    @ParameterizedTest
+    @CsvSource({"FORNALHEIRO,5", "FORNALHEIRO,-5", "GUARDIAO_BURITI,5", "GUARDIAO_BURITI,-5", "SENHOR_BRASEIRO,5", "SENHOR_BRASEIRO,-5", "JACARE,5", "JACARE,-5", "FORNALHEIRO,7", "JACARE,-7"})
+    void t115_largoNaoSeMeteNaFresta(EntityType k, int side, @TempDir Path d) throws Exception {
+        open(d);
+        box(4, 4, 0, 5, -12, 12, Blocks.PEDRA);
+        box(4, 4, 0, 5, 0, 0, Blocks.AR);
+        box(4, 4, 0, 5, side - 1, side + 1, Blocks.AR);
+        Mob m = b.mob(k, 8, 0);
+        m.persistent = true;
+        boolean in = false;
+        for (int t = 0; t < 700 && !in; t++) {
+            b.p.hp = b.p.maxHp;
+            b.p.food = b.p.water = 20;
+            m.hp = m.maxHp;
+            m.target = b.p;
+            b.p.pos(x + .5, y, z + .5);
+            b.tick(1);
+            in = m.x < x + 3;
+        }
+        assertTrue(in, k + " ficou em " + (m.x - x) + " " + (m.z - z));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"FORNALHEIRO,3", "GUARDIAO_BURITI,4", "SENHOR_BRASEIRO,5", "JACARE,1"})
+    void t115_largoPassaNoCorredorDeDois(EntityType k, int tall, @TempDir Path d) throws Exception {
+        open(d);
+        box(3, 7, 0, 7, -12, 12, Blocks.PEDRA);
+        // entra de um lado, vira a quina e sai do outro
+        box(5, 7, 0, tall - 1, 4, 5, Blocks.AR);
+        box(5, 6, 0, tall - 1, -4, 5, Blocks.AR);
+        box(3, 6, 0, tall - 1, -5, -4, Blocks.AR);
+        Mob m = b.mob(k, 10, 0);
+        m.persistent = true;
+        boolean in = false;
+        for (int t = 0; t < 1200 && !in; t++) {
+            b.p.hp = b.p.maxHp;
+            b.p.food = b.p.water = 20;
+            m.hp = m.maxHp;
+            m.target = b.p;
+            b.p.pos(x + .5, y, z + .5);
+            b.tick(1);
+            in = m.x < x + 2;
+        }
+        assertTrue(in, k + " ficou em " + (m.x - x) + " " + (m.z - z));
+    }
 }

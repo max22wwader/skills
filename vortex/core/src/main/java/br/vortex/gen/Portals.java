@@ -7,16 +7,22 @@ import br.vortex.world.World;
 public final class Portals {
     private Portals() {}
 
-    /** Procura um anel completo de Pedra-Vortice em volta do ponto e o acende. */
+    /** Procura um anel completo e apagado de Pedra-Vortice em volta do ponto e o acende. */
     public static boolean ignite(World w, int x, int y, int z) {
         for (int cx = x - 2; cx <= x + 2; cx++)
             for (int cz = z - 2; cz <= z + 2; cz++)
                 for (int cy = y; cy >= y - 1; cy--)
-                    if (ring(w, cx, cy, cz)) {
+                    if (ring(w, cx, cy, cz) && !lit(w, cx, cy, cz)) {
                         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) w.set(cx + dx, cy, cz + dz, Blocks.PORTAL);
                         return true;
                     }
         return false;
+    }
+
+    /** Aceso por inteiro: nada a fazer, nem chama a gastar. */
+    private static boolean lit(World w, int cx, int cy, int cz) {
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (w.block(cx + dx, cy, cz + dz) != Blocks.PORTAL) return false;
+        return true;
     }
 
     private static boolean ring(World w, int cx, int cy, int cz) {
