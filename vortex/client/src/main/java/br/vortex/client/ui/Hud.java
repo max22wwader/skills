@@ -588,7 +588,7 @@ public final class Hud {
 
     private void chat(Ui u, Session s, boolean open) {
         long now = System.nanoTime();
-        float y = u.h - 52;
+        float y = u.h - (open ? Play.Talk.UP + 4 : 52);
         int n = 0;
         for (Session.Line m : s.chat) {
             double age = (now - m.at()) / 1e9;

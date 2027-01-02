@@ -1,5 +1,8 @@
 # Mudanças
 
+## 0.25.63
+- A linha de escrever na conversa não cobre mais as barras de vida, fome e sede: no computador em qualquer tela 16:9 e no navegador em janelas menores ou com a interface aumentada.
+
 ## 0.25.62
 - Bicho manso preso num buraco ou atrás de um penhasco alcança o dono depois de dez segundos; antes só quando o dono se afastava 30 blocos.
 - Ao saltar para junto do dono encostado numa parede, o bicho não fica mais dentro dela.

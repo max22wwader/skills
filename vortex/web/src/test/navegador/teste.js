@@ -268,6 +268,14 @@ const parts = {
           return o;
         });
         ok(`${who} ${w}x${h}: nada por cima de nada`, seen && !hit.length, [seen, hit]);
+        if (!touch) {
+          const over = await p.evaluate(() => {
+            const f = document.getElementById('fala'); f.classList.remove('oculto');
+            const a = f.getBoundingClientRect(), o = [...document.querySelectorAll('#missao,#mini,#conversa>*,#medidores,#barra')].filter(e => { const q = e.getBoundingClientRect(); return e.checkVisibility() && Math.min(a.right, q.right) - Math.max(a.left, q.left) > 2 && Math.min(a.bottom, q.bottom) - Math.max(a.top, q.top) > 2; }).map(e => e.id || e.parentNode.id);
+            f.classList.add('oculto'); return [a.width, o];
+          });
+          ok(`${who} ${w}x${h}: a linha de escrever nao cobre nada`, over[0] > 100 && !over[1].length, over);
+        }
       }
       await p.screenshot({ path: `${shots}/hud-${who}.png` });
       if (touch) {

@@ -83,6 +83,8 @@ public final class Play {
     }
 
     public static final class Talk extends Screen {
+        /** Altura da linha de escrever, acima das barras de vida e fome. */
+        static final float UP = 68;
         private final StringBuilder text;
         private static final List<String> SENT = new ArrayList<>();
         private int back = -1;
@@ -106,7 +108,7 @@ public final class Play {
                 text.append(SENT.get(SENT.size() - 1 - back));
                 u.edit("chat");
             }
-            if (u.field("chat", text, "Escreva e aperte Enter", 200, 6, u.h - 48, Math.min(360, u.w - 110), 17) || u.button("Enviar", Math.min(372, u.w - 98), u.h - 48, 60, 17)) {
+            if (u.field("chat", text, "Escreva e aperte Enter", 200, 6, u.h - UP, Math.min(360, u.w - 110), 17) || u.button("Enviar", Math.min(372, u.w - 98), u.h - UP, 60, 17)) {
                 String t = text.toString().trim();
                 if (!t.isEmpty()) {
                     g.session.conn.send(new Packets.Say(t));

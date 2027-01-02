@@ -53,6 +53,20 @@ class ScreenTest extends Stage {
         return n;
     }
 
+    /** Numa janela 16:9 a linha de escrever chega ao meio da tela, onde ficam as barras. */
+    @Test
+    void t49_conversaNaoCobreAsBarras() throws Exception {
+        frames(60);
+        Layout.Place q = g.settings.layout.of(Layout.Part.ESTADO);
+        BufferedImage a = shot();
+        g.open(new br.vortex.client.ui.Play.Talk("oi"));
+        frames(3);
+        BufferedImage b = shot();
+        g.open(null);
+        assertTrue(q.w > 0);
+        assertTrue(changed(a, b, q) < .05, "coberto: " + changed(a, b, q));
+    }
+
     @Test
     void t78_efeitoTemBarraQueDiminui() throws Exception {
         var e = br.vortex.combat.Effect.VELOCIDADE;

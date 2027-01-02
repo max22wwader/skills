@@ -70,7 +70,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 46 | Conversão de mundos antigos | 11 | 11 | 0 | 0 |
 | 47 | Versão de navegador: mesmo mundo do Java | 21 | 21 | 0 | 0 |
 | 48 | Mapa, minimapa e marcos | 48 | 48 | 0 | 0 |
-| 49 | Organização da tela de jogo | 25 | 25 | 0 | 0 |
+| 49 | Organização da tela de jogo | 26 | 26 | 0 | 0 |
 | 50 | Texturas que emendam entre blocos | 22 | 22 | 0 | 0 |
 | 51 | Física visual | 27 | 27 | 0 | 0 |
 | 53 | Versão de navegador: servidor, criaturas, criação e gravação | 114 | 114 | 0 | 0 |
@@ -219,7 +219,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | RegionNameTest | 21 | 21 | 0 | 0 |
 | ReopenTest | 19 | 19 | 0 | 0 |
 | RoamTest | 18 | 18 | 0 | 0 |
-| ScreenTest | 45 | 45 | 0 | 0 |
+| ScreenTest | 46 | 46 | 0 | 0 |
 | SharedTest | 24 | 24 | 0 | 0 |
 | SightTest | 10 | 10 | 0 | 0 |
 | SlowTest | 8 | 8 | 0 | 0 |
@@ -238,7 +238,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WellTest | 34 | 34 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **4054** | **4054** | **0** | **0** |
+| **Total** | **4055** | **4055** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela
