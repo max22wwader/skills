@@ -359,6 +359,9 @@ public final class Menus {
         }
 
         @Override
+        public String toString() { return title + ": " + why; }
+
+        @Override
         public void draw(Ui u) {
             float w = 320, x = u.w / 2 - w / 2;
             float h = 86 + u.wrap(why, 9.5f, w - 40).size() * 12, y = u.h / 2 - h / 2;

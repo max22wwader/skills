@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.62
+- Bicho manso preso num buraco ou atrás de um penhasco alcança o dono depois de dez segundos; antes só quando o dono se afastava 30 blocos.
+- Ao saltar para junto do dono encostado numa parede, o bicho não fica mais dentro dela.
+
 ## 0.25.61
 - Criaturas largas (Guardião do Buriti, Senhor do Braseiro, Fornalheiro e jacaré) escolhem passagens onde cabem; antes ficavam presas em frestas, entre árvores e em quinas.
 - Usar a Chama do Redemoinho num anel já aceso não a gasta mais.

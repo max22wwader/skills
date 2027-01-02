@@ -275,10 +275,10 @@ public final class Mob extends Living {
         else {
             double d = dist2(p);
             // ao lado do dono no ar ou na canoa, o bicho cairia
-            if (d > 30 * 30 && p.onGround && p.canoe == null) {
-                pos(p.x, p.y, p.z);
-                resetFall();
-            } else if (d > 16) go(p.x, p.y, p.z, 1.4);
+            // preso num buraco ou do outro lado de um penhasco, dez segundos para tras bastam
+            behind = d > 10 * 10 ? behind + 1 : 0;
+            if ((d > 30 * 30 || behind > 40) && p.onGround && p.canoe == null) arrive(world, p.x, p.y, p.z);
+            else if (d > 16) go(p.x, p.y, p.z, 1.4);
             else wander(3);
         }
     }
@@ -495,6 +495,9 @@ public final class Mob extends Living {
         searches = 0;
         nearest = Double.MAX_VALUE;
     }
+
+    /** Ha quantas decisoes o bicho manso esta longe do dono. */
+    private int behind;
 
     /** Quando pode procurar de novo a volta de um perigo. */
     private int detour;
@@ -894,6 +897,31 @@ public final class Mob extends Living {
         return false;
     }
 
+    /** Afasta-se ate meio bloco do lugar em que esta para nao ficar dentro de nada; false se nao couber. */
+    private boolean squeeze(ServerWorld v) {
+        double ox = x, oz = z;
+        for (int r = 0; r <= 6; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    pos(ox + dx * .08, y, oz + dz * .08);
+                    if (!collides(v)) return true;
+                }
+        pos(ox, y, oz);
+        return false;
+    }
+
+    /** Chega junto do dono, que pode estar encostado numa parede e ser mais estreito. */
+    public void arrive(ServerWorld v, double nx, double ny, double nz) {
+        pos(nx, ny, nz);
+        squeeze(v);
+        resetFall();
+        vx = vy = vz = 0;
+        path = null;
+        moving = false;
+        behind = 0;
+    }
+
     /** Fica adulto onde couber: crescer encostado na cerca o deixaria metido nela, livre para sair pelo outro lado. */
     private void grown() {
         // no meio do pulo a cerca esta abaixo dele e nao contaria
@@ -902,20 +930,13 @@ public final class Mob extends Living {
             return;
         }
         float w0 = w, h0 = h;
-        double ox = x, oz = z;
         w = type.w;
         h = type.h;
-        for (int r = 0; r <= 6; r++)
-            for (int dx = -r; dx <= r; dx++)
-                for (int dz = -r; dz <= r; dz++) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
-                    pos(ox + dx * .08, y, oz + dz * .08);
-                    if (collides(world)) continue;
-                    stateVersion++;
-                    return;
-                }
+        if (squeeze(world)) {
+            stateVersion++;
+            return;
+        }
         // sem espaco: espera mais um pouco
-        pos(ox, y, oz);
         w = w0;
         h = h0;
         growTicks = 40;

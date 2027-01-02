@@ -136,6 +136,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 113 | Peixe na tona e voador debaixo do teto não ficam imóveis | 20 | 20 | 0 | 0 |
 | 114 | Quem persegue dá a volta em perigo e passa onde cabe | 29 | 29 | 0 | 0 |
 | 115 | Criatura larga escolhe passagem onde cabe | 14 | 14 | 0 | 0 |
+| 116 | Bicho manso preso alcança o dono, e chega fora da parede | 6 | 6 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -208,7 +209,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | ParityTest | 11 | 11 | 0 | 0 |
 | PenTest | 24 | 24 | 0 | 0 |
 | PendingTest | 21 | 21 | 0 | 0 |
-| PetTest | 15 | 15 | 0 | 0 |
+| PetTest | 21 | 21 | 0 | 0 |
 | PhysicsTest | 25 | 25 | 0 | 0 |
 | PlayTest | 350 | 350 | 0 | 0 |
 | PromiseTest | 28 | 28 | 0 | 0 |
@@ -237,7 +238,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WellTest | 34 | 34 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **4048** | **4048** | **0** | **0** |
+| **Total** | **4054** | **4054** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

@@ -82,11 +82,17 @@ abstract class Stage {
     }
 
     void until(int max, BooleanSupplier c, String what) throws Exception {
+        var last = g.screen;
+        int since = 0;
         for (int i = 0; i < max; i++) {
             if (c.getAsBoolean()) return;
             frames(1);
+            if (g.screen != last) {
+                last = g.screen;
+                since = i;
+            }
         }
-        fail("nao aconteceu: " + what + " (tela " + g.screen + ")");
+        fail("nao aconteceu: " + what + " (tela " + g.screen + " desde o quadro " + since + ")");
     }
 
     <T> T on(Supplier<T> s) throws Exception {

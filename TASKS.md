@@ -125,5 +125,7 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] 0.25.59: peixe e voador não ficam imóveis (0.25.59)
 - [x] 0.25.60: perseguição dá a volta em obstáculos (0.25.60)
 - [x] 0.25.61: criaturas largas acham passagem (0.25.61)
+- [x] 0.25.62: bicho manso preso alcança o dono (0.25.62)
+- [ ] Investigar: `LeaveTest` t102 (expulsar) caiu uma vez em 02/01/2027 ao entrar no mundo alheio; não repetiu em 400 entradas pela rede, 120 pelo cliente e uma bateria refeita. O teste agora diz o motivo mostrado na tela e o quadro
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

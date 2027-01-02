@@ -216,8 +216,7 @@ public final class ServerPlayer extends Living {
             for (Entity e : world.entities()) if (e instanceof Mob m && m.trails(this)) {
                 Mob n = new Mob(w, m.type);
                 n.load(m.save());
-                n.pos(nx, ny, nz);
-                n.resetFall();
+                n.arrive(w, nx, ny, nz);
                 w.spawn(n);
                 m.removed = true;
             }
@@ -231,8 +230,7 @@ public final class ServerPlayer extends Living {
         } else if (dist2(nx, ny, nz) > 30 * 30 && Blocks.of(w.get(MathX.floor(nx), MathX.floor(ny - .5), MathX.floor(nz))).solid) {
             // numa viagem longa o pedaco de onde ele saiu descarrega antes de o bicho perceber
             for (Entity e : w.entities()) if (e instanceof Mob m && m.trails(this)) {
-                m.pos(nx, ny, nz);
-                m.resetFall();
+                m.arrive(w, nx, ny, nz);
             }
         }
         pos(nx, ny, nz);

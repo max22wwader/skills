@@ -10,6 +10,7 @@ import br.vortex.net.Packets;
 import br.vortex.save.Tag;
 import br.vortex.server.GameMode;
 import br.vortex.server.GameServer;
+import br.vortex.server.ServerWorld;
 import br.vortex.world.Blocks;
 import java.nio.file.Path;
 import java.util.List;
@@ -145,6 +146,39 @@ class PetTest {
         go.removed = true;
         b.tp(b.p.world, x0, y0, z0);
         b.clear();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = EntityType.class, names = {"ONCA", "PANTERA", "LOBO_GUARA"})
+    void t116_presoNumBuracoAlcancaODono(EntityType t) {
+        Mob m = pet(t, 1);
+        ServerWorld w = b.p.world;
+        int x = b.bx(), y = b.by(), z = b.bz();
+        b.p.pos(x + .5 - 7, y, z + .5);
+        for (int dx = 4; dx <= 8; dx++) for (int dz = -2; dz <= 2; dz++) for (int e = 0; e < 4; e++)
+            if (Math.abs(dx - 6) == 2 || Math.abs(dz) == 2) w.set(x + dx, y + e, z + dz, Blocks.PEDRA);
+        m.pos(x + 6.5, y, z + .5);
+        b.tick(150);
+        assertTrue(m.x > x + 4, "ainda preso");
+        b.until(150, () -> m.dist2(b.p) < 16, t + " alcancar o dono");
+        assertFalse(m.collides(w));
+        assertTrue(m.alive());
+    }
+
+    /** O dono, mais estreito, encostado na quina: quem chega nao fica dentro da parede. */
+    @ParameterizedTest
+    @EnumSource(value = EntityType.class, names = {"ONCA", "PANTERA", "LOBO_GUARA"})
+    void t116_chegaForaDaParede(EntityType t) {
+        Mob m = pet(t, 1);
+        ServerWorld w = b.p.world;
+        int x = b.bx(), y = b.by(), z = b.bz();
+        for (int i = -1; i <= 1; i++) for (int e = 0; e < 3; e++) {
+            w.set(x - 1, y + e, z + i, Blocks.PEDRA);
+            w.set(x + i, y + e, z - 1, Blocks.PEDRA);
+        }
+        m.arrive(w, x + .301, y, z + .301);
+        assertFalse(m.collides(w));
+        assertTrue(Math.hypot(m.x - x - .301, m.z - z - .301) < .8);
     }
 
     @Test
