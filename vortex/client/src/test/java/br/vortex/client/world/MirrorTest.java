@@ -229,7 +229,7 @@ class MirrorTest {
                 for (int n = 0; n < 6; n++) k.conn.send(new Packets.Click(r.nextInt(3), r.nextInt(41), r.nextInt(2), r.nextInt(3) == 0));
             }
             case 5 -> k.conn.send(new Packets.CloseScreen());
-            case 6 -> k.conn.send(new Packets.Arrange(r.nextInt(170), 1));
+            case 6 -> k.conn.send(new Packets.Arrange(r.nextInt(br.vortex.item.Recipes.all().size() + 2), 1));
             default -> { }
         }
         for (int n = r.nextInt(3); n > 0; n--) deal(i, r);

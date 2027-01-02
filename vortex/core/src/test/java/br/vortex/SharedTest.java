@@ -227,7 +227,7 @@ class SharedTest {
                 return "atravessa para " + p.world.dim;
             }
             case 11 -> {
-                b.send(new Packets.Arrange(r.nextInt(3) == 0 ? -1 : r.nextInt(170), 1 + r.nextInt(3)));
+                b.send(new Packets.Arrange(r.nextInt(3) == 0 ? -1 : r.nextInt(br.vortex.item.Recipes.all().size() + 2), 1 + r.nextInt(3)));
                 return "arruma a grade";
             }
             default -> {

@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.58
+- Curral de cerca segura mesmo os bichos. Antes, filhote pulava por cima, sapo e tartaruga passavam por baixo da ripa, e quem ficava adulto encostado na cerca saía pelo outro lado. Também não há mais vão entre a cerca e a porta. Quem voa continua saindo.
+- Filhote só fica adulto onde o corpo de adulto cabe; sem espaço, espera.
+
 ## 0.25.57
 - A flecha cravada não fica mais suspensa no ar quando o bloco em que bateu é quebrado: cai no chão e pode ser apanhada.
 - Com a mochila cheia, o jogador não arrasta mais os itens do chão atrás de si nem os puxa para longe de um amigo.

@@ -132,6 +132,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | 109 | Quem atira mira onde o jogador está, não atira em parede, todo golpe empurra igual e o Guardião alcança quem sobe | 36 | 36 | 0 | 0 |
 | 110 | Golpes quase ao mesmo tempo: vale o mais forte; espinho não blinda contra monstro; quem renasce tem folga | 30 | 30 | 0 | 0 |
 | 111 | Flecha cravada cai quando o bloco sai; mochila cheia não arrasta item do chão | 20 | 20 | 0 | 0 |
+| 112 | Curral de cerca segura bicho de qualquer tamanho, e filhote só cresce onde cabe | 24 | 24 | 0 | 0 |
 
 | Bateria | Casos | Aprovados | Falhas | Pulados |
 |---|---|---|---|---|
@@ -200,6 +201,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | PackTest | 16 | 16 | 0 | 0 |
 | PacketsTest | 68 | 68 | 0 | 0 |
 | ParityTest | 11 | 11 | 0 | 0 |
+| PenTest | 24 | 24 | 0 | 0 |
 | PendingTest | 21 | 21 | 0 | 0 |
 | PetTest | 15 | 15 | 0 | 0 |
 | PhysicsTest | 25 | 25 | 0 | 0 |
@@ -230,7 +232,7 @@ Gerado por `./gradlew test relatorio`. Um **cenário** é uma execução indepen
 | WellTest | 34 | 34 | 0 | 0 |
 | WorldTest | 88 | 88 | 0 | 0 |
 | YardTest | 24 | 24 | 0 | 0 |
-| **Total** | **3951** | **3951** | **0** | **0** |
+| **Total** | **3975** | **3975** | **0** | **0** |
 <!-- fim -->
 
 ## Também conferido à mão, por capturas de tela

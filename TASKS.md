@@ -121,5 +121,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] 0.25.55: inimigos que atiram voltam a acertar, empurrão igual a cada golpe e Guardião alcança quem sobe (0.25.55)
 - [x] 0.25.56: dano fraco não blinda contra golpe forte (0.25.56)
 - [x] 0.25.57: flecha cravada cai e mochila cheia não arrasta itens (0.25.57)
+- [x] 0.25.58: curral de cerca segura bicho de qualquer tamanho (0.25.58)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

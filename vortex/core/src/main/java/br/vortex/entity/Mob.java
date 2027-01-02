@@ -92,11 +92,7 @@ public final class Mob extends Living {
         age++;
         tickEffects();
         if (!alive()) return;
-        if (baby() && --growTicks == 0) {
-            w = type.w;
-            h = type.h;
-            stateVersion++;
-        }
+        if (baby() && --growTicks == 0) grown();
         if (loveTicks > 0 && --loveTicks == 0) stateVersion++;
         if (breedCooldown > 0) breedCooldown--;
         if (attackCd > 0) attackCd--;
@@ -757,8 +753,15 @@ public final class Mob extends Living {
     /** A folha da porta aberta ocupa parte do vao: sem isto, vaca e onca nao passam por porta nenhuma. */
     @Override
     protected float[][] solid(BlockView v, int bx, int by, int bz) {
+        if (v.block(bx, by, bz) == Blocks.CERCA) return PEN[shuts(v, bx, by, bz - 1, 1) | shuts(v, bx, by, bz + 1, 2) | shuts(v, bx - 1, by, bz, 4) | shuts(v, bx + 1, by, bz, 8)];
         float[][] c = super.solid(v, bx, by, bz);
         return c.length == 1 && c != Block.FULL && v.block(bx, by, bz) == Blocks.PORTA && (Blocks.meta(v.get(bx, by, bz)) & 4) != 0 ? Block.NONE : c;
+    }
+
+    /** O vao entre a cerca e a porta, ou qualquer coisa firme ao lado, tambem fica fechado. */
+    private static int shuts(BlockView v, int x, int y, int z, int side) {
+        Block b = v.block(x, y, z);
+        return !b.solid ? 0 : b == Blocks.PORTA ? side * 17 : side;
     }
 
     private void locomote() {
@@ -840,6 +843,53 @@ public final class Mob extends Living {
         if (!hitWall) {
             vx = kx * .92;
             vz = kz * .92;
+        }
+    }
+
+    /** Fica adulto onde couber: crescer encostado na cerca o deixaria metido nela, livre para sair pelo outro lado. */
+    private void grown() {
+        // no meio do pulo a cerca esta abaixo dele e nao contaria
+        if (!onGround && !inWater && type.move != Move.VOO) {
+            growTicks = 1;
+            return;
+        }
+        float w0 = w, h0 = h;
+        double ox = x, oz = z;
+        w = type.w;
+        h = type.h;
+        for (int r = 0; r <= 6; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    pos(ox + dx * .08, y, oz + dz * .08);
+                    if (collides(world)) continue;
+                    stateVersion++;
+                    return;
+                }
+        // sem espaco: espera mais um pouco
+        pos(ox, y, oz);
+        w = w0;
+        h = h0;
+        growTicks = 40;
+    }
+
+    /** Para bicho, a cerca fecha do chao a um bloco e meio: nem o filhote pula, nem o sapo passa por baixo da ripa. */
+    private static final float[][][] PEN = new float[256][][];
+
+    static {
+        for (int c = 0; c < 256; c++) {
+            java.util.List<float[]> l = new java.util.ArrayList<>();
+            l.add(new float[]{.38f, 0, .38f, .62f, 1.5f, .62f});
+            if ((c & 1) != 0) l.add(new float[]{.44f, 0, 0, .56f, 1.5f, .38f});
+            if ((c & 2) != 0) l.add(new float[]{.44f, 0, .62f, .56f, 1.5f, 1});
+            if ((c & 4) != 0) l.add(new float[]{0, 0, .44f, .38f, 1.5f, .56f});
+            if ((c & 8) != 0) l.add(new float[]{.62f, 0, .44f, 1, 1.5f, .56f});
+            // a folha da porta fica num canto do bloco dela: junto a ela, fecha de ponta a ponta
+            if ((c & 16) != 0) l.add(new float[]{0, 0, 0, 1, 1.5f, .1f});
+            if ((c & 32) != 0) l.add(new float[]{0, 0, .9f, 1, 1.5f, 1});
+            if ((c & 64) != 0) l.add(new float[]{0, 0, 0, .1f, 1.5f, 1});
+            if ((c & 128) != 0) l.add(new float[]{.9f, 0, 0, 1, 1.5f, 1});
+            PEN[c] = l.toArray(new float[0][]);
         }
     }
 
