@@ -403,8 +403,9 @@ public final class Hud {
     private float feat(Ui u, Session.Toast t, Achievement a, float y, double age) {
         double in = Math.clamp(age / .45, 0, 1), out = Math.clamp((6 - age) / .4, 0, 1), k = (1 - Math.pow(1 - in, 3)) * out * out * (3 - 2 * out);
         int c = 0xff000000 | a.rarity.color;
-        float w = Math.max(168, Math.max(u.width(a.nome, 11), u.width(a.desc, 7.5f)) + 50), h = 40, x = u.w - (w + 8) * (float) k;
+        float w = Math.max(168, Math.max(u.width(a.nome, 11), u.width(a.desc, 7.5f)) + 50), h = 40;
         w = Math.min(w, u.w - 16);
+        float x = u.w - (w + 8 + (g.screen == null ? aside : 0)) * (float) k;
         boolean over = g.screen != null && u.hover(x, y, w, h);
         for (int i = 3; i > 0; i--) u.plate(x - i * 2, y - i * 2, w + i * 4, h + i * 4, 7 + i, Ui.alpha(c, (.1 + .08 * Math.sin(age * 4)) * k));
         u.plate(x - 1, y - 1, w + 2, h + 2, 6, c);
@@ -511,10 +512,12 @@ public final class Hud {
             seen[i] = now[i];
         }
         float ex = u.w - 8, ey = right();
+        wide = 0;
         for (int i = 0; i + 2 < f.length; i += 3) {
             Effect e = Effect.values()[f[i]];
             String t = e.nome + (f[i + 2] > 1 ? " " + f[i + 2] : "") + "  " + f[i + 1] / 1200 + ":" + String.format("%02d", f[i + 1] / 20 % 60);
             float w = u.width(t, 8) + 14;
+            wide = Math.max(wide, w);
             u.plate(ex - w, ey, w, 13, 3, 0xa00a1512);
             u.rect(ex - w, ey + 3, 2, 7, 0xff000000 | e.color);
             u.rect(ex - w + 4, ey + 11, (w - 8) * Math.min(1, f[i + 1] / (float) Math.max(1, longest[f[i]])), 1, 0xff000000 | e.color);
@@ -567,22 +570,46 @@ public final class Hud {
         }
     }
 
+    /** Largura da lista de efeitos, e quanto os avisos se afastam da borda para ficar ao lado dela. */
+    private float wide, aside, end;
+
+    /** Ate onde desce o ultimo aviso desenhado. */
+    public float noticesEnd() { return end; }
+
     private void toasts(Ui u, Session s) {
         long now = System.nanoTime();
         s.toasts.removeIf(t -> now - t.at() > (t.kind() == 1 ? 4.2e9 : 6e9));
-        // abaixo da lista de efeitos
-        float y = right() + 38 + Math.max(0, s.stats.effects().length / 3 - 1) * 17;
+        // abaixo da lista de efeitos; se ela vai longe demais, ao lado dela
+        float y = right() + 38 + Math.max(0, s.stats.effects().length / 3 - 1) * 17, floor = u.h - 78, first = y;
+        aside = end = 0;
+        if (y + 40 > floor) {
+            first = y = right();
+            aside = wide + 6;
+        }
         List<Session.Toast> show = new ArrayList<>(s.toasts);
-        for (Session.Toast t : show) {
+        for (int i = 0; i < show.size(); i++) {
+            Session.Toast t = show.get(i);
+            // sem lugar na tela: espera os de cima sairem em vez de passar por baixo da legenda e sumir sem ser lido
+            if (t.kind() != 1 && y > first && y + (t.kind() == 5 ? 40 : 28) > floor) {
+                s.toasts.removeAll(show.subList(i, show.size()));
+                // numa enxurrada valem os oito ultimos
+                for (int q = i; q < show.size(); q++) {
+                    Session.Toast o = show.get(q);
+                    if (o.kind() == 1) s.toasts.add(o);
+                    else if (q >= show.size() - 8) s.toasts.add(new Session.Toast(o.kind(), o.title(), o.text(), o.item(), now));
+                }
+                break;
+            }
             double age = (now - t.at()) / 1e9, life = t.kind() == 1 ? 4.2 : 6, k = Math.min(1, Math.min(age * 3, (life - age) * 2));
             if (t.kind() == 1) continue;
+            end = y + (t.kind() == 5 ? 40 : 28);
             Achievement a = t.kind() == 5 ? named(t.title()) : null;
             if (a != null) {
                 if (g.screen == null) y += feat(u, t, a, y, age);
                 else y += 49;
                 continue;
             }
-            float w = Math.max(130, Math.max(u.width(t.title(), 9.5f), u.width(t.text(), 8)) + 40), x = u.w - (w + 8) * (float) k;
+            float w = Math.max(130, Math.max(u.width(t.title(), 9.5f), u.width(t.text(), 8)) + 40), x = u.w - (w + 8 + aside) * (float) k;
             u.plate(x - 1, y - 1, w + 2, 30, 5, t.kind() == 3 ? 0xffffd27a : Ui.alpha(Ui.IPE, .8));
             u.plate(x, y, w, 28, 4.5f, 0xf010211c);
             if (t.item() >= 0 && t.item() < Items.count()) u.item(Items.of(t.item()), x + 6, y + 5, 18);

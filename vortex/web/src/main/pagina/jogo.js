@@ -874,7 +874,7 @@ async function leave() {
   playing = open = paused = false; W = null; release?.(); release = null;
   if (screen) close(true);
   for (const i of ['pausado', 'morte', 'hud']) $(i).classList.add('oculto');
-  $('recados').textContent = '';
+  $('recados').textContent = ''; line.length = 0;
   $('menu').classList.remove('oculto');
   listWorlds();
   if (owed.has(w.id)) { page('mundos'); copySay('As últimas mudanças de ' + worldName(w) + ' não foram gravadas: o navegador recusou. Não feche esta página; entre de novo no mundo ou guarde uma cópia.', true); }
@@ -1831,6 +1831,17 @@ function learned() {
 }
 const gauge = k => { const u = el('u'), i = el('i'); i.style.width = clamp(k, 0, 1) * 100 + '%'; u.append(i); return u; };
 const vanish = d => { d.classList.add('some'); setTimeout(() => d.remove(), 300); };
+// avisos alem do que cabe esperam a vez, em vez de empurrar para fora quem ainda nao foi lido
+const line = [], tight = matchMedia('(max-height:480px),(max-width:760px)');
+function post(d, ms) { line.push([d, ms]); serve(); if (line.length > 8) line.shift(); }
+function serve() {
+  while (line.length && $('recados').childElementCount < (tight.matches ? 2 : 4)) {
+    const [d, ms] = line.shift();
+    $('recados').append(d);
+    if (d.matches('.feito')) cheerAt = performance.now() + ms;
+    setTimeout(() => { vanish(d); setTimeout(serve, 320); }, line.length ? ms / 2 : ms);
+  }
+}
 let cheerAt = 0;
 /** Aviso de conquista na cor da raridade; clicar nele, ou a tecla do diario enquanto ele aparece, abre a tela. */
 function cheer(a) {
@@ -1840,12 +1851,9 @@ function cheer(a) {
   t.append(s, b, x); d.append(paint(el('span', 'vaga'), [Math.max(0, q.i), 1, 0, 0, 0]), t);
   if (!touch && !PAD.on) { const k = el('kbd'); k.textContent = keyName(keyOf('KeyK')); k.title = 'Abre as conquistas'; d.append(k); }
   d.onclick = () => { if (screen) close(true); openFeats(); };
-  $('recados').append(d);
-  while ($('recados').childElementCount > 4) $('recados').firstChild.remove();
-  cheerAt = performance.now() + 7000;
-  setTimeout(() => vanish(d), 7000);
+  post(d, 7000);
 }
-function openFeats() { document.querySelectorAll('.recado.feito').forEach(vanish); if (paused) pause(false); tab = 2; cheerAt = 0; show('diario'); }
+function openFeats() { document.querySelectorAll('.recado.feito').forEach(vanish); for (let i = line.length; i--;) if (line[i][0].matches('.feito')) line.splice(i, 1); setTimeout(serve, 320); if (paused) pause(false); tab = 2; cheerAt = 0; show('diario'); }
 /** Fagulhas que saltam do resultado ao fabricar. */
 function sparks(at) {
   if (cfg.calmo || !at) return;
@@ -1862,9 +1870,7 @@ function toast(a) {
   const d = el('div', 'recado'), t = el('div'), b = el('strong');
   if (a.i >= 0 && items[a.i]) d.append(paint(el('span', 'vaga'), [a.i, 1, 0, 0, 0]));
   b.textContent = a.t; t.append(b, a.x); d.append(t);
-  $('recados').append(d);
-  while ($('recados').childElementCount > 4) $('recados').firstChild.remove();
-  setTimeout(() => vanish(d), 6000);
+  post(d, 6000);
 }
 const meter = (id, v, low) => { const m = $(id); m.firstElementChild.style.width = clamp(v, 0, 1) * 100 + '%'; m.classList.toggle('baixo', !!low); };
 function vitals() {

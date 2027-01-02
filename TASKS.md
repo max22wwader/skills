@@ -131,5 +131,6 @@ Os arquivos enviados servem só de referência de função; nada é executado ne
 - [x] 0.25.64: nomes na tela não se cobrem (0.25.64)
 - [x] 0.25.65: número impossível no arquivo não prende ninguém (0.25.65)
 - [x] 0.25.66: pedaço de mundo com número impossível abre (0.25.66)
+- [x] 0.25.67: avisos demais esperam a vez (0.25.67)
 - [ ] Fila: mais mundos ao acaso
 - [x] Regiões no mapa, figuras no diário e ícones com a forma real no navegador

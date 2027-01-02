@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.25.67
+- Avisos que chegam juntos e não cabem na tela esperam a vez, no computador e no navegador. Antes, no computador, desciam por cima da legenda de sons e sumiam pela borda; no navegador, o mais antigo era apagado antes da hora.
+- No computador, com muitos efeitos ativos, os avisos ficam ao lado da lista de efeitos.
+
 ## 0.25.66
 - Pedaço de mundo com região ou baú impossível no arquivo abre sem derrubar o jogo, e o baú mantém os 27 lugares e o que estava neles.
 

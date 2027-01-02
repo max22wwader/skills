@@ -284,7 +284,7 @@ const parts = {
         const tight = await p.evaluate(() => [[...document.querySelectorAll('#mochilaBarra canvas')].filter(c => c.clientWidth !== c.clientHeight && getComputedStyle(c).objectFit !== 'contain').length, [...document.querySelectorAll('#equipo .vaga')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)]);
         ok('mochila em pe: nada espremido nem cortado', !tight[0] && !tight[1].length, tight); await p.evaluate(() => document.getElementById('fecha').click());
         // deitado: os pontos livres aparecem na aba, e os avisos seguidos nao tomam o painel
-        await p.setViewportSize({ width: 640, height: 360 }); await say(p, '/xp 200'); await until(p, () => document.querySelectorAll('#recados>*').length > 2);
+        await p.setViewportSize({ width: 640, height: 360 }); await say(p, '/xp 200'); await until(p, () => document.querySelectorAll('#recados>*').length > 1);
         const few = await p.evaluate(() => [...document.querySelectorAll('#recados>*')].filter(e => e.checkVisibility()).length); ok('deitado: no maximo dois avisos', few > 0 && few < 3, few);
         await p.evaluate(() => { document.getElementById('pausa').click(); }); await wait(300); await p.evaluate(() => document.getElementById('pausaDiario').click()); await wait(500);
         const tab = await p.evaluate(() => { const b = document.querySelector('#diario [data-aba="0"]'); return [b.dataset.pontos, getComputedStyle(b, '::after').content, document.getElementById('diarioTopo').checkVisibility()]; });
@@ -1089,6 +1089,10 @@ const parts = {
     await p.screenshot({ path: shots + '/conquistas.png' });
     await p.keyboard.press('Escape'); await p.evaluate(() => { const C = JSON.parse(VORTEX.V.catalog()).conquistas; for (const n of ['Cinza Fria', 'Mais Cinco']) { const i = C.findIndex(a => a.n === n); VORTEX.toast({ k: 5, t: n, x: '', i: -1, a: i }); } });
     await wait(500); await p.screenshot({ path: shots + '/conquistas-raras.png' });
+    // avisos em penca: os que nao cabem esperam, e todos aparecem
+    await p.evaluate(() => { window.lidos = []; window.maior = 0; new MutationObserver(l => { const r = document.getElementById('recados'); window.maior = Math.max(window.maior, r.childElementCount); for (const m of l) for (const e of m.addedNodes) window.lidos.push(e.textContent); }).observe(document.getElementById('recados'), { childList: true }); for (let i = 0; i < 7; i++) VORTEX.toast({ k: 2, t: 'Penca ' + i, x: '', i: -1, a: -1 }); });
+    ok('avisos em penca: todos aparecem, em ordem', await until(p, () => window.lidos.filter(t => /Penca/.test(t)).join() === [0, 1, 2, 3, 4, 5, 6].map(i => 'Penca ' + i).join(), null, 20000), await p.evaluate(() => window.lidos));
+    ok('e nunca mais de quatro juntos', await p.evaluate(() => window.maior) <= 4, await p.evaluate(() => window.maior));
     await p.evaluate(() => document.exitPointerLock());
     // o aviso dura 7 s: um novo, para a foto acima nao gastar o tempo dele
     await p.evaluate(() => VORTEX.toast({ k: 5, t: 'Pomar', x: '', i: -1, a: JSON.parse(VORTEX.V.catalog()).conquistas.findIndex(a => a.n === 'Pomar') }));

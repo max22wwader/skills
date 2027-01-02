@@ -95,6 +95,40 @@ class ScreenTest extends Stage {
         assertTrue(changed(f[0], f[1], q) > .05, "o nome aparece");
     }
 
+    /** Avisos demais para a tela: nenhum passa por cima da legenda de sons nem some antes de aparecer. */
+    @ParameterizedTest(name = "{displayName} {0} efeitos")
+    @ValueSource(ints = {0, 1, 2, 4, 6, 7})
+    void t49_avisoSemLugarEsperaAVez(int effects) throws Exception {
+        br.vortex.combat.Effect[] all = {br.vortex.combat.Effect.REGENERACAO, br.vortex.combat.Effect.FORCA, br.vortex.combat.Effect.VELOCIDADE, br.vortex.combat.Effect.PROTECAO,
+            br.vortex.combat.Effect.FRESCOR, br.vortex.combat.Effect.LENTIDAO, br.vortex.combat.Effect.FRAQUEZA};
+        on(() -> {
+            p.effects.clear();
+            for (int i = 0; i < effects; i++) p.effect(all[i], 6000, 1);
+            return 0;
+        });
+        until(100, () -> g.session.stats.effects().length == effects * 3, "efeitos chegarem");
+        g.session.toasts.clear();
+        frames(3);
+        for (int i = 0; i < 9; i++) g.session.toasts.add(new br.vortex.client.world.Session.Toast(2, "Aviso " + i, "Um aviso comum de teste", -1, System.nanoTime() - 500_000_000L));
+        frames(2);
+        assertTrue(g.hud.noticesEnd() > 20 && g.hud.noticesEnd() <= g.ui.h - 72, "aviso sobre a legenda: " + g.hud.noticesEnd() + " de " + g.ui.h);
+        long now = System.nanoTime(), wait = g.session.toasts.stream().filter(t -> now - t.at() < 300_000_000L).count();
+        assertTrue(wait >= 3 && wait <= 8, "esperando: " + wait);
+        // os de cima saem, os que esperavam entram
+        for (int round = 0; round < 9 && g.session.toasts.size() > 1; round++) {
+            int had = g.session.toasts.size();
+            g.session.toasts.removeFirst();
+            frames(1);
+            assertEquals(had - 1, g.session.toasts.size(), "aviso sumiu sem aparecer");
+        }
+        g.session.toasts.clear();
+        on(() -> {
+            p.effects.clear();
+            return 0;
+        });
+        until(100, () -> g.session.stats.effects().length == 0, "efeitos sairem");
+    }
+
     @Test
     void t78_efeitoTemBarraQueDiminui() throws Exception {
         var e = br.vortex.combat.Effect.VELOCIDADE;
@@ -157,7 +191,6 @@ class ScreenTest extends Stage {
         click(Action.Code.mouse(0), x + w - 40, y + 88);
         frames(12);
         assertEquals(plus, g.session.inv.slots[9].plus(), "um clique so pergunta");
-        br.vortex.client.engine.Gpu.screenshot(W, H, Path.of("/tmp/claude-0/s/937621095255/scratchpad/web/desf" + plus + ".png"));
         click(Action.Code.mouse(0), x + w - 40, y + 88);
         until(60, () -> g.session.inv.slots[9].plus() == plus - 1, "voltar um nivel");
         ItemStack c = br.vortex.server.Actions.upgradeCost(g.session.inv.slots[9]);
