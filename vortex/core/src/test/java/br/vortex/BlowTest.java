@@ -52,6 +52,8 @@ class BlowTest {
             double x = Math.floor(b.p.x) + .5, y = b.p.y, z = Math.floor(b.p.z) + .5;
             b.p.age = 1000;
             s.time = 18000;
+            // sem a tocha do comeco: o Vulto recua da luz ate perder a paciencia, e isso e sorte
+            java.util.Arrays.fill(b.p.inv.slots, null);
             if (mode == 1) b.p.world.set((int) Math.floor(x), (int) y, (int) Math.floor(z), Blocks.XIQUE);
             Mob m = b.mob(k, 3, 0);
             m.persistent = true;
